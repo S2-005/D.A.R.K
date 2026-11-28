@@ -1332,7 +1332,9 @@ Por qué no basta la dirección del requisito 4: el texto que entra por :8765 de
 
 [MEDIDO 27/11/2026, suite final de la corrección] `PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -m unittest discover -s tests` ejecutó 2320 pruebas en 77,530 s: 2 fallos, 0 errores y 1 fallo esperado. Solo fallan las dos pruebas preexistentes y ajenas al alcance: `test_runtime_json_cumple_schema_y_defaults_actuales` y `test_si_el_proceso_muere_se_reinicia_en_el_turno_siguiente`. No apareció ninguna regresión nueva. Las 10 pruebas Node del motor pasaron en 250,9794 ms.
 
-[SIN RESOLVER, fuera del alcance de E] Quedan dos fallos reales de Python: `config/runtime.json` usa `qwen3:4b-instruct-2507-q8_0` frente al q4_K_M que espera `tests/test_runtime_config_m1.py`, y el hilo lector de STT puede contaminar la cola del proceso nuevo al reiniciar. No se cambió el modelo ni la implementación de voz.
+[IMPLEMENTADO 28/11/2026] Los dos fallos de Python pendientes quedaron corregidos. La expectativa de `tests/test_runtime_config_m1.py` ahora reconoce el modelo q8_0 que ya usaban `config/runtime.json`, DarkManager y el instalador; no cambió el modelo efectivo. `WindowsTranscriptor` entrega a cada hilo lector la cola de su propio proceso, de modo que el cierre del anterior no puede contaminar la cola del nuevo. `tests/test_stt_windows.py` añade una regresión determinista del lector anterior y conserva la prueba de reinicio real.
+
+[MEDIDO 28/11/2026, corrección de runtime y STT] La línea base ejecutó 2357 pruebas en 82,521 s con los dos fallos conocidos. La regresión del lector anterior se vio fallar contra `d99b7da` limpio; la expectativa de runtime ya estaba roja en la línea base. Tras añadir una regresión, la suite final ejecutó 2358 pruebas en 84,068 s: 0 fallos, 0 errores y 1 fallo esperado. Las 143 pruebas focalizadas de runtime y voz pasaron en 7,488 s, y 25 reinicios consecutivos del proceso STT también pasaron.
 
 [IMPLEMENTADO] Eliminado el respaldo retirado `dark_python/respaldo/HelloWord_backup.py`, que contenía errores de sintaxis y no participaba en el runtime.
 

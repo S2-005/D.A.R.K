@@ -82,7 +82,7 @@ class RuntimeConfigM1Tests(unittest.TestCase):
         self.assertEqual(get_runtime_value("services.manager.url"), "http://localhost:5050")
         self.assertEqual(get_runtime_value("services.taskManager.url"), "http://localhost:5051")
         self.assertEqual(get_runtime_value("services.ollama.url"), "http://localhost:11434")
-        self.assertEqual(get_runtime_value("models.chat"), "qwen3:4b-instruct-2507-q4_K_M")
+        self.assertEqual(get_runtime_value("models.chat"), "qwen3:4b-instruct-2507-q8_0")
         self.assertEqual(get_runtime_value("models.nucleus"), "qwen2.5:7b-instruct")
         self.assertEqual(get_runtime_value("runtime.nucleusModelKeepAlive"), "45m")
         self.assertEqual(get_runtime_value("runtime.managerModelKeepAlive"), "30m")

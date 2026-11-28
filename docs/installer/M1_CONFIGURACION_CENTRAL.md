@@ -33,7 +33,7 @@ El perfil actual es `development`. Los valores reflejan el comportamiento actual
 | Whisper Wyoming | `127.0.0.1:10300`, modelo `small` | Configuración de voz Python. |
 | whisper.cpp | `http://127.0.0.1:9080` | Adaptador Python, con override `DARK_WHISPERCPP_URL`. |
 
-Modelos separados: chat `qwen3:4b-instruct-2507-q4_K_M`, núcleo `qwen2.5:7b-instruct`. La residencia conserva los tres usos observados (`45m` núcleo, `30m` Manager y `10m` para planificación); no se unifican hasta resolver sus diferencias funcionales.
+Modelos separados: chat `qwen3:4b-instruct-2507-q8_0`, núcleo `qwen2.5:7b-instruct`. La residencia conserva los tres usos observados (`45m` núcleo, `30m` Manager y `10m` para planificación); no se unifican hasta resolver sus diferencias funcionales.
 
 ## Rutas y datos
 

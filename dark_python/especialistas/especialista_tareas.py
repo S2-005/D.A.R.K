@@ -828,6 +828,10 @@ class EspecialistaTareas:
          ("funcionalidades", "datos")),
         ("conecta un «calculo» a estadísticas", "el cálculo de totales o evolución",
          ("datos", "criterios")),
+        ("«id» debe ser un slug único en minúsculas", "los ids técnicos", ("datos",)),
+        ("el id técnico de la columna debe ser un slug único en minúsculas",
+         "los ids técnicos de las columnas", ("datos",)),
+        ("no existe en el modelo «", "las referencias a campos existentes", ("datos",)),
     )
 
     _RE_PLANIFICAR = re.compile(
@@ -905,9 +909,13 @@ class EspecialistaTareas:
 
     @classmethod
     def es_error_recuperable(cls, errores) -> bool:
-        return any(fragmento in str(error)
-                   for error in (errores or [])
-                   for fragmento, _, _ in cls._CAMPOS_RECUPERABLES)
+        for error in (errores or []):
+            texto = str(error)
+            if "no consta en el plan aprobado" in texto:
+                continue
+            if any(fragmento in texto for fragmento, _, _ in cls._CAMPOS_RECUPERABLES):
+                return True
+        return False
 
     @classmethod
     def _contiene_frase(cls, texto: str, frases) -> bool:
@@ -1172,6 +1180,47 @@ class EspecialistaTareas:
                             "total", "evolucion", "estadist", "grafic", "serie",
                             "indicador"))):
                     return False
+            elif campo in ("los ids técnicos", "los ids técnicos de las columnas"):
+                if "slug" not in normal or "minuscul" not in normal:
+                    return False
+                if re.search(r"(?<!\w)[A-Za-z0-9]+(?:_[A-Za-z0-9_-]+)+(?!\w)", texto):
+                    return False
+            elif campo == "las referencias a campos existentes":
+                referencias = re.findall(
+                    r"el campo «([^»]+)» no existe en el modelo «([^»]+)»",
+                    " ".join(errores))
+                if not referencias:
+                    return False
+                clausulas = [clausula.lower() for clausula in re.split(r"[.;\n]+", texto)]
+                for campo_roto, modelo in referencias:
+                    modelo_normal = cls._normal(modelo)
+                    slug = re.sub(r"[^a-z0-9]+", "-", cls._normal(campo_roto)).strip("-")
+                    if not slug:
+                        return False
+                    declarada = False
+                    for clausula in clausulas:
+                        if re.search(r"\b(?:no|ni|nunca|tampoco|carece|falta)\b", clausula):
+                            continue
+                        clausula_normal = cls._normal(clausula)
+                        if not re.search(
+                                rf"(?<!\w){re.escape(modelo_normal)}(?!\w)",
+                                clausula_normal):
+                            continue
+                        if not re.search(r"\bcampo\b", clausula):
+                            continue
+                        if not re.search(
+                                rf"(?<![a-z0-9_-]){re.escape(slug)}(?![a-z0-9_-])",
+                                clausula):
+                            continue
+                        if (re.search(
+                                r"\b(?:usa|utiliza|apunta|referencia|declara|tiene|"
+                                r"incluye|contiene|pertenece|existe|corresponde)\b",
+                                clausula)
+                                or re.search(r"\bmodelo\b.*\bcampo\b", clausula)):
+                            declarada = True
+                            break
+                    if not declarada:
+                        return False
         return True
 
     def _siguiente_paso(self, cambio: bool = False) -> Dict:
@@ -1344,7 +1393,9 @@ class EspecialistaTareas:
             "El programador no pudo componer la app. Haz explícitos en el plan los "
             "requisitos que faltan para que el JSON de composición los incluya. "
             "No inventes datos operativos ni funciones que solo aparenten trabajar. "
-            "Errores del programador:\n- " + "\n- ".join(plan.get("errores_coder", [])))
+            "Usa slugs únicos en minúsculas para los ids técnicos y declara el campo "
+            "válido al que apunta cada referencia. Errores del programador:\n- "
+            + "\n- ".join(plan.get("errores_coder", [])))
         if not self._redactar(instruccion, claves, completar=True):
             return list(claves)
         actual = plan["especificacion"]

@@ -607,6 +607,36 @@ class PruebaPlanAntesDelCoder(unittest.TestCase):
                          "El coder señaló campos faltantes. Ya preparé el plan.")
         self.assertIsNone(nucleo._tarea_bg_activa)
 
+    def test_el_worker_recupera_ids_invalidos_y_campos_inexistentes(self):
+        errores = [
+            "modelo 2, campo 2: «id» debe ser un slug único en minúsculas",
+            "sección 3, bloque 1: el campo «componente_id» no existe en el modelo «carrito»",
+        ]
+        resultado = PasoResultado(
+            ok=False, estado="fallo", tool="escribir_codigo", paso_id="paso-1",
+            mensaje="No pude componer la app.", error="; ".join(errores),
+            tipo_error="interno", reintentable=False,
+            datos={"etapa": "composicion", "errores": errores,
+                   "especificacion": "C:/planes/rigforge.md"},
+        )
+        nucleo = self.worker(resultado)
+        nucleo.esp_tareas = EspecialistaTareas(
+            chat_provider=Mock(), cliente_manager=Mock(), helpers={})
+        nucleo.esp_tareas.reabrir_por_error = Mock(return_value={
+            "decir": "El coder señaló ids y referencias. Ya preparé el plan."})
+
+        with redirect_stdout(io.StringIO()), \
+                self.assertRaisesRegex(RuntimeError, "fin del worker"):
+            nucleo._worker_tareas_bg()
+
+        self.assertEqual(nucleo.esp_tareas.reabrir_por_error.call_args.args,
+                         ("C:/planes/rigforge.md", errores))
+        nucleo._pausar_tarea_por_fallo.assert_not_called()
+        nucleo._cliente_manager.pausar.assert_called_once_with("tarea-plan")
+        nucleo.intencion.marcar_fallida.assert_not_called()
+        self.assertEqual(nucleo._avisos_pendientes.get_nowait(),
+                         "El coder señaló ids y referencias. Ya preparé el plan.")
+
     def test_al_cerrar_la_recuperacion_se_cierra_la_tarea_y_la_intencion(self):
         errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
         for aprobado in (False, True):

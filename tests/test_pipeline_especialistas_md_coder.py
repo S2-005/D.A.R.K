@@ -68,6 +68,18 @@ ERRORES_COMPOSICION = (
     "el plan pide registrar o modificar datos: declara un «formulario» conectado a un modelo",
 )
 
+ERRORES_IDS_Y_CAMPOS = (
+    "modelo 2, campo 2: «id» debe ser un slug único en minúsculas",
+    "sección 3, bloque 1: el campo «componente_id» no existe en el modelo «carrito»",
+)
+DATOS_IDS_Y_CAMPOS = (
+    "Carrito: componente-id y cantidad. Los ids técnicos de modelos y campos son "
+    "slugs únicos en minúsculas, sin espacios ni mayúsculas. La lista del carrito "
+    "usa el campo componente-id del modelo carrito."
+)
+SPEC_IDS_Y_CAMPOS = SPEC_COMPLETA.replace(
+    "Gasto: importe, categoría, fecha y nota; en localStorage.", DATOS_IDS_Y_CAMPOS)
+
 
 class PruebaPlanificadorDeProyectos(unittest.TestCase):
     """Tareas como planificador: escribe la especificación y la pasa al coder."""
@@ -205,6 +217,102 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         self.assertIn("Modelo persistente", tareas._plan["especificacion"].seccion("datos"))
         traspaso = tareas.atender_planificacion("sí, constrúyelo")["traspaso"]
         self.assertIn("Modelo persistente", traspaso["tarea"])
+
+    def test_tareas_reconoce_ids_y_referencias_rotas_como_recuperables(self):
+        errores = ERRORES_IDS_Y_CAMPOS + (
+            "sección 3, bloque 2, columna 1: el id técnico de la columna "
+            "debe ser un slug único en minúsculas",
+        )
+        for error in errores:
+            with self.subTest(error=error):
+                self.assertTrue(EspecialistaTareas.es_error_recuperable([error]))
+
+    def test_tareas_no_confunde_una_cita_de_error_con_un_error_recuperable(self):
+        errores = (
+            "sección 1, bloque 1: el dato 'el campo «x» no existe en el modelo "
+            "«carrito»' no consta en el plan aprobado",
+            "sección 1, bloque 1: el dato '«id» debe ser un slug único en "
+            "minúsculas' no consta en el plan aprobado",
+        )
+        for error in errores:
+            with self.subTest(error=error):
+                self.assertFalse(EspecialistaTareas.es_error_recuperable([error]))
+
+    def test_tareas_aclara_sola_ids_y_referencias_para_reintentar(self):
+        ruta = self.especificacion_en_disco()
+        tareas = self.tareas(SPEC_IDS_Y_CAMPOS)
+
+        resultado = tareas.reabrir_por_error(str(ruta), ERRORES_IDS_Y_CAMPOS)
+
+        self.assertIsNotNone(resultado)
+        self.assertTrue(tareas.planificacion_activa())
+        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
+        self.assertEqual(tareas._plan["recuperacion_pendientes"], [])
+        self.assertIn(DATOS_IDS_Y_CAMPOS, tareas._plan["especificacion"].seccion("datos"))
+        self.assertIn("Ya aclaré el plan", resultado["decir"])
+        prompt = tareas._pensar.call_args.args[0]
+        for error in ERRORES_IDS_Y_CAMPOS:
+            self.assertIn(error, prompt)
+
+    def test_sin_modelo_tareas_pregunta_por_ids_y_referencias(self):
+        ruta = self.especificacion_en_disco()
+        tareas = self.tareas("")
+
+        resultado = tareas.reabrir_por_error(str(ruta), ERRORES_IDS_Y_CAMPOS)
+
+        self.assertIsNotNone(resultado)
+        self.assertTrue(tareas.planificacion_activa())
+        self.assertEqual(tareas._plan["estado"], "preguntando")
+        self.assertEqual(tareas._plan["hueco"], "datos")
+        self.assertEqual(tareas._plan["recuperacion_pendientes"], ["datos"])
+        self.assertIn("No pude aclararlo", resultado["decir"])
+
+    def test_un_reformateo_no_aclara_ids_ni_referencias(self):
+        ruta = self.especificacion_en_disco()
+        reformateada = SPEC_COMPLETA.replace("Gasto:", "**Gasto**:")
+        tareas = self.tareas(reformateada)
+
+        resultado = tareas.reabrir_por_error(str(ruta), ERRORES_IDS_Y_CAMPOS)
+
+        self.assertIsNotNone(resultado)
+        self.assertEqual(tareas._plan["estado"], "preguntando")
+        self.assertEqual(tareas._plan["hueco"], "datos")
+        self.assertEqual(tareas._plan["recuperacion_pendientes"], ["datos"])
+        self.assertIn("No pude aclararlo", resultado["decir"])
+
+    def test_una_referencia_valida_y_explicita_satisface_la_recuperacion(self):
+        self.assertTrue(EspecialistaTareas._seccion_cumple_recuperacion(
+            "datos", DATOS_IDS_Y_CAMPOS, ERRORES_IDS_Y_CAMPOS))
+
+    def test_la_recuperacion_acepta_modelos_con_guiones(self):
+        texto = "La lista usa el campo componente-id del modelo mi-carrito."
+        error = "sección 3, bloque 1: el campo «componente_id» no existe en el modelo «mi-carrito»"
+        self.assertTrue(EspecialistaTareas._seccion_cumple_recuperacion(
+            "datos", texto, (error,)))
+
+    def test_la_recuperacion_exige_el_slug_que_sustituye_al_campo_roto(self):
+        texto = "Carrito: id_componente y cantidad. La lista usa el campo id_componente."
+        self.assertFalse(EspecialistaTareas._seccion_cumple_recuperacion(
+            "datos", texto, (ERRORES_IDS_Y_CAMPOS[1],)))
+
+    def test_una_referencia_negada_no_aclara_el_campo(self):
+        textos = (
+            "La lista del carrito no usa el campo componente-id del modelo carrito.",
+            "El modelo carrito carece de campo componente-id.",
+            "El campo componente-id falta en el modelo carrito.",
+        )
+        for texto in textos:
+            with self.subTest(texto=texto):
+                self.assertFalse(EspecialistaTareas._seccion_cumple_recuperacion(
+                    "datos", texto, (ERRORES_IDS_Y_CAMPOS[1],)))
+
+    def test_la_regla_de_slugs_no_oculta_un_id_invalido_que_permanece(self):
+        for invalido in ("Componente_ID", "componente_id"):
+            with self.subTest(invalido=invalido):
+                texto = (f"Carrito: {invalido} y cantidad. Los ids técnicos usan "
+                         "slugs en minúsculas.")
+                self.assertFalse(EspecialistaTareas._seccion_cumple_recuperacion(
+                    "datos", texto, (ERRORES_IDS_Y_CAMPOS[0],)))
 
     def test_sin_modelo_tareas_pregunta_por_el_campo_que_no_pudo_aclarar(self):
         ruta = self.especificacion_en_disco()

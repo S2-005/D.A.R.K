@@ -1317,6 +1317,10 @@ Catálogo de bloques:
   cada columna lleva id, titulo y valor exacto de una opción del modelo.
 Campos: texto, area, numero, fecha o seleccion. operacion: suma, conteo, promedio,
 minimo o maximo. Los ids de modelos y campos son slugs únicos en minúsculas.
+Toda referencia posterior usa sus ids exactos: «modelo», «campo», «eje_x», «campo_titulo»,
+«campo_detalle», «campo_nota», «campo_fecha», «campo_hora», «campo_columna», los ids de
+«columnas» y «calculo.campo» deben existir en el modelo indicado. No uses un campo de
+otro modelo ni dejes referencias huérfanas.
 Un bloque operativo estático usa chips/items/filas/datos/eventos/tarjetas con
 «origen»: \"plan\"; sus valores tienen que estar en el plan. No los uses para rellenar.
 Navegación: superior si son pocas pantallas, lateral si son muchas. Fondo 3D: puede

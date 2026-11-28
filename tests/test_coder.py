@@ -781,6 +781,20 @@ class PruebasAppReact(unittest.TestCase):
         self.assertIn("El «id» de cada columna es una clave técnica", pedido)
         self.assertIn("El id de un registro es un valor de celda", pedido)
 
+    def test_el_prompt_exige_referencias_exactas_a_modelos_y_campos(self):
+        from contratos.especialista import leer_especificacion
+        coder = self.coder(APP_JSON)
+
+        coder._componer_app(leer_especificacion(SPEC_REACT))
+
+        pedido = coder._llamar_online.call_args.args[0]
+        self.assertIn("Toda referencia posterior usa sus ids exactos", pedido)
+        for clave in ("modelo", "campo", "eje_x", "campo_titulo", "campo_detalle",
+                      "campo_nota", "campo_fecha", "campo_hora", "campo_columna",
+                      "columnas", "calculo.campo"):
+            self.assertIn(clave, pedido)
+        self.assertIn("deben existir en el modelo indicado", pedido)
+
     def test_instalar_y_compilar_queda_detras_de_confirmar_accion(self):
         coder = self.coder(APP_JSON)
         coder._confirmar_instalacion = Mock(return_value="¿Autoriza instalar?")

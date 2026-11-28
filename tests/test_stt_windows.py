@@ -7,6 +7,7 @@ import textwrap
 import unittest
 import wave
 from pathlib import Path
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dark_python"))
 
@@ -68,6 +69,27 @@ class TestProtocolo(unittest.TestCase):
         t._proc.kill()
         t._proc.wait()
         self.assertTrue(t.transcribir_wav(wav())["ok"])
+
+    def test_el_lector_anterior_no_cierra_la_cola_del_proceso_nuevo(self):
+        t = self.fabricar()
+        procesos = [Mock(), Mock()]
+        for proc in procesos:
+            proc.poll.return_value = 0
+            proc.stdout = io.StringIO("")
+        with patch("voz.stt_windows.subprocess.Popen", side_effect=procesos), \
+                patch("voz.stt_windows.threading.Thread") as hilos, \
+                patch.object(t, "_esperar", return_value={"listo": True, "cultura": "es-ES"}), \
+                patch.object(t, "_cerrar_sin_lock"):
+            self.assertTrue(t._asegurar_sin_lock())
+            objetivo_anterior = hilos.call_args_list[0].kwargs["target"]
+            args_anterior = hilos.call_args_list[0].kwargs["args"]
+            cola_anterior = t._lineas
+            self.assertTrue(t._asegurar_sin_lock())
+            cola_actual = t._lineas
+            objetivo_anterior(*args_anterior)
+
+        self.assertIs(cola_anterior.get_nowait(), None)
+        self.assertTrue(cola_actual.empty())
 
     def test_el_archivo_temporal_se_borra(self):
         import glob

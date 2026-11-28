@@ -84,12 +84,12 @@ class WindowsTranscriptor:
         return [ruta_powershell(), "-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
                 "-EncodedCommand", codificado]
 
-    def _leer(self, proc: subprocess.Popen) -> None:
+    def _leer(self, proc: subprocess.Popen, lineas: queue.Queue[str | None]) -> None:
         try:
             for linea in proc.stdout:  # type: ignore[union-attr]
-                self._lineas.put(linea.strip())
+                lineas.put(linea.strip())
         finally:
-            self._lineas.put(None)
+            lineas.put(None)
 
     def _esperar(self, tiempo: float) -> dict | None:
         limite = time.monotonic() + tiempo
@@ -128,7 +128,7 @@ class WindowsTranscriptor:
             self.ultimo_error = f"No pude abrir PowerShell: {error}"
             self._log(f"[voz] {self.ultimo_error}")
             return False
-        threading.Thread(target=self._leer, args=(self._proc,), daemon=True, name="stt-windows").start()
+        threading.Thread(target=self._leer, args=(self._proc, self._lineas), daemon=True, name="stt-windows").start()
         saludo = self._esperar(_TIEMPO_ARRANQUE_S)
         if not saludo or not saludo.get("listo"):
             self.ultimo_error = (saludo or {}).get("error") or "El reconocedor de Windows no respondió a tiempo."

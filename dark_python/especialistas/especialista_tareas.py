@@ -904,6 +904,12 @@ class EspecialistaTareas:
         return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", " ", sin_acentos.lower())).strip()
 
     @classmethod
+    def es_error_recuperable(cls, errores) -> bool:
+        return any(fragmento in str(error)
+                   for error in (errores or [])
+                   for fragmento, _, _ in cls._CAMPOS_RECUPERABLES)
+
+    @classmethod
     def _contiene_frase(cls, texto: str, frases) -> bool:
         limpio = f" {cls._normal(texto)} "
         return any(f" {cls._normal(f)} " in limpio for f in frases)
@@ -1122,11 +1128,15 @@ class EspecialistaTareas:
         normal = cls._normal(respuesta)
         if not normal:
             return True
-        texto = cls._normal(actual)
-        if normal in texto:
-            return True
+        texto = cls._normal(actual).split()
         palabras = [p for p in normal.split() if p not in cls._PALABRAS_RESPUESTA]
-        return bool(palabras) and all(p in texto.split() for p in palabras)
+        posicion = 0
+        for palabra in palabras:
+            try:
+                posicion = texto.index(palabra, posicion) + 1
+            except ValueError:
+                return False
+        return bool(palabras)
 
     @classmethod
     def _seccion_cumple_recuperacion(cls, clave: str, texto: str, errores) -> bool:
@@ -1291,16 +1301,25 @@ class EspecialistaTareas:
                 titulo=(titulo.group(1).strip() if titulo else self._titulo_de(pedido)),
                 secciones=esp.secciones, extra=esp.extra)
 
-        self._recuperaciones_por_ruta = recuperaciones
+        recuperaciones_anteriores = dict(getattr(self, "_recuperaciones_por_ruta", {}) or {})
+        recuperaciones = dict(recuperaciones_anteriores)
+        plan_anterior = self._plan
         recuperaciones[clave_ruta] = recuperaciones.get(clave_ruta, 0) + 1
-        self._plan = {
-            "modo": "rapido", "pedido": pedido or f"Construye «{esp.titulo}».",
-            "ruta": ruta, "ts": time.time(), "estado": "preguntando",
-            "especificacion": esp, "respuestas": 0, "errores_coder": errores,
-            "al_cerrar": al_cerrar, "recuperacion_respuestas": {},
-        }
-        pendientes = self._aclarar_campos_para_coder(claves) if claves else []
-        self._guardar_plan()
+        try:
+            self._recuperaciones_por_ruta = recuperaciones
+            self._plan = {
+                "modo": "rapido", "pedido": pedido or f"Construye «{esp.titulo}».",
+                "ruta": ruta, "ts": time.time(), "estado": "preguntando",
+                "especificacion": esp, "respuestas": 0, "errores_coder": errores,
+                "al_cerrar": al_cerrar, "recuperacion_respuestas": {},
+            }
+            pendientes = self._aclarar_campos_para_coder(claves) if claves else []
+            self._guardar_plan()
+        except Exception as error:
+            self._plan = plan_anterior
+            self._recuperaciones_por_ruta = recuperaciones_anteriores
+            print(f"[Tareas] no pude reabrir el plan: {error}")
+            return None
         self._plan["recuperacion_pendientes"] = pendientes
         huecos = [c for c, _ in huecos_especificacion(self._plan["especificacion"])]
         lista = self._lista_hablada(campos)

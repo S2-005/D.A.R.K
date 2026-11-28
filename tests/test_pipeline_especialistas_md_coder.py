@@ -284,6 +284,43 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         self.assertNotIn("Panel principal", tareas._plan["especificacion"].seccion("pantallas"))
         self.assertNotIn("traspaso", resultado)
 
+    def test_una_respuesta_sin_palabras_significativas_no_esta_incorporada(self):
+        self.assertFalse(EspecialistaTareas._respuesta_incorporada(
+            "Panel principal con el resumen.", "el la y"))
+
+    def test_un_prefijo_no_incorpora_la_respuesta_de_la_persona(self):
+        ruta = self.especificacion_en_disco()
+        tareas = self.tareas(SPEC_COMPLETA)
+        tareas._texto_online = Mock(return_value="")
+        errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
+        tareas.reabrir_por_error(str(ruta), errores)
+        tareas._pensar.side_effect = None
+        tareas._pensar.return_value = SPEC_COMPLETA.replace(
+            "- Inicio: total del mes y últimos gastos.",
+            "- Inicios de sesión: acceso con cuenta.")
+
+        tareas.atender_planificacion("inicio")
+
+        self.assertEqual(tareas._plan["especificacion"].seccion("pantallas"), "- inicio")
+        self.assertNotIn("Inicios de sesión", tareas._plan["especificacion"].seccion("pantallas"))
+
+    def test_una_negacion_no_incorpora_la_respuesta_de_la_persona(self):
+        ruta = self.especificacion_en_disco()
+        tareas = self.tareas(SPEC_COMPLETA)
+        tareas._texto_online = Mock(return_value="")
+        errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
+        tareas.reabrir_por_error(str(ruta), errores)
+        tareas._pensar.side_effect = None
+        tareas._pensar.return_value = SPEC_COMPLETA.replace(
+            "- Inicio: total del mes y últimos gastos.",
+            "- Catálogo y carrito; no incluir inicio.")
+
+        tareas.atender_planificacion("inicio, catálogo y carrito")
+
+        self.assertEqual(tareas._plan["especificacion"].seccion("pantallas"),
+                         "- inicio\n- catálogo\n- carrito")
+        self.assertNotIn("no incluir", tareas._plan["especificacion"].seccion("pantallas"))
+
     def test_un_reformateo_no_aclara_el_campo_ante_el_coder(self):
         ruta = self.especificacion_en_disco()
         reformateada = SPEC_COMPLETA.replace(
@@ -434,6 +471,28 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
                 tareas = self.tareas("")
                 self.assertIsNone(tareas.reabrir_por_error(str(ruta), errores))
                 self.assertFalse(tareas.planificacion_activa())
+
+    def test_un_fallo_al_guardar_no_deja_plan_ni_consume_la_recuperacion(self):
+        ruta = self.especificacion_en_disco()
+        revisada = SPEC_COMPLETA.replace(
+            "- Inicio: total del mes y últimos gastos.",
+            "- Inicio: panel principal con el total calculado y últimos gastos.")
+        tareas = self.tareas(revisada)
+        guardar = Mock(wraps=tareas._guardar_plan)
+        tareas._guardar_plan = guardar
+        guardar.side_effect = OSError("disco lleno")
+        errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
+
+        with patch("builtins.print"):
+            self.assertIsNone(tareas.reabrir_por_error(str(ruta), errores))
+
+        self.assertIsNone(tareas._plan)
+        self.assertFalse(tareas.planificacion_activa())
+        self.assertNotIn(os.path.normcase(str(ruta)), tareas._recuperaciones_por_ruta)
+
+        guardar.side_effect = None
+        self.assertIsNotNone(tareas.reabrir_por_error(str(ruta), errores))
+        self.assertTrue(tareas.planificacion_activa())
 
     def test_un_segundo_fallo_de_composicion_no_abre_otro_plan(self):
         ruta = self.especificacion_en_disco()

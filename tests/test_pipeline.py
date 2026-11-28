@@ -403,7 +403,9 @@ class PruebaPlanAntesDelCoder(unittest.TestCase):
 
     def nucleo(self, tareas=None):
         nucleo = DarkNucleo.__new__(DarkNucleo)
-        nucleo.esp_tareas = tareas or Mock(pide_app=Mock(return_value=True))
+        nucleo.esp_tareas = tareas or Mock(
+            pide_app=Mock(return_value=True),
+            es_error_recuperable=Mock(return_value=True))
         nucleo.speak = Mock()
         nucleo.overlay = Mock()
         nucleo.cerebro = Mock()
@@ -554,6 +556,28 @@ class PruebaPlanAntesDelCoder(unittest.TestCase):
         nucleo._armar_ventana_bg.assert_called_once()
         self.assertFalse(nucleo._command_lock.locked())
 
+    def test_el_metronomo_no_crea_otra_tarea_si_no_puede_cancelar_la_anterior(self):
+        for fallo in (False, RuntimeError("el Manager no responde")):
+            with self.subTest(fallo=fallo):
+                nucleo = self.nucleo()
+                nucleo._cliente_manager = Mock()
+                nucleo._cliente_manager.cancelar.return_value = False
+                if isinstance(fallo, Exception):
+                    nucleo._cliente_manager.cancelar.side_effect = fallo
+                nucleo._tareas_bg = queue.Queue()
+                nucleo._avisos_pendientes = queue.Queue()
+                pasos = [{"id": "paso-1", "tool": "escribir_codigo", "args": {}}]
+                nucleo._pasos_originales["tarea-plan"] = pasos
+                tarea = SimpleNamespace(id="tarea-plan", descripcion="Construye «App de gastos».")
+
+                with redirect_stdout(io.StringIO()):
+                    nucleo._ejecutar_tareas([tarea])
+
+                nucleo._crear_tarea.assert_not_called()
+                self.assertTrue(nucleo._tareas_bg.empty())
+                self.assertIs(nucleo._pasos_originales["tarea-plan"], pasos)
+                nucleo.speak.assert_called_once_with("No pude encolar ninguna tarea.")
+
     def test_el_worker_reabre_tareas_cuando_el_coder_echa_en_falta_campos(self):
         errores = ["falta «titulo»", "«secciones» debe ser una lista de 1 a 8 pantallas"]
         resultado = PasoResultado(
@@ -648,6 +672,41 @@ class PruebaPlanAntesDelCoder(unittest.TestCase):
                 nucleo.intencion.marcar_obsoleta.assert_not_called()
                 nucleo.intencion.marcar_cancelada.assert_not_called()
 
+    def test_el_cierre_no_acepta_una_intencion_que_ya_no_existe(self):
+        errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
+        for aprobado in (False, True):
+            with self.subTest(aprobado=aprobado):
+                resultado = PasoResultado(
+                    ok=False, estado="fallo", tool="escribir_codigo", paso_id="paso-1",
+                    mensaje="No pude componer la app.", error=errores[0],
+                    tipo_error="interno", reintentable=False,
+                    datos={"etapa": "composicion", "errores": errores,
+                           "especificacion": "C:/planes/gastos.md"},
+                )
+                nucleo = self.worker(resultado)
+                nucleo.esp_tareas.reabrir_por_error.return_value = {
+                    "decir": "El coder señaló campos faltantes. Ya preparé el plan."}
+                metodo = (nucleo.intencion.marcar_obsoleta if aprobado
+                          else nucleo.intencion.marcar_cancelada)
+                metodo.side_effect = [False, None]
+
+                with redirect_stdout(io.StringIO()), \
+                        self.assertRaisesRegex(RuntimeError, "fin del worker"):
+                    nucleo._worker_tareas_bg()
+
+                cerrar = nucleo.esp_tareas.reabrir_por_error.call_args.kwargs["al_cerrar"]
+                with redirect_stdout(io.StringIO()):
+                    self.assertIs(cerrar(aprobado), False)
+                    self.assertIs(cerrar(aprobado), True)
+
+                nucleo._cliente_manager.cancelar.assert_called_once_with("tarea-plan")
+                self.assertEqual(metodo.call_count, 2)
+                self.assertNotIn("tarea-plan", nucleo._pasos_originales)
+                if aprobado:
+                    nucleo.intencion.marcar_cancelada.assert_not_called()
+                else:
+                    nucleo.intencion.marcar_obsoleta.assert_not_called()
+
     def test_el_cierre_puede_reintentarse_sin_perder_el_paso_ya_cancelado(self):
         errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
         resultado = PasoResultado(
@@ -702,6 +761,25 @@ class PruebaPlanAntesDelCoder(unittest.TestCase):
 
         nucleo._cliente_manager.pausar.assert_called_once_with("tarea-plan")
 
+    def test_una_pausa_fallida_no_se_anuncia_como_completada(self):
+        for fallo in (False, RuntimeError("el Manager no responde")):
+            with self.subTest(fallo=fallo):
+                nucleo = self.nucleo()
+                nucleo._cliente_manager = Mock()
+                nucleo._cliente_manager.pausar.return_value = False
+                if isinstance(fallo, Exception):
+                    nucleo._cliente_manager.pausar.side_effect = fallo
+                nucleo._avisos_pendientes = queue.Queue()
+
+                with redirect_stdout(io.StringIO()):
+                    nucleo._pausar_tarea_por_fallo(
+                        "tarea-plan", {"id": "paso-1"}, "error de composición")
+
+                nucleo._cliente_manager.pausar.assert_called_once_with("tarea-plan")
+                mensaje = nucleo._avisos_pendientes.get_nowait()
+                self.assertIn("no confirmó la pausa", mensaje.lower())
+                self.assertNotIn("quedó pausada", mensaje.lower())
+
     def test_si_no_se_puede_pausar_no_se_publica_como_recuperacion(self):
         errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
         resultado = PasoResultado(
@@ -715,34 +793,44 @@ class PruebaPlanAntesDelCoder(unittest.TestCase):
         nucleo.esp_tareas.reabrir_por_error.return_value = {
             "decir": "El coder señaló campos faltantes. Ya preparé el plan."}
         nucleo._cliente_manager.pausar.return_value = False
+        nucleo._pausar_tarea_por_fallo = Mock(
+            wraps=DarkNucleo._pausar_tarea_por_fallo.__get__(nucleo, DarkNucleo))
 
         with redirect_stdout(io.StringIO()), \
                 self.assertRaisesRegex(RuntimeError, "fin del worker"):
             nucleo._worker_tareas_bg()
 
-        nucleo._pausar_tarea_por_fallo.assert_called_once()
+        nucleo._cliente_manager.pausar.assert_called_once_with("tarea-plan")
+        nucleo._pausar_tarea_por_fallo.assert_not_called()
         nucleo.intencion.marcar_fallida.assert_called_once_with("i-1")
-        self.assertTrue(nucleo._avisos_pendientes.empty())
+        mensaje = nucleo._avisos_pendientes.get_nowait()
+        self.assertIn("no confirmó la pausa", mensaje.lower())
+        self.assertNotIn("quedó pausada", mensaje.lower())
 
     def test_el_worker_no_reabre_tareas_por_un_fallo_de_json(self):
-        errores = ["la respuesta no contiene un objeto JSON completo"]
-        resultado = PasoResultado(
-            ok=False, estado="fallo", tool="escribir_codigo", paso_id="paso-1",
-            mensaje="No pude componer la app.", error=errores[0],
-            tipo_error="interno", reintentable=False,
-            datos={"etapa": "composicion", "errores": errores,
-                   "especificacion": "C:/planes/gastos.md"},
-        )
-        nucleo = self.worker(resultado)
-        nucleo.esp_tareas.reabrir_por_error.return_value = None
+        for error in ("la respuesta no contiene un objeto JSON completo",
+                      "Read timed out",
+                      "cuota diaria agotada; trabajo pausado en .dark_project.json"):
+            with self.subTest(error=error):
+                resultado = PasoResultado(
+                    ok=False, estado="fallo", tool="escribir_codigo", paso_id="paso-1",
+                    mensaje="No pude componer la app.", error=error,
+                    tipo_error="interno", reintentable=False,
+                    datos={"etapa": "composicion", "errores": [error],
+                           "especificacion": "C:/planes/gastos.md"},
+                )
+                nucleo = self.worker(resultado)
+                nucleo.esp_tareas = EspecialistaTareas(
+                    chat_provider=Mock(), cliente_manager=Mock(), helpers={})
+                nucleo.esp_tareas.reabrir_por_error = Mock()
 
-        with redirect_stdout(io.StringIO()), \
-                self.assertRaisesRegex(RuntimeError, "fin del worker"):
-            nucleo._worker_tareas_bg()
+                with redirect_stdout(io.StringIO()), \
+                        self.assertRaisesRegex(RuntimeError, "fin del worker"):
+                    nucleo._worker_tareas_bg()
 
-        nucleo.esp_tareas.reabrir_por_error.assert_called_once()
-        nucleo._pausar_tarea_por_fallo.assert_called_once()
-        nucleo.intencion.marcar_fallida.assert_called_once_with("i-1")
+                nucleo.esp_tareas.reabrir_por_error.assert_not_called()
+                nucleo._pausar_tarea_por_fallo.assert_called_once()
+                nucleo.intencion.marcar_fallida.assert_called_once_with("i-1")
 
 
 class PruebaPropuestaInterfazTareas(unittest.TestCase):

@@ -6554,7 +6554,18 @@ class DarkNucleo:
                 )
                 continue
 
-            self._cliente_manager.cancelar(tid)
+            try:
+                cancelada = self._cliente_manager.cancelar(tid)
+            except Exception as error:
+                print(f"[metrónomo] no pude cancelar la tarea anterior: {error}")
+                self._avisos_pendientes.put(
+                    f"No pude cancelar la tarea anterior: {desc[:60]}. No he creado otra.")
+                continue
+            if not cancelada:
+                print("[metrónomo] el Manager no confirmó la cancelación de la tarea anterior")
+                self._avisos_pendientes.put(
+                    f"No pude cancelar la tarea anterior: {desc[:60]}. No he creado otra.")
+                continue
             task_mgr_id = self._crear_tarea(
                 desc[:120],
                 pasos=[{"id": p["id"], "descripcion": p["tool"]} for p in pasos],
@@ -6695,11 +6706,17 @@ class DarkNucleo:
                     resultado_cadena.estado = "esperando_confirmacion"
                     break
                 if not resultado_paso.ok:
-                    if self._recuperar_plan_por_fallo(tarea, paso, resultado_paso):
+                    recuperacion = self._recuperar_plan_por_fallo(tarea, paso, resultado_paso)
+                    if recuperacion is True:
                         plan_reabierto = True
                         resultado_cadena.ok = False
                         resultado_cadena.estado = "fallo"
                         resultado_cadena.error_global = "Tareas reabrió el plan."
+                        break
+                    if recuperacion is False:
+                        resultado_cadena.ok = False
+                        resultado_cadena.estado = "fallo"
+                        resultado_cadena.error_global = "No pude iniciar la recuperación del plan."
                         break
                     self._pausar_tarea_por_fallo(
                         tarea_id, paso,
@@ -6838,25 +6855,32 @@ class DarkNucleo:
             print(f"DEBUG - [PASO {paso_id}] reintento en {espera:.1f}s")
             time.sleep(espera)
 
-    def _recuperar_plan_por_fallo(self, tarea, paso, resultado) -> bool:
+    def _recuperar_plan_por_fallo(self, tarea, paso, resultado):
+        """None no es recuperable; False no se pudo establecer; True quedó reabierto."""
         if (paso.get("tool") != "escribir_codigo"
                 or getattr(resultado, "tool", "") != "escribir_codigo"):
-            return False
+            return None
         datos = getattr(resultado, "datos", None)
         if not isinstance(datos, dict) or datos.get("etapa") != "composicion":
-            return False
+            return None
         errores = datos.get("errores")
         if not isinstance(errores, (list, tuple)):
-            return False
+            return None
+        tareas = getattr(self, "esp_tareas", None)
+        clasificar = getattr(tareas, "es_error_recuperable", None)
+        if callable(clasificar) and not clasificar(list(errores)):
+            return None
         args = paso.get("args") or {}
         ruta = datos.get("especificacion") or args.get("contenido_md")
         if not isinstance(ruta, str) or not ruta:
             return False
-        reabrir = getattr(getattr(self, "esp_tareas", None), "reabrir_por_error", None)
+        reabrir = getattr(tareas, "reabrir_por_error", None)
         if not callable(reabrir):
             return False
         candado = getattr(self, "_plan_lock", None)
         if candado is None or not candado.acquire(blocking=False):
+            self._avisos_pendientes.put(
+                "No pude iniciar la recuperación del plan: otra planificación sigue en curso.")
             return False
         tarea_id = tarea.get("task_manager_id")
         intencion_id = tarea.get("intencion_id")
@@ -6876,9 +6900,12 @@ class DarkNucleo:
             if intencion_id and not cierre["intencion"]:
                 try:
                     if aprobado:
-                        self.intencion.marcar_obsoleta(intencion_id)
+                        cerrada = self.intencion.marcar_obsoleta(intencion_id)
                     else:
-                        self.intencion.marcar_cancelada(intencion_id)
+                        cerrada = self.intencion.marcar_cancelada(intencion_id)
+                    if cerrada is False:
+                        print("[Tareas] no pude cerrar la intención anterior")
+                        return False
                 except Exception as error:
                     print(f"[Tareas] no pude cerrar la intención anterior: {error}")
                     return False
@@ -6889,10 +6916,14 @@ class DarkNucleo:
             if tarea_id:
                 try:
                     if not self._cliente_manager.pausar(tarea_id):
-                        print("[Tareas] el Manager no confirmó la pausa de la tarea anterior")
+                        self._avisos_pendientes.put(
+                            "No pude reabrir el plan: el Manager no confirmó la pausa "
+                            "de la tarea anterior.")
                         return False
                 except Exception as error:
-                    print(f"[Tareas] no pude pausar la tarea anterior: {error}")
+                    self._avisos_pendientes.put(
+                        f"No pude reabrir el plan: no se confirmó la pausa de la tarea "
+                        f"anterior ({error}).")
                     return False
             respuesta = reabrir(
                 ruta, list(errores),
@@ -6900,24 +6931,35 @@ class DarkNucleo:
                 al_cerrar=cerrar_intento)
         except Exception as error:
             print(f"[Tareas] no pude reabrir el plan por el fallo del coder: {error}")
+            self._avisos_pendientes.put(
+                f"No pude reabrir el plan por el fallo del coder: {error}")
             return False
         finally:
             candado.release()
         if not isinstance(respuesta, dict) or not respuesta.get("decir"):
+            self._avisos_pendientes.put(
+                "No pude reabrir el plan para corregir el fallo del coder.")
             return False
         self._avisos_pendientes.put(respuesta["decir"])
         return True
 
     def _pausar_tarea_por_fallo(self, tarea_id, paso, detalle):
+        pausada = not bool(tarea_id)
         if tarea_id:
-            self._cliente_manager.pausar(tarea_id)
+            try:
+                pausada = self._cliente_manager.pausar(tarea_id)
+            except Exception as error:
+                print(f"[BG] no pude pausar la tarea: {error}")
+                pausada = False
         paso_id = paso.get("id", paso.get("tool", "?"))
         if detalle == "Esa acción solo se puede hacer desde el equipo.":
             self._avisos_pendientes.put(detalle)
             return
+        estado_pausa = ("La tarea quedó pausada." if pausada
+                        else "El Manager no confirmó la pausa.")
         self._avisos_pendientes.put(
             f"No pude completar el paso '{paso_id}' tras {MAX_REINTENTOS_PASO + 1} intentos. "
-            f"Error: {detalle[:200]}. La tarea quedó pausada."
+            f"Error: {detalle[:200]}. {estado_pausa}"
         )
 
     def _recursos_suficientes_para(self, modelo):

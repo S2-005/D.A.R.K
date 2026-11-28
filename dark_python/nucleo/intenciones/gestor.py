@@ -2984,10 +2984,10 @@ class GestorIntenciones:
         self._cambiar_estado(intencion_id, RESUELTA)
 
     def marcar_cancelada(self, intencion_id):
-        self._cambiar_estado(intencion_id, CANCELADA)
+        return self._cambiar_estado(intencion_id, CANCELADA)
 
     def marcar_obsoleta(self, intencion_id):
-        self._cambiar_estado(intencion_id, OBSOLETA)
+        return self._cambiar_estado(intencion_id, OBSOLETA)
 
     def marcar_fallida(self, intencion_id):
         """V4.b — la acción asociada falló (worker de fondo, cadena, etc.).

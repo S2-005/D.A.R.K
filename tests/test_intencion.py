@@ -256,6 +256,15 @@ class PruebasIntencion(unittest.TestCase):
         self.assertEqual(normalizar("ciérralo"), "cerrar")
         self.assertEqual(normalizar("¿me gustaría que pongas música?"), "poner música")
 
+    def test_marcar_cancelada_u_obsoleta_devuelve_si_cerro_la_intencion(self):
+        gestor = self.nuevo_gestor()
+        self.assertIs(gestor.marcar_cancelada("no-existe"), False)
+        self.assertIs(gestor.marcar_obsoleta("no-existe"), False)
+        intencion = gestor.interpretar("abre spotify")
+        self.assertIs(gestor.marcar_cancelada(intencion.id), True)
+        otra = gestor.interpretar("abre chrome")
+        self.assertIs(gestor.marcar_obsoleta(otra.id), True)
+
     def test_correccion_entre_turnos_crea_undo(self):
         gestor = self.nuevo_gestor()
         anterior = gestor.interpretar("abre spotify")

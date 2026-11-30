@@ -93,25 +93,55 @@ SPEC_PERSISTENCIA_CONTRADICTORIA = SPEC_COMPLETA.replace(
     "Gasto: importe, categoría, fecha y nota; en localStorage.",
     "Gasto: importe, categoría, fecha y nota; solo en memoria, sin persistencia.")
 
-ERROR_FONDO_3D = (
-    "el fondo 3D es decorativo: no presentes CPU, GPU o RAM como hardware "
-    "flotante seleccionable")
+ERROR_PAGO_REAL = (
+    "el kit no ejecuta pago real: usa un checkout local sin cobro ni pasarela")
 
-SPEC_HARDWARE_CONTRADICTORIO = SPEC_COMPLETA.replace(
-    "Anotar gastos del hogar y ver en qué se va el dinero.",
-    "Tienda inmersiva con efectos 3D y hardware interactivo.").replace(
-    "- Inicio: total del mes y últimos gastos.",
-    "- Tienda inmersiva 3D: fondo decorativo 3D no interactivo con estética de hardware.").replace(
-    "Sobria y densa.",
-    "CPU, GPU y RAM flotantes y seleccionables en 3D.\nSobria y densa.")
+SPEC_PAGO_CONTRADICTORIO = SPEC_COMPLETA.replace(
+    "- MVP: anotar y listar gastos.",
+    "- MVP: anotar y listar gastos con pago real.")
 
-SPEC_HARDWARE_DECORATIVO = SPEC_HARDWARE_CONTRADICTORIO.replace(
-    "Tienda inmersiva con efectos 3D y hardware interactivo.",
-    "Tienda inmersiva con un fondo decorativo.").replace(
-    "- Tienda inmersiva 3D: fondo decorativo 3D no interactivo con estética de hardware.",
-    "- Tienda inmersiva: fondo decorativo con estética de hardware.").replace(
-    "CPU, GPU y RAM flotantes y seleccionables en 3D.",
-    "Fondo 3D decorativo y no interactivo.")
+SPEC_PAGO_LOCAL = SPEC_PAGO_CONTRADICTORIO.replace(
+    "pago real", "checkout local sin cobro")
+
+SPEC_OBJETOS_3D = """# Especificación: Tienda de componentes
+
+## 1. Visión
+Una tienda local de componentes para PC con catálogo, carrito y acceso de usuario.
+
+## 2. Usuarios y escenarios
+Una persona que explora componentes y prepara un pedido en su navegador.
+
+## 3. Pantallas y flujo
+- Inicio: CPU, GPU y RAM flotando sobre un fondo violeta.
+- Catálogo: buscar componentes y agregarlos al carrito.
+- Carrito: revisar cantidades y confirmar un pedido local.
+- Acceso: panel de registro integrado en una CPU.
+
+## 4. Datos
+Producto: nombre, precio y stock; en localStorage.
+Pedido: total y fecha; en localStorage.
+LineaPedido: producto, pedido, cantidad, precio unitario y subtotal; en localStorage.
+Usuario: nombre de usuario; en localStorage.
+
+## 5. Funcionalidades
+- MVP: buscar productos, agregar al carrito, checkout local y registro de usuario.
+- CPU, GPU y RAM flotantes y seleccionables con animaciones de movimiento 3D.
+- La CPU del panel de registro avanza desde el fondo hacia el frente.
+
+## 6. Dirección visual
+Fondo violeta, hardware técnico y una identidad propia de tienda de componentes.
+
+## 7. Stack
+React con Vite: varias vistas interactivas y estado compartido.
+
+## 8. Criterios de aceptación
+- CPU, GPU y RAM se renderizan en 3D y cambian de posición al seleccionarse.
+- El panel de registro pertenece a la CPU y esta se adelanta al abrirlo.
+- El carrito y el pedido usan registros persistentes reales.
+
+## 9. Fuera de alcance
+Pago real y sincronización en la nube.
+"""
 
 
 class PruebaPlanificadorDeProyectos(unittest.TestCase):
@@ -176,7 +206,22 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         self.assertIn("checkout local", prompt)
         self.assertIn("acceso local", prompt)
         self.assertIn("no es autenticación segura", prompt)
-        self.assertIn("fondo decorativo", prompt)
+        for clave in ("objetos3d", "panel3d", "cpu", "gpu", "ram", "seleccionable"):
+            self.assertIn(clave, prompt)
+
+    def test_una_tienda_web_de_componentes_recibe_las_reglas_de_la_app(self):
+        pedido = ("Vamos a crear una página web para vender componentes para PC y gaming, "
+                  "con catálogo, carrito, registro y CPU, GPU y RAM flotantes.")
+        self.assertTrue(EspecialistaTareas.pide_app(pedido))
+        self.assertTrue(EspecialistaTareas.pide_app("hazme una tienda de componentes"))
+        tareas = self.tareas(SPEC_OBJETOS_3D)
+
+        tareas.iniciar_planificacion(pedido, "rapido")
+
+        for llamada in tareas._pensar.call_args_list:
+            prompt = llamada.args[0]
+            for clave in ("panel3d", "cpu", "gpu", "ram", "seleccionable"):
+                self.assertIn(clave, prompt)
 
     def test_el_resumen_entiende_el_formato_que_escribe_el_modelo(self):
         """Negritas y «[supuesto: motivo]», como salió de Groq el 25-11-2026."""
@@ -263,20 +308,20 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
                 self.assertTrue(tareas.planificacion_activa())
 
     def test_delegar_corrige_toda_la_coherencia_y_pide_aprobacion(self):
-        original = leer_especificacion(SPEC_HARDWARE_CONTRADICTORIO)
+        original = leer_especificacion(SPEC_PAGO_CONTRADICTORIO)
         for frase in ("hazlo tú", "haz tú los elementos", "hazlo todo", "decide tú"):
             with self.subTest(frase=frase):
-                tareas = self.tareas(SPEC_HARDWARE_CONTRADICTORIO,
-                                     SPEC_HARDWARE_CONTRADICTORIO,
-                                     SPEC_HARDWARE_CONTRADICTORIO,
-                                     SPEC_HARDWARE_CONTRADICTORIO,
-                                     SPEC_HARDWARE_DECORATIVO)
+                tareas = self.tareas(SPEC_PAGO_CONTRADICTORIO,
+                                     SPEC_PAGO_CONTRADICTORIO,
+                                     SPEC_PAGO_CONTRADICTORIO,
+                                     SPEC_PAGO_CONTRADICTORIO,
+                                     SPEC_PAGO_LOCAL)
 
-                inicio = tareas.iniciar_planificacion("hazme una tienda de componentes", "rapido")
+                inicio = tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
 
                 self.assertIn("¿Qué debe quedar en el MVP?", inicio["decir"])
                 self.assertEqual(tareas._pensar.call_count, 4, "solo hay una reescritura automática")
-                self.assertEqual(tareas._plan["errores_coherencia"], [ERROR_FONDO_3D])
+                self.assertEqual(tareas._plan["errores_coherencia"], [ERROR_PAGO_REAL])
 
                 resultado = tareas.atender_planificacion(frase)
 
@@ -285,9 +330,8 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
                 self.assertIn("La persona te deja decidir", prompt)
                 self.assertIn("Conserva el pedido de la persona", prompt)
                 self.assertIn("no inventes datos operativos", prompt.lower())
-                self.assertIn("decorativo", prompt.lower())
-                self.assertIn("no hardware flotante seleccionable", prompt.lower())
-                self.assertIn(ERROR_FONDO_3D, prompt)
+                self.assertIn("checkout local", prompt.lower())
+                self.assertIn(ERROR_PAGO_REAL, prompt)
                 self.assertNotIn("traspaso", resultado)
                 self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
                 self.assertEqual(tareas._plan["errores_coherencia"], [])
@@ -295,24 +339,50 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
                 self.assertTrue(tareas.planificacion_activa())
                 esp = tareas._plan["especificacion"]
                 self.assertEqual(validar_coherencia_especificacion(esp), ())
-                self.assertEqual(esp.seccion("vision"), "Tienda inmersiva con un fondo decorativo.")
-                self.assertIn("Fondo 3D decorativo y no interactivo.", esp.seccion("visual"))
-                for clave in ("usuarios", "datos", "funcionalidades", "stack", "criterios",
+                self.assertIn("checkout local sin cobro", esp.seccion("funcionalidades"))
+                for clave in ("usuarios", "pantallas", "datos", "visual", "stack", "criterios",
                               "fuera_de_alcance"):
                     self.assertEqual(esp.seccion(clave), original.seccion(clave),
                                      "delegar no inventa datos ni funcionalidad")
 
+    def test_hazlos_tu_conserva_los_objetos_3d_y_delega_su_construccion(self):
+        original = leer_especificacion(SPEC_OBJETOS_3D)
+        for frase in ("hazlos tú", "hazlos tu"):
+            with self.subTest(frase=frase):
+                tareas = self.tareas(SPEC_OBJETOS_3D)
+
+                inicio = tareas.iniciar_planificacion(
+                    "hazme una tienda de componentes con CPU, GPU y RAM flotantes", "rapido")
+
+                self.assertEqual(validar_coherencia_especificacion(tareas._plan["especificacion"]), ())
+                self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
+                self.assertEqual(tareas._pensar.call_count, 3, "tres lotes escriben el plan completo")
+                self.assertNotIn("¿Qué debe quedar en el MVP?", inicio["decir"])
+
+                resultado = tareas.atender_planificacion(frase)
+
+                self.assertEqual(tareas._pensar.call_count, 3, "no reescribe el plan para eliminar objetos")
+                self.assertIn("traspaso", resultado)
+                self.assertFalse(tareas.planificacion_activa())
+                ruta = Path(resultado["traspaso"]["especificacion"])
+                traspaso = leer_especificacion(ruta.read_text(encoding="utf-8"))
+                for clave in ("vision", "usuarios", "pantallas", "datos", "funcionalidades",
+                              "visual", "stack", "criterios", "fuera_de_alcance"):
+                    self.assertEqual(traspaso.seccion(clave), original.seccion(clave))
+                self.assertIn("CPU, GPU y RAM flotantes", resultado["traspaso"]["tarea"])
+                self.assertIn("panel de registro integrado en una CPU", resultado["traspaso"]["tarea"])
+
     def test_delegar_no_aprueba_si_la_contradiccion_persiste(self):
-        tareas = self.tareas(SPEC_HARDWARE_CONTRADICTORIO)
-        tareas.iniciar_planificacion("hazme una tienda de componentes", "rapido")
+        tareas = self.tareas(SPEC_PAGO_CONTRADICTORIO)
+        tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
 
         resultado = tareas.atender_planificacion("decide tú")
 
         self.assertEqual(tareas._pensar.call_count, 5)
         self.assertNotIn("traspaso", resultado)
         self.assertEqual(tareas._plan["estado"], "preguntando")
-        self.assertEqual(tareas._plan["errores_coherencia"], [ERROR_FONDO_3D])
-        self.assertIn("fondo 3D", resultado["decir"])
+        self.assertEqual(tareas._plan["errores_coherencia"], [ERROR_PAGO_REAL])
+        self.assertIn("pago real", resultado["decir"])
         self.assertTrue(tareas.planificacion_activa())
 
     def test_el_traspaso_revalida_la_coherencia_antes_de_cerrar_el_plan(self):
@@ -381,8 +451,8 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
             "el plan pide busqueda: declara una acción «busqueda»",
             "acción «carrito-compras»: esta acción necesita un modelo persistente",
             "el kit no envía mensajes: usa mensajes locales con aviso de que no se envía",
-            "el fondo 3D es decorativo: no presentes CPU, GPU o RAM como hardware "
-            "flotante seleccionable",
+            "el plan pide selección 3D: declara un objeto con «seleccionable»: true",
+            "sección «inicio», panel3d: el objeto «cpu-registro» no existe",
         )
         for error in errores:
             with self.subTest(error=error):

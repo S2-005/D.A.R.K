@@ -174,6 +174,7 @@ __all__ = [
     "ESTILO",
     "NAVEGACIONES",
     "BLOQUES_APP",
+    "OBJETOS3D_APP",
     "ACCIONES_APP",
     "TIPOS_CAMPO_APP",
     "validar_coherencia_especificacion",
@@ -927,8 +928,9 @@ def validar_mundo(datos: Any) -> Tuple[dict, Tuple[str, ...]]:
 NAVEGACIONES: Tuple[str, ...] = ("lateral", "superior")
 BLOQUES_APP: Tuple[str, ...] = (
     "estadisticas", "lista", "formulario", "texto",
-    "tabla", "grafico", "progreso", "agenda", "kanban",
+    "tabla", "grafico", "progreso", "agenda", "kanban", "panel3d",
 )
+OBJETOS3D_APP: Tuple[str, ...] = ("cpu", "gpu", "ram")
 ACCIONES_APP: Tuple[str, ...] = (
     "crud", "busqueda", "carrito", "checkout", "acceso-local", "mensajes_locales", "enlace",
 )
@@ -1146,12 +1148,6 @@ def validar_coherencia_especificacion(especificacion: Especificacion) -> Tuple[s
                        "en este navegador")
     if _plan_exige(incluido, r"\b(?:env[ií]o\s+real|enviar\s+(?:el\s+)?mensaje\s+por\s+correo)\b"):
         errores.append("el kit no envía mensajes: usa mensajes locales con aviso de que no se envía")
-    hardware = (r"\b(?:hardware|cpu|gpu|rams?)\b[^.;\n]{0,100}\b(?:3d|flot\w*|seleccion\w*|"
-                r"interactiv\w*)\b|\b(?:3d|flot\w*|seleccion\w*|interactiv\w*)\b[^.;\n]{0,100}"
-                r"\b(?:hardware|cpu|gpu|rams?)\b")
-    if _plan_exige(incluido, hardware):
-        errores.append("el fondo 3D es decorativo: no presentes CPU, GPU o RAM como hardware "
-                       "flotante seleccionable")
     return tuple(errores)
 
 
@@ -1180,7 +1176,127 @@ def validar_cobertura_app(app: Mapping[str, Any], plan_texto: Optional[str]) -> 
             and not any(crud.get("permitir_eliminar") is True for crud in cruds)):
         errores.append("el plan pide eliminar datos: declara una acción «crud» "
                        "con «permitir_eliminar»: true")
+
+    objetos = app.get("objetos3d") if isinstance(app, Mapping) else None
+    objetos = objetos if isinstance(objetos, list) else []
+    por_tipo_objeto: dict = {}
+    for objeto in objetos:
+        if isinstance(objeto, dict) and objeto.get("tipo") in OBJETOS3D_APP:
+            por_tipo_objeto.setdefault(objeto["tipo"], []).append(objeto)
+    patrones_objeto = {"cpu": r"\bcpu\b", "gpu": r"\bgpu\b", "ram": r"\brams?\b"}
+    tipos_pedidos = [tipo for tipo, patron in patrones_objeto.items() if _plan_exige(plan, patron)]
+    seleccion_3d = (r"\b(?:3d|flot\w*|animaci[oó]n\w*)\b[^.;\n]{0,120}\bseleccion\w*\b|"
+                    r"\bseleccion\w*\b[^.;\n]{0,120}\b(?:3d|flot\w*|animaci[oó]n\w*)\b")
+    exige_seleccion = _plan_exige(plan, seleccion_3d)
+    for tipo in tipos_pedidos:
+        if not por_tipo_objeto.get(tipo):
+            errores.append(f"el plan pide objeto 3D {tipo}: declara «objetos3d» con tipo «{tipo}»")
+        if exige_seleccion and not any(objeto.get("seleccionable") is True
+                                      for objeto in por_tipo_objeto.get(tipo, [])):
+            errores.append(f"el plan pide selección 3D: el objeto 3D {tipo} necesita "
+                           "«seleccionable»: true")
+    if exige_seleccion and not tipos_pedidos and not any(
+            objeto.get("seleccionable") is True for objeto in objetos if isinstance(objeto, dict)):
+        errores.append("el plan pide selección 3D: declara un objeto con «seleccionable»: true")
+
+    panel_objeto = (r"\bpanel\b[^.;\n]{0,100}\b(?:cpu|gpu|rams?|hardware|objeto\s+3d)\b|"
+                    r"\b(?:cpu|gpu|rams?|hardware|objeto\s+3d)\b[^.;\n]{0,100}\bpanel\b")
+    if _plan_exige(plan, panel_objeto):
+        objetos_por_id = {objeto.get("id"): objeto for objeto in objetos if isinstance(objeto, dict)}
+        paneles = [bloque for seccion in app.get("secciones", [])
+                   for bloque in seccion.get("bloques", [])
+                   if isinstance(bloque, dict) and bloque.get("tipo") == "panel3d"]
+        exige_cpu = _plan_exige(plan, r"\bpanel\b[^.;\n]{0,100}\bcpu\b")
+        cubierto = any(objetos_por_id.get(panel.get("objeto"), {}).get("tipo") == "cpu"
+                       for panel in paneles) if exige_cpu else bool(paneles)
+        if not cubierto:
+            errores.append("el plan pide panel3d: integra el panel en un bloque «panel3d» "
+                           "referenciado por el objeto 3D pedido")
     return tuple(errores)
+
+
+def _validar_objetos3d_app(datos: Any, fondo3d: bool, errores: List[str]) -> List[dict]:
+    if datos is None:
+        return []
+    if not isinstance(datos, list) or len(datos) > 8:
+        errores.append("«objetos3d» debe ser una lista de hasta 8 objetos")
+        return []
+    objetos: List[dict] = []
+    ids = set()
+    for indice, crudo in enumerate(datos, 1):
+        donde = f"objeto 3D {indice}"
+        if not isinstance(crudo, dict):
+            errores.append(f"{donde}: debe ser un objeto")
+            continue
+        identificador = crudo.get("id")
+        if not isinstance(identificador, str) or not identificador:
+            errores.append(f"{donde}: necesita «id»")
+            continue
+        slug = _slug_app(identificador)
+        if identificador != slug or not slug or slug in ids:
+            errores.append(f"{donde}: «id» debe ser un slug único en minúsculas")
+            continue
+        tipo = crudo.get("tipo")
+        if tipo not in OBJETOS3D_APP:
+            errores.append(f"{donde}: «tipo» debe ser uno de {', '.join(OBJETOS3D_APP)}")
+            continue
+        posicion = crudo.get("posicion")
+        if (not isinstance(posicion, list) or len(posicion) != 3
+                or any(not _numero_app_finito(valor) for valor in posicion)):
+            errores.append(f"{donde}: «posicion» necesita tres números finitos")
+            continue
+        if not (-8 <= posicion[0] <= 8 and -8 <= posicion[1] <= 8
+                and -12 <= posicion[2] <= -1):
+            errores.append(f"{donde}: «posicion» está fuera del rango seguro")
+            continue
+        escala = crudo.get("escala", 1)
+        if not _numero_app_finito(escala) or not 0.25 <= escala <= 2.5:
+            errores.append(f"{donde}: «escala» debe estar entre 0.25 y 2.5")
+            continue
+        seleccionable = crudo.get("seleccionable", True)
+        if not isinstance(seleccionable, bool):
+            errores.append(f"{donde}: «seleccionable» debe ser un booleano (true o false)")
+            seleccionable = True
+        normal = {"id": slug, "tipo": tipo, "posicion": list(posicion), "escala": escala,
+                  "seleccionable": seleccionable}
+        ids.add(slug)
+        objetos.append(normal)
+    if objetos and not fondo3d:
+        errores.append("«objetos3d» necesita «fondo3d»: true")
+    return objetos
+
+
+def _validar_paneles3d_app(app: dict, errores: List[str]) -> None:
+    objetos = {objeto["id"]: objeto for objeto in app["objetos3d"]}
+    acciones = {accion["id"]: accion for accion in app["acciones"]}
+    objetos_con_panel = set()
+    acciones_integradas = set()
+    for seccion in app["secciones"]:
+        for bloque in seccion["bloques"]:
+            if bloque["tipo"] != "panel3d":
+                continue
+            donde = f"sección «{seccion['id']}», panel3d"
+            oid = bloque["objeto"]
+            objeto = objetos.get(oid)
+            if objeto is None:
+                errores.append(f"{donde}: el objeto «{oid}» no existe")
+            elif not objeto["seleccionable"]:
+                errores.append(f"{donde}: el objeto «{oid}» debe ser «seleccionable»: true")
+            if oid in objetos_con_panel:
+                errores.append(f"{donde}: el objeto «{oid}» ya tiene otro panel3d")
+            objetos_con_panel.add(oid)
+            aid = bloque["accion"]
+            accion = acciones.get(aid)
+            if accion is None:
+                errores.append(f"{donde}: la acción «{aid}» no existe")
+                continue
+            if accion["tipo"] != "acceso-local":
+                errores.append(f"{donde}: la acción «{aid}» debe ser de tipo «acceso-local»")
+            if accion["pantalla"] != seccion["id"]:
+                errores.append(f"{donde}: la acción «{aid}» debe estar en la misma pantalla")
+            if aid in acciones_integradas:
+                errores.append(f"{donde}: la acción «{aid}» ya está integrada dos veces")
+            acciones_integradas.add(aid)
 
 
 def _validar_direccion_visual(datos: Any, personalidad: str) -> Tuple[dict, List[str]]:
@@ -1674,6 +1790,7 @@ def validar_app(datos: Any, plan_texto: Optional[str] = None) -> Tuple[dict, Tup
         errores.append(f"«personalidad» debe ser una de {', '.join(TIPOGRAFIAS)}")
         app["personalidad"] = "tecnica"
     app["fondo3d"] = _booleano_app(datos, "fondo3d", True, "", errores)
+    app["objetos3d"] = _validar_objetos3d_app(datos.get("objetos3d"), app["fondo3d"], errores)
     direccion, errores_direccion = _validar_direccion_visual(
         datos.get("direccion_visual"), app["personalidad"])
     app["direccion_visual"] = direccion
@@ -2195,10 +2312,21 @@ def validar_app(datos: Any, plan_texto: Optional[str] = None) -> Tuple[dict, Tup
                 bloque = validar_kanban(b, dondeb)
                 if bloque is None:
                     continue
+            elif tipo == "panel3d":
+                objeto = b.get("objeto")
+                accion = b.get("accion")
+                if not isinstance(objeto, str) or not objeto:
+                    errores.append(f"{dondeb}: «panel3d» necesita «objeto»")
+                    continue
+                if not isinstance(accion, str) or not accion:
+                    errores.append(f"{dondeb}: «panel3d» necesita «accion»")
+                    continue
+                bloque = {"tipo": "panel3d", "objeto": objeto, "accion": accion}
             seccion["bloques"].append(bloque)
         app["secciones"].append(seccion)
 
     app["acciones"] = _validar_acciones_app(datos.get("acciones"), app, modelos, plan_texto, errores)
+    _validar_paneles3d_app(app, errores)
     errores.extend(validar_cobertura_app(app, plan_texto))
     bloques = [bloque for seccion in app["secciones"] for bloque in seccion["bloques"]]
     if _plan_exige_formulario(plan_texto) and not any(

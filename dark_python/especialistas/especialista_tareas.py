@@ -794,7 +794,8 @@ class EspecialistaTareas:
         return False
 
     FRASES_APROBACION = (
-        "si", "sí", "dale", "adelante", "hazlo", "construye", "construyelo", "constrúyelo",
+        "si", "sí", "dale", "adelante", "hazlo", "hazlos tu", "hazlos tú",
+        "construye", "construyelo", "constrúyelo",
         "pasaselo a coder", "pásaselo a coder", "pasalo a coder", "pásalo a coder",
         "pasaselo al coder", "pásaselo al coder", "pasalo al coder", "pásalo al coder",
         "perfecto", "me gusta", "esta bien", "está bien", "de acuerdo", "listo",
@@ -841,7 +842,17 @@ class EspecialistaTareas:
          ("funcionalidades", "datos")),
         ("el kit no envía mensajes", "los mensajes locales sin promesa de envío",
          ("funcionalidades",)),
-        ("el fondo 3D es decorativo", "un fondo 3D decorativo", ("visual",)),
+        ("el plan pide objeto 3D", "los objetos 3D pedidos",
+         ("funcionalidades", "pantallas", "visual")),
+        ("el plan pide selección 3D", "la selección animada de los objetos 3D",
+         ("funcionalidades", "visual")),
+        ("el plan pide panel3d", "el panel integrado en el objeto 3D",
+         ("funcionalidades", "pantallas", "visual")),
+        ("«objetos3d»", "los objetos 3D declarativos",
+         ("funcionalidades", "pantallas", "visual")),
+        ("«fondo3d»: true", "el fondo 3D activo", ("visual",)),
+        ("panel3d", "el panel integrado y su acción de acceso local",
+         ("funcionalidades", "pantallas", "datos")),
         ("el plan pide busqueda:", "la acción de búsqueda",
          ("funcionalidades", "pantallas", "datos")),
         ("el plan pide carrito:", "la acción de carrito",
@@ -881,7 +892,8 @@ class EspecialistaTareas:
     )
     _RE_APP = re.compile(
         r"\b(?:app|aplicaci[oó]n|aplicaciones|dashboard|panel|plataforma|"
-        r"sistema\s+de|gestor\s+de|juego|tienda\s+online)\b",
+        r"sistema\s+de|gestor\s+de|juego|tienda\s+(?:online|web|de\s+\w+)|"
+        r"p[aá]gina\s+web\s+para\s+vender)\b",
         re.IGNORECASE,
     )
     _RE_PEDIR_INVESTIGACION = re.compile(
@@ -898,8 +910,13 @@ class EspecialistaTareas:
         "carrito en una sola operación. El acceso local guarda credenciales con hash "
         "y mantiene la sesión solo en memoria; no es autenticación segura ni un "
         "sistema multiusuario. El contacto es un enlace aprobado o un mensaje local "
-        "con el aviso explícito de que no se envía; nunca prometas envío real. El "
-        "fondo decorativo 3D no es hardware flotante seleccionable. En Datos, cada "
+        "con el aviso explícito de que no se envía; nunca prometas envío real. El kit "
+        "React construye objetos 3D procedimentales declarados en «objetos3d», de tipos "
+        "cpu, gpu y ram. Conserva los objetos, la selección y el movimiento que pida el MVP; si hay objetos 3D, "
+        "el fondo3d debe estar activo. Un bloque panel3d integra una acción acceso-local "
+        "en un objeto seleccionable de la misma pantalla. No conviertas esos objetos "
+        "en fondo decorativo ni los elimines para evitar una contradicción. Otros "
+        "objetos 3D fuera de cpu, gpu y ram no están disponibles. En Datos, cada "
         "referencia declara el modelo al que apunta y cada número indica si es entero "
         "y qué precisión decimal admite.\n"
     )
@@ -1114,9 +1131,9 @@ class EspecialistaTareas:
                     "contradicciones o promesas que el kit no puede cumplir. Conserva "
                     "el pedido de la persona, no inventes datos operativos ni "
                     "funcionalidad y no apruebes una capacidad que el kit no ejecuta. "
-                    "El fondo 3D, si se mantiene, es decorativo y no hardware "
-                    "flotante seleccionable. Errores que debes resolver:\n- "
-                    + "\n- ".join(errores_coherencia))
+                    "Los objetos 3D pedidos son requisitos: usa cpu, gpu o ram según "
+                    "corresponda y no los reduzcas a fondo decorativo. Errores que "
+                    "debes resolver:\n- " + "\n- ".join(errores_coherencia))
             else:
                 claves = faltan
                 instruccion = "La persona te deja decidir lo que falta."

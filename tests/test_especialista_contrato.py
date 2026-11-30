@@ -17,6 +17,7 @@ Ref: contratos/especialista.py, contratos/herramienta.py, herramientas/fabrica.p
 nucleo/dark_nucleo.py (`_ejecutar_herramienta`).
 """
 import ast
+import copy
 import pathlib
 import sys
 import unittest
@@ -192,7 +193,7 @@ class PruebaReexportos(unittest.TestCase):
             self.assertIs(getattr(contratos, nombre), getattr(esp, nombre),
                           f"contratos.{nombre} es otro objeto")
 
-    def test_los_seis_puertos_y_cuatro_tuplas_estan_en_all(self):
+    def test_los_seis_puertos_y_las_tuplas_estan_en_all(self):
         esperado = {"PuertoEspecialista", "PuertoCodigo", "PuertoComunicacion",
                     "PuertoConversacion", "PuertoTareas", "PuertoTerminal",
                     "HERRAMIENTAS_CODIGO", "HERRAMIENTAS_COMUNICACION",
@@ -206,7 +207,7 @@ class PruebaReexportos(unittest.TestCase):
                     "OBJETOS_INMERSIVOS", "VARIANTES", "AMBIENTES", "RECORRIDOS", "TIPOGRAFIAS", "CARACTERES_SONIDO",
                     "FRASES_DE_RELLENO", "contraste", "validar_mundo", "ESTILO",
                     # el mundo que el coder compone para el kit de apps de React
-                    "NAVEGACIONES", "BLOQUES_APP", "ACCIONES_APP", "TIPOS_CAMPO_APP",
+                    "NAVEGACIONES", "BLOQUES_APP", "OBJETOS3D_APP", "ACCIONES_APP", "TIPOS_CAMPO_APP",
                     "validar_coherencia_especificacion", "validar_cobertura_app", "validar_app"}
         self.assertEqual(set(esp.__all__), esperado)
 
@@ -702,6 +703,58 @@ def app_valida(**cambios):
     return app
 
 
+def app_objetos3d(**cambios):
+    app = {
+        "titulo": "Tienda de componentes",
+        "descripcion": "Catálogo local con hardware 3D.",
+        "personalidad": "tecnica",
+        "fondo3d": True,
+        "persistencia": True,
+        "objetos3d": [
+            {"id": "cpu-registro", "tipo": "cpu", "posicion": [-2, 0, -3],
+             "escala": 1, "seleccionable": True},
+            {"id": "gpu-flotante", "tipo": "gpu", "posicion": [2, 1, -4],
+             "escala": 0.9, "seleccionable": True},
+            {"id": "ram-flotante", "tipo": "ram", "posicion": [1, -2, -5],
+             "escala": 1.1, "seleccionable": True},
+        ],
+        "modelos": [{
+            "id": "usuarios", "titulo": "Usuarios", "registros": [],
+            "campos": [{"id": "nombre", "etiqueta": "Nombre de usuario",
+                        "tipo": "texto", "obligatorio": True}],
+        }],
+        "secciones": [{"id": "inicio", "titulo": "Inicio", "bloques": [
+            {"tipo": "panel3d", "objeto": "cpu-registro", "accion": "acceso-usuario"},
+        ]}],
+        "acciones": [{
+            "id": "acceso-usuario", "tipo": "acceso-local", "pantalla": "inicio",
+            "modelo": "usuarios", "campo_usuario": "nombre",
+        }],
+    }
+    app.update(cambios)
+    return app
+
+
+PLAN_OBJETOS_3D = """# Especificación: Tienda de componentes
+
+## 1. Visión
+Tienda local de componentes para PC.
+
+## 5. Funcionalidades
+CPU, GPU y RAM flotantes y seleccionables con animaciones 3D.
+Panel de registro integrado en una CPU que avanza hacia el frente.
+
+## 6. Dirección visual
+Fondo violeta con hardware técnico.
+
+## 7. Stack
+React con Vite.
+
+## 9. Fuera de alcance
+Pago real.
+"""
+
+
 def app_con_datos(**cambios):
     app = {
         "titulo": "Cartera",
@@ -814,6 +867,107 @@ class PruebaAppReact(unittest.TestCase):
         revalidada, errores = esp.validar_app(app)
         self.assertEqual(errores, ())
         self.assertEqual(revalidada, app)
+
+    def test_objetos_3d_y_panel_integrado_se_normalizan_sin_cambios_al_revalidar(self):
+        app, errores = esp.validar_app(app_objetos3d())
+        self.assertEqual(errores, ())
+        self.assertEqual([objeto["tipo"] for objeto in app["objetos3d"]], ["cpu", "gpu", "ram"])
+        self.assertEqual(app["secciones"][0]["bloques"][0],
+                         {"tipo": "panel3d", "objeto": "cpu-registro", "accion": "acceso-usuario"})
+        revalidada, errores = esp.validar_app(app)
+        self.assertEqual(errores, ())
+        self.assertEqual(revalidada, app)
+
+    def test_objetos_3d_rechazan_ids_tipos_posiciones_escalas_e_interruptores_invalidos(self):
+        casos = (
+            ("id", "CPU Registro", "slug único"),
+            ("tipo", "monitor", "cpu, gpu, ram"),
+            ("posicion", [0, 0], "tres números finitos"),
+            ("posicion", [float("nan"), 0, -3], "tres números finitos"),
+            ("posicion", [9, 0, -3], "fuera del rango seguro"),
+            ("posicion", [0, 0, -13], "fuera del rango seguro"),
+            ("escala", True, "entre 0.25 y 2.5"),
+            ("escala", 3, "entre 0.25 y 2.5"),
+            ("seleccionable", "si", "booleano"),
+        )
+        for clave, valor, esperado in casos:
+            with self.subTest(clave=clave, valor=valor):
+                crudo = copy.deepcopy(app_objetos3d())
+                crudo["objetos3d"][0][clave] = valor
+                _, errores = esp.validar_app(crudo)
+                self.assertTrue(any(esperado in error for error in errores), errores)
+
+        crudo = copy.deepcopy(app_objetos3d())
+        crudo["objetos3d"][1]["id"] = crudo["objetos3d"][0]["id"]
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("slug único" in error for error in errores), errores)
+
+        crudo = copy.deepcopy(app_objetos3d())
+        crudo["objetos3d"][0].pop("id")
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("necesita «id»" in error for error in errores), errores)
+
+    def test_los_objetos_3d_necesitan_el_fondo_activo(self):
+        _, errores = esp.validar_app(app_objetos3d(fondo3d=False))
+        self.assertTrue(any("fondo3d" in error and "true" in error for error in errores), errores)
+
+    def test_la_cobertura_del_mvp_exige_cpu_gpu_ram_seleccion_y_panel(self):
+        self.assertEqual(esp.validar_coherencia_especificacion(
+            esp.leer_especificacion(PLAN_OBJETOS_3D)), ())
+        errores = esp.validar_cobertura_app({"acciones": [{
+            "id": "acceso-usuario", "tipo": "acceso-local", "pantalla": "inicio",
+        }]}, PLAN_OBJETOS_3D)
+        texto = "\n".join(errores)
+        for tipo in ("cpu", "gpu", "ram"):
+            self.assertIn(f"objeto 3D {tipo}", texto)
+        self.assertIn("panel3d", texto)
+
+        crudo = copy.deepcopy(app_objetos3d())
+        crudo["secciones"][0]["bloques"] = [{"tipo": "texto", "origen": "plan", "texto": "Inicio"}]
+        for objeto in crudo["objetos3d"]:
+            objeto["seleccionable"] = False
+        _, errores = esp.validar_app(crudo, PLAN_OBJETOS_3D)
+        texto = "\n".join(errores)
+        self.assertIn("seleccionable", texto)
+        self.assertIn("panel3d", texto)
+
+    def test_panel3d_rechaza_objetos_acciones_y_pantallas_incompatibles(self):
+        crudo = copy.deepcopy(app_objetos3d())
+        crudo["secciones"][0]["bloques"][0]["objeto"] = "cpu-inexistente"
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("objeto" in error and "no existe" in error for error in errores), errores)
+
+        crudo = copy.deepcopy(app_objetos3d())
+        crudo["secciones"][0]["bloques"][0]["accion"] = "accion-inexistente"
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("acción" in error and "no existe" in error for error in errores), errores)
+
+        crudo = copy.deepcopy(app_objetos3d())
+        crudo["acciones"].append({"id": "enlace-aprobado", "tipo": "enlace", "pantalla": "inicio",
+                                  "texto": "Abrir", "url": "#", "origen": "plan"})
+        crudo["secciones"][0]["bloques"][0]["accion"] = "enlace-aprobado"
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("acceso-local" in error for error in errores), errores)
+
+        crudo = copy.deepcopy(app_objetos3d())
+        crudo["secciones"].append({"id": "acceso", "titulo": "Acceso", "bloques": [
+            {"tipo": "texto", "origen": "plan", "texto": "Acceso local"}]})
+        crudo["acciones"][0]["pantalla"] = "acceso"
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("misma pantalla" in error for error in errores), errores)
+
+
+    def test_panel3d_exige_seleccion_y_no_duplica_su_accion(self):
+        crudo = copy.deepcopy(app_objetos3d())
+        crudo["objetos3d"][0]["seleccionable"] = False
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("seleccionable" in error for error in errores), errores)
+
+        crudo = copy.deepcopy(app_objetos3d())
+        crudo["secciones"][0]["bloques"].append(
+            copy.deepcopy(crudo["secciones"][0]["bloques"][0]))
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("dos veces" in error or "duplic" in error for error in errores), errores)
 
     def test_las_referencias_semilla_aceptan_ids_generados_por_el_kit(self):
         crudo = app_tienda()
@@ -1418,7 +1572,7 @@ class PruebaAppReact(unittest.TestCase):
         })
         self.assertEqual(esp.validar_coherencia_especificacion(especificacion), ())
 
-    def test_el_plan_no_promete_pagos_seguridad_o_hardware_que_el_kit_no_ejecuta(self):
+    def test_el_plan_no_promete_pagos_ni_seguridad_que_el_kit_no_ejecuta(self):
         especificacion = esp.Especificacion(titulo="Tienda", secciones={
             "funcionalidades": "- MVP: pago real con tarjeta y autenticación segura multiusuario.",
             "visual": "CPU, GPU y RAM flotantes y seleccionables en 3D.",
@@ -1426,7 +1580,7 @@ class PruebaAppReact(unittest.TestCase):
         errores = esp.validar_coherencia_especificacion(especificacion)
         self.assertTrue(any("pago real" in error for error in errores), errores)
         self.assertTrue(any("acceso local" in error for error in errores), errores)
-        self.assertTrue(any("decorativo" in error for error in errores), errores)
+        self.assertFalse(any("hardware" in error for error in errores), errores)
 
     def test_las_exclusiones_y_negaciones_no_crean_contradicciones(self):
         especificacion = esp.Especificacion(titulo="Notas", secciones={

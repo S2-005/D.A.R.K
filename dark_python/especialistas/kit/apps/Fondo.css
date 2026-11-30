@@ -30,6 +30,14 @@
   background: var(--fondo, #101010); color: var(--fg, #f5f1e8); font: 12px var(--font-ui);
 }
 
+/* F4: el panel de acceso grabado en la tapa de la CPU (CSS3D sobre el lienzo). */
+.capa-tapa { position: fixed; inset: 0; z-index: 3; pointer-events: none; }
+.capa-tapa > div, .capa-tapa > div > div { pointer-events: none; }
+.tapa-3d { width: 420px; height: 420px; pointer-events: auto; }
+body[data-grabado="true"] .raiz-app,
+body[data-grabado="true"] .controles-3d { opacity: 0; visibility: hidden; pointer-events: none; }
+.raiz-app, .controles-3d { transition: opacity 0.35s ease, visibility 0.35s; }
+
 @media (max-width: 640px) {
   .controles-3d { left: 10px; bottom: 10px; max-width: calc(100vw - 20px); }
   .controles-3d-titulo { display: none; }

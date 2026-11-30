@@ -248,6 +248,8 @@ El metrónomo no crea otra tarea si el Manager no confirma la cancelación de la
 **F4. Acabado 3D.**
 - Por ejemplo, el registro grabado en la tapa de la CPU. Se planea junto con el usuario antes de integrar (preguntas, guion y prototipo aislado), como el resto del trabajo visual.
 
+- **Hecha (30/11/2026, decidido con el usuario: vuelo a la tapa e integración directa).** Si el panel3d es de una CPU y hay WebGL, ofrece «Abrir el acceso en la CPU». La cámara vuela hasta que la tapa ocupa el 85 % del lado menor de la ventana, la CPU se endereza y deja de flotar, y el contenido y los controles 3D se ocultan (`body[data-grabado]`). El formulario se monta como DOM real en la tapa (`CSS3DRenderer`, portal de React), en modo compacto con pestañas «Entrar» y «Crear cuenta». «Volver», Escape o cambiar de pantalla lo deshacen; con movimiento reducido, el cambio es instantáneo. Comprobado en el navegador a 1280×800 y a 375×812: se escribe en los campos de la tapa, sin errores en consola.
+
 **Riesgos de F.**
 - El paso de `Cascaron` a operaciones confirmadas por la API puede romper el modo local: las dos implementaciones del almacén pasan las mismas pruebas.
 - Seguridad: es un servidor real aunque escuche solo en `127.0.0.1`. Contraseñas con scrypt, sesión revocable, sin secretos en el JSON y límite de intentos.

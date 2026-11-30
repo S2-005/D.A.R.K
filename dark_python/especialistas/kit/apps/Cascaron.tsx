@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import {
   ESTADOS_PEDIDO,
   aplicarOperacion,
@@ -564,12 +565,15 @@ function ControlCheckout({ app, accion, datos, almacen, sesion }: {
   </div>;
 }
 
-function ControlAcceso({ app, accion, sesion, almacen }: {
+function ControlAcceso({ app, accion, sesion, almacen, compacto = false }: {
   app: AppDatos;
   accion: AccionControl;
   sesion: SesionAcceso;
   almacen: Almacen;
+  /** En la tapa de la CPU cabe un formulario cada vez: pestañas Entrar / Crear cuenta. */
+  compacto?: boolean;
 }) {
+  const [modo, setModo] = useState<"entrar" | "crear">("entrar");
   const [valores, setValores] = useState<Record<string, string>>({});
   const [contrasena, setContrasena] = useState("");
   const [usuario, setUsuario] = useState("");
@@ -617,8 +621,14 @@ function ControlAcceso({ app, accion, sesion, almacen }: {
       </p>
       <button type="button" className="boton fantasma" data-capacidad="acceso-cierre"
         onClick={async () => { await almacen.cerrar(); setAviso("Sesión cerrada."); setError(""); }}>Cerrar sesión</button>
-    </div> : <div className="formularios-acceso">
-      <form className="formulario" data-capacidad="acceso-registro" onSubmit={registrar}>
+    </div> : <div className="formularios-acceso" data-modo={compacto ? modo : "ambos"}>
+      {compacto && <div className="pestanas-acceso" role="tablist">
+        <button type="button" role="tab" aria-selected={modo === "entrar"} onClick={() => setModo("entrar")}>
+          Entrar</button>
+        <button type="button" role="tab" aria-selected={modo === "crear"} onClick={() => setModo("crear")}>
+          {almacen.conServidor ? "Crear cuenta" : "Registrarse"}</button>
+      </div>}
+      {(!compacto || modo === "crear") && <form className="formulario" data-capacidad="acceso-registro" onSubmit={registrar}>
         <div className="campos-formulario">
           {campos.map((campo) => <label key={campo.id} className={campo.tipo === "area" ? "campo ancho" : "campo"}>
             <span>{campo.etiqueta}</span>
@@ -631,8 +641,8 @@ function ControlAcceso({ app, accion, sesion, almacen }: {
         </div>
         <div className="acciones"><button type="submit" className="boton" disabled={ocupado}>
           {almacen.conServidor ? "Crear cuenta" : "Registrar usuario local"}</button></div>
-      </form>
-      <form className="formulario" data-capacidad="acceso-inicio" onSubmit={iniciar}>
+      </form>}
+      {(!compacto || modo === "entrar") && <form className="formulario" data-capacidad="acceso-inicio" onSubmit={iniciar}>
         <div className="campos-formulario">
           <label className="campo"><span>{campoUsuario.etiqueta}</span>
             <input type="text" name="usuario" autoComplete="username" required value={usuario}
@@ -645,7 +655,7 @@ function ControlAcceso({ app, accion, sesion, almacen }: {
         </div>
         <div className="acciones"><button type="submit" className="boton" disabled={ocupado}>
           {almacen.conServidor ? "Iniciar sesión" : "Iniciar sesión local"}</button></div>
-      </form>
+      </form>}
     </div>}
     <p className="texto-libre">{almacen.conServidor
       ? "Tu cuenta se guarda en el servidor de esta app, en este equipo."
@@ -655,23 +665,57 @@ function ControlAcceso({ app, accion, sesion, almacen }: {
   </div>;
 }
 
-function Panel3D({ bloque, accion, app, sesion, almacen, seleccionado }: {
+function Panel3D({ bloque, accion, app, sesion, almacen, seleccionado, grabado, onGrabar, tapa }: {
   bloque: Extract<Bloque, { tipo: "panel3d" }>;
   accion: AccionControl | undefined;
   app: AppDatos;
   sesion: SesionAcceso;
   almacen: Almacen;
   seleccionado: boolean;
+  grabado: string | null;
+  onGrabar: (objeto: string | null) => void;
+  tapa: HTMLElement | null;
 }) {
+  // F4: con escena 3D, el acceso puede grabarse en la tapa de la CPU (vuelo de cámara).
+  const objeto = app.objetos3d?.find((candidato) => candidato.id === bloque.objeto);
+  const puedeGrabar = Boolean(tapa && objeto?.tipo === "cpu");
+  const enTapa = puedeGrabar && grabado === bloque.objeto;
+  useEffect(() => {
+    if (!enTapa) return;
+    const alTeclear = (evento: KeyboardEvent) => { if (evento.key === "Escape") onGrabar(null); };
+    window.addEventListener("keydown", alTeclear);
+    return () => window.removeEventListener("keydown", alTeclear);
+  }, [enTapa, onGrabar]);
+  useEffect(() => () => { if (enTapa) onGrabar(null); }, [enTapa, onGrabar]);
   if (!accion || accion.tipo !== "acceso-local") {
     return <p className="error-formulario" role="alert">El panel 3D necesita una acción de acceso local válida.</p>;
+  }
+  const cabecera = <div className="panel3d-cabecera" aria-hidden="true">
+    <span>Módulo de acceso</span><span>{bloque.objeto}</span>
+  </div>;
+  if (enTapa && tapa) {
+    return <>
+      <section className="panel3d" data-panel3d data-objeto={bloque.objeto} data-grabado="true"
+        aria-label={`Panel de acceso grabado en ${bloque.objeto}`}>
+        {cabecera}
+        <p className="texto-libre">El acceso está grabado en la tapa de la CPU.</p>
+      </section>
+      {createPortal(<section className="panel3d panel3d-tapa" data-panel3d data-objeto={bloque.objeto}
+        data-accion={accion.id} data-capacidad="acceso-local" data-en-tapa="true"
+        aria-label={`Acceso grabado en ${bloque.objeto}`}>
+        {cabecera}
+        <ControlAcceso app={app} accion={accion} sesion={sesion} almacen={almacen} compacto />
+        <button type="button" className="boton fantasma volver-tapa" data-capacidad="panel3d-volver"
+          onClick={() => onGrabar(null)}>Volver</button>
+      </section>, tapa)}
+    </>;
   }
   return <section className="panel3d" data-panel3d data-objeto={bloque.objeto}
     data-accion={accion.id} data-capacidad="acceso-local" data-seleccionado={seleccionado}
     aria-label={`Panel de acceso integrado en ${bloque.objeto}`}>
-    <div className="panel3d-cabecera" aria-hidden="true">
-      <span>Módulo de acceso</span><span>{bloque.objeto}</span>
-    </div>
+    {cabecera}
+    {puedeGrabar && <button type="button" className="boton grabar-tapa" data-capacidad="panel3d-grabar"
+      onClick={() => onGrabar(bloque.objeto)}>Abrir el acceso en la CPU</button>}
     <ControlAcceso app={app} accion={accion} sesion={sesion} almacen={almacen} />
   </section>;
 }
@@ -923,13 +967,16 @@ function Tablero({ bloque, datos, modelos, idioma, onMover }: {
   ))}</div>;
 }
 
-function Pantalla({ app, seccion, datos, almacen, sesion, seleccion3d }: {
+function Pantalla({ app, seccion, datos, almacen, sesion, seleccion3d, grabado, onGrabar, tapa }: {
   app: AppDatos;
   seccion: Seccion;
   datos: AlmacenDatos;
   almacen: Almacen;
   sesion: SesionAcceso;
   seleccion3d: string | null;
+  grabado: string | null;
+  onGrabar: (objeto: string | null) => void;
+  tapa: HTMLElement | null;
 }) {
   const modelos = new Map(app.modelos.map((modelo) => [modelo.id, modelo]));
   const lista = seccion.bloques.find((bloque) => bloque.tipo === "lista" && bloque.modelo);
@@ -972,7 +1019,8 @@ function Pantalla({ app, seccion, datos, almacen, sesion, seleccion3d }: {
           }} />;
         else if (bloque.tipo === "panel3d") contenido = <Panel3D bloque={bloque}
           accion={app.acciones?.find((accion) => accion.id === bloque.accion)} app={app}
-          sesion={sesion} almacen={almacen} seleccionado={seleccion3d === bloque.objeto} />;
+          sesion={sesion} almacen={almacen} seleccionado={seleccion3d === bloque.objeto}
+          grabado={grabado} onGrabar={onGrabar} tapa={tapa} />;
         return <div key={indice} className={`bloque-app bloque-${bloque.tipo}`}
           data-bloque={`${seccion.id}-${indice}`} data-tipo={bloque.tipo}>{contenido}</div>;
       })}
@@ -993,10 +1041,14 @@ function Pantalla({ app, seccion, datos, almacen, sesion, seleccion3d }: {
   );
 }
 
-export default function Cascaron({ app, seleccion3d, onSeleccionar3d }: {
+export default function Cascaron({ app, seleccion3d, onSeleccionar3d, grabado = null,
+  onGrabar = () => undefined, tapa = null }: {
   app: AppDatos;
   seleccion3d: string | null;
   onSeleccionar3d: (id: string) => void;
+  grabado?: string | null;
+  onGrabar?: (objeto: string | null) => void;
+  tapa?: HTMLElement | null;
 }) {
   const [activa, setActiva] = useState(app.secciones[0]?.id);
   const { datos, error, almacen, sesion } = useAlmacen(app);
@@ -1041,7 +1093,8 @@ export default function Cascaron({ app, seleccion3d, onSeleccionar3d }: {
         <div className="cuerpo">
           {lateral && <nav className="lateral" aria-label="Secciones">{nav}</nav>}
           {seccion && <Pantalla key={seccion.id} app={app} seccion={seccion} datos={datos}
-            almacen={almacen} sesion={sesion} seleccion3d={seleccion3d} />}
+            almacen={almacen} sesion={sesion} seleccion3d={seleccion3d}
+            grabado={grabado} onGrabar={onGrabar} tapa={tapa} />}
         </div>
       </div>
     </div>

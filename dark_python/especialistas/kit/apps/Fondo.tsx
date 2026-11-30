@@ -1,9 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { CSS3DObject, CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
 import type { Objeto3D, PaletaVisual } from "./datos";
 import "./Fondo.css";
 
 const AVANCE_SELECCION = 3.8;
+/** Ancho en píxeles del panel grabado en la tapa de la CPU (F4). */
+export const ANCHO_TAPA_PX = 420;
+/** Lado de la tapa de la CPU en unidades de escena y altura de su cara. */
+const LADO_TAPA = 2.55;
+const CARA_TAPA_Z = 0.42;
 
 type ObjetoEscena = {
   definicion: Objeto3D;
@@ -15,13 +21,21 @@ type ObjetoEscena = {
   fase: number;
 };
 
-export default function Fondo({ paleta, objetos, seleccion, onSeleccionar }: {
+export default function Fondo({ paleta, objetos, seleccion, onSeleccionar, grabado = null, tapa = null, onListo }: {
   paleta: PaletaVisual;
   objetos: Objeto3D[];
   seleccion: string | null;
   onSeleccionar: (id: string) => void;
+  /** Objeto en cuya tapa está grabado el panel de acceso: la cámara vuela hasta él. */
+  grabado?: string | null;
+  /** Elemento DOM del panel grabado (lo rellena el Cascaron con un portal). */
+  tapa?: HTMLElement | null;
+  onListo?: (listo: boolean) => void;
 }) {
   const lienzoRef = useRef<HTMLCanvasElement>(null);
+  const capaRef = useRef<HTMLDivElement>(null);
+  const grabadoRef = useRef(grabado);
+  const animarRef = useRef<() => void>(() => undefined);
   const controlesRef = useRef<HTMLDivElement>(null);
   const estadoRef = useRef<HTMLDivElement>(null);
   const seleccionRef = useRef(seleccion);
@@ -33,6 +47,11 @@ export default function Fondo({ paleta, objetos, seleccion, onSeleccionar }: {
   }, [seleccion]);
 
   useEffect(() => {
+    grabadoRef.current = grabado;
+    animarRef.current();
+  }, [grabado]);
+
+  useEffect(() => {
     const lienzo = lienzoRef.current;
     if (!lienzo) return;
     setSinGpu(false);
@@ -42,8 +61,10 @@ export default function Fondo({ paleta, objetos, seleccion, onSeleccionar }: {
       renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
     } catch {
       setSinGpu(true);
+      onListo?.(false);
       return;
     }
+    onListo?.(true);
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setClearColor(paleta.fondo, 1);
 
@@ -143,6 +164,23 @@ export default function Fondo({ paleta, objetos, seleccion, onSeleccionar }: {
       return grupo;
     };
 
+    // F4: el panel de acceso es DOM real sobre la tapa de la CPU (CSS3D encima del lienzo).
+    const capa = capaRef.current;
+    const css = capa && tapa ? new CSS3DRenderer() : null;
+    const tapaObjeto = css && tapa ? new CSS3DObject(tapa) : null;
+    if (css && capa) {
+      css.setSize(innerWidth, innerHeight);
+      capa.appendChild(css.domElement);
+    }
+    if (tapaObjeto) {
+      tapaObjeto.position.set(0, 0, CARA_TAPA_Z);
+      tapaObjeto.scale.setScalar(LADO_TAPA / ANCHO_TAPA_PX);
+      tapaObjeto.visible = false;
+    }
+    const miraCamara = new THREE.Vector3(0, 0, 0);
+    const destinoCamara = new THREE.Vector3(0, 0, 9);
+    const destinoMira = new THREE.Vector3();
+
     const objetosEscena: ObjetoEscena[] = objetos.map((definicion, indice) => {
       const grupo = definicion.tipo === "cpu" ? construirCpu()
         : definicion.tipo === "gpu" ? construirGpu() : construirRam();
@@ -194,16 +232,24 @@ export default function Fondo({ paleta, objetos, seleccion, onSeleccionar }: {
     const debeEstarQuieto = () => document.hidden || mediaReducido.matches;
     const actualizarObjetos = (tiempo: number, inmediato: boolean) => {
       for (const objeto of objetosEscena) {
-        const elegido = seleccionRef.current === objeto.definicion.id;
+        const grabadoAqui = grabadoRef.current === objeto.definicion.id && objeto.definicion.tipo === "cpu";
+        const elegido = seleccionRef.current === objeto.definicion.id || grabadoAqui;
         const factor = inmediato || mediaReducido.matches ? 1 : 0.09;
-        const flotacion = mediaReducido.matches ? 0 : Math.sin(tiempo * 0.0008 + objeto.fase) * 0.14;
+        const flotacion = mediaReducido.matches || grabadoAqui ? 0
+          : Math.sin(tiempo * 0.0008 + objeto.fase) * 0.14;
         objeto.destino.set(objeto.base.x, objeto.base.y + flotacion,
           objeto.base.z + (elegido ? AVANCE_SELECCION : 0));
         objeto.grupo.position.lerp(objeto.destino, factor);
         const rotacion = mediaReducido.matches || inmediato ? 0
           : Math.sin(tiempo * 0.00045 + objeto.fase) * 0.08;
-        const giroDeseado = (elegido ? -0.16 : 0.16) + rotacion;
+        // Grabado: la tapa mira de frente a la cámara para que el panel quede alineado.
+        const giroDeseado = grabadoAqui ? 0 : (elegido ? -0.16 : 0.16) + rotacion;
         objeto.grupo.rotation.y += (giroDeseado - objeto.grupo.rotation.y) * factor;
+        const inclinacion = grabadoAqui ? 0 : 0.08;
+        objeto.grupo.rotation.x += (inclinacion - objeto.grupo.rotation.x) * factor;
+        const torsion = grabadoAqui ? 0 : objeto.definicion.tipo === "ram" ? -0.08 : 0.04;
+        objeto.grupo.rotation.z += (torsion - objeto.grupo.rotation.z) * factor;
+        if (grabadoAqui && tapaObjeto && tapaObjeto.parent !== objeto.grupo) objeto.grupo.add(tapaObjeto);
         const escala = objeto.definicion.escala * (elegido ? 1.07 : 1);
         objeto.grupo.scale.lerp(new THREE.Vector3(escala, escala, escala), factor);
         if (objeto.boton) {
@@ -216,11 +262,34 @@ export default function Fondo({ paleta, objetos, seleccion, onSeleccionar }: {
         }
       }
     };
+    const moverCamara = (inmediato: boolean) => {
+      const objeto = objetosEscena.find((candidato) => candidato.definicion.id === grabadoRef.current
+        && candidato.definicion.tipo === "cpu");
+      if (tapaObjeto) tapaObjeto.visible = Boolean(objeto);
+      if (objeto) {
+        // La tapa llena el 85 % del lado menor de la ventana.
+        objeto.grupo.updateMatrixWorld();
+        objeto.grupo.localToWorld(destinoMira.set(0, 0, CARA_TAPA_Z));
+        const lado = LADO_TAPA * objeto.grupo.scale.x;
+        const tangente = Math.tan(THREE.MathUtils.degToRad(camara.fov / 2));
+        const distancia = lado / (0.85 * 2 * tangente * Math.min(1, camara.aspect));
+        destinoCamara.copy(destinoMira).add(new THREE.Vector3(0, 0, distancia));
+      } else {
+        destinoMira.set(0, 0, 0);
+        destinoCamara.set(0, 0, 9);
+      }
+      const factor = inmediato || mediaReducido.matches ? 1 : 0.08;
+      camara.position.lerp(destinoCamara, factor);
+      miraCamara.lerp(destinoMira, factor);
+      camara.lookAt(miraCamara);
+    };
     const cuadro = (tiempo: number, inmediato = false) => {
       actualizarObjetos(tiempo, inmediato);
+      moverCamara(inmediato);
       puntos.rotation.y = tiempo * 0.00002;
       puntos.position.y = Math.sin(tiempo * 0.00015) * 0.3;
       renderer.render(escena, camara);
+      css?.render(escena, camara);
     };
     const bucle = (tiempo: number) => {
       cuadro(tiempo);
@@ -239,9 +308,11 @@ export default function Fondo({ paleta, objetos, seleccion, onSeleccionar }: {
       cancelAnimationFrame(marco);
       marco = requestAnimationFrame(bucle);
     };
+    animarRef.current = asegurarAnimando;
     const asentar = () => cuadro(performance.now(), true);
     const ajustar = () => {
       renderer.setSize(innerWidth, innerHeight);
+      css?.setSize(innerWidth, innerHeight);
       camara.aspect = innerWidth / innerHeight;
       camara.updateProjectionMatrix();
       cuadro(performance.now(), debeEstarQuieto());
@@ -275,8 +346,11 @@ export default function Fondo({ paleta, objetos, seleccion, onSeleccionar }: {
       geometrias.forEach((valor) => valor.dispose());
       materiales.forEach((valor) => valor.dispose());
       renderer.dispose();
+      animarRef.current = () => undefined;
+      tapaObjeto?.removeFromParent();
+      css?.domElement.remove();
     };
-  }, [paleta.fondo, paleta.acento, paleta.linea, paleta.texto, objetos, onSeleccionar]);
+  }, [paleta.fondo, paleta.acento, paleta.linea, paleta.texto, objetos, onSeleccionar, tapa, onListo]);
 
   const seleccionables = objetos.filter((objeto) => objeto.seleccionable);
   if (sinGpu) return <>
@@ -289,6 +363,7 @@ export default function Fondo({ paleta, objetos, seleccion, onSeleccionar }: {
     <>
       <div className="fondo" data-escena3d={objetos.length ? "activa" : "decorativa"} aria-hidden="true">
         <canvas ref={lienzoRef} />
+        <div className="capa-tapa" ref={capaRef} />
         <div className={`aviso-calma${motivoPausa ? " activo" : ""}`}>
           {motivoPausa && `fondo en pausa · ${motivoPausa}`}
         </div>

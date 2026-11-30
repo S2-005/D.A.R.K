@@ -716,6 +716,21 @@ class PruebasAppReact(unittest.TestCase):
         _, errores = validar_app(json.loads(APP_JSON), plan_texto=sin)
         self.assertFalse(any("servidor" in e for e in errores), errores)
 
+    def test_el_acceso_se_graba_en_la_tapa_de_la_cpu(self):
+        """F4: el panel3d de una CPU se monta como DOM real en su tapa (CSS3D) y la
+        cámara vuela hasta ella; Volver o Escape lo deshacen."""
+        kit = DARK_PYTHON / "especialistas" / "kit" / "apps"
+        fondo = (kit / "Fondo.tsx").read_text(encoding="utf-8")
+        cascaron = (kit / "Cascaron.tsx").read_text(encoding="utf-8")
+        app = (kit / "App.tsx").read_text(encoding="utf-8")
+        self.assertIn("new CSS3DObject(tapa)", fondo)
+        self.assertIn("css?.render(escena, camara)", fondo)
+        self.assertIn('data-capacidad="panel3d-grabar"', cascaron)
+        self.assertIn('data-capacidad="panel3d-volver"', cascaron)
+        self.assertIn('evento.key === "Escape"', cascaron)
+        self.assertIn("createPortal(", cascaron)
+        self.assertIn("document.body.dataset.grabado", app)
+
     def test_sin_servidor_el_proyecto_no_lo_trae(self):
         coder = self.coder(APP_JSON)
         self.generar(coder)

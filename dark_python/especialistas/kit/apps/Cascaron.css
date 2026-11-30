@@ -1,6 +1,7 @@
 .raiz-app {
   position: relative; z-index: 1; color: var(--fg); min-height: 100%; height: 100%;
   background: transparent; isolation: isolate;
+  scrollbar-color: var(--muted) transparent; scrollbar-width: thin;
 }
 
 .ventana {
@@ -89,6 +90,23 @@ main.contenido { padding: 26px 0 40px; overflow: auto; min-height: 0; scrollbar-
 .formulario .acciones { display: flex; justify-content: flex-end; gap: 10px; }
 .error-formulario { margin: 0; color: var(--negativo); font-size: 13px; }
 .aviso-datos { padding: 9px 0; border-bottom: 1px solid var(--negativo); color: var(--negativo); font-size: 12px; }
+
+.bloque-accion { padding-top: 18px; border-top: 1px solid var(--line); }
+.control-accion { display: grid; gap: 14px; max-width: 820px; }
+.control-accion > .formulario:first-child { padding-top: 0; border-top: 0; }
+.acciones-fila { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.lista-gestionada li, .linea-carrito li { align-items: center; }
+.lista-gestionada .boton, .linea-carrito .boton { min-height: 34px; padding-inline: 12px; font-size: 12px; }
+.cantidad-carrito { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.cantidad-carrito input { width: 74px; min-height: 34px; padding: 6px 8px; border: 1px solid var(--line);
+  border-radius: var(--radio); background: color-mix(in srgb, var(--fg) 3%, transparent);
+  color: var(--fg); font: 13px var(--font-ui); }
+.total-carrito { display: flex; justify-content: space-between; gap: 16px; margin: 0; padding-top: 14px;
+  border-top: 1px solid var(--line); }
+.total-carrito strong { font: var(--peso-titulo) 22px var(--font-titulo); }
+.formularios-acceso { display: grid; gap: 18px; }
+.formularios-acceso .formulario:first-child { padding-top: 0; border-top: 0; }
+.boton:disabled { cursor: not-allowed; filter: none; opacity: .5; transform: none; }
 
 ul.lista { list-style: none; margin: 0; padding: 0; }
 ul.lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 18px; padding: 13px 0; border-bottom: 1px solid var(--line); }
@@ -181,6 +199,10 @@ ul.lista li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3p
   .agenda time { grid-row: auto; margin-bottom: 3px; }
   .formulario .acciones { justify-content: stretch; }
   .formulario .acciones .boton { flex: 1; }
+  ul.lista.lista-gestionada li, ul.lista.linea-carrito li { grid-template-columns: minmax(0, 1fr); }
+  .acciones-fila { justify-content: flex-start; }
+  .cantidad-carrito { flex: 1; }
+  .cantidad-carrito input { flex: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

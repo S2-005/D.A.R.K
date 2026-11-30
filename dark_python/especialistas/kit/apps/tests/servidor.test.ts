@@ -43,8 +43,19 @@ const APP = {
   secciones: [{ id: "inicio", titulo: "Inicio", bloques: [{ tipo: "texto", origen: "plan", texto: "Hola" }] }],
 } as unknown as AppDatos;
 
-async function levantar(rutaDb = ":memory:") {
-  const servidor = crearServidor({ app: APP, rutaDb });
+/** F2: la primera cuenta administra el catálogo y los pedidos llevan estado y cliente. */
+const APP_ADMIN = structuredClone(APP) as unknown as Record<string, any>;
+APP_ADMIN.servidor = { activo: true, admin: "primer_usuario" };
+APP_ADMIN.modelos[1].campos.push(
+  { id: "estado", etiqueta: "Estado", tipo: "seleccion", obligatorio: true,
+    opciones: ["Pendiente de pago", "Pagado", "Enviado", "Cancelado"] },
+  { id: "cliente", etiqueta: "Cliente", tipo: "texto", obligatorio: true });
+APP_ADMIN.acciones[0].solo_admin = true;
+APP_ADMIN.acciones[0].permitir_eliminar = true;
+Object.assign(APP_ADMIN.acciones[2], { estados: true, campo_estado: "estado", campo_cliente: "cliente" });
+
+async function levantar(rutaDb = ":memory:", app: AppDatos = APP) {
+  const servidor = crearServidor({ app, rutaDb });
   await new Promise<void>((listo) => servidor.listen(0, "127.0.0.1", listo));
   const base = `http://127.0.0.1:${(servidor.address() as AddressInfo).port}`;
   return { servidor, base, cerrar: () => new Promise<void>((listo) => servidor.close(() => listo())) };
@@ -189,5 +200,78 @@ test("las cuentas y los datos sobreviven a reiniciar el servidor", async () => {
     }
   } finally {
     rmSync(carpeta, { recursive: true, force: true });
+  }
+});
+
+async function cuenta(base: string, email: string) {
+  const navegador = cliente(base);
+  await navegador.pedir("/api/registro", { accion: "acceso", valores: { email }, contrasena: "clave-segura" });
+  const login = await navegador.pedir("/api/login", { accion: "acceso", usuario: email, contrasena: "clave-segura" });
+  assert.equal(login.estado, 200);
+  return { navegador, sesion: login.cuerpo.sesion };
+}
+
+test("la primera cuenta administra el catálogo y las demás no pueden tocarlo", async () => {
+  const { base, cerrar } = await levantar(":memory:", APP_ADMIN as unknown as AppDatos);
+  try {
+    const admin = await cuenta(base, "admin@prueba.test");
+    const ana = await cuenta(base, "ana@prueba.test");
+    assert.equal(admin.sesion.admin, true);
+    assert.equal(ana.sesion.admin, false);
+    const anonimo = cliente(base);
+    const producto = { tipo: "agregar", accion: "gestionar", modelo: "productos",
+      valores: { nombre: "GPU", precio: "10", stock: "2" } };
+    assert.equal((await anonimo.operar(producto)).estado, 400, "sin sesión no se crea");
+    assert.equal((await ana.navegador.operar(producto)).estado, 400, "una cuenta normal no administra");
+    const creado = await admin.navegador.operar(producto);
+    assert.equal(creado.estado, 200);
+    const id = creado.cuerpo.datos.productos[0].id;
+    assert.equal((await ana.navegador.operar({ tipo: "eliminar", accion: "gestionar", registro: id })).estado, 400);
+    assert.equal((await admin.navegador.operar({ tipo: "eliminar", accion: "gestionar", registro: id })).estado, 200);
+  } finally {
+    await cerrar();
+  }
+});
+
+test("los pedidos llevan estado y cliente; cada cuenta ve los suyos y cancelar devuelve el stock", async () => {
+  const { base, cerrar } = await levantar(":memory:", APP_ADMIN as unknown as AppDatos);
+  try {
+    const admin = await cuenta(base, "admin@prueba.test");
+    const ana = await cuenta(base, "ana@prueba.test");
+    const beto = await cuenta(base, "beto@prueba.test");
+    const creado = await admin.navegador.operar({ tipo: "agregar", accion: "gestionar", modelo: "productos",
+      valores: { nombre: "RAM", precio: "50", stock: "5" } });
+    const producto = creado.cuerpo.datos.productos[0].id;
+
+    const anonimo = cliente(base);
+    await anonimo.operar({ tipo: "carrito-agregar", accion: "carrito", producto, cantidad: 1 });
+    assert.equal((await anonimo.operar({ tipo: "checkout", accion: "pagar" })).estado, 400,
+      "comprar exige iniciar sesión");
+
+    await ana.navegador.operar({ tipo: "carrito-agregar", accion: "carrito", producto, cantidad: 2 });
+    const pedido = await ana.navegador.operar({ tipo: "checkout", accion: "pagar" });
+    assert.equal(pedido.estado, 200);
+    const suyo = pedido.cuerpo.datos.pedidos[0];
+    assert.equal(suyo.valores.estado, "Pendiente de pago");
+    assert.equal(suyo.valores.cliente, "ana@prueba.test");
+    assert.equal(pedido.cuerpo.datos.productos[0].valores.stock, 3);
+
+    const deBeto = await beto.navegador.pedir("/api/estado");
+    assert.deepEqual(deBeto.cuerpo.datos.pedidos, [], "Beto no ve el pedido de Ana");
+    assert.deepEqual(deBeto.cuerpo.datos.lineas, []);
+    assert.equal((await ana.navegador.operar({ tipo: "pedido-estado", accion: "pagar", pedido: suyo.id,
+      estado: "Pagado" })).estado, 400, "solo la administradora cambia estados");
+
+    const vistoAdmin = await admin.navegador.pedir("/api/estado");
+    assert.equal(vistoAdmin.cuerpo.datos.pedidos.length, 1, "la administradora ve todos");
+    const pagado = await admin.navegador.operar({ tipo: "pedido-estado", accion: "pagar", pedido: suyo.id, estado: "Pagado" });
+    assert.equal(pagado.cuerpo.datos.pedidos[0].valores.estado, "Pagado");
+    const cancelado = await admin.navegador.operar({ tipo: "pedido-estado", accion: "pagar", pedido: suyo.id,
+      estado: "Cancelado" });
+    assert.equal(cancelado.cuerpo.datos.productos[0].valores.stock, 5, "cancelar devuelve las existencias");
+    assert.equal((await admin.navegador.operar({ tipo: "pedido-estado", accion: "pagar", pedido: suyo.id,
+      estado: "Enviado" })).estado, 400, "un pedido cancelado no cambia");
+  } finally {
+    await cerrar();
   }
 });

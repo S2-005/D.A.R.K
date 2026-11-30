@@ -17,7 +17,8 @@ import {
   guardarAlmacen,
   iniciarSesionLocal,
   registrarUsuarioLocal,
-  vistaPublica,
+  vistaParaSesion,
+  type ContextoOperacion,
   type AccionApp,
   type AlmacenDatos,
   type AppDatos,
@@ -65,6 +66,7 @@ function abrirDb(ruta: string): DatabaseSync {
   db.exec(`
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS almacen (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS administradores (registro TEXT PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS sesiones (
       token TEXT PRIMARY KEY,
       expira INTEGER NOT NULL,
@@ -175,11 +177,19 @@ export function crearServidor({ app, rutaDb, dist }: OpcionesServidor) {
       .run(fila.sesion ? JSON.stringify(fila.sesion) : null, JSON.stringify(fila.carrito), fila.token);
   }
 
+  function contexto(fila: FilaSesion | null): ContextoOperacion {
+    return { usuario: fila?.sesion?.usuario, admin: Boolean(fila?.sesion?.admin) };
+  }
+
   function estado(fila: FilaSesion | null) {
     return {
-      datos: vistaPublica({ ...almacen, [CLAVE_CARRITO]: fila?.carrito ?? [] }),
+      datos: vistaParaSesion(app, { ...almacen, [CLAVE_CARRITO]: fila?.carrito ?? [] }, contexto(fila)),
       sesion: fila?.sesion ?? null,
     };
+  }
+
+  function esAdmin(registroId: string): boolean {
+    return Boolean(db.prepare("SELECT 1 AS si FROM administradores WHERE registro = ?").get(registroId));
   }
 
   function accionDeAcceso(id: unknown): AccionApp {
@@ -216,7 +226,8 @@ export function crearServidor({ app, rutaDb, dist }: OpcionesServidor) {
       const sesion = fila!;
       if (ruta === "/api/operacion") {
         const siguiente = aplicarOperacion(appServidor,
-          { ...almacen, [CLAVE_CARRITO]: sesion.carrito }, cuerpo.operacion as Operacion);
+          { ...almacen, [CLAVE_CARRITO]: sesion.carrito }, cuerpo.operacion as Operacion,
+          new Date(), contexto(sesion));
         sesion.carrito = (siguiente[CLAVE_CARRITO] ?? []) as LineaCarrito[];
         guardar(siguiente);
         guardarSesion(sesion);
@@ -227,7 +238,14 @@ export function crearServidor({ app, rutaDb, dist }: OpcionesServidor) {
         const resultado = await registrarUsuarioLocal(appServidor, almacen, accion,
           (cuerpo.valores ?? {}) as Record<string, unknown>, String(cuerpo.contrasena ?? ""), () => almacen);
         if (resultado.error) throw new ErrorPeticion(400, resultado.error);
+        const anteriores = new Set((almacen[accion.modelo!] ?? []).map((registro) => registro.id));
         guardar(resultado.datos);
+        // La primera cuenta administra la app si así lo declara.
+        const nueva = (almacen[accion.modelo!] ?? []).find((registro) => !anteriores.has(registro.id));
+        const hayAdmin = db.prepare("SELECT 1 AS si FROM administradores LIMIT 1").get();
+        if (app.servidor?.admin === "primer_usuario" && nueva && !hayAdmin) {
+          db.prepare("INSERT INTO administradores (registro) VALUES (?)").run(nueva.id);
+        }
         return responder(respuesta, 200, estado(sesion), cabeceras);
       }
       if (ruta === "/api/login") {
@@ -245,7 +263,7 @@ export function crearServidor({ app, rutaDb, dist }: OpcionesServidor) {
           throw new ErrorPeticion(401, resultado.error || "El usuario o la contraseña no son válidos.");
         }
         fallosLogin.delete(usuario);
-        sesion.sesion = resultado.sesion;
+        sesion.sesion = { ...resultado.sesion, admin: esAdmin(resultado.sesion.registroId) };
         guardarSesion(sesion);
         return responder(respuesta, 200, estado(sesion), cabeceras);
       }

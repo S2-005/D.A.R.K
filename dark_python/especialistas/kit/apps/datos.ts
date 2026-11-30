@@ -154,6 +154,10 @@ export interface AccionApp {
   campos?: string[];
   permitir_editar?: boolean;
   permitir_eliminar?: boolean;
+  solo_admin?: boolean;
+  estados?: boolean;
+  campo_estado?: string;
+  campo_cliente?: string;
   boton_abrir?: string;
   aviso?: string;
   texto?: string;
@@ -162,6 +166,7 @@ export interface AccionApp {
 }
 
 export interface SesionLocal {
+  admin?: boolean;
   usuario: string;
   registroId: string;
   accionId: string;
@@ -171,6 +176,17 @@ export interface SesionLocal {
 /** Servidor local opcional: con él, los datos viven en SQLite y no en el navegador. */
 export interface ServidorApp {
   activo: boolean;
+  /** «primer_usuario»: la primera cuenta que se registra administra la app. */
+  admin?: "primer_usuario";
+}
+
+/** Estados de un pedido con `estados`: los gestiona el kit, no el modelo. */
+export const ESTADOS_PEDIDO = ["Pendiente de pago", "Pagado", "Enviado", "Cancelado"] as const;
+
+/** Quién hace la operación. Solo cuenta con servidor: en el navegador no hay cuentas reales. */
+export interface ContextoOperacion {
+  usuario?: string;
+  admin?: boolean;
 }
 
 export interface AppDatos {
@@ -752,7 +768,85 @@ export type Operacion =
   | { tipo: "carrito-cambiar"; accion: string; producto: string; cantidad: number }
   | { tipo: "carrito-quitar"; accion: string; producto: string }
   | { tipo: "checkout"; accion: string }
+  | { tipo: "pedido-estado"; accion: string; pedido: string; estado: string }
   | { tipo: "mensaje"; accion: string; valores: Record<string, unknown> };
+
+/** Los modelos gestionados por un crud solo para la cuenta administradora. */
+function exigeAdmin(app: AppDatos, modeloId: string | undefined, crud?: AccionApp): boolean {
+  if (!app.servidor?.activo) return false;
+  if (crud) return Boolean(crud.solo_admin);
+  return (app.acciones ?? []).some((accion) =>
+    accion.tipo === "crud" && accion.solo_admin && accion.modelo === modeloId);
+}
+
+function comprobarAdmin(contexto: ContextoOperacion): void {
+  if (!contexto.admin) throw new ErrorNegocio("Solo la cuenta administradora puede hacerlo.");
+}
+
+/** Cambia el estado de un pedido; cancelarlo devuelve las existencias de sus líneas. */
+function cambiarEstadoPedido(
+  app: AppDatos,
+  datos: AlmacenDatos,
+  accion: AccionApp,
+  pedidoId: string,
+  estado: string,
+): AlmacenDatos {
+  if (!accion.estados || !accion.campo_estado) throw new ErrorNegocio("Este checkout no gestiona estados.");
+  if (!(ESTADOS_PEDIDO as readonly string[]).includes(estado)) throw new ErrorNegocio("El estado no es válido.");
+  const modeloPedido = modeloDeAccion(app, accion, "checkout");
+  const pedido = listaModelo(datos, modeloPedido.id).find((registro) => registro.id === pedidoId);
+  if (!pedido) throw new ErrorNegocio("No se encontró el pedido.");
+  const actual = pedido.valores[accion.campo_estado];
+  if (actual === estado) return datos;
+  if (actual === "Cancelado") throw new ErrorNegocio("Un pedido cancelado no cambia de estado.");
+  let siguiente: AlmacenDatos = {
+    ...datos,
+    [modeloPedido.id]: listaModelo(datos, modeloPedido.id).map((registro) => registro.id === pedidoId
+      ? { ...registro, valores: { ...registro.valores, [accion.campo_estado!]: estado } } : registro),
+  };
+  const carrito = app.acciones?.find((declarada) => declarada.id === accion.carrito && declarada.tipo === "carrito");
+  const lineas = accion.modelo_lineas && accion.campos_linea;
+  if (estado === "Cancelado" && carrito?.campo_stock && lineas) {
+    const { producto, pedido: campoPedido, cantidad } = accion.campos_linea!;
+    const devueltas = new Map<string, number>();
+    for (const linea of listaModelo(datos, accion.modelo_lineas!)) {
+      if (linea.valores[campoPedido!] !== pedidoId) continue;
+      const productoId = String(linea.valores[producto!]);
+      devueltas.set(productoId, (devueltas.get(productoId) ?? 0) + (numeroReal(linea.valores[cantidad!]) ?? 0));
+    }
+    siguiente = {
+      ...siguiente,
+      [carrito.modelo!]: listaModelo(siguiente, carrito.modelo!).map((registro) => {
+        const cantidadDevuelta = devueltas.get(registro.id);
+        if (!cantidadDevuelta) return registro;
+        const stock = numeroReal(registro.valores[carrito.campo_stock!]) ?? 0;
+        return { ...registro, valores: { ...registro.valores, [carrito.campo_stock!]: stock + cantidadDevuelta } };
+      }),
+    };
+  }
+  return siguiente;
+}
+
+/**
+ * Lo que una sesión puede ver: nunca las credenciales y, en un checkout con estados,
+ * solo sus pedidos (la cuenta administradora los ve todos).
+ */
+export function vistaParaSesion(app: AppDatos, datos: AlmacenDatos, contexto: ContextoOperacion): AlmacenDatos {
+  const visible = vistaPublica(datos);
+  if (contexto.admin) return visible;
+  for (const accion of app.acciones ?? []) {
+    if (accion.tipo !== "checkout" || !accion.estados || !accion.campo_cliente || !accion.modelo) continue;
+    const propios = (visible[accion.modelo] ?? []).filter((pedido) =>
+      contexto.usuario !== undefined && pedido.valores[accion.campo_cliente!] === contexto.usuario);
+    const ids = new Set(propios.map((pedido) => pedido.id));
+    visible[accion.modelo] = propios;
+    if (accion.modelo_lineas && accion.campos_linea?.pedido) {
+      visible[accion.modelo_lineas] = (visible[accion.modelo_lineas] ?? []).filter((linea) =>
+        ids.has(String(linea.valores[accion.campos_linea!.pedido!])));
+    }
+  }
+  return visible;
+}
 
 function accionDeclarada(app: AppDatos, id: unknown, tipo: AccionApp["tipo"]): AccionApp {
   const accion = app.acciones?.find((declarada) => declarada.id === id && declarada.tipo === tipo);
@@ -777,6 +871,7 @@ export function aplicarOperacion(
   datos: AlmacenDatos,
   operacion: Operacion,
   ahora: Date = new Date(),
+  contexto: ContextoOperacion = {},
 ): AlmacenDatos {
   if (!esObjeto(operacion)) throw new ErrorNegocio("La operación no es válida.");
   switch (operacion.tipo) {
@@ -788,12 +883,14 @@ export function aplicarOperacion(
         : !bloquesDeTipo(app, "formulario").some((bloque) => bloque.modelo === modelo.id)) {
         throw new ErrorNegocio("Esta app no permite crear registros de ese modelo.");
       }
+      if (exigeAdmin(app, modelo.id, crud)) comprobarAdmin(contexto);
       const valores = crud ? valoresSeleccionados(crud, modelo, operacion.valores) : operacion.valores;
       return { ...datos, [modelo.id]: agregarRegistro(datos, modelo, valores) };
     }
     case "editar": {
       const crud = accionDeclarada(app, operacion.accion, "crud");
       if (!crud.permitir_editar) throw new ErrorNegocio("Esta acción no permite editar.");
+      if (exigeAdmin(app, crud.modelo, crud)) comprobarAdmin(contexto);
       const modelo = modeloDeclarado(app, crud.modelo);
       return editarRegistroConCredenciales(app, datos, modelo, operacion.registro,
         valoresSeleccionados(crud, modelo, operacion.valores));
@@ -801,12 +898,14 @@ export function aplicarOperacion(
     case "eliminar": {
       const crud = accionDeclarada(app, operacion.accion, "crud");
       if (!crud.permitir_eliminar) throw new ErrorNegocio("Esta acción no permite eliminar.");
+      if (exigeAdmin(app, crud.modelo, crud)) comprobarAdmin(contexto);
       return eliminarRegistro(app, datos, crud.modelo ?? "", operacion.registro);
     }
     case "mover": {
       const modelo = modeloDeclarado(app, operacion.modelo);
       const tablero = bloquesDeTipo(app, "kanban").find((bloque) => bloque.modelo === modelo.id);
       if (!tablero?.campo_columna) throw new ErrorNegocio("Esta app no tiene un tablero de ese modelo.");
+      if (exigeAdmin(app, modelo.id)) comprobarAdmin(contexto);
       const registro = listaModelo(datos, modelo.id).find((candidato) => candidato.id === operacion.registro);
       if (!registro) throw new ErrorNegocio("No se encontró el registro que se quiere mover.");
       const error = validarValores(modelo, { ...registro.valores, [tablero.campo_columna]: operacion.valor }, datos);
@@ -823,10 +922,21 @@ export function aplicarOperacion(
       return quitarDelCarrito(app, datos, accionDeclarada(app, operacion.accion, "carrito"),
         operacion.producto);
     case "checkout": {
-      const resultado = checkoutAtomico(app, datos, accionDeclarada(app, operacion.accion, "checkout"), ahora);
+      const accion = accionDeclarada(app, operacion.accion, "checkout");
+      const extra: Record<string, unknown> = {};
+      if (accion.estados && app.servidor?.activo) {
+        if (!contexto.usuario) throw new ErrorNegocio("Inicia sesión para confirmar el pedido.");
+        if (accion.campo_estado) extra[accion.campo_estado] = ESTADOS_PEDIDO[0];
+        if (accion.campo_cliente) extra[accion.campo_cliente] = contexto.usuario;
+      }
+      const resultado = checkoutAtomico(app, datos, accion, ahora, extra);
       if (resultado.error) throw new ErrorNegocio(resultado.error);
       return resultado.datos;
     }
+    case "pedido-estado":
+      comprobarAdmin(contexto);
+      return cambiarEstadoPedido(app, datos, accionDeclarada(app, operacion.accion, "checkout"),
+        operacion.pedido, operacion.estado);
     case "mensaje":
       return guardarMensajeLocal(app, datos, accionDeclarada(app, operacion.accion, "mensajes_locales"),
         operacion.valores);
@@ -1027,6 +1137,7 @@ export function checkoutAtomico(
   datos: AlmacenDatos,
   accion: AccionApp,
   ahora: Date,
+  extra: Record<string, unknown> = {},
 ): { datos: AlmacenDatos; total: number; error: string } {
   try {
     const modeloPedido = modeloDeAccion(app, accion, "checkout");
@@ -1102,7 +1213,7 @@ export function checkoutAtomico(
         };
       });
     const datosConProductos: AlmacenDatos = { ...datos, [modeloProductos.id]: productosActualizados };
-    const valoresPedido = { [idTotal]: total, [idFecha]: fecha };
+    const valoresPedido = { ...extra, [idTotal]: total, [idFecha]: fecha };
     const errorPedido = validarValores(modeloPedido, valoresPedido, datosConProductos);
     if (errorPedido) throw new ErrorNegocio(errorPedido);
     const pedido = normalizarRegistro(modeloPedido, nuevoId(), valoresPedido);

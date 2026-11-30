@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
+  ESTADOS_PEDIDO,
   aplicarOperacion,
   calcular,
   cargarAlmacen,
@@ -287,11 +288,12 @@ function leerLineasCarrito(datos: AlmacenDatos) {
   return (datos["__dark_carrito__"] ?? []).map((linea) => ({ ...linea }));
 }
 
-function ControlCrud({ app, accion, datos, almacen }: {
+function ControlCrud({ app, accion, datos, almacen, sesion }: {
   app: AppDatos;
   accion: AccionControl;
   datos: AlmacenDatos;
   almacen: Almacen;
+  sesion: SesionAcceso;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [editando, setEditando] = useState<string | null>(null);
@@ -299,6 +301,10 @@ function ControlCrud({ app, accion, datos, almacen }: {
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   if (accion.tipo !== "crud") return null;
+  if (accion.solo_admin && almacen.conServidor && !sesion?.admin) {
+    return <p className="texto-libre" data-capacidad="crud-solo-admin">
+      La gestión es solo para la cuenta administradora.</p>;
+  }
   const modelo = app.modelos.find((item) => item.id === accion.modelo);
   if (!modelo) return <p className="error-formulario" role="alert">El modelo de la acción no existe.</p>;
   const idsCampos = accion.campos ?? [];
@@ -500,23 +506,59 @@ function ControlCarrito({ app, accion, datos, almacen }: {
   </div>;
 }
 
-function ControlCheckout({ accion, datos, almacen }: {
+function ControlCheckout({ app, accion, datos, almacen, sesion }: {
+  app: AppDatos;
   accion: AccionControl;
   datos: AlmacenDatos;
   almacen: Almacen;
+  sesion: SesionAcceso;
 }) {
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   if (accion.tipo !== "checkout") return null;
   const vacio = leerLineasCarrito(datos).length === 0;
+  const conEstados = Boolean(accion.estados && almacen.conServidor && accion.campo_estado);
+  const necesitaSesion = conEstados && !sesion;
+  const pedidos = conEstados ? datos[accion.modelo ?? ""] ?? [] : [];
+  const modeloPedido = app.modelos.find((modelo) => modelo.id === accion.modelo);
+  const campoTotal = modeloPedido?.campos.find((campo) => campo.id === accion.campo_total);
+  const cambiarEstado = async (pedido: string, estado: string) => {
+    setError("");
+    const fallo = await almacen.operar({ tipo: "pedido-estado", accion: accion.id, pedido, estado });
+    if (fallo) { setError(fallo); return; }
+    setAviso(estado === "Cancelado" ? "Pedido cancelado; las existencias volvieron al catálogo."
+      : "Estado del pedido actualizado.");
+  };
   return <div className="control-accion">
-    <button type="button" className="boton" data-capacidad="checkout-confirmar" disabled={vacio}
+    {necesitaSesion && <p className="texto-libre" data-capacidad="checkout-sesion">
+      Inicia sesión para confirmar el pedido.</p>}
+    <button type="button" className="boton" data-capacidad="checkout-confirmar" disabled={vacio || necesitaSesion}
       onClick={async () => {
         setError("");
         const fallo = await almacen.operar({ tipo: "checkout", accion: accion.id });
         if (fallo) { setError(fallo); return; }
         setAviso("Pedido creado y carrito vaciado.");
       }}>Confirmar pedido</button>
+    {conEstados && sesion && <section className="pedidos" data-capacidad="checkout-pedidos"
+      data-registros={pedidos.length}>
+      <h2 className="titulo-pedidos">{sesion.admin ? "Pedidos de la tienda" : "Mis pedidos"}</h2>
+      {pedidos.length ? <ul className="lista">{pedidos.map((pedido) => {
+        const estado = String(pedido.valores[accion.campo_estado!] ?? "");
+        return <li key={pedido.id} data-registro-id={pedido.id}>
+          <span className="titulo-fila">{String(pedido.valores[accion.campo_fecha!] ?? "")}
+            {sesion.admin && accion.campo_cliente ? ` · ${String(pedido.valores[accion.campo_cliente] ?? "")}` : ""}</span>
+          <span className="detalle">{campoTotal
+            ? formatearCampo(campoTotal, pedido.valores[campoTotal.id], app.idioma) : ""}</span>
+          {sesion.admin && estado !== "Cancelado"
+            ? <label className="mover-kanban">Estado
+              <select value={estado} data-capacidad="pedido-estado" aria-label="Estado del pedido"
+                onChange={(evento) => cambiarEstado(pedido.id, evento.target.value)}>
+                {ESTADOS_PEDIDO.map((opcion) => <option key={opcion} value={opcion}>{opcion}</option>)}
+              </select></label>
+            : <span className="nota" data-estado={estado}>{estado}</span>}
+        </li>;
+      })}</ul> : <p className="vacio-tabla">Todavía no hay pedidos.</p>}
+    </section>}
     {error && <p className="error-formulario" role="alert">{error}</p>}
     {aviso && <p className="aviso-guardado" role="status" data-capacidad="checkout-resultado">{aviso}</p>}
   </div>;
@@ -910,6 +952,10 @@ function Pantalla({ app, seccion, datos, almacen, sesion, seleccion3d }: {
         if (bloque.tipo === "estadisticas") contenido = <Estadisticas bloque={bloque} datos={datos} idioma={app.idioma} />;
         else if (bloque.tipo === "texto") contenido = <p className="texto-libre">{bloque.texto}</p>;
         else if (bloque.tipo === "lista") contenido = <Lista bloque={bloque} datos={datos} modelos={modelos} idioma={app.idioma} />;
+        else if (bloque.tipo === "formulario" && modelo && almacen.conServidor && !sesion?.admin
+          && app.acciones?.some((accion) => accion.tipo === "crud" && accion.solo_admin && accion.modelo === modelo.id)) {
+          contenido = null;  // el catálogo lo administra la cuenta administradora
+        }
         else if (bloque.tipo === "formulario" && modelo) contenido = <Formulario bloque={bloque} modelo={modelo}
           onGuardar={async (valores) => {
             const error = validarValores(modelo, valores, datos);
@@ -932,10 +978,12 @@ function Pantalla({ app, seccion, datos, almacen, sesion, seleccion3d }: {
       })}
       {acciones.map((accion) => <section key={accion.id} className="bloque-app bloque-accion"
         data-accion={accion.id} data-capacidad={accion.tipo} aria-label={`Acción ${accion.tipo}`}>
-        {accion.tipo === "crud" && <ControlCrud app={app} accion={accion} datos={datos} almacen={almacen} />}
+        {accion.tipo === "crud" && <ControlCrud app={app} accion={accion} datos={datos} almacen={almacen}
+          sesion={sesion} />}
         {accion.tipo === "busqueda" && <ControlBusqueda app={app} accion={accion} datos={datos} />}
         {accion.tipo === "carrito" && <ControlCarrito app={app} accion={accion} datos={datos} almacen={almacen} />}
-        {accion.tipo === "checkout" && <ControlCheckout accion={accion} datos={datos} almacen={almacen} />}
+        {accion.tipo === "checkout" && <ControlCheckout app={app} accion={accion} datos={datos}
+          almacen={almacen} sesion={sesion} />}
         {accion.tipo === "acceso-local" && <ControlAcceso app={app} accion={accion} sesion={sesion}
           almacen={almacen} />}
         {accion.tipo === "mensajes_locales" && <ControlMensajes app={app} accion={accion} almacen={almacen} />}

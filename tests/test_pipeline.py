@@ -1917,6 +1917,33 @@ class PruebaSaneadoEsquemaApp(unittest.TestCase):
         self.assertEqual(app, {"app": 1})
         self.assertEqual(errores, ("estilo: relleno",))
 
+    def test_con_servidor_y_administracion_el_kit_completa_pedidos_y_permisos(self):
+        """F2: con servidor y cuentas, el checkout lleva estado y cliente; si el plan habla
+        de administración, la primera cuenta administra el catálogo."""
+        from contratos.especialista import ESTADOS_PEDIDO_APP, validar_app
+        plan = self.plan().replace(
+            "## Stack\n", "## Stack\nReact con servidor local y base de datos SQLite. El administrador "
+            "gestiona el catálogo: puede editar y eliminar productos.\n", 1)
+        self.assertIn("servidor local", plan)
+        app = app_novatech()
+        completada, errores = validar_app(self.completar(app, plan), plan_texto=plan)
+        self.assertEqual([e for e in errores if not e.startswith("estilo:")], [])
+        self.assertEqual(completada["servidor"], {"activo": True, "admin": "primer_usuario"})
+        acciones = {a["tipo"]: a for a in completada["acciones"]}
+        self.assertTrue(acciones["checkout"]["estados"])
+        pedido = next(m for m in completada["modelos"] if m["id"] == acciones["checkout"]["modelo"])
+        estado = next(c for c in pedido["campos"] if c["id"] == acciones["checkout"]["campo_estado"])
+        self.assertEqual(tuple(estado["opciones"]), ESTADOS_PEDIDO_APP)
+        self.assertTrue(acciones["crud"]["solo_admin"])
+        self.assertEqual(acciones["crud"]["modelo"], acciones["carrito"]["modelo"])
+
+    def test_sin_servidor_el_checkout_sigue_siendo_local(self):
+        from contratos.especialista import validar_app
+        completada, _ = validar_app(self.completar(app_novatech(), self.plan()), plan_texto=self.plan())
+        acciones = {a["tipo"]: a for a in completada["acciones"]}
+        self.assertNotIn("estados", acciones["checkout"])
+        self.assertNotIn("servidor", completada)
+
     def test_la_guia_de_un_bloque_inventado_no_habla_de_acciones(self):
         from especialistas.especialista_codigo import EspecialistaCodigo
         errores = ("sección 3, bloque 2: «tipo» debe ser uno de estadisticas, lista, formulario",

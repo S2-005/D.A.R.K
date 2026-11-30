@@ -65,7 +65,7 @@ from proveedores.llm.fabrica import (crear_proveedor_chat, crear_proveedor_traba
                                      aviso_de_espera)
 from proveedores.manager.fabrica import crear_cliente_manager
 from utils.rutas_usuario import resolver_ruta_usuario
-from contratos.especialista import (ACCIONES_APP, BLOQUES_APP, ESTILO, NAVEGACIONES,
+from contratos.especialista import (ACCIONES_APP, BLOQUES_APP, ESTADOS_PEDIDO_APP, ESTILO, NAVEGACIONES,
                                     OBJETOS3D_APP, SECCIONES_ESPECIFICACION, TIPOS_CAMPO_APP,
                                     capacidades_pedidas, leer_especificacion, validar_app,
                                     validar_coherencia_especificacion, validar_mundo)
@@ -966,7 +966,7 @@ def _completar_kit_app(datos, plan=None):
     paneles_huerfanos = [(s, b) for s in secciones for b in (s.get("bloques") or [])
                          if isinstance(b, dict) and b.get("tipo") == "panel3d"
                          and b.get("accion") not in {a.get("id") for a in acciones}]
-    if "acceso-local" not in tipos and (paneles_huerfanos or "acceso-local" in pedidas):
+    if "acceso-local" not in tipos and (paneles_huerfanos or {"acceso-local", "admin"} & pedidas):
         pantalla = (paneles_huerfanos[0][0].get("id") if paneles_huerfanos else next(
             (s.get("id") for s in secciones
              if _RE_PANTALLA_ACCESO.search(_slug_id_app(f"{s.get('id', '')} {s.get('titulo', '')}"))),
@@ -1077,6 +1077,39 @@ def _completar_kit_app(datos, plan=None):
             if "eliminar" in pide_gestion and not any(c.get("permitir_eliminar") is True
                                                       for c in cruds):
                 crud["permitir_eliminar"] = True
+
+    # 4c. Con servidor y cuentas: el checkout lleva estado y cliente (cada cuenta ve sus
+    # pedidos) y, si el plan habla de administración, la primera cuenta administra el
+    # catálogo. Es la forma del kit; el modelo no tiene que escribirla.
+    servidor = datos.get("servidor") if isinstance(datos.get("servidor"), dict) else {}
+    con_cuentas = any(a.get("tipo") == "acceso-local" for a in acciones)
+    if servidor.get("activo") and con_cuentas:
+        for accion in acciones:
+            if accion.get("tipo") != "checkout" or accion.get("modelo") not in por_modelo:
+                continue
+            pedido = por_modelo[accion["modelo"]]
+            existentes = {c["id"]: c for c in campos_de(pedido["id"])}
+            estado = existentes.get("estado")
+            if estado is None:
+                pedido.setdefault("campos", []).append(
+                    {"id": "estado", "etiqueta": "Estado", "tipo": "seleccion", "obligatorio": True,
+                     "opciones": list(ESTADOS_PEDIDO_APP)})
+            else:
+                estado.update(tipo="seleccion", obligatorio=True, opciones=list(ESTADOS_PEDIDO_APP))
+            if "cliente" not in existentes:
+                pedido["campos"].append({"id": "cliente", "etiqueta": "Cliente", "tipo": "texto",
+                                         "obligatorio": True})
+            else:
+                existentes["cliente"].update(tipo="texto", obligatorio=True)
+            accion.update(estados=True, campo_estado="estado", campo_cliente="cliente")
+        if "admin" in pedidas:
+            servidor["admin"] = "primer_usuario"
+            catalogos = {a.get("modelo") for a in acciones if a.get("tipo") == "carrito"}
+            usuarios = {a.get("modelo") for a in acciones if a.get("tipo") == "acceso-local"}
+            for accion in acciones:
+                if accion.get("tipo") == "crud" and accion.get("modelo") not in usuarios and (
+                        not catalogos or accion.get("modelo") in catalogos):
+                    accion["solo_admin"] = True
 
     # 5. Búsqueda sobre el catálogo (el modelo del carrito, o el único con texto).
     tipos = {a.get("tipo") for a in acciones}

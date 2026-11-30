@@ -1186,6 +1186,12 @@ _PATRON_SELECCION_3D = (r"\b(?:3d|flot\w*|animaci[oó]n\w*)\b[^.;\n]{0,120}\bsel
                         r"\bseleccion\w*\b[^.;\n]{0,120}\b(?:3d|flot\w*|animaci[oó]n\w*)\b")
 
 
+#: Estados de un pedido con `estados`: los gestiona el kit (ver `ESTADOS_PEDIDO` en datos.ts).
+ESTADOS_PEDIDO_APP: Tuple[str, ...] = ("Pendiente de pago", "Pagado", "Enviado", "Cancelado")
+_PATRON_ADMIN = r"\b(?:administrador\w*|administraci[oó]n|admin)\b"
+_PATRON_ESTADOS_PEDIDO = (r"\bestados?\s+(?:de(?:l)?\s+(?:los\s+)?)?pedidos?\b|"
+                          r"\bpendiente\s+de\s+pago\b")
+
 #: El plan pide que los datos y las cuentas vivan en el servidor local de la app.
 _PATRON_SERVIDOR = (r"\b(?:servidor(?:\s+local)?|base\s+de\s+datos|sqlite|backend)\b")
 
@@ -1206,6 +1212,10 @@ def capacidades_pedidas(plan_texto: Optional[str]) -> frozenset:
         pedidas.add("seleccion3d")
     if _plan_exige(plan, _PATRON_SERVIDOR):
         pedidas.add("servidor")
+    if _plan_exige(plan, _PATRON_ADMIN):
+        pedidas.add("admin")
+    if _plan_exige(plan, _PATRON_ESTADOS_PEDIDO):
+        pedidas.add("estados_pedido")
     return frozenset(pedidas)
 
 
@@ -1690,6 +1700,12 @@ def _validar_acciones_app(datos: Any, app: dict, modelos: dict, plan_texto: Opti
         if tipo == "crud":
             normal["permitir_editar"] = _booleano_app(cruda, "permitir_editar", False, donde, errores)
             normal["permitir_eliminar"] = _booleano_app(cruda, "permitir_eliminar", False, donde, errores)
+            if "solo_admin" in cruda:
+                normal["solo_admin"] = _booleano_app(cruda, "solo_admin", False, donde, errores)
+                if normal["solo_admin"] and not (app.get("servidor") or {}).get("admin"):
+                    errores.append(f"{donde}: «solo_admin» necesita «servidor»: {{\"admin\": "
+                                   "\"primer_usuario\"}")
+                    continue
         elif tipo == "busqueda":
             if cruda.get("campo_detalle") is not None:
                 detalle = campo_de(mid, cruda["campo_detalle"], donde,
@@ -1753,8 +1769,23 @@ def _validar_acciones_app(datos: Any, app: dict, modelos: dict, plan_texto: Opti
                 if subtotal is None:
                     continue
                 normal["campos_linea"]["subtotal"] = subtotal["id"]
+            derivados_pedido = {total["id"], fecha["id"]}
+            if cruda.get("estados") is True:
+                if not (app.get("servidor") or {}).get("activo"):
+                    errores.append(f"{donde}: «estados» necesita «servidor» activo")
+                    continue
+                estado = campo_de(mid, cruda.get("campo_estado"), f"{donde}, «campo_estado»", ("seleccion",))
+                cliente = campo_de(mid, cruda.get("campo_cliente"), f"{donde}, «campo_cliente»", ("texto",))
+                if estado is None or cliente is None:
+                    continue
+                if not set(ESTADOS_PEDIDO_APP).issubset(estado.get("opciones") or []):
+                    errores.append(f"{donde}: «campo_estado» necesita las opciones "
+                                   f"{', '.join(ESTADOS_PEDIDO_APP)}")
+                    continue
+                normal.update(estados=True, campo_estado=estado["id"], campo_cliente=cliente["id"])
+                derivados_pedido |= {estado["id"], cliente["id"]}
             obligatorios_pedido = {campo["id"] for campo in modelos[mid]["campos"] if campo["obligatorio"]}
-            if not obligatorios_pedido.issubset({total["id"], fecha["id"]}):
+            if not obligatorios_pedido.issubset(derivados_pedido):
                 errores.append(f"{donde}: el pedido tiene campos obligatorios que el checkout no deriva")
                 continue
             derivados = set(normal["campos_linea"].values())
@@ -1888,6 +1919,11 @@ def validar_app(datos: Any, plan_texto: Optional[str] = None) -> Tuple[dict, Tup
             errores.append("«servidor» necesita al menos un modelo de datos")
         app["servidor"] = {"activo": True}
         app["persistencia"] = True
+        if servidor.get("admin") is not None:
+            if servidor["admin"] != "primer_usuario":
+                errores.append("«servidor.admin» solo admite \"primer_usuario\"")
+            else:
+                app["servidor"]["admin"] = "primer_usuario"
     if _plan_exige(plan_texto, _PATRON_SERVIDOR) and "servidor" not in app:
         errores.append("el plan pide servidor: declara «servidor»: {\"activo\": true}")
 

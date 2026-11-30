@@ -115,6 +115,11 @@ body:has(.controles-3d) main.contenido {
 .formularios-acceso { display: grid; gap: 18px; }
 .formularios-acceso .formulario:first-child { padding-top: 0; border-top: 0; }
 .boton:disabled { cursor: not-allowed; filter: none; opacity: .5; transform: none; }
+.pedidos { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+.titulo-pedidos { margin: 0 0 6px; color: var(--muted); font: 600 11px var(--font-num);
+  letter-spacing: .08em; text-transform: uppercase; }
+.pedidos li { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; }
+.nota[data-estado="Cancelado"] { color: var(--negativo); }
 
 .panel3d {
   position: relative; padding: 20px; border: 1px solid var(--line); border-radius: var(--radio);

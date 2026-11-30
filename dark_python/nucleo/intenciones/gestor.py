@@ -156,6 +156,8 @@ VERBOS_CAPACIDAD = {
     "conectar_servicio": "conectar el servicio",
     "desconectar_servicio": "desconectar el servicio",
     "estado_conexiones": "decir las conexiones",
+    "consultar_agenda": "revisar la agenda",
+    "crear_evento": "agendar el evento",
     "cambiar_nombre_archivo": "cambiar el nombre",
     "poner_wallpaper": "poner de fondo",
     "ajustar_volumen_musica": "ajustar el volumen",
@@ -181,6 +183,8 @@ TIPOS_CAPACIDAD = {
     "conectar_servicio": "sistema",
     "desconectar_servicio": "sistema",
     "estado_conexiones": "sistema",
+    "consultar_agenda": "calendario",
+    "crear_evento": "calendario",
     "cambiar_nombre_archivo": "archivo",
     "traducir_archivo": "archivo",
     "escribir_documento": "archivo",
@@ -1673,6 +1677,65 @@ CAP_ESTADO_CONEXIONES = Capacidad(
 )
 
 
+# Calendar. Consultar: «qué tengo hoy», «tengo algo el viernes», «mi agenda de
+# mañana», «revisa mi calendario», «mi próximo evento». Crear: «agéndame el
+# dentista el jueves a las 4», «pon en mi calendario reunión con Ana mañana»,
+# «apunta una cita con el médico el lunes». La fecha la interpreta
+# `conexiones.calendario` (Groq) y se confirma antes de crear.
+_DIA_AGENDA = (
+    r"(?:hoy|ma[nñ]ana|pasado\s+ma[nñ]ana|esta\s+(?:semana|tarde|noche|ma[nñ]ana)|"
+    r"(?:el\s+|este\s+)?(?:lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo))"
+)
+_RE_CONSULTAR_AGENDA = re.compile(
+    r"\b(?:"
+    r"qu[eé]\s+(?:tengo|hay|me\s+toca)\s+(?:que\s+hacer\s+)?"
+    r"(?:(?:agendad[oa]s?|programad[oa]s?|pendientes?|en\s+(?:la|mi|el)\s+(?:agenda|calendario))\s+)?"
+    r"(?:para\s+)?" + _DIA_AGENDA +
+    r"|tengo\s+(?:algo|alg[uú]n[oa]?\s+\w+|eventos|citas|reuniones|clases?)\s+"
+    r"(?:(?:agendad|programad)\w*\s+)?(?:para\s+)?" + _DIA_AGENDA +
+    r"|(?:mi|la)\s+agenda\s+(?:de|para)\s+" + _DIA_AGENDA +
+    r"|(?:mis|los)\s+(?:eventos|citas|reuniones)\s+(?:de|para)\s+" + _DIA_AGENDA +
+    r"|qu[eé]\s+(?:hay|tengo)\s+en\s+(?:mi|la|el)\s+(?:agenda|calendario)"
+    r"|(?:revisa(?:r)?|mira(?:r)?|l[eé]eme|leer|ens[eé][nñ]ame|mu[eé]strame|dime|decir|"
+    r"c[oó]mo\s+(?:est[aá]|viene|va))\s+(?:mi|la|el)\s+(?:agenda|calendario)"
+    r"|(?:mi\s+|el\s+|la\s+)?pr[oó]xim[oa]\s+(?:evento|cita|reuni[oó]n|clase)"
+    r")\b",
+    re.IGNORECASE,
+)
+_VERBO_CREAR_EVENTO = r"(?:anot|apunt|program|pon|cre|a[nñ]ad|agreg|met|reserv|registr|guard)[a-záéíóú]*"
+_RE_CREAR_EVENTO = re.compile(
+    r"^\W*(?:(?:quiero|necesito|puedes|podr[ií]as|me\s+puedes)\s+(?:que\s+)?)?"
+    r"(?:"
+    r"ag[eé]nd(?:a|ame|ale|ar|arme|e|eme|ales)\b(?!\s+(?:de|del)\b)"
+    r"|" + _VERBO_CREAR_EVENTO +
+    r"\b(?=.*\b(?:en|a|al)\s+(?:mi|el|la)\s+(?:calendario|agenda)\b)"
+    r"|" + _VERBO_CREAR_EVENTO + r"\s+(?:me\s+)?(?:(?:una?|el|la|mi)\s+)?"
+    r"(?:cita|reuni[oó]n|evento|junta|clase|examen|entrevista|llamada)\b"
+    r").+$",
+    re.IGNORECASE,
+)
+
+CAP_CREAR_EVENTO = Capacidad(
+    nombre="crear_evento",
+    descripcion="Agenda un evento en el Google Calendar del usuario (pide confirmación).",
+    patrones=[_RE_CREAR_EVENTO],
+    requeridos=["evento"],
+    preguntas={"evento": "¿Qué evento agendo y para cuándo?"},
+    lugar="nucleo",
+    resolver=lambda m, texto: {"evento": texto},
+)
+
+CAP_CONSULTAR_AGENDA = Capacidad(
+    nombre="consultar_agenda",
+    descripcion="Dice lo que el usuario tiene en su Google Calendar.",
+    patrones=[_RE_CONSULTAR_AGENDA],
+    requeridos=[],
+    opcionales=["cuando"],
+    lugar="nucleo",
+    resolver=lambda m, texto: {"cuando": texto},
+)
+
+
 _RE_CAMBIAR_NOMBRE = re.compile(
     r"\b(?:c[áa]mbi[aá](?:le|me)?|cambies(?:le)?|cambie(?:le)?|"
     r"ren[oó]mbral[oa]|ren[oó]mbrame[lo]?|renombres|renombre)\s+"
@@ -2498,6 +2561,8 @@ CAPACIDADES_NUCLEO: List[Capacidad] = [
     CAP_INVESTIGAR,
     CAP_GUARDAR_SITIO_WEB,
     CAP_ABRIR_PAGINA_SITIOS,
+    CAP_CREAR_EVENTO,
+    CAP_CONSULTAR_AGENDA,
     CAP_DESCONECTAR_SERVICIO,
     CAP_CONECTAR_SERVICIO,
     CAP_ESTADO_CONEXIONES,
@@ -2565,6 +2630,8 @@ _VOCABULARIO_AJUSTES = {
     "conectar_servicio": ({"conectar", "vincular", "enlazar", "agregar", "añadir", "sincronizar", "autorizar", "configurar"}, {"correo", "gmail", "email", "mail", "bandeja", "calendario", "agenda", "drive", "contactos", "google"}, set(), set()),
     "desconectar_servicio": ({"desconectar", "desvincular", "revocar", "quitar", "retirar"}, {"correo", "gmail", "email", "calendario", "agenda", "drive", "contactos", "google", "acceso", "permiso"}, set(), set()),
     "estado_conexiones": ({"decir", "mostrar"}, {"conexiones", "conectado", "conectados", "cuentas", "servicios"}, set(), set()),
+    "consultar_agenda": ({"decir", "mostrar", "revisar", "mirar"}, {"agenda", "calendario", "evento", "eventos", "cita", "citas", "reunión", "hoy", "mañana"}, set(), {"conectar", "desconectar"}),
+    "crear_evento": ({"agendar", "anotar", "apuntar", "programar", "poner", "crear", "añadir", "agregar", "reservar"}, {"calendario", "agenda", "cita", "reunión", "evento", "clase", "examen"}, set(), set()),
     "cambiar_nombre_archivo": ({"cambiar", "renombrar"}, {"nombre", "archivo"}, set(), set()),
     "poner_wallpaper": ({"poner", "colocar", "aplicar", "establecer", "usar", "cambiar", "quiero",
                          "usa", "coloca", "aplica", "establece"}, {"fondo", "pantalla", "wallpaper", "imagen"}, {"primera", "segunda", "tercera"}, set()),

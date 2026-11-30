@@ -3,6 +3,8 @@ import json
 import os
 import re
 import sys
+import shutil
+import urllib.request
 import tempfile
 import unittest
 from pathlib import Path
@@ -665,6 +667,62 @@ class PruebasAppReact(unittest.TestCase):
     def generar(self, coder):
         return coder.tool_escribir_codigo(
             tarea="(plan)", ruta_destino=str(self.raiz), contenido_md=str(self.spec))
+
+    def test_un_plan_con_servidor_local_trae_su_servidor_y_arranca(self):
+        """Bloque F1: el plan pide servidor; el completado lo activa, el ensamblado copia
+        el servidor genérico y Node lo arranca con la API sobre SQLite."""
+        self.spec.write_text(SPEC_REACT.replace(
+            "React con Vite y TypeScript.",
+            "React con servidor local: las notas viven en una base de datos SQLite."),
+            encoding="utf-8")
+        coder = self.coder(APP_JSON)
+        self.generar(coder)
+        carpeta = Path(coder.ultima_carpeta_proyecto)
+        app = json.loads((carpeta / "src" / "app.json").read_text(encoding="utf-8"))
+        self.assertEqual(app["servidor"], {"activo": True})
+        servidor = (carpeta / "servidor" / "servidor.ts").read_text(encoding="utf-8")
+        self.assertIn('from "../src/kit/datos.ts"', servidor)
+        paquete = json.loads((carpeta / "package.json").read_text(encoding="utf-8"))
+        self.assertEqual(paquete["scripts"]["start"], "node servidor/servidor.ts")
+        if not shutil.which("node"):
+            self.skipTest("Node no está instalado")
+        (carpeta / "dist").mkdir()
+        (carpeta / "dist" / "index.html").write_text("<!doctype html><title>x</title>", encoding="utf-8")
+        proceso, url, error = coder._iniciar_servidor_app(str(carpeta))
+        self.assertEqual(error, "")
+        try:
+            with urllib.request.urlopen(url + "api/estado", timeout=5) as respuesta:
+                estado = json.loads(respuesta.read().decode("utf-8"))
+            self.assertEqual(estado["datos"]["notas"][0]["valores"]["titulo"], "Ideas para el viaje")
+            self.assertIsNone(estado["sesion"])
+        finally:
+            coder._detener_servidor_app(proceso)
+        self.assertFalse((carpeta / "datos" / "app.db").exists(),
+                         "la revisión usa una base en memoria")
+
+    def test_el_contrato_exige_el_servidor_que_el_plan_pide(self):
+        from contratos.especialista import validar_app
+        plan = SPEC_REACT.replace("React con Vite y TypeScript.",
+                                  "React con servidor local y base de datos SQLite.")
+        _, errores = validar_app(json.loads(APP_JSON), plan_texto=plan)
+        self.assertIn('el plan pide servidor: declara «servidor»: {"activo": true}', errores)
+        con_servidor = json.loads(APP_JSON) | {"servidor": {"activo": True}}
+        app, errores = validar_app(con_servidor, plan_texto=plan)
+        self.assertNotIn('el plan pide servidor: declara «servidor»: {"activo": true}', errores)
+        self.assertEqual(app["servidor"], {"activo": True})
+        _, errores = validar_app(json.loads(APP_JSON) | {"servidor": "sí"})
+        self.assertIn("«servidor» debe ser un objeto con «activo»: true o false", errores)
+        sin = SPEC_REACT.replace("React con Vite y TypeScript.", "React con Vite, sin servidor.")
+        _, errores = validar_app(json.loads(APP_JSON), plan_texto=sin)
+        self.assertFalse(any("servidor" in e for e in errores), errores)
+
+    def test_sin_servidor_el_proyecto_no_lo_trae(self):
+        coder = self.coder(APP_JSON)
+        self.generar(coder)
+        carpeta = Path(coder.ultima_carpeta_proyecto)
+        self.assertFalse((carpeta / "servidor").exists())
+        app = json.loads((carpeta / "src" / "app.json").read_text(encoding="utf-8"))
+        self.assertNotIn("servidor", app)
 
     def test_la_raiz_no_tapa_el_fondo_3d(self):
         kit = DARK_PYTHON / "especialistas" / "kit" / "apps"

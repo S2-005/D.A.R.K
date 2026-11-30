@@ -85,8 +85,8 @@ class PruebasCapacidad(unittest.TestCase):
                 "Averigua qué dice la página oficial de Ollama").action,
             "investigar")
 
-    def test_son_veintiseis_capacidades(self):
-        self.assertEqual(len(CAPACIDADES_NUCLEO), 26)  # + conexiones: conectar, desconectar y estado
+    def test_son_veintiocho_capacidades(self):
+        self.assertEqual(len(CAPACIDADES_NUCLEO), 28)  # + conexiones (conectar, desconectar, estado) y Calendar (agenda, crear)
 
 
 class PruebasTablaDeterminista(unittest.TestCase):

@@ -104,7 +104,7 @@ _ARCHIVOS_APP_GENERADOS = (
     "src/kit/datos.ts", "tests/datos.test.ts",
 )
 # El modelo no puede editar archivos que después se ejecutan como pruebas.
-_ARCHIVOS_APP_NO_EDITABLES = {"src/kit/datos.ts", "tests/datos.test.ts"}
+_ARCHIVOS_APP_NO_EDITABLES = {"src/kit/datos.ts", "tests/datos.test.ts", "servidor/servidor.ts"}
 _PRESUPUESTO_BUILD_MINIMO_MB = 2048
 _MAX_TOKENS_APP = 5000
 #: Intentos de composición mientras el validador vea progreso; se corta antes si
@@ -871,6 +871,10 @@ def _completar_kit_app(datos, plan=None):
                 else:
                     indicador["formato"] = "numero"
                     indicador.pop("moneda", None)
+
+    # 0c. El plan pide servidor local: los datos y las cuentas viven en SQLite.
+    if "servidor" in pedidas and modelos:
+        datos["servidor"] = {"activo": True}
 
     # 0b. Si el plan pide seleccionar los objetos 3D, todos se pueden seleccionar.
     if "seleccion3d" in pedidas:
@@ -2315,6 +2319,9 @@ Un bloque operativo estático usa chips/items/filas/datos/eventos/tarjetas con
 Navegación: superior si son pocas pantallas, lateral si son muchas. Fondo 3D: puede
 apagarse en una app seria o densa, pero no sustituye la identidad visual del proyecto."""
 _FORMA_APP += (
+    "Servidor local: si el plan pide servidor o base de datos, añade en la raíz "
+    "\"servidor\": {\"activo\": true}. El kit guarda entonces modelos, cuentas y pedidos "
+    "en SQLite en este equipo; tú no escribes rutas, SQL ni código de servidor.\n"
     f"Catálogo cerrado de acciones: {', '.join(ACCIONES_APP)}. Toda acción lleva id, "
     "tipo y pantalla; salvo enlace, usa un modelo persistente.\n"
     "- crud: modelo, campo_titulo, campos, permitir_editar y permitir_eliminar. Crea, "
@@ -5466,6 +5473,20 @@ class EspecialistaCodigo:
         with open(os.path.join(_KIT_APPS, "tests", "datos.test.ts"), encoding="utf-8") as fuente:
             prueba_datos = fuente.read().replace('"../datos.ts"', '"../src/kit/datos.ts"')
         self._escribir_texto_atomico(os.path.join(carpeta, "tests", "datos.test.ts"), prueba_datos)
+        if (app.get("servidor") or {}).get("activo"):
+            # Servidor local genérico: las mismas reglas que el navegador (datos.ts).
+            with open(os.path.join(_KIT_APPS, "servidor", "servidor.ts"), encoding="utf-8") as fuente:
+                servidor = fuente.read().replace('"../datos.ts"', '"../src/kit/datos.ts"')
+            os.makedirs(os.path.join(carpeta, "servidor"), exist_ok=True)
+            self._escribir_texto_atomico(os.path.join(carpeta, "servidor", "servidor.ts"), servidor)
+            ruta_paquete = os.path.join(carpeta, "package.json")
+            with open(ruta_paquete, encoding="utf-8") as fuente:
+                paquete = json.load(fuente)
+            paquete.setdefault("scripts", {})["start"] = "node servidor/servidor.ts"
+            paquete["engines"] = {"node": ">=22.18"}
+            self._escribir_texto_atomico(ruta_paquete, json.dumps(paquete, ensure_ascii=False, indent=2) + "\n")
+        else:
+            shutil.rmtree(os.path.join(carpeta, "servidor"), ignore_errors=True)
 
         css, archivos = self._css_fuentes(app["personalidad"])
         self._escribir_texto_atomico(os.path.join(kit_dst, "fuentes.css"), css)
@@ -5545,10 +5566,24 @@ class EspecialistaCodigo:
                                              subprocess.CREATE_NEW_PROCESS_GROUP)
             else:
                 opciones["start_new_session"] = True
+        servidor = os.path.join(carpeta, "servidor", "servidor.ts")
         try:
-            proceso = subprocess.Popen(
-                [sys.executable, "-m", "http.server", str(puerto),
-                 "--bind", "127.0.0.1"], cwd=dist, **opciones)
+            if os.path.isfile(servidor):
+                # App con servidor local: Node sirve `dist` y la API sobre SQLite. La
+                # revisión usa una base en memoria para no dejar cuentas de prueba.
+                node = shutil.which("node")
+                if not node:
+                    return None, None, "Node no está instalado; la app necesita su servidor local"
+                entorno = dict(os.environ)
+                if not persistente:
+                    entorno["DARK_APP_DB"] = ":memory:"
+                proceso = subprocess.Popen(
+                    [node, os.path.join("servidor", "servidor.ts"), "--puerto", str(puerto)],
+                    cwd=carpeta, env=entorno, **opciones)
+            else:
+                proceso = subprocess.Popen(
+                    [sys.executable, "-m", "http.server", str(puerto),
+                     "--bind", "127.0.0.1"], cwd=dist, **opciones)
         except OSError as error:
             return None, None, str(error)
         url = f"http://127.0.0.1:{puerto}/"

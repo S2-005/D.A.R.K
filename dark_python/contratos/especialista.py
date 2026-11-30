@@ -1186,6 +1186,10 @@ _PATRON_SELECCION_3D = (r"\b(?:3d|flot\w*|animaci[oó]n\w*)\b[^.;\n]{0,120}\bsel
                         r"\bseleccion\w*\b[^.;\n]{0,120}\b(?:3d|flot\w*|animaci[oó]n\w*)\b")
 
 
+#: El plan pide que los datos y las cuentas vivan en el servidor local de la app.
+_PATRON_SERVIDOR = (r"\b(?:servidor(?:\s+local)?|base\s+de\s+datos|sqlite|backend)\b")
+
+
 def capacidades_pedidas(plan_texto: Optional[str]) -> frozenset:
     """Las conductas que el plan (sin «Fuera de alcance») exige: la misma vara que
     `validar_cobertura_app` y el cálculo de `validar_app`, para quien completa el JSON."""
@@ -1200,6 +1204,8 @@ def capacidades_pedidas(plan_texto: Optional[str]) -> frozenset:
         pedidas.add("eliminar")
     if _plan_exige(plan, _PATRON_SELECCION_3D):
         pedidas.add("seleccion3d")
+    if _plan_exige(plan, _PATRON_SERVIDOR):
+        pedidas.add("servidor")
     return frozenset(pedidas)
 
 
@@ -1872,6 +1878,18 @@ def validar_app(datos: Any, plan_texto: Optional[str] = None) -> Tuple[dict, Tup
         errores.append("el plan pide datos persistentes o calculados: declara «modelos» y conecta los bloques")
     if _plan_exige(plan_texto, r"\b(?:localstorage|persist\w*|recargar)\b") and not app["persistencia"]:
         errores.append("el plan pide persistencia: «persistencia» debe ser true")
+    servidor = datos.get("servidor")
+    if servidor is not None and not (isinstance(servidor, dict)
+                                     and isinstance(servidor.get("activo"), bool)):
+        errores.append("«servidor» debe ser un objeto con «activo»: true o false")
+        servidor = None
+    if servidor and servidor["activo"]:
+        if not modelos:
+            errores.append("«servidor» necesita al menos un modelo de datos")
+        app["servidor"] = {"activo": True}
+        app["persistencia"] = True
+    if _plan_exige(plan_texto, _PATRON_SERVIDOR) and "servidor" not in app:
+        errores.append("el plan pide servidor: declara «servidor»: {\"activo\": true}")
 
     def procedencia_plan(cruda: dict, donde: str) -> bool:
         if cruda.get("origen") != "plan":

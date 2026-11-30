@@ -49,6 +49,8 @@ _FRASES: dict[str, tuple[str, str | None]] = {
     "conectar_servicio": ("Conectando con Google", None),
     "desconectar_servicio": ("Desconectando", None),
     "estado_conexiones": ("Revisando conexiones", None),
+    "consultar_agenda": ("Revisando su agenda", None),
+    "crear_evento": ("Preparando el evento", None),
     "seleccionar_resultado_web": ("Abriendo resultado", None),
     # imágenes
     "buscar_imagenes": ("Buscando imágenes", "query"),

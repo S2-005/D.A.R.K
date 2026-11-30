@@ -146,8 +146,8 @@ class PruebasMatcherV3(unittest.TestCase):
         self.assertEqual(puntuar("reproducir música", vocabulario), 2.0)
         self.assertLessEqual(puntuar("reproducir música televisión", vocabulario), 0)
 
-    def test_vocabulario_inferido_para_las_veintiseis_capacidades(self):
-        self.assertEqual(len(CAPACIDADES_NUCLEO), 26)  # + conexiones: conectar, desconectar y estado
+    def test_vocabulario_inferido_para_las_veintiocho_capacidades(self):
+        self.assertEqual(len(CAPACIDADES_NUCLEO), 28)  # + conexiones (conectar, desconectar, estado) y Calendar (agenda, crear)
         self.assertTrue(all(c.vocabulario is not None for c in CAPACIDADES_NUCLEO))
         self.assertTrue(all(candidatas("pon música jazz", [c]) or c.nombre != "reproducir_musica"
                             for c in CAPACIDADES_NUCLEO))

@@ -81,8 +81,8 @@ FRASES = {
 
 
 class PruebasCapacidadPorVoz(unittest.TestCase):
-    def test_veintiseis_capacidades(self):
-        self.assertEqual(len(CAPACIDADES_NUCLEO), 26)  # + conexiones: conectar, desconectar y estado
+    def test_veintiocho_capacidades(self):
+        self.assertEqual(len(CAPACIDADES_NUCLEO), 28)  # + conexiones (conectar, desconectar, estado) y Calendar (agenda, crear)
 
     def test_extrae_el_nombre_y_la_direccion(self):
         for frase, (nombre, url) in FRASES.items():

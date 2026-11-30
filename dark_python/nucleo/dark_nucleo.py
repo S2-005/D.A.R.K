@@ -1232,7 +1232,7 @@ class DarkNucleo:
         return True
 
     _RE_QUE_HAY = re.compile(
-        r"^\W*(?:qu[eé] hay(?: de nuevo)?|algo nuevo|(?:tengo |hay )?(?:alg[uú]n )?"
+        r"^\W*(?:qu[eé] hay(?: de nuevo)?(?=\W*(?:se[nñ]or\W*|dark\W*)?$)|algo nuevo|(?:tengo |hay )?(?:alg[uú]n )?"
         r"(?:avisos?|pendientes?|novedad(?:es)?))\b"
     )
     _RE_AHORA_NO = re.compile(r"^\W*(?:ahora no|despu[eé]s|luego|no me avises(?: de eso)?)\b")
@@ -1319,17 +1319,28 @@ class DarkNucleo:
                 al_perder_acceso=lambda motivo: self._avisar(
                     "sistema", motivo, clave="google_acceso"),
             )
+            from conexiones.calendario import VigilanteCalendario
+
+            self._vigilante_calendario = VigilanteCalendario(
+                self._conexiones.cuenta, self._avisar_evento,
+                activo=lambda: self._conexiones.activo("calendar"),
+            )
             self._conexiones.al_cambiar(self._al_cambiar_conexion)
             self._vigilante_gmail.iniciar()
+            self._vigilante_calendario.iniciar()
         except Exception as e:
             print(f"[Conexiones] no disponibles: {e}")
 
     def _al_cambiar_conexion(self, servicio, activo):
-        if servicio == "gmail" and getattr(self, "_vigilante_gmail", None) is not None:
+        vigilante = {
+            "gmail": getattr(self, "_vigilante_gmail", None),
+            "calendar": getattr(self, "_vigilante_calendario", None),
+        }.get(servicio)
+        if vigilante is not None:
             if activo:
-                self._vigilante_gmail.iniciar()
+                vigilante.iniciar()
             else:
-                self._vigilante_gmail.parar()
+                vigilante.parar()
 
     def _pedir_conexion(self, texto):
         """`conectar_servicio`: lo que se dice ya y, en segundo plano, la
@@ -1374,6 +1385,88 @@ class DarkNucleo:
         nombres = [POR_ID[s].nombre for s in hechos]
         plural = "s" if len(nombres) > 1 else ""
         self.speak(f"Listo, señor. {lista_hablada(nombres)} conectado{plural}.")
+
+    # ------------------------------------------------------------ Calendar
+    def _calendario_listo(self):
+        """None si Calendar está conectado; si no, lo que hay que decir (con
+        la oferta de conectarlo, que se confirma con un «sí»)."""
+        registro = getattr(self, "_conexiones", None)
+        if registro is None:
+            return "Las conexiones no están disponibles."
+        estado = registro.estado("calendar")
+        if estado == "conectado":
+            return None
+        if estado == "sin_cliente":
+            return "Su calendario no está conectado: falta el cliente de Google en la carpeta config."
+        pregunta = ("Su calendario necesita que lo vuelva a conectar. ¿Lo hago?"
+                    if estado == "falta_permiso"
+                    else "Su calendario no está conectado. ¿Lo conecto?")
+        return self.confirmaciones.solicitar(
+            ejecutar=lambda: self._pedir_conexion("calendario"),
+            rechazar=lambda: "De acuerdo.",
+            pregunta=pregunta,
+            origen="intencion",
+            accion="conectar_servicio",
+            argumentos={"servicio": "calendar"},
+        )
+
+    def _decir_agenda(self, texto):
+        from conexiones import calendario as cal
+        from conexiones.google import ErrorGoogle
+
+        aviso = self._calendario_listo()
+        if aviso is not None:
+            return aviso
+        cuenta = self._conexiones.cuenta
+        ahora = cal.ahora_local()
+        try:
+            if cal.pide_proximo(texto):
+                proximos = cal.listar(cuenta, ahora, ahora + datetime.timedelta(days=30), maximo=1)
+                return cal.frase_proximo(proximos[0] if proximos else None, ahora.date())
+            desde, hasta, etiqueta, por_dia = cal.rango_pedido(texto, ahora)
+            eventos = cal.listar(cuenta, max(desde, ahora) if etiqueta == "para hoy" else desde, hasta)
+            return cal.frase_agenda(eventos, etiqueta, por_dia=por_dia, hoy=ahora.date())
+        except ErrorGoogle as e:
+            return str(e)
+        except Exception as e:
+            print(f"[Calendar] no se pudo leer la agenda: {type(e).__name__}")
+            return "No pude leer su calendario ahora mismo."
+
+    def _pedir_crear_evento(self, texto, desde_modulo=False):
+        if desde_modulo:
+            return "Eso solo se puede hacer desde el equipo."
+        from conexiones import calendario as cal
+        from proveedores.llm.remoto import RemotoChatProvider
+
+        aviso = self._calendario_listo()
+        if aviso is not None:
+            return aviso
+        try:
+            nuevo = cal.entender_evento(RemotoChatProvider(), texto)
+        except cal.ErrorEvento as e:
+            return str(e)
+        hoy = cal.ahora_local().date()
+
+        def crear():
+            try:
+                cal.crear(self._conexiones.cuenta, nuevo)
+            except Exception as e:
+                print(f"[Calendar] no se pudo crear el evento: {type(e).__name__}")
+                return "No pude crear el evento en su calendario."
+            return nuevo.hecho(hoy)
+
+        return self.confirmaciones.solicitar(
+            ejecutar=crear,
+            rechazar=lambda: "No lo agendo.",
+            pregunta=nuevo.pregunta(hoy),
+            origen="intencion",
+            accion="crear_evento",
+            argumentos={"titulo": nuevo.titulo, "inicio": nuevo.inicio.isoformat()},
+        )
+
+    def _avisar_evento(self, texto, clave, _id):
+        """Un evento que empieza en minutos: aviso urgente por el centinela."""
+        self._avisar("calendario", texto, urgente=True, clave=clave)
 
     def _pedir_desconexion(self, texto):
         registro = getattr(self, "_conexiones", None)
@@ -3848,6 +3941,13 @@ class DarkNucleo:
             return self._pedir_conexion(params.get("servicio", ""))
         if action == "desconectar_servicio":
             return self._pedir_desconexion(params.get("servicio", ""))
+        if action == "consultar_agenda":
+            intencion._resultado_narrado = True
+            return self._decir_agenda(params.get("cuando", ""))
+        if action == "crear_evento":
+            intencion._resultado_narrado = True
+            return self._pedir_crear_evento(params.get("evento", ""),
+                                            desde_modulo=desde_modulo)
         if action == "estado_conexiones":
             registro = getattr(self, "_conexiones", None)
             return registro.frase_estado() if registro else "Las conexiones no están disponibles."

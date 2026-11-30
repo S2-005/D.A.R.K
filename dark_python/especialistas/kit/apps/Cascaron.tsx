@@ -1,23 +1,15 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
-  agregarAlCarrito,
-  agregarRegistro,
+  aplicarOperacion,
   calcular,
-  cambiarCantidadCarrito,
   cargarAlmacen,
-  checkoutAtomico,
   cerrarSesionLocal,
-  editarRegistroConCredenciales,
-  eliminarRegistro,
   filtrarRegistros,
   formatearCampo,
   formatearIndicador,
   guardarAlmacen,
-  guardarMensajeLocal,
   iniciarSesionLocal,
-  moverRegistro,
   productoDisponibleParaCarrito,
-  quitarDelCarrito,
   registrarUsuarioLocal,
   serieGrafica,
   totalCarrito,
@@ -29,8 +21,10 @@ import {
   type CampoModelo,
   type EstadoCarga,
   type ModeloDatos,
+  type Operacion,
   type RegistroDatos,
   type Seccion,
+  type SesionLocal,
 } from "./datos";
 import "./Cascaron.css";
 
@@ -48,22 +42,105 @@ function accionPersistente(accion: AccionControl): AccionApp {
   return accion as AccionApp;
 }
 
+type SesionAcceso = SesionLocal | null;
+
+/** Lo que los controles hacen con los datos: igual con servidor o en el navegador. */
+interface Almacen {
+  operar: (operacion: Operacion) => Promise<string>;
+  registrar: (accion: AccionApp, valores: Record<string, unknown>, contrasena: string) => Promise<string>;
+  iniciar: (accion: AccionApp, usuario: string, contrasena: string) => Promise<string>;
+  cerrar: () => Promise<void>;
+  conServidor: boolean;
+}
+
+async function pedirServidor(ruta: string, cuerpo?: unknown) {
+  const respuesta = await fetch(ruta, {
+    method: cuerpo === undefined ? "GET" : "POST",
+    credentials: "same-origin",
+    headers: cuerpo === undefined ? undefined : { "Content-Type": "application/json" },
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  });
+  const contenido = await respuesta.json().catch(() => ({}));
+  if (!respuesta.ok) throw new Error(contenido.error || "El servidor no pudo completar la acción.");
+  return contenido as { datos: AlmacenDatos; sesion: SesionAcceso };
+}
+
 function useAlmacen(app: AppDatos) {
-  const [estado, setEstado] = useState<EstadoCarga>(() => cargarAlmacen(app));
+  const conServidor = Boolean(app.servidor?.activo);
+  // Con servidor se empieza vacío (solo los modelos) y se carga del servidor.
+  const [estado, setEstado] = useState<EstadoCarga>(() => conServidor
+    ? { datos: Object.fromEntries(app.modelos.map((modelo) => [modelo.id, []])), error: "" }
+    : cargarAlmacen(app));
+  const [sesion, setSesion] = useState<SesionAcceso>(() => cerrarSesionLocal());
   const actual = useRef(estado);
   const reemplazar = useCallback((datos: AlmacenDatos) => {
-    const error = guardarAlmacen(app, datos);
-    if (error) return error;
-    const siguiente = { datos, error };
+    // Con servidor, lo que llega ya está guardado allí: no se toca el navegador.
+    if (!conServidor) {
+      const error = guardarAlmacen(app, datos);
+      if (error) return error;
+    }
+    const siguiente = { datos, error: "" };
     actual.current = siguiente;
     setEstado(siguiente);
-    return error;
-  }, [app]);
-  const reemplazarModelo = useCallback((modeloId: string, registros: RegistroDatos[]) => {
-    return reemplazar({ ...actual.current.datos, [modeloId]: registros });
-  }, [reemplazar]);
+    return "";
+  }, [app, conServidor]);
+  useEffect(() => {
+    if (!conServidor) return;
+    pedirServidor("/api/estado").then((respuesta) => {
+      reemplazar(respuesta.datos);
+      setSesion(respuesta.sesion);
+    }).catch((fallo) => {
+      const siguiente = { datos: actual.current.datos, error: textoError(fallo) };
+      actual.current = siguiente;
+      setEstado(siguiente);
+    });
+  }, [conServidor, reemplazar]);
   const datosActuales = useCallback(() => actual.current.datos, []);
-  return { datos: estado.datos, error: estado.error, reemplazar, reemplazarModelo, datosActuales };
+  const almacen: Almacen = {
+    conServidor,
+    operar: async (operacion) => {
+      try {
+        if (!conServidor) return reemplazar(aplicarOperacion(app, actual.current.datos, operacion));
+        const respuesta = await pedirServidor("/api/operacion", { operacion });
+        return reemplazar(respuesta.datos);
+      } catch (fallo) {
+        return textoError(fallo);
+      }
+    },
+    registrar: async (accion, valores, contrasena) => {
+      try {
+        if (conServidor) {
+          const respuesta = await pedirServidor("/api/registro", { accion: accion.id, valores, contrasena });
+          return reemplazar(respuesta.datos);
+        }
+        const resultado = await registrarUsuarioLocal(app, actual.current.datos, accion, valores,
+          contrasena, datosActuales);
+        return resultado.error || reemplazar(resultado.datos);
+      } catch (fallo) {
+        return textoError(fallo);
+      }
+    },
+    iniciar: async (accion, usuario, contrasena) => {
+      try {
+        if (conServidor) {
+          const respuesta = await pedirServidor("/api/login", { accion: accion.id, usuario, contrasena });
+          reemplazar(respuesta.datos);
+          setSesion(respuesta.sesion);
+          return "";
+        }
+        const resultado = await iniciarSesionLocal(app, actual.current.datos, accion, usuario, contrasena);
+        if (!resultado.error) setSesion(resultado.sesion);
+        return resultado.error;
+      } catch (fallo) {
+        return textoError(fallo);
+      }
+    },
+    cerrar: async () => {
+      if (conServidor) await pedirServidor("/api/logout", {}).catch(() => undefined);
+      setSesion(cerrarSesionLocal());
+    },
+  };
+  return { datos: estado.datos, error: estado.error, almacen, sesion };
 }
 
 function Estadisticas({ bloque, datos, idioma }: {
@@ -119,7 +196,7 @@ function Lista({ bloque, datos, modelos, idioma }: {
 function Formulario({ bloque, modelo, onGuardar }: {
   bloque: Extract<Bloque, { tipo: "formulario" }>;
   modelo: ModeloDatos;
-  onGuardar: (valores: Record<string, string>) => string | null;
+  onGuardar: (valores: Record<string, string>) => Promise<string>;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [valores, setValores] = useState<Record<string, string>>({});
@@ -143,9 +220,9 @@ function Formulario({ bloque, modelo, onGuardar }: {
     <form
       className="formulario abierto"
       data-modelo={modelo.id}
-      onSubmit={(evento) => {
+      onSubmit={async (evento) => {
         evento.preventDefault();
-        const fallo = onGuardar(valores);
+        const fallo = await onGuardar(valores);
         if (fallo) {
           setError(fallo);
           return;
@@ -210,12 +287,11 @@ function leerLineasCarrito(datos: AlmacenDatos) {
   return (datos["__dark_carrito__"] ?? []).map((linea) => ({ ...linea }));
 }
 
-function ControlCrud({ app, accion, datos, reemplazar, reemplazarModelo }: {
+function ControlCrud({ app, accion, datos, almacen }: {
   app: AppDatos;
   accion: AccionControl;
   datos: AlmacenDatos;
-  reemplazar: (datos: AlmacenDatos) => string;
-  reemplazarModelo: (modeloId: string, registros: RegistroDatos[]) => string;
+  almacen: Almacen;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [editando, setEditando] = useState<string | null>(null);
@@ -253,23 +329,19 @@ function ControlCrud({ app, accion, datos, reemplazar, reemplazarModelo }: {
     </button>}
     {abierto && <form className="formulario abierto" data-modelo={modelo.id}
       data-capacidad={editando ? "crud-editar" : "crud-crear"}
-      onSubmit={(evento) => {
+      onSubmit={async (evento) => {
         evento.preventDefault();
         const falloValidacion = validarValores(modelo, valores, datos);
         if (falloValidacion) { setError(falloValidacion); return; }
-        try {
-          const fallo = editando
-            ? reemplazar(editarRegistroConCredenciales(app, datos, modelo, editando, valores))
-            : reemplazarModelo(modelo.id, agregarRegistro(datos, modelo, valores));
-          if (fallo) { setError(fallo); return; }
-          setAviso(editando ? "Registro actualizado." : "Registro creado.");
-          setEditando(null);
-          setValores({});
-          setAbierto(false);
-          setError("");
-        } catch (fallo) {
-          setError(textoError(fallo));
-        }
+        const fallo = await almacen.operar(editando
+          ? { tipo: "editar", accion: accion.id, registro: editando, valores }
+          : { tipo: "agregar", accion: accion.id, modelo: modelo.id, valores });
+        if (fallo) { setError(fallo); return; }
+        setAviso(editando ? "Registro actualizado." : "Registro creado.");
+        setEditando(null);
+        setValores({});
+        setAbierto(false);
+        setError("");
       }}>
       <div className="campos-formulario">
         {campos.map((campo) => <label key={campo.id} className={campo.tipo === "area" ? "campo ancho" : "campo"}>
@@ -294,16 +366,12 @@ function ControlCrud({ app, accion, datos, reemplazar, reemplazarModelo }: {
           {accion.permitir_editar && <button type="button" className="boton fantasma" data-capacidad="crud-editar"
             aria-label={`Editar ${titulo(registro)}`} onClick={() => abrirEdicion(registro)}>Editar</button>}
           {accion.permitir_eliminar && <button type="button" className="boton fantasma" data-capacidad="crud-eliminar"
-            aria-label={`Eliminar ${titulo(registro)}`} onClick={() => {
-              try {
-                const fallo = reemplazar(eliminarRegistro(app, datos, modelo.id, registro.id));
-                if (fallo) { setError(fallo); return; }
-                if (editando === registro.id) { setAbierto(false); setEditando(null); }
-                setError("");
-                setAviso("Registro eliminado.");
-              } catch (fallo) {
-                setError(textoError(fallo));
-              }
+            aria-label={`Eliminar ${titulo(registro)}`} onClick={async () => {
+              const fallo = await almacen.operar({ tipo: "eliminar", accion: accion.id, registro: registro.id });
+              if (fallo) { setError(fallo); return; }
+              if (editando === registro.id) { setAbierto(false); setEditando(null); }
+              setError("");
+              setAviso("Registro eliminado.");
             }}>Eliminar</button>}
         </span>
       </li>)}
@@ -348,11 +416,11 @@ function ControlBusqueda({ app, accion, datos }: {
   </div>;
 }
 
-function ControlCarrito({ app, accion, datos, reemplazar }: {
+function ControlCarrito({ app, accion, datos, almacen }: {
   app: AppDatos;
   accion: AccionControl;
   datos: AlmacenDatos;
-  reemplazar: (datos: AlmacenDatos) => string;
+  almacen: Almacen;
 }) {
   const [producto, setProducto] = useState("");
   const [error, setError] = useState("");
@@ -370,21 +438,17 @@ function ControlCarrito({ app, accion, datos, reemplazar }: {
     productoDisponibleParaCarrito(registro, accionDatos));
   const lineas = leerLineasCarrito(datos);
   const total = totalCarrito(app, datos, accionDatos);
-  const ejecutar = (operacion: () => AlmacenDatos) => {
+  const ejecutar = async (operacion: Operacion) => {
     setError("");
-    try {
-      const fallo = reemplazar(operacion());
-      if (fallo) { setError(fallo); return; }
-      setAviso("Carrito actualizado.");
-    } catch (fallo) {
-      setError(textoError(fallo));
-    }
+    const fallo = await almacen.operar(operacion);
+    if (fallo) { setError(fallo); return; }
+    setAviso("Carrito actualizado.");
   };
   return <div className="control-accion">
     <form className="formulario" onSubmit={(evento) => {
       evento.preventDefault();
       if (!producto) { setError("Elige un producto."); return; }
-      ejecutar(() => agregarAlCarrito(app, datos, accionDatos, producto, 1));
+      ejecutar({ tipo: "carrito-agregar", accion: accion.id, producto, cantidad: 1 });
     }}>
       <div className="campos-formulario">
         <label className="campo"><span>Producto</span>
@@ -415,12 +479,13 @@ function ControlCarrito({ app, accion, datos, reemplazar }: {
               <input type="number" min={1} max={stock} step={1} value={linea.cantidad}
                 aria-label={`Cantidad de ${String(registro.valores[campoTitulo] ?? "producto")}`}
                 data-capacidad="carrito-cantidad" onChange={(evento) => {
-                  ejecutar(() => cambiarCantidadCarrito(app, datos, accionDatos, linea.productoId, Number(evento.target.value)));
+                  ejecutar({ tipo: "carrito-cambiar", accion: accion.id, producto: linea.productoId,
+                    cantidad: Number(evento.target.value) });
                 }} />
             </label>
             <button type="button" className="boton fantasma" data-capacidad="carrito-quitar"
               aria-label={`Quitar ${String(registro.valores[campoTitulo] ?? "producto")}`}
-              onClick={() => ejecutar(() => quitarDelCarrito(app, datos, accionDatos, linea.productoId))}>Quitar</button>
+              onClick={() => ejecutar({ tipo: "carrito-quitar", accion: accion.id, producto: linea.productoId })}>Quitar</button>
           </span>
         </li>;
       })}
@@ -435,46 +500,33 @@ function ControlCarrito({ app, accion, datos, reemplazar }: {
   </div>;
 }
 
-function ControlCheckout({ app, accion, datos, reemplazar }: {
-  app: AppDatos;
+function ControlCheckout({ accion, datos, almacen }: {
   accion: AccionControl;
   datos: AlmacenDatos;
-  reemplazar: (datos: AlmacenDatos) => string;
+  almacen: Almacen;
 }) {
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
   if (accion.tipo !== "checkout") return null;
-  const accionDatos = accionPersistente(accion);
   const vacio = leerLineasCarrito(datos).length === 0;
   return <div className="control-accion">
     <button type="button" className="boton" data-capacidad="checkout-confirmar" disabled={vacio}
-      onClick={() => {
+      onClick={async () => {
         setError("");
-        try {
-          const resultado = checkoutAtomico(app, datos, accionDatos, new Date());
-          if (resultado.error) throw new Error(resultado.error);
-          const fallo = reemplazar(resultado.datos);
-          if (fallo) throw new Error(fallo);
-          setAviso("Pedido creado y carrito vaciado.");
-        } catch (fallo) {
-          setError(textoError(fallo));
-        }
+        const fallo = await almacen.operar({ tipo: "checkout", accion: accion.id });
+        if (fallo) { setError(fallo); return; }
+        setAviso("Pedido creado y carrito vaciado.");
       }}>Confirmar pedido</button>
     {error && <p className="error-formulario" role="alert">{error}</p>}
     {aviso && <p className="aviso-guardado" role="status" data-capacidad="checkout-resultado">{aviso}</p>}
   </div>;
 }
 
-type SesionAcceso = Awaited<ReturnType<typeof iniciarSesionLocal>>["sesion"];
-
-function ControlAcceso({ app, accion, datos, datosActuales, sesion, onSesion, reemplazar }: {
+function ControlAcceso({ app, accion, sesion, almacen }: {
   app: AppDatos;
   accion: AccionControl;
-  datos: AlmacenDatos;
-  datosActuales: () => AlmacenDatos;
   sesion: SesionAcceso;
-  onSesion: (sesion: SesionAcceso) => void;
-  reemplazar: (datos: AlmacenDatos) => string;
+  almacen: Almacen;
 }) {
   const [valores, setValores] = useState<Record<string, string>>({});
   const [contrasena, setContrasena] = useState("");
@@ -498,36 +550,23 @@ function ControlAcceso({ app, accion, datos, datosActuales, sesion, onSesion, re
     evento.preventDefault();
     setOcupado(true);
     setError("");
-    try {
-      const resultado = await registrarUsuarioLocal(
-        app, datos, accionDatos, valores, contrasena, datosActuales);
-      if (resultado.error) throw new Error(resultado.error);
-      const fallo = reemplazar(resultado.datos);
-      if (fallo) throw new Error(fallo);
-      setValores({});
-      setContrasena("");
-      setAviso("Usuario registrado en este navegador.");
-    } catch (fallo) {
-      setError(textoError(fallo));
-    } finally {
-      setOcupado(false);
-    }
+    const fallo = await almacen.registrar(accionDatos, valores, contrasena);
+    setOcupado(false);
+    if (fallo) { setError(fallo); return; }
+    setValores({});
+    setContrasena("");
+    setAviso(almacen.conServidor ? "Cuenta creada. Ya puedes iniciar sesión."
+      : "Usuario registrado en este navegador.");
   };
   const iniciar = async (evento: React.FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
     setOcupado(true);
     setError("");
-    try {
-      const resultado = await iniciarSesionLocal(app, datos, accionDatos, usuario, claveAcceso);
-      if (resultado.error) throw new Error(resultado.error);
-      onSesion(resultado.sesion);
-      setClaveAcceso("");
-      setAviso("Sesión iniciada en memoria.");
-    } catch (fallo) {
-      setError(textoError(fallo));
-    } finally {
-      setOcupado(false);
-    }
+    const fallo = await almacen.iniciar(accionDatos, usuario, claveAcceso);
+    setOcupado(false);
+    if (fallo) { setError(fallo); return; }
+    setClaveAcceso("");
+    setAviso(almacen.conServidor ? "Sesión iniciada." : "Sesión iniciada en memoria.");
   };
   return <div className="control-accion">
     {sesion ? <div>
@@ -535,7 +574,7 @@ function ControlAcceso({ app, accion, datos, datosActuales, sesion, onSesion, re
         Sesión activa: {sesion.usuario}
       </p>
       <button type="button" className="boton fantasma" data-capacidad="acceso-cierre"
-        onClick={() => { onSesion(cerrarSesionLocal()); setAviso("Sesión cerrada."); setError(""); }}>Cerrar sesión</button>
+        onClick={async () => { await almacen.cerrar(); setAviso("Sesión cerrada."); setError(""); }}>Cerrar sesión</button>
     </div> : <div className="formularios-acceso">
       <form className="formulario" data-capacidad="acceso-registro" onSubmit={registrar}>
         <div className="campos-formulario">
@@ -548,7 +587,8 @@ function ControlAcceso({ app, accion, datos, datosActuales, sesion, onSesion, re
               onChange={(evento) => setContrasena(evento.target.value)} />
           </label>
         </div>
-        <div className="acciones"><button type="submit" className="boton" disabled={ocupado}>Registrar usuario local</button></div>
+        <div className="acciones"><button type="submit" className="boton" disabled={ocupado}>
+          {almacen.conServidor ? "Crear cuenta" : "Registrar usuario local"}</button></div>
       </form>
       <form className="formulario" data-capacidad="acceso-inicio" onSubmit={iniciar}>
         <div className="campos-formulario">
@@ -561,24 +601,24 @@ function ControlAcceso({ app, accion, datos, datosActuales, sesion, onSesion, re
               onChange={(evento) => setClaveAcceso(evento.target.value)} />
           </label>
         </div>
-        <div className="acciones"><button type="submit" className="boton" disabled={ocupado}>Iniciar sesión local</button></div>
+        <div className="acciones"><button type="submit" className="boton" disabled={ocupado}>
+          {almacen.conServidor ? "Iniciar sesión" : "Iniciar sesión local"}</button></div>
       </form>
     </div>}
-    <p className="texto-libre">El acceso es local y la sesión no se guarda.</p>
+    <p className="texto-libre">{almacen.conServidor
+      ? "Tu cuenta se guarda en el servidor de esta app, en este equipo."
+      : "El acceso es local y la sesión no se guarda."}</p>
     {error && <p className="error-formulario" role="alert">{error}</p>}
     {aviso && <p className="aviso-guardado" role="status">{aviso}</p>}
   </div>;
 }
 
-function Panel3D({ bloque, accion, app, datos, datosActuales, sesion, onSesion, reemplazar, seleccionado }: {
+function Panel3D({ bloque, accion, app, sesion, almacen, seleccionado }: {
   bloque: Extract<Bloque, { tipo: "panel3d" }>;
   accion: AccionControl | undefined;
   app: AppDatos;
-  datos: AlmacenDatos;
-  datosActuales: () => AlmacenDatos;
   sesion: SesionAcceso;
-  onSesion: (sesion: SesionAcceso) => void;
-  reemplazar: (datos: AlmacenDatos) => string;
+  almacen: Almacen;
   seleccionado: boolean;
 }) {
   if (!accion || accion.tipo !== "acceso-local") {
@@ -590,16 +630,14 @@ function Panel3D({ bloque, accion, app, datos, datosActuales, sesion, onSesion, 
     <div className="panel3d-cabecera" aria-hidden="true">
       <span>Módulo de acceso</span><span>{bloque.objeto}</span>
     </div>
-    <ControlAcceso app={app} accion={accion} datos={datos} datosActuales={datosActuales}
-      sesion={sesion} onSesion={onSesion} reemplazar={reemplazar} />
+    <ControlAcceso app={app} accion={accion} sesion={sesion} almacen={almacen} />
   </section>;
 }
 
-function ControlMensajes({ app, accion, datos, reemplazar }: {
+function ControlMensajes({ app, accion, almacen }: {
   app: AppDatos;
   accion: AccionControl;
-  datos: AlmacenDatos;
-  reemplazar: (datos: AlmacenDatos) => string;
+  almacen: Almacen;
 }) {
   const [valores, setValores] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
@@ -610,24 +648,19 @@ function ControlMensajes({ app, accion, datos, reemplazar }: {
   const idsCampos = accion.campos ?? [];
   if (!idsCampos.length) return <p className="error-formulario" role="alert">El mensaje debe declarar sus campos.</p>;
   const campos = modelo.campos.filter((campo) => idsCampos.includes(campo.id));
-  const accionDatos = accionPersistente(accion);
   const avisoDeclarado = accion.aviso?.trim() || "El mensaje se guarda en este navegador; no se envía.";
   const avisoVisible = avisoDeclarado.toLowerCase().includes("no se envía")
     ? avisoDeclarado : avisoDeclarado + " No se envía.";
   return <div className="control-accion">
     <p className="aviso-guardado" role="status" data-capacidad="mensajes-aviso">{avisoVisible}</p>
     <form className="formulario" data-modelo={modelo.id} data-capacidad="mensajes-formulario"
-      onSubmit={(evento) => {
+      onSubmit={async (evento) => {
         evento.preventDefault();
         setError("");
-        try {
-          const fallo = reemplazar(guardarMensajeLocal(app, datos, accionDatos, valores));
-          if (fallo) { setError(fallo); return; }
-          setValores({});
-          setAviso("Mensaje guardado en este navegador.");
-        } catch (fallo) {
-          setError(textoError(fallo));
-        }
+        const fallo = await almacen.operar({ tipo: "mensaje", accion: accion.id, valores });
+        if (fallo) { setError(fallo); return; }
+        setValores({});
+        setAviso(almacen.conServidor ? "Mensaje guardado." : "Mensaje guardado en este navegador.");
       }}>
       <div className="campos-formulario">
         {campos.map((campo) => <label key={campo.id} className={campo.tipo === "area" ? "campo ancho" : "campo"}>
@@ -848,15 +881,12 @@ function Tablero({ bloque, datos, modelos, idioma, onMover }: {
   ))}</div>;
 }
 
-function Pantalla({ app, seccion, datos, datosActuales, reemplazar, reemplazarModelo, sesion, onSesion, seleccion3d }: {
+function Pantalla({ app, seccion, datos, almacen, sesion, seleccion3d }: {
   app: AppDatos;
   seccion: Seccion;
   datos: AlmacenDatos;
-  datosActuales: () => AlmacenDatos;
-  reemplazar: (datos: AlmacenDatos) => string;
-  reemplazarModelo: (modeloId: string, registros: RegistroDatos[]) => string;
+  almacen: Almacen;
   sesion: SesionAcceso;
-  onSesion: (sesion: SesionAcceso) => void;
   seleccion3d: string | null;
 }) {
   const modelos = new Map(app.modelos.map((modelo) => [modelo.id, modelo]));
@@ -881,14 +911,10 @@ function Pantalla({ app, seccion, datos, datosActuales, reemplazar, reemplazarMo
         else if (bloque.tipo === "texto") contenido = <p className="texto-libre">{bloque.texto}</p>;
         else if (bloque.tipo === "lista") contenido = <Lista bloque={bloque} datos={datos} modelos={modelos} idioma={app.idioma} />;
         else if (bloque.tipo === "formulario" && modelo) contenido = <Formulario bloque={bloque} modelo={modelo}
-          onGuardar={(valores) => {
-            const error = validarValores(modelo, valores);
+          onGuardar={async (valores) => {
+            const error = validarValores(modelo, valores, datos);
             if (error) return error;
-            try {
-              return reemplazarModelo(modelo.id, agregarRegistro(datos, modelo, valores));
-            } catch (fallo) {
-              return fallo instanceof Error ? fallo.message : "No se pudo guardar el registro.";
-            }
+            return almacen.operar({ tipo: "agregar", modelo: modelo.id, valores });
           }} />;
         else if (bloque.tipo === "tabla") contenido = <Tabla bloque={bloque} datos={datos} modelos={modelos} idioma={app.idioma} nombre={seccion.titulo} />;
         else if (bloque.tipo === "grafico") contenido = <Grafico bloque={bloque} datos={datos} />;
@@ -896,28 +922,23 @@ function Pantalla({ app, seccion, datos, datosActuales, reemplazar, reemplazarMo
         else if (bloque.tipo === "agenda") contenido = <Agenda bloque={bloque} datos={datos} modelos={modelos} idioma={app.idioma} />;
         else if (bloque.tipo === "kanban") contenido = <Tablero bloque={bloque} datos={datos} modelos={modelos} idioma={app.idioma}
           onMover={(registroId, columna) => {
-            if (modelo) reemplazar(moverRegistro(datos, modelo.id, registroId, bloque.campo_columna!, columna));
+            if (modelo) void almacen.operar({ tipo: "mover", modelo: modelo.id, registro: registroId, valor: columna });
           }} />;
         else if (bloque.tipo === "panel3d") contenido = <Panel3D bloque={bloque}
-          accion={app.acciones?.find((accion) => accion.id === bloque.accion)} app={app} datos={datos}
-          datosActuales={datosActuales} sesion={sesion} onSesion={onSesion} reemplazar={reemplazar}
-          seleccionado={seleccion3d === bloque.objeto} />;
+          accion={app.acciones?.find((accion) => accion.id === bloque.accion)} app={app}
+          sesion={sesion} almacen={almacen} seleccionado={seleccion3d === bloque.objeto} />;
         return <div key={indice} className={`bloque-app bloque-${bloque.tipo}`}
           data-bloque={`${seccion.id}-${indice}`} data-tipo={bloque.tipo}>{contenido}</div>;
       })}
       {acciones.map((accion) => <section key={accion.id} className="bloque-app bloque-accion"
         data-accion={accion.id} data-capacidad={accion.tipo} aria-label={`Acción ${accion.tipo}`}>
-        {accion.tipo === "crud" && <ControlCrud app={app} accion={accion} datos={datos}
-          reemplazar={reemplazar} reemplazarModelo={reemplazarModelo} />}
+        {accion.tipo === "crud" && <ControlCrud app={app} accion={accion} datos={datos} almacen={almacen} />}
         {accion.tipo === "busqueda" && <ControlBusqueda app={app} accion={accion} datos={datos} />}
-        {accion.tipo === "carrito" && <ControlCarrito app={app} accion={accion} datos={datos}
-          reemplazar={reemplazar} />}
-        {accion.tipo === "checkout" && <ControlCheckout app={app} accion={accion} datos={datos}
-          reemplazar={reemplazar} />}
-        {accion.tipo === "acceso-local" && <ControlAcceso app={app} accion={accion} datos={datos}
-          datosActuales={datosActuales} sesion={sesion} onSesion={onSesion} reemplazar={reemplazar} />}
-        {accion.tipo === "mensajes_locales" && <ControlMensajes app={app} accion={accion} datos={datos}
-          reemplazar={reemplazar} />}
+        {accion.tipo === "carrito" && <ControlCarrito app={app} accion={accion} datos={datos} almacen={almacen} />}
+        {accion.tipo === "checkout" && <ControlCheckout accion={accion} datos={datos} almacen={almacen} />}
+        {accion.tipo === "acceso-local" && <ControlAcceso app={app} accion={accion} sesion={sesion}
+          almacen={almacen} />}
+        {accion.tipo === "mensajes_locales" && <ControlMensajes app={app} accion={accion} almacen={almacen} />}
         {accion.tipo === "enlace" && <ControlEnlace accion={accion} />}
       </section>)}
     </main>
@@ -930,8 +951,7 @@ export default function Cascaron({ app, seleccion3d, onSeleccionar3d }: {
   onSeleccionar3d: (id: string) => void;
 }) {
   const [activa, setActiva] = useState(app.secciones[0]?.id);
-  const [sesion, setSesion] = useState<SesionAcceso>(() => cerrarSesionLocal());
-  const { datos, error, reemplazar, reemplazarModelo, datosActuales } = useAlmacen(app);
+  const { datos, error, almacen, sesion } = useAlmacen(app);
   const seccion = app.secciones.find((pantalla) => pantalla.id === activa) ?? app.secciones[0];
   const panel = seccion?.bloques.find((bloque): bloque is Extract<Bloque, { tipo: "panel3d" }> =>
     bloque.tipo === "panel3d");
@@ -973,8 +993,7 @@ export default function Cascaron({ app, seleccion3d, onSeleccionar3d }: {
         <div className="cuerpo">
           {lateral && <nav className="lateral" aria-label="Secciones">{nav}</nav>}
           {seccion && <Pantalla key={seccion.id} app={app} seccion={seccion} datos={datos}
-            datosActuales={datosActuales} reemplazar={reemplazar} reemplazarModelo={reemplazarModelo}
-            sesion={sesion} onSesion={setSesion} seleccion3d={seleccion3d} />}
+            almacen={almacen} sesion={sesion} seleccion3d={seleccion3d} />}
         </div>
       </div>
     </div>

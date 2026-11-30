@@ -150,8 +150,8 @@ class PruebasNoInvasora(unittest.TestCase):
 
 
 class PruebasCapacidadEnLaLista(unittest.TestCase):
-    def test_es_veintiseis(self):
-        self.assertEqual(len(CAPACIDADES_NUCLEO), 26)  # + conexiones: conectar, desconectar y estado
+    def test_es_veintiocho(self):
+        self.assertEqual(len(CAPACIDADES_NUCLEO), 28)  # + conexiones (conectar, desconectar, estado) y Calendar (agenda, crear)
 
     def test_esta_junto_a_su_hermana_de_escritura(self):
         orden = [c.nombre for c in CAPACIDADES_NUCLEO]

@@ -57,7 +57,7 @@ from contratos.manager import (
 
 #: Timeout por (verbo, ruta canónica). Los números salen de `RUTAS_MANAGER` y
 #: `RUTAS_TAREAS`, que son los que circulan hoy en producción. Son también **las
-#: únicas 14 rutas que este cliente puede pedir**: un método que invente una ruta se
+#: únicas 15 rutas que este cliente puede pedir**: un método que invente una ruta se
 #: cae con `KeyError` al mirarle el timeout, en vez de llamar a un servidor que nadie
 #: declaró.
 TIEMPOS_POR_DEFECTO = {
@@ -74,6 +74,7 @@ TIEMPOS_POR_DEFECTO = {
     ("POST", "/tasks/{*}/cancel"): 5.0,
     ("POST", "/tasks/{*}/pause"): 5.0,
     ("POST", "/tasks/{*}/resume"): 5.0,
+    ("POST", "/tasks/{*}/fail"): 5.0,
     ("GET", "/tasks/interrupted"): 5.0,
 }
 
@@ -299,10 +300,9 @@ class ClienteManager:
 
     def reanudar(self, tarea_id: str,
                  timeout: Optional[float] = None) -> Optional[Tarea]:
-        """La ruta que el metrónomo del núcleo aún no usa: `_ejecutar_tareas` sigue
-        cancelando y creando con id nuevo (defecto 1, mitad abierta tras la Fase D). El
-        especialista de tareas sí la usa desde la C1: antes devolvía el json crudo del
-        servidor, ahora devuelve la `Tarea` ya normalizada."""
+        """Pausada → En ejecución sobre la MISMA tarea. La usan el especialista de
+        tareas y el núcleo (metrónomo y traspaso de un plan corregido); devuelve la
+        `Tarea` ya normalizada."""
         respuesta = self._pedir("POST", "/tasks/{tarea_id}/resume", tarea_id,
                                 timeout=timeout)
         if respuesta is None:
@@ -312,6 +312,12 @@ class ClienteManager:
             return None
         return (Tarea.desde_json(respuesta.datos)
                 if isinstance(respuesta.datos, Mapping) else None)
+
+    def fallar(self, tarea_id: str, razon: Any, *,
+               timeout: Optional[float] = None) -> bool:
+        """`/fail` deja la tarea Fallida: ya no es viva ni reanudable."""
+        return self._escribir("POST", "/tasks/{tarea_id}/fail", tarea_id,
+                              timeout=timeout, payload={"razon": str(razon or "")})
 
     def eliminar(self, tarea_id: str, timeout: Optional[float] = None) -> bool:
         return self._escribir("DELETE", "/tasks/{tarea_id}", tarea_id,

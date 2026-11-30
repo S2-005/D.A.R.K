@@ -341,7 +341,7 @@ class EjecutorHerramientas:
         if isinstance(raw, dict):
             ok = bool(raw.get("ok", True))
             msg = raw.get("mensaje") or raw.get("error") or str(raw)
-            return ToolResult(ok, msg, raw.get("error"))
+            return ToolResult(ok, msg, raw.get("error"), raw.get("datos"))
         texto = str(raw or "")
         for prefijo in PREFIJOS_NO_REINTENTABLES:
             if texto.startswith(prefijo):

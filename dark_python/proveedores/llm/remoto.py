@@ -30,7 +30,10 @@ from typing import Any, Dict, List, Mapping, Optional
 import requests
 
 from credenciales import clave_de, id_desde_nombre
-from proveedores.llm.contrato import ChatEvent, ChatRequest, ChatResult
+from proveedores.llm.contrato import HOLGURA_RAZONAMIENTO_TOKENS as _HOLGURA_CONTRATO
+from proveedores.llm.contrato import (MARGEN_TOPE_PETICION, ChatEvent, ChatRequest,
+                                      ChatResult, estimar_tokens_mensajes,
+                                      salida_que_cabe)
 
 # cuatro niveles: archivo -> llm -> proveedores -> dark_python -> raiz del repo
 _PROYECTO_RAIZ = os.path.dirname(os.path.dirname(os.path.dirname(
@@ -69,6 +72,23 @@ _RE_DEMASIADO_GRANDE = re.compile(
     r"request\s+too\s+large.*?limit\s+(?P<limite>\d+)\s*,\s*requested\s+(?P<pedido>\d+)",
     re.IGNORECASE | re.DOTALL)
 DEMASIADO_GRANDE = "petición demasiado grande"
+# Groq contesta el exceso del minuto con 413 («Request too large … tokens per minute
+# (TPM): Limit 8000, Requested 8277», medido el 30/11/2026), no solo con 429.
+_CODIGOS_DEMASIADO_GRANDE = (413, 429)
+# Tope duro por petición (entrada + `max_tokens`) de la capa gratuita de Groq.
+TOPE_PETICION_GROQ = 8000
+# Salida mínima que vale la pena pedir: por debajo, la petición «no cabe» en ese
+# proveedor y se pasa al siguiente en vez de recibir una respuesta cortada.
+MIN_SALIDA_UTIL_TOKENS = 256
+# Groq en modo JSON valida la salida y, si no es JSON, contesta 400
+# «json_validate_failed» (medido el 30/11/2026 con openai/gpt-oss-120b y
+# `failed_generation: ""`: el razonamiento se comió `max_tokens` y no quedó
+# respuesta). No es un fallo del proveedor ni de la clave: se reintenta una vez
+# sin el modo estricto y con razonamiento bajo; quien llama extrae el JSON del texto.
+JSON_INVALIDO = "json inválido del modelo"
+_MARCA_JSON_INVALIDO = "json_validate_failed"
+# gpt-oss razona dentro de `max_tokens`: en una respuesta JSON se le pide poco.
+_ESFUERZO_RAZONAMIENTO_JSON = "low"
 
 # Vocabulario canonico del contrato -> clave del cuerpo OpenAI.
 _TRADUCCION = {
@@ -87,7 +107,8 @@ _FORMATO_RESPUESTA = {"json": "json_object"}
 # (100): 68 tokens de pensamiento y la respuesta cortada a 76 caracteres con
 # `finish_reason: length`. Con 110 de holgura el pensamiento cabe, la frase sale
 # entera y el corte lo sigue marcando el EOS, no el tope.
-HOLGURA_RAZONAMIENTO_TOKENS = 110
+# Vive en el contrato: el coder presupuesta con el mismo número.
+HOLGURA_RAZONAMIENTO_TOKENS = _HOLGURA_CONTRATO
 
 _CACHE_TTL_SEGUNDOS = 30
 
@@ -121,6 +142,8 @@ _agotados: Dict[str, float] = {}
 _agotados_lock = threading.Lock()
 # Último cupo informado por las cabeceras de cada proveedor (ver `_anotar_cupo`).
 _cupos: Dict[str, Dict[str, float]] = {}
+# Tope por petición que el propio proveedor declaró en un 413/429 «too large».
+_topes_aprendidos: Dict[str, int] = {}
 _cache_config: Optional[Dict[str, Any]] = None
 _cache_ts = 0.0
 
@@ -259,6 +282,45 @@ def estimar_tokens(solicitud: ChatRequest) -> int:
     return caracteres // 4 + salida
 
 
+def tope_peticion(prov: Dict[str, Any]) -> Optional[int]:
+    """Tokens que caben en UNA petición a `prov` (entrada + salida), o None si no hay tope.
+
+    Manda lo más estricto entre lo declarado en la config (`max_tokens_peticion`),
+    el defecto de Groq gratuito y lo que el proveedor dijo en un «too large».
+    """
+    candidatos = []
+    declarado = _entero(prov.get("tope_peticion"))
+    if declarado:
+        candidatos.append(declarado)
+    elif "groq.com" in str(prov.get("base_url", "")):
+        candidatos.append(TOPE_PETICION_GROQ - MARGEN_TOPE_PETICION)
+    with _agotados_lock:
+        aprendido = _topes_aprendidos.get(prov.get("name", ""))
+    if aprendido:
+        candidatos.append(aprendido)
+    return min(candidatos) if candidatos else None
+
+
+def ajustar_a_tope(solicitud: ChatRequest, tope: Optional[int]) -> ChatRequest:
+    """Recorta `max_output_tokens` para que entrada + salida + holgura quepan en `tope`.
+
+    Lanza `ErrorRemoto(DEMASIADO_GRANDE)` si ni la salida mínima cabe: esa petición
+    no se manda a ese proveedor (el 413 llegaría igual).
+    """
+    if not tope:
+        return solicitud
+    entrada = estimar_tokens_mensajes(solicitud.messages)
+    pedida = int(solicitud.options.get("max_output_tokens") or 0)
+    salida = salida_que_cabe(entrada, tope, pedida, HOLGURA_RAZONAMIENTO_TOKENS)
+    minimo = int(solicitud.options.get("min_output_tokens") or MIN_SALIDA_UTIL_TOKENS)
+    if salida < min(minimo, pedida or minimo):
+        raise ErrorRemoto(DEMASIADO_GRANDE, limite=tope)
+    if pedida and salida >= pedida:
+        return solicitud
+    return dataclasses.replace(
+        solicitud, options={**solicitud.options, "max_output_tokens": salida})
+
+
 def espera_preventiva(nombre: str, tokens_necesarios: int) -> float:
     """Segundos a esperar ANTES de llamar para no provocar el 429 (0 = llamar ya).
 
@@ -358,7 +420,9 @@ def _leer_config() -> Dict[str, Any]:
             if modelo:
                 por_rol[rol].append({"name": nombre if rol == "chat" else f"{nombre}:{rol}",
                                      "base_url": base.rstrip("/"),
-                                     "api_key": api_key, "model": modelo})
+                                     "api_key": api_key, "model": modelo,
+                                     "tope_peticion": _entero(
+                                         entrada.get("max_tokens_peticion"))})
     proveedores = por_rol.pop("chat")
     if env is not None:
         # Definir la clave y el modelo por entorno es una opt-in explicita: vale
@@ -409,6 +473,20 @@ def _cuerpo(solicitud: ChatRequest, modelo: str, stream: bool) -> Dict[str, Any]
         # Sin esto el proveedor no manda `usage` y el turno queda sin metricas.
         cuerpo["stream_options"] = {"include_usage": True}
     return cuerpo
+
+
+def _esfuerzo_razonamiento(prov: Dict[str, Any], solicitud: ChatRequest) -> Optional[str]:
+    """`reasoning_effort` para gpt-oss en Groq: bajo si se pide JSON, o el pedido.
+
+    Solo ahí: otros anfitriones o modelos pueden rechazar la clave con un 400.
+    """
+    if ("groq.com" not in str(prov.get("base_url", ""))
+            or "gpt-oss" not in str(prov.get("model", "")).lower()):
+        return None
+    pedido = solicitud.options.get("reasoning_effort")
+    if pedido in ("low", "medium", "high"):
+        return pedido
+    return _ESFUERZO_RAZONAMIENTO_JSON if solicitud.response_format is not None else None
 
 
 def _cuerpo_anthropic(solicitud: ChatRequest, modelo: str, stream: bool) -> Dict[str, Any]:
@@ -678,13 +756,23 @@ class RemotoChatProvider:
         bajo = (cuerpo or "").lower()
         cupo = cupo or {}
         es_diario = False
-        grande = _RE_DEMASIADO_GRANDE.search(cuerpo or "") if codigo == 429 else None
-        if grande:
+        grande = (_RE_DEMASIADO_GRANDE.search(cuerpo or "")
+                  if codigo in _CODIGOS_DEMASIADO_GRANDE else None)
+        if codigo == 400 and _MARCA_JSON_INVALIDO in bajo:
+            # Sin enfriar: el proveedor está bien, la generación salió mal.
+            return ErrorRemoto(JSON_INVALIDO, proveedor=prov["name"], codigo_http=codigo)
+        if grande or codigo == 413:
             # Sin enfriar: el proveedor está bien, la que no cabe es esta petición.
+            limite = int(grande.group("limite")) if grande else 0
+            de_salida = "output tokens" in bajo or "otpm" in bajo
+            if limite and not de_salida:
+                # El límite es de la petición entera: las siguientes ya salen recortadas.
+                with _agotados_lock:
+                    _topes_aprendidos[prov["name"]] = max(
+                        1, limite - MARGEN_TOPE_PETICION)
             return ErrorRemoto(
                 DEMASIADO_GRANDE, proveedor=prov["name"], codigo_http=codigo,
-                limite=int(grande.group("limite")),
-                de_salida="output tokens" in bajo or "otpm" in bajo)
+                limite=limite, de_salida=de_salida)
         if codigo == 429:
             dicho = cupo.get("retry_after", cupo.get("reset_tokens"))
             es_diario = (any(m in bajo for m in _MARCAS_DIARIO)
@@ -732,11 +820,27 @@ class RemotoChatProvider:
         """El POST a un proveedor ya elegido; anota su cupo y clasifica el no-200."""
         self._avisar_opciones(solicitud)
         try:
+            ajustada = ajustar_a_tope(solicitud, tope_peticion(prov))
+        except ErrorRemoto as e:
+            e.proveedor = prov["name"]
+            raise
+        if ajustada is not solicitud:
+            self._log(f"[remoto] {prov['name']}: max_tokens "
+                      f"{solicitud.options.get('max_output_tokens')} -> "
+                      f"{ajustada.options['max_output_tokens']} para caber en "
+                      f"{tope_peticion(prov)} tokens por petición")
+            solicitud = ajustada
+        try:
             anthropic = prov.get("formato") == "anthropic"
+            cuerpo = (_cuerpo_anthropic if anthropic else _cuerpo)(
+                solicitud, prov["model"], stream)
+            esfuerzo = _esfuerzo_razonamiento(prov, solicitud)
+            if esfuerzo:
+                cuerpo["reasoning_effort"] = esfuerzo
             respuesta = self._http.post(
                 f"{prov['base_url']}/{'messages' if anthropic else 'chat/completions'}",
                 headers=self._cabeceras(prov),
-                json=(_cuerpo_anthropic if anthropic else _cuerpo)(solicitud, prov["model"], stream),
+                json=cuerpo,
                 timeout=timeout if timeout is not None else cfg["timeout"],
                 stream=stream,
             )
@@ -858,7 +962,7 @@ class RemotoChatProvider:
         """
         prov = self._proveedor_del_trabajo()
         cfg = _leer_config()
-        esperas_429 = fallos_red = vacias = recortes = cortas = 0
+        esperas_429 = fallos_red = vacias = recortes = cortas = json_invalidos = 0
         while True:
             with _agotados_lock:
                 enfriado = _agotados.get(prov["name"], 0.0) - time.time()
@@ -887,14 +991,41 @@ class RemotoChatProvider:
                         request = dataclasses.replace(
                             request, options={**request.options, "max_output_tokens": tope})
                         continue
-                    if antes_de_responder:
-                        prov = self._siguiente_del_trabajo(prov, "la petición no cabe en su minuto")
+                    if (not e.de_salida and e.codigo_http is not None
+                            and e.limite and recortes < 1):
+                        # Límite de la petición entera (TPM): ya quedó aprendido y el
+                        # reintento sale recortado. Una sola vez.
+                        recortes += 1
+                        self._log(f"[remoto] {prov['name']}: la petición no cabe en "
+                                  f"{e.limite} tokens; reintento con menos salida")
                         continue
-                    raise
+                    # No cabe ni recortando: otro proveedor de la cadena. Aunque el
+                    # trabajo ya empezó, aquí no hay coherencia que cuidar: esta
+                    # petición no la puede hacer este proveedor.
+                    prov = self._siguiente_del_trabajo(prov, "la petición no cabe en su minuto")
+                    continue
+                if e.motivo == JSON_INVALIDO:
+                    json_invalidos += 1
+                    if json_invalidos > 1:
+                        raise
+                    self._log(f"[remoto] {prov['name']}: la salida no validó como JSON; "
+                              "reintento sin el modo estricto y con razonamiento bajo")
+                    request = dataclasses.replace(
+                        request, response_format=None,
+                        options={**request.options,
+                                 "reasoning_effort": _ESFUERZO_RAZONAMIENTO_JSON})
+                    continue
                 if e.motivo.endswith("(auth)") and antes_de_responder:
                     # Clave rechazada antes de que el trabajo produjera nada: no
                     # hay coherencia que cuidar, así que se prueba el siguiente.
                     prov = self._siguiente_del_trabajo(prov, "rechazó la clave")
+                    continue
+                if e.diario and self._fijo is None:
+                    # Cuota del día agotada: esperar no lo arregla hoy, pero la clave
+                    # de respaldo sí. Se cambia de modelo aunque el trabajo ya empezó
+                    # (mejor que pausarlo); sin otro libre, `_siguiente_del_trabajo`
+                    # lanza el diario y el trabajo se pausa como antes.
+                    prov = self._siguiente_del_trabajo(prov, "agotó su cuota del día")
                     continue
                 if e.diario or e.motivo.endswith("(auth)"):
                     raise

@@ -514,8 +514,17 @@ export function DarkOverlay({
     inputActive ||
     filesActive ||
     sitiosActivo ||
-    resultadosActivos ||
-    Boolean(menuData?.recursosVisible || menuData?.tareasVisible);
+    resultadosActivos;
+
+  // Los paneles de recursos y tareas no levantan la pantalla: se ven solos,
+  // con el overlay escondido detrás, para leer el estado sin taparlo todo.
+  const soloMenus =
+    !visible &&
+    !locked &&
+    Boolean(
+      (menuData?.recursosVisible && menuData.recursosData) ||
+        menuData?.tareasVisible,
+    );
 
   // Al esconderse el overlay, el teseracto vuelve a su sitio de layout. Se hace al
   // esconder, no al mostrar: así el viaje ocurre con la opacidad en 0 y la siguiente
@@ -718,7 +727,7 @@ export function DarkOverlay({
         aria-hidden={!visible}
         className={`dark-screen fixed inset-0 ${locked ? "dark-screen-lock" : ""} ${
           visible ? "dark-screen-active" : "dark-screen-inactive"
-        } ${veloBajado ? "dark-screen-velo-bajado" : ""} dark-contorno-${grupo} ${
+        } ${soloMenus ? "dark-screen-solo-menus" : ""} ${veloBajado ? "dark-screen-velo-bajado" : ""} dark-contorno-${grupo} ${
           arranque.activo ? "is-arrancando" : ""
         } ${arranque.colapsando ? "is-colapsando" : ""} ${
           ignicionOculta ? "is-ignicion-oculta" : ""

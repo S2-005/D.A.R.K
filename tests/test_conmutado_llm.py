@@ -131,6 +131,7 @@ class Casabase(unittest.TestCase):
         remoto._cache_config = None
         remoto._cache_ts = 0.0
         remoto._agotados.clear()
+        remoto._topes_aprendidos.clear()
 
     def forzar_config(self, cfg=None):
         remoto._cache_config = cfg if cfg is not None else config_usable()
@@ -486,6 +487,29 @@ class TestModoPaciente(Casabase):
         self.forzar_config(config_usable(providers=[
             config_usable()["providers"][0], segundo]))
 
+    def test_la_cuota_diaria_agotada_pasa_a_la_clave_de_respaldo(self):
+        """Groq sin cuota del día (30-11-2026): el coder sigue con el respaldo, aunque el
+        trabajo ya hubiera empezado con el primero."""
+        self.dos_proveedores()
+        prov = self.proveedor(
+            ok("del primero"),
+            Respuesta(estado=429, texto="Rate limit reached on tokens per day (TPD)"),
+            ok("del respaldo"))
+        prov.complete_paciente(self.solicitud())
+        self.assertEqual(prov.complete_paciente(self.solicitud()).content, "del respaldo")
+        self.assertEqual(self.sesion.peticiones[2]["url"], "https://groq.test/v1/chat/completions")
+        self.assertEqual(self.dormido, [])
+
+    def test_sin_respaldo_la_cuota_diaria_sigue_pausando(self):
+        self.dos_proveedores()
+        diario = "Rate limit reached on tokens per day (TPD)"
+        prov = self.proveedor(Respuesta(estado=429, texto=diario),
+                              Respuesta(estado=429, texto=diario))
+        with self.assertRaises(ErrorRemoto) as ctx:
+            prov.complete_paciente(self.solicitud())
+        self.assertTrue(ctx.exception.diario)
+        self.assertEqual(len(self.sesion.peticiones), 2)
+
     def test_una_clave_rechazada_al_empezar_pasa_al_siguiente(self):
         """Gemini contesta una clave inválida con 400, no con 401 (medido el 25-11-2026)."""
         self.dos_proveedores()
@@ -587,6 +611,169 @@ class TestModoPaciente(Casabase):
         with self.assertRaises(ErrorRemoto) as ctx:
             prov.complete_paciente(self.solicitud())
         self.assertTrue(ctx.exception.diario)
+
+
+class TestJsonInvalidoDeGroq(Casabase):
+    """HTTP 400 json_validate_failed (30/11/2026, openai/gpt-oss-120b): la generación
+    no validó como JSON. No es un fallo del proveedor: se reintenta una vez sin el
+    modo estricto y con razonamiento bajo."""
+
+    JSON_FALLIDO = ('{"error":{"message":"Failed to validate JSON. Please adjust your '
+                    'prompt. See \'failed_generation\' for more details.","type":'
+                    '"invalid_request_error","code":"json_validate_failed",'
+                    '"failed_generation":""}}')
+
+    def setUp(self):
+        super().setUp()
+        remoto._cupos.clear()
+        self.addCleanup(remoto._cupos.clear)
+        self.dormido = []
+
+    def proveedor(self, *respuestas, groq=True):
+        prov = {"name": "groq-gpt-oss-120b",
+                "base_url": "https://api.groq.com/openai/v1" if groq else "https://otro.test/v1",
+                "api_key": "k", "model": "openai/gpt-oss-120b"}
+        self.forzar_config(config_usable(providers=[prov]))
+        self.sesion = Sesion(*respuestas)
+        return RemotoChatProvider(session=self.sesion, log=lambda *_: None,
+                                  dormir=self.dormido.append)
+
+    @staticmethod
+    def pedido_json():
+        return ChatRequest(model="", messages=[{"role": "user", "content": "Devuelve JSON"}],
+                           response_format="json", options={"max_output_tokens": 2000})
+
+    def test_el_json_invalido_se_reintenta_sin_modo_estricto(self):
+        prov = self.proveedor(Respuesta(estado=400, texto=self.JSON_FALLIDO), ok('{"a": 1}'))
+        self.assertEqual(prov.complete_paciente(self.pedido_json()).content, '{"a": 1}')
+        primero, segundo = (p["json"] for p in self.sesion.peticiones)
+        self.assertEqual(primero["response_format"], {"type": "json_object"})
+        self.assertNotIn("response_format", segundo)
+        self.assertEqual(segundo["reasoning_effort"], "low")
+        self.assertEqual(self.dormido, [])
+        self.assertTrue(prov.disponible(), "el proveedor no se enfría por esto")
+
+    def test_si_vuelve_a_fallar_se_lanza_clasificado(self):
+        fallo = Respuesta(estado=400, texto=self.JSON_FALLIDO)
+        prov = self.proveedor(fallo, fallo)
+        with self.assertRaises(ErrorRemoto) as ctx:
+            prov.complete_paciente(self.pedido_json())
+        self.assertEqual(ctx.exception.motivo, remoto.JSON_INVALIDO)
+        self.assertEqual(len(self.sesion.peticiones), 2)
+
+    def test_gpt_oss_en_groq_razona_poco_cuando_se_pide_json(self):
+        prov = self.proveedor(ok("{}"))
+        prov.complete_paciente(self.pedido_json())
+        self.assertEqual(self.sesion.peticiones[0]["json"]["reasoning_effort"], "low")
+
+    def test_fuera_de_groq_o_sin_json_no_se_envia_reasoning_effort(self):
+        prov = self.proveedor(ok("{}"), groq=False)
+        prov.complete_paciente(self.pedido_json())
+        self.assertNotIn("reasoning_effort", self.sesion.peticiones[0]["json"])
+        prov = self.proveedor(ok("hola"))
+        prov.complete_paciente(ChatRequest(
+            model="", messages=[{"role": "user", "content": "hola"}],
+            options={"max_output_tokens": 100}))
+        self.assertNotIn("reasoning_effort", self.sesion.peticiones[0]["json"])
+
+
+class TestPresupuestoPorPeticion(Casabase):
+    """HTTP 413 de Groq (30/11/2026): «tokens per minute (TPM): Limit 8000,
+    Requested 8277». Entrada + `max_tokens` nunca debe pasar de 8000."""
+
+    TPM = ('{"error":{"message":"Request too large for model `openai/gpt-oss-120b` in '
+           'organization `org` service tier `on_demand` on tokens per minute (TPM): '
+           'Limit 8000, Requested 8277, please reduce your message size and try again.",'
+           '"type":"tokens","code":"rate_limit_exceeded"}}')
+
+    def setUp(self):
+        super().setUp()
+        remoto._cupos.clear()
+        self.addCleanup(remoto._cupos.clear)
+        remoto._topes_aprendidos.clear()
+        self.addCleanup(remoto._topes_aprendidos.clear)
+        self.dormido = []
+
+    def proveedor(self, *respuestas):
+        self.sesion = Sesion(*respuestas)
+        return RemotoChatProvider(session=self.sesion, log=lambda *_: None,
+                                  dormir=self.dormido.append)
+
+    @staticmethod
+    def groq(nombre="groq-gpt-oss-120b"):
+        return {"name": nombre, "base_url": "https://api.groq.com/openai/v1",
+                "api_key": "k", "model": "openai/gpt-oss-120b"}
+
+    @staticmethod
+    def grande(caracteres=10800, salida=5000, minimo=None):
+        opciones = {"max_output_tokens": salida}
+        if minimo:
+            opciones["min_output_tokens"] = minimo
+        return ChatRequest(model="", messages=[
+            {"role": "system", "content": "s" * 2500},
+            {"role": "user", "content": "u" * (caracteres - 2500)}], options=opciones)
+
+    @staticmethod
+    def pedido_total(cuerpo):
+        """Lo que Groq cuenta contra el TPM: la entrada (por exceso) + `max_tokens`."""
+        entrada = sum(remoto.estimar_tokens_mensajes([m]) for m in cuerpo["messages"])
+        return entrada + cuerpo["max_tokens"]
+
+    def test_groq_recorta_max_tokens_para_no_pasar_de_8000(self):
+        self.forzar_config(config_usable(providers=[self.groq()]))
+        prov = self.proveedor(ok("hecho"))
+        prov.complete_paciente(self.grande())
+        cuerpo = self.sesion.peticiones[0]["json"]
+        self.assertLess(cuerpo["max_tokens"], 5000 + remoto.HOLGURA_RAZONAMIENTO_TOKENS)
+        self.assertLessEqual(self.pedido_total(cuerpo), 8000 - remoto.MARGEN_TOPE_PETICION)
+
+    def test_una_peticion_que_ya_cabe_no_se_toca(self):
+        self.forzar_config(config_usable(providers=[self.groq()]))
+        prov = self.proveedor(ok())
+        prov.complete_paciente(self.grande(caracteres=3000, salida=1000))
+        self.assertEqual(self.sesion.peticiones[0]["json"]["max_tokens"],
+                         1000 + remoto.HOLGURA_RAZONAMIENTO_TOKENS)
+
+    def test_el_413_por_tpm_recorta_una_vez_y_sigue_en_el_mismo_proveedor(self):
+        # Proveedor sin tope conocido: el 413 se lo enseña.
+        sin_tope = dict(self.groq(), base_url="https://otro.test/v1")
+        self.forzar_config(config_usable(providers=[sin_tope]))
+        prov = self.proveedor(Respuesta(estado=413, texto=self.TPM), ok("cabe"))
+        self.assertEqual(prov.complete_paciente(self.grande()).content, "cabe")
+        self.assertEqual(len(self.sesion.peticiones), 2)
+        self.assertEqual(self.dormido, [], "esperar no lo arregla: no se espera")
+        segundo = self.sesion.peticiones[1]["json"]
+        self.assertLessEqual(self.pedido_total(segundo), 8000 - remoto.MARGEN_TOPE_PETICION)
+        self.assertTrue(prov.disponible(), "el proveedor no se enfría por esto")
+
+    def test_si_el_413_se_repite_pasa_al_siguiente_proveedor(self):
+        sin_tope = dict(self.groq(), base_url="https://otro.test/v1")
+        segundo = {"name": "gemini", "base_url": "https://gemini.test/v1",
+                   "api_key": "k2", "model": "gemini"}
+        self.forzar_config(config_usable(providers=[sin_tope, segundo]))
+        prov = self.proveedor(Respuesta(estado=413, texto=self.TPM),
+                              Respuesta(estado=413, texto=self.TPM), ok("del segundo"))
+        self.assertEqual(prov.complete_paciente(self.grande()).content, "del segundo")
+        self.assertEqual(self.sesion.peticiones[-1]["url"],
+                         "https://gemini.test/v1/chat/completions")
+
+    def test_si_ni_el_minimo_cabe_no_se_llama_y_pasa_al_siguiente(self):
+        segundo = {"name": "gemini", "base_url": "https://gemini.test/v1",
+                   "api_key": "k2", "model": "gemini"}
+        self.forzar_config(config_usable(providers=[self.groq(), segundo]))
+        prov = self.proveedor(ok("del segundo"))
+        resultado = prov.complete_paciente(
+            self.grande(caracteres=22000, salida=5000, minimo=1800))
+        self.assertEqual(resultado.content, "del segundo")
+        self.assertEqual(len(self.sesion.peticiones), 1, "a Groq no se le mandó")
+        self.assertIn("gemini.test", self.sesion.peticiones[0]["url"])
+
+    def test_un_413_sin_cuerpo_reconocible_tampoco_enfria_al_proveedor(self):
+        self.forzar_config(config_usable(providers=[self.groq()]))
+        error = RemotoChatProvider(session=Sesion())._clasificar(
+            self.groq(), 413, "Payload Too Large")
+        self.assertEqual(error.motivo, remoto.DEMASIADO_GRANDE)
+        self.assertEqual(error.agotado, 0.0)
 
 
 class TestAvisoDeEspera(unittest.TestCase):

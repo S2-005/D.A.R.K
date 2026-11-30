@@ -372,6 +372,49 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
                 self.assertIn("CPU, GPU y RAM flotantes", resultado["traspaso"]["tarea"])
                 self.assertIn("panel de registro integrado en una CPU", resultado["traspaso"]["tarea"])
 
+    def test_una_mejora_fuera_de_alcance_no_contradice_la_capacidad_del_mvp(self):
+        """NovaTech (30/11/2026): búsqueda en el MVP y «filtros avanzados de búsqueda»
+        fuera de alcance no es una contradicción; «Búsqueda» sin matiz sí lo es."""
+        con_busqueda = SPEC_COMPLETA.replace(
+            "- MVP: anotar y listar gastos.", "- MVP: anotar, listar y buscar gastos por nota.")
+        matizada = con_busqueda.replace(
+            "Cuentas de usuario.",
+            "Filtros avanzados de búsqueda por rangos de importe o categorías.")
+        self.assertEqual(validar_coherencia_especificacion(leer_especificacion(matizada)), ())
+        total = con_busqueda.replace("Cuentas de usuario.", "Búsqueda de gastos.")
+        self.assertEqual(validar_coherencia_especificacion(leer_especificacion(total)),
+                         ("contradicción: el plan pide busqueda y también lo pone fuera de alcance",))
+
+    def test_responder_que_queda_en_el_mvp_resuelve_la_contradiccion(self):
+        """Aunque el modelo no reescriba «Fuera de alcance», la respuesta hace avanzar
+        el plan: antes solo podía tocar Funcionalidades y la pregunta volvía sin fin."""
+        tareas = self.tareas(SPEC_ALCANCE_CONTRADICTORIO)
+        inicio = tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
+        self.assertIn("¿Qué debe quedar en el MVP?", inicio["decir"])
+
+        resultado = tareas.atender_planificacion(
+            "El carrito y el checkout se quedan en el MVP.")
+
+        self.assertTrue(any("TODAS las secciones afectadas" in llamada.args[0]
+                            for llamada in tareas._pensar.call_args_list))
+        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
+        esp = tareas._plan["especificacion"]
+        self.assertEqual(validar_coherencia_especificacion(esp), ())
+        self.assertIn("carrito y checkout", esp.seccion("funcionalidades"))
+        self.assertNotIn("Carrito", esp.seccion("fuera_de_alcance"))
+        self.assertTrue(resultado["decir"].endswith("¿Lo construyo, o desea cambiar algo?"))
+
+    def test_sacarlo_del_mvp_no_borra_el_alcance_por_su_cuenta(self):
+        tareas = self.tareas(SPEC_ALCANCE_CONTRADICTORIO)
+        tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
+
+        resultado = tareas.atender_planificacion("Quita el carrito y el checkout del MVP.")
+
+        self.assertEqual(tareas._plan["estado"], "preguntando",
+                         "si el modelo no lo quitó de Funcionalidades, se sigue preguntando")
+        self.assertIn("Carrito", tareas._plan["especificacion"].seccion("fuera_de_alcance"))
+        self.assertIn("contradic", resultado["decir"].lower())
+
     def test_delegar_no_aprueba_si_la_contradiccion_persiste(self):
         tareas = self.tareas(SPEC_PAGO_CONTRADICTORIO)
         tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
@@ -930,6 +973,58 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         self.assertFalse(tareas.planificacion_activa())
         self.assertTrue(Path(ruta).is_file())
 
+    def test_olvidalo_o_mejor_no_sueltos_cierran_el_plan(self):
+        for frase in ("olvídalo", "mejor no", "Dark, mejor olvídalo", "cancela"):
+            with self.subTest(frase=frase):
+                tareas = self.tareas(SPEC_PARCIAL)
+                tareas.iniciar_planificacion("planifiquemos una app de recetas", "guiado")
+                r = tareas.atender_planificacion(frase)
+                self.assertFalse(tareas.planificacion_activa())
+                self.assertIn("salgo del plan", r["decir"])
+
+    def test_mejor_no_dentro_de_un_cambio_no_cierra_el_plan(self):
+        for frase in ("mejor no pongas carrito", "no cancelar", "nada"):
+            with self.subTest(frase=frase):
+                self.assertFalse(EspecialistaTareas.pide_salir_plan(frase))
+
+    def test_sin_plan_hazlo_tu_no_abre_un_plan_nuevo(self):
+        tareas = self.tareas(SPEC_PARCIAL)
+        for frase in ("hazlo tú", "sí", "olvídalo"):
+            with self.subTest(frase=frase):
+                self.assertTrue(tareas.respuesta_sin_plan(frase))
+        self.assertEqual(tareas.respuesta_sin_plan("planifiquemos una app de recetas"), "")
+        tareas._pensar.assert_not_called()
+
+    def test_salir_planificacion_cierra_y_conserva_el_md(self):
+        tareas = self.tareas(SPEC_PARCIAL)
+        tareas.iniciar_planificacion("planifiquemos una app de recetas", "guiado")
+        ruta = tareas._plan["ruta"]
+        r = tareas.salir_planificacion()
+        self.assertIn(ruta, r["decir"])
+        self.assertFalse(tareas.planificacion_activa())
+        self.assertTrue(Path(ruta).is_file())
+
+    def test_un_pedido_detallado_no_pregunta_lo_que_ya_dice(self):
+        extraida = SPEC_PARCIAL + (
+            "\n## 2. Usuarios y escenarios\nNo se especifica.\n"
+            "\n## 3. Pantallas y flujo\n- Inicio con ofertas\n- Carrito\n"
+            "\n## 5. Funcionalidades\n- MVP: agregar al carrito\n"
+            "\n## 6. Dirección visual\nFondos violetas, diseño propio.\n")
+        tareas = self.tareas(extraida)
+        tareas._texto_online = Mock(return_value="")
+        pedido = ("Crea una tienda web de componentes de PC con inicio, ofertas, "
+                  "catálogo, carrito, checkout local, registro e inicio de sesión "
+                  "funcionales, diseño profesional y propio con fondos violetas, "
+                  "y CPU, GPU y RAM flotando en 3D con animaciones al seleccionarlos.")
+        r = tareas.iniciar_planificacion(pedido, "guiado")
+        self.assertEqual(tareas._plan["hueco"], "usuarios",
+                         "«No se especifica» no cuenta como respuesta")
+        esp = tareas._plan["especificacion"]
+        self.assertIn("violetas", esp.seccion("visual"))
+        self.assertIn("Carrito", esp.seccion("pantallas"))
+        self.assertIn("omítela entera", tareas._pensar.call_args_list[0].args[0])
+        self.assertTrue(r["decir"])
+
     def test_la_sesion_caduca_sola(self):
         tareas = self.tareas(SPEC_PARCIAL)
         tareas.iniciar_planificacion("planifiquemos una app", "guiado")
@@ -976,6 +1071,24 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         tareas._plan["hueco"] = "pantallas"
         tareas.atender_planificacion("inicio y ajustes")
         self.assertEqual(tareas._plan["especificacion"].seccion("pantallas"), "- inicio y ajustes")
+
+    def test_el_coder_normaliza_ids_snake_case_y_sus_referencias(self):
+        from especialistas.especialista_codigo import _normalizar_ids_app
+        datos = {
+            "titulo": "Tienda",
+            "modelos": [{"id": "Producto_PC", "titulo": "Producto_PC", "campos": [
+                {"id": "precio_unitario", "etiqueta": "precio_unitario"}]}],
+            "acciones": [{"id": "agregar_carrito", "modelo": "Producto_PC",
+                          "campos": ["precio_unitario"]}],
+        }
+        salida = _normalizar_ids_app(datos)
+        self.assertEqual(salida["modelos"][0]["id"], "producto-pc")
+        self.assertEqual(salida["modelos"][0]["titulo"], "Producto_PC", "el texto visible no se toca")
+        self.assertEqual(salida["modelos"][0]["campos"][0]["id"], "precio-unitario")
+        self.assertEqual(salida["acciones"][0]["modelo"], "producto-pc")
+        self.assertEqual(salida["acciones"][0]["campos"], ["precio-unitario"])
+        choque = {"modelos": [{"id": "a_b"}, {"id": "a-b"}]}
+        self.assertEqual(_normalizar_ids_app(choque), choque, "un choque lo señala el contrato")
 
     def test_el_titulo_se_corta_por_palabra_y_sin_conectores_colgando(self):
         titulo = EspecialistaTareas._titulo_de(

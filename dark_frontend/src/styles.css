@@ -249,6 +249,18 @@
   visibility: hidden;
 }
 
+/* Con solo un panel de recursos o tareas abierto la pantalla sigue escondida
+   (fondo, núcleo y velo con `visibility: hidden`), pero deja pasar la opacidad
+   para que la pila de menús —que sí se vuelve visible— se vea por encima del
+   escritorio. */
+.dark-screen-inactive.dark-screen-solo-menus {
+  opacity: 1;
+}
+
+.dark-screen-solo-menus .dark-menu-stack {
+  visibility: visible;
+}
+
 .dark-screen-lock {
   /* El negro de la puerta no llega de golpe: --lock-velo lo pone el overlay
      cuadro a cuadro mientras la secuencia se materializa (bloqueo.ts). El 1

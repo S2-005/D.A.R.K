@@ -154,6 +154,10 @@ class ClienteFalso:
         self._reg("reanudar", tarea_id, timeout=timeout)
         return self._tareas[0] if self._tareas else None
 
+    def fallar(self, tarea_id, razon, *, timeout=None):
+        self._reg("fallar", tarea_id, razon, timeout=timeout)
+        return True
+
     def eliminar(self, tarea_id, timeout=None):
         self._reg("eliminar", tarea_id, timeout=timeout)
         return True
@@ -203,9 +207,9 @@ class TestElDobleCumpleElPuerto(unittest.TestCase):
     """Si el doble se queda corto, los tests de abajo prueban una política que ningún
     cliente real puede tener: son los 16 métodos del puerto o no son nada."""
 
-    def test_los_dieciseis_metodos_del_puerto(self):
+    def test_los_diecisiete_metodos_del_puerto(self):
         promesa = {n for n in dir(PuertoClienteManager) if not n.startswith("_")}
-        self.assertEqual(len(promesa), 16)
+        self.assertEqual(len(promesa), 17)
         self.assertEqual({n for n in dir(ClienteFalso) if not n.startswith("_")
                           and callable(getattr(ClienteFalso, n, None))} -
                          {"nombres"}, promesa)

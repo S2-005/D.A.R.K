@@ -43,6 +43,50 @@ def sin_razonamiento(texto: Optional[str]) -> str:
     return _MARCA_RAZONAMIENTO.sub("", texto).strip()
 
 
+# Presupuesto de tokens por petición. Medido el 30/11/2026 con Groq
+# (openai/gpt-oss-120b, capa gratuita): «HTTP 413 … tokens per minute (TPM): Limit
+# 8000, Requested 8277» con un prompt de composición de ~10 800 caracteres y 5110 de
+# salida pedida. El proveedor cuenta entrada + `max_tokens` contra el límite, y en
+# español con JSON salen ~3,4 caracteres por token: con 3 la cuenta se queda del
+# lado seguro (sobreestima la entrada, nunca la subestima).
+CARACTERES_POR_TOKEN_CONSERVADOR = 3
+TOKENS_POR_MENSAJE = 8
+# Margen bajo el límite duro del proveedor (8000 → 7800).
+MARGEN_TOPE_PETICION = 200
+# Groq cobra el razonamiento dentro de `max_tokens`: el remoto suma esta holgura a
+# lo pedido (ver `remoto._cuerpo`), así que también cuenta en el presupuesto.
+HOLGURA_RAZONAMIENTO_TOKENS = 110
+
+
+def estimar_tokens_texto(texto: Any) -> int:
+    """Tokens de un texto, por exceso: para decidir si una petición cabe."""
+    largo = len(str(texto or ""))
+    return -(-largo // CARACTERES_POR_TOKEN_CONSERVADOR)
+
+
+def estimar_tokens_mensajes(mensajes: Iterable[Mapping[str, Any]]) -> int:
+    """Tokens de entrada de una conversación (texto de cada mensaje + su envoltura)."""
+    total = 0
+    for mensaje in mensajes or ():
+        contenido = mensaje.get("content", "")
+        if isinstance(contenido, list):  # multimodal: solo cuentan los bloques de texto
+            contenido = " ".join(str(b.get("text", "")) for b in contenido
+                                 if isinstance(b, Mapping))
+        total += estimar_tokens_texto(contenido) + TOKENS_POR_MENSAJE
+    return total
+
+
+def salida_que_cabe(tokens_entrada: int, tope_peticion: int, pedida: int,
+                    holgura: int = 0) -> int:
+    """`max_tokens` que deja entrada + salida + holgura dentro de `tope_peticion`.
+
+    Nunca sube lo pedido. Puede devolver ≤ 0: quien llama decide si ese resto es
+    un mínimo útil o si la petición no cabe en ese proveedor.
+    """
+    disponible = int(tope_peticion) - int(tokens_entrada) - int(holgura)
+    return min(int(pedida), disponible) if pedida else disponible
+
+
 def bloque_imagen(datos: bytes, mime: str = "image/png") -> Dict[str, Any]:
     """Un bloque de imagen en la forma de contenido multimodal compatible con OpenAI."""
     uri = f"data:{mime};base64,{base64.b64encode(datos).decode('ascii')}"

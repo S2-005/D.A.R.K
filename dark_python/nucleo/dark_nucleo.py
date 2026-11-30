@@ -3388,7 +3388,14 @@ class DarkNucleo:
             return f"Señor, ¿está seguro de que desea {verbo}?"
 
     def _confirmar_instalacion_app(self, ejecutar):
-        """Pide permiso antes de que npm descargue dependencias del kit fijo."""
+        """Pide permiso antes de que npm descargue dependencias del kit fijo.
+
+        El «sí» no ejecuta la instalación dentro del turno: npm, las pruebas, hasta
+        tres compilaciones y la revisión pueden tardar veinte minutos, y con el
+        candado de comandos tomado D.A.R.K. no escuchaba nada. Corre en un hilo y
+        el resultado llega como aviso.
+        """
+        ejecutar_en_fondo = self._instalacion_en_fondo(ejecutar)
         try:
             pregunta = self.cerebro.responder(
                 "confirmar_accion", extra=False,
@@ -3397,7 +3404,7 @@ class DarkNucleo:
             print(f"[Código] confirmación de instalación no disponible: {error}")
             pregunta = "Señor, ¿autoriza instalar las dependencias de esta app?"
         return self.confirmaciones.solicitar(
-            ejecutar=ejecutar,
+            ejecutar=ejecutar_en_fondo,
             rechazar=lambda: "Entendido, no instalé las dependencias.",
             al_descartar=lambda: None,
             pregunta=pregunta,
@@ -3405,6 +3412,25 @@ class DarkNucleo:
             accion="instalar_dependencias_app",
             argumentos={},
         )
+
+    def _instalacion_en_fondo(self, ejecutar):
+        def lanzar():
+            def correr():
+                try:
+                    mensaje = ejecutar()
+                except Exception as error:
+                    print(f"[Código] la instalación confirmada falló: {error}")
+                    mensaje = f"No pude terminar la instalación de la app: {error}"
+                if isinstance(mensaje, dict):
+                    mensaje = mensaje.get("mensaje") or mensaje.get("error") or ""
+                if mensaje:
+                    self._avisos_pendientes.put(str(mensaje))
+
+            threading.Thread(target=correr, name="coder-instalacion", daemon=True).start()
+            return ("Instalo las dependencias, la compilo y la reviso en segundo plano. "
+                    "Le aviso al terminar, señor.")
+
+        return lanzar
 
     def _informar_progreso_coder(self, paso, total, etiqueta):
         """Reutiliza el indicador de trabajo largo del overlay para el Coder."""
@@ -4135,7 +4161,7 @@ class DarkNucleo:
                 indice += 1
 
     def _despachar_escribir_codigo(self, intencion, desde_modulo=False,
-                                   planificado=False):
+                                   planificado=False, tarea_existente=None):
         """Arma los pasos de escribir_codigo (uno o dos según pipeline)
         y los deja pendientes en la ventana de cancelación de 4.c.
         Habla por su cuenta.
@@ -4213,10 +4239,19 @@ class DarkNucleo:
                 pasos[0]["args"]["contenido_md"] = params["contenido_md"]
 
         desc = tarea[:120]
-        task_mgr_id = self._crear_tarea(
-            desc,
-            pasos=[{"id": p["id"], "descripcion": p["tool"]} for p in pasos],
-        )
+        task_mgr_id = None
+        if tarea_existente:
+            # Continuar un plan corregido es seguir la misma tarea del Manager.
+            task_mgr_id = self._reanudar_tarea_existente(tarea_existente)
+            if task_mgr_id is None:
+                # No se pudo reanudar: se cierra para que no quede viva y se abre otra.
+                self._cerrar_tarea_en_manager(
+                    tarea_existente, "no se pudo reanudar tras corregir el plan")
+        if task_mgr_id is None:
+            task_mgr_id = self._crear_tarea(
+                desc,
+                pasos=[{"id": p["id"], "descripcion": p["tool"]} for p in pasos],
+            )
         if task_mgr_id:
             self._pasos_originales[task_mgr_id] = pasos
 
@@ -4409,7 +4444,10 @@ class DarkNucleo:
         vez de cruzar dos versiones del mismo plan.
         """
         if not self._plan_lock.acquire(blocking=False):
-            self.speak("Sigo pensando lo anterior; un momento, señor.")
+            # La respuesta no se pierde: se atiende en cuanto termine el paso en
+            # curso. Solo se guarda la última (una segunda la sustituye).
+            self._plan_siguiente = (funcion, args)
+            self.speak("Sigo pensando lo anterior; lo atiendo enseguida, señor.")
             return
         cerebro = getattr(self, "cerebro", None)
         if (getattr(self, "especialista_enfocado", None) == "tareas"
@@ -4424,11 +4462,23 @@ class DarkNucleo:
                 resultado = {"decir": "No pude seguir con el plan. "
                                       "Inténtelo de nuevo en un momento, señor."}
             finally:
+                # El proveedor de nube de Tareas se suelta en cada paso: fijado, un
+                # descarte (413, clave) quedaba para toda la sesión.
+                soltar = getattr(getattr(self, "esp_tareas", None), "_soltar_trabajo", None)
+                if callable(soltar):
+                    try:
+                        soltar()
+                    except Exception as error:
+                        print(f"[Plan] no pude soltar el proveedor de Tareas: {error}")
                 self._plan_lock.release()
             if resultado.get("decir"):
                 self.speak(resultado["decir"])
             if resultado.get("traspaso"):
                 self._traspasar_al_coder(resultado["traspaso"])
+            siguiente = getattr(self, "_plan_siguiente", None)
+            if siguiente is not None:
+                self._plan_siguiente = None
+                self._planificar_en_fondo(siguiente[0], *siguiente[1])
 
         threading.Thread(target=correr, name="plan-proyecto", daemon=True).start()
 
@@ -4440,12 +4490,20 @@ class DarkNucleo:
             "extension": traspaso.get("extension") or "html",
             "ruta_destino": ESCRITORIO,
         }
+        tarea_existente = None
         if traspaso.get("especificacion"):
             params["contenido_md"] = traspaso["especificacion"]
-        if not self._command_lock.acquire(timeout=30):
-            self.speak("El plan está listo, pero estoy ocupado con otra cosa. "
+            pendientes = getattr(self, "_tareas_por_reanudar", None) or {}
+            tarea_existente = pendientes.pop(
+                os.path.normcase(os.path.abspath(traspaso["especificacion"])), None)
+        # Corre en el hilo del plan: puede esperar a que acabe el turno en curso. El
+        # plan ya está cerrado, así que rendirse a los 30 s lo perdía.
+        if not self._command_lock.acquire(timeout=300):
+            self._traspaso_pendiente = traspaso
+            self.speak("El plan está listo y guardado, pero sigo ocupado con otra cosa. "
                        "Pídame que lo construya en un momento, señor.")
             return
+        self._traspaso_pendiente = None
         try:
             cerebro = getattr(self, "cerebro", None)
             if (getattr(self, "especialista_enfocado", None) == "tareas"
@@ -4457,7 +4515,11 @@ class DarkNucleo:
                 self.speak("No pude pasarle el plan al programador.")
                 return
             self.intencion.marcar_en_progreso(intencion.id)
-            msg = self._despachar_escribir_codigo(intencion, planificado=True)
+            if tarea_existente:
+                msg = self._despachar_escribir_codigo(
+                    intencion, planificado=True, tarea_existente=tarea_existente)
+            else:
+                msg = self._despachar_escribir_codigo(intencion, planificado=True)
             if msg is self._INTENCION_EN_BG:
                 self._armar_ventana_bg()
         finally:
@@ -5247,6 +5309,14 @@ class DarkNucleo:
             cerebro.enfocar_especialista(especialista)
         if especialista == "tareas" and anterior != especialista and cerebro is not None:
             self.speak(cerebro.responder("especialista_entrada_foco"))
+        # Salir de Tareas desde la interfaz también sale del plan: si no, el
+        # siguiente «olvídalo» o «abre Spotify» seguía cayendo en el planificador.
+        esp_tareas = getattr(self, "esp_tareas", None)
+        if (anterior == "tareas" and especialista != "tareas"
+                and esp_tareas is not None
+                and callable(getattr(esp_tareas, "salir_planificacion", None))
+                and esp_tareas.planificacion_activa()):
+            self._planificar_en_fondo(esp_tareas.salir_planificacion)
         return True
 
     @staticmethod
@@ -5473,8 +5543,12 @@ class DarkNucleo:
         #: palabra suelta («ram», «cpu») también aparecía en peticiones largas
         #: de otro asunto y se las comía el panel: solo abre menú si el mensaje
         #: tiene forma de comando (pocas palabras) o verbo de menú explícito.
+        #: Un verbo de menú tampoco basta en un encargo largo: «…dime qué
+        #: comprobaste» al final de un pedido con «CPU, GPU y RAM» abría el panel
+        #: de recursos y se perdía el pedido entero.
         forma_de_comando = (
-            len(palabras_lista) <= 4 or bool(palabras_texto & _VERBOS_MENU))
+            len(palabras_lista) <= 4
+            or (len(palabras_lista) <= 8 and bool(palabras_texto & _VERBOS_MENU)))
         matches = []
         for tipo, frases in MENU_COMANDOS.items():
             for frase in frases:
@@ -6554,24 +6628,16 @@ class DarkNucleo:
                 )
                 continue
 
-            try:
-                cancelada = self._cliente_manager.cancelar(tid)
-            except Exception as error:
-                print(f"[metrónomo] no pude cancelar la tarea anterior: {error}")
+            # Se reanuda la MISMA tarea (Pausada → En ejecución). Antes se
+            # cancelaba y se creaba otra con id nuevo, y si la cancelación no se
+            # confirmaba la anterior quedaba abierta bloqueando la siguiente.
+            task_mgr_id = self._reanudar_tarea_existente(tid)
+            if task_mgr_id is None:
+                print("[metrónomo] el Manager no reanudó la tarea")
                 self._avisos_pendientes.put(
-                    f"No pude cancelar la tarea anterior: {desc[:60]}. No he creado otra.")
+                    f"No pude reanudar la tarea: {desc[:60]}. No he creado otra.")
                 continue
-            if not cancelada:
-                print("[metrónomo] el Manager no confirmó la cancelación de la tarea anterior")
-                self._avisos_pendientes.put(
-                    f"No pude cancelar la tarea anterior: {desc[:60]}. No he creado otra.")
-                continue
-            task_mgr_id = self._crear_tarea(
-                desc[:120],
-                pasos=[{"id": p["id"], "descripcion": p["tool"]} for p in pasos],
-            )
-            if task_mgr_id:
-                self._pasos_originales[task_mgr_id] = pasos
+            self._pasos_originales[task_mgr_id] = pasos
             self._tareas_bg.put({
                 "descripcion": desc[:120],
                 "pasos": pasos,
@@ -6713,10 +6779,21 @@ class DarkNucleo:
                         resultado_cadena.estado = "fallo"
                         resultado_cadena.error_global = "Tareas reabrió el plan."
                         break
-                    if recuperacion is False:
+                    datos_fallo = getattr(resultado_paso, "datos", None)
+                    definitivo = (isinstance(datos_fallo, dict)
+                                  and datos_fallo.get("etapa") in ("composicion", "plan"))
+                    if recuperacion is False or definitivo:
+                        # Sin recuperación posible la tarea se cierra como Fallida:
+                        # pausada quedaba viva y bloqueaba la siguiente compilación.
+                        self._cerrar_tarea_fallida(
+                            tarea_id, tarea, resultado_paso,
+                            avisar=recuperacion is not False)
                         resultado_cadena.ok = False
                         resultado_cadena.estado = "fallo"
-                        resultado_cadena.error_global = "No pude iniciar la recuperación del plan."
+                        resultado_cadena.error_global = (
+                            "No pude iniciar la recuperación del plan."
+                            if recuperacion is False else
+                            (resultado_paso.error or resultado_paso.mensaje))
                         break
                     self._pausar_tarea_por_fallo(
                         tarea_id, paso,
@@ -6767,8 +6844,8 @@ class DarkNucleo:
                               f"pero no se pudo marcar completada; "
                               f"quedará visible como Pendiente")
                 if not tarea.get("on_complete"):
-                    self._avisos_pendientes.put(
-                        f"Terminé la tarea: {tarea['descripcion']}.")
+                    self._avisos_pendientes.put(self._aviso_de_tarea_terminada(
+                        tarea, resultado_cadena))
             elif self._tarea_bg_cancel.is_set():
                 resultado_cadena.ok = False
                 resultado_cadena.estado = "cancelado"
@@ -6861,7 +6938,10 @@ class DarkNucleo:
                 or getattr(resultado, "tool", "") != "escribir_codigo"):
             return None
         datos = getattr(resultado, "datos", None)
-        if not isinstance(datos, dict) or datos.get("etapa") != "composicion":
+        # Solo una contradicción del plan aprobado vuelve a Tareas. Un JSON de
+        # composición incompleto lo repara el propio coder; si no pudo, es un
+        # fallo definitivo y no una pregunta para la persona.
+        if not isinstance(datos, dict) or datos.get("etapa") != "plan":
             return None
         errores = datos.get("errores")
         if not isinstance(errores, (list, tuple)):
@@ -6886,7 +6966,17 @@ class DarkNucleo:
         intencion_id = tarea.get("intencion_id")
         cierre = {"tarea": not bool(tarea_id), "intencion": not bool(intencion_id)}
 
+        clave_ruta = os.path.normcase(os.path.abspath(ruta))
+
         def cerrar_intento(aprobado):
+            if tarea_id and not cierre["tarea"] and aprobado:
+                # Aprobado: la MISMA tarea sigue con el plan corregido. El traspaso
+                # la reanuda (Pausada → En ejecución) en vez de crear otra.
+                pendientes = getattr(self, "_tareas_por_reanudar", None)
+                if pendientes is None:
+                    pendientes = self._tareas_por_reanudar = {}
+                pendientes[clave_ruta] = tarea_id
+                cierre["tarea"] = True
             if tarea_id and not cierre["tarea"]:
                 try:
                     if not self._cliente_manager.cancelar(tarea_id):
@@ -6942,6 +7032,65 @@ class DarkNucleo:
             return False
         self._avisos_pendientes.put(respuesta["decir"])
         return True
+
+    def _aviso_de_tarea_terminada(self, tarea, resultado_cadena):
+        """Lo que se dice al terminar una tarea de fondo.
+
+        El coder devuelve en su mensaje lo que importa: dónde quedó la app, la URL
+        en que la abrió o la pregunta para instalar sus dependencias. Antes se decía
+        solo «Terminé la tarea: <plan aplanado>» y la pregunta nunca se oía.
+        """
+        ultimo = resultado_cadena.pasos[-1] if resultado_cadena.pasos else None
+        mensaje = (getattr(ultimo, "mensaje", "") or "").strip() if ultimo else ""
+        if ultimo is not None and getattr(ultimo, "tool", "") == "escribir_codigo" and mensaje:
+            return mensaje
+        return f"Terminé la tarea: {tarea['descripcion']}."
+
+    def _cerrar_tarea_en_manager(self, tarea_id, razon):
+        """Fallida y, si el Manager no lo confirma, Cancelada: nunca queda viva."""
+        if not tarea_id:
+            return True
+        cerrada = False
+        try:
+            cerrada = bool(self._cliente_manager.fallar(tarea_id, razon[:500]))
+        except Exception as error:
+            print(f"[BG] no pude marcar la tarea como fallida: {error}")
+        if not cerrada:
+            try:
+                cerrada = bool(self._cliente_manager.cancelar(tarea_id))
+            except Exception as error:
+                print(f"[BG] tampoco pude cancelar la tarea: {error}")
+        if cerrada:
+            self._pasos_originales.pop(tarea_id, None)
+        return cerrada
+
+    def _cerrar_tarea_fallida(self, tarea_id, tarea, resultado, avisar=True):
+        """Fallo definitivo: la tarea del Manager se cierra y el worker cierra la intención."""
+        detalle = resultado.error or resultado.mensaje or "fallo definitivo"
+        cerrada = self._cerrar_tarea_en_manager(tarea_id, detalle)
+        if not avisar:
+            return cerrada
+        datos = resultado.datos if isinstance(resultado.datos, dict) else {}
+        errores = [str(e) for e in (datos.get("errores") or []) if str(e).strip()]
+        resumen = "; ".join(errores[:3]) or detalle[:200]
+        if datos.get("etapa") == "composicion":
+            inicio = ("El programador no logró componer la app tras corregirse varias "
+                      f"veces. Quedó pendiente: {resumen}.")
+        else:
+            inicio = f"No pude terminar «{tarea.get('descripcion', '')[:60]}»: {resumen}."
+        cierre = (" Cerré la tarea como fallida; puede pedírmela de nuevo." if cerrada
+                  else " El Manager no confirmó el cierre de la tarea.")
+        self._avisos_pendientes.put(inicio + cierre)
+        return cerrada
+
+    def _reanudar_tarea_existente(self, tarea_id):
+        """La misma tarea, de Pausada a En ejecución. None si el Manager no la reanuda."""
+        try:
+            reanudada = self._cliente_manager.reanudar(tarea_id)
+        except Exception as error:
+            print(f"[BG] no pude reanudar la tarea {tarea_id}: {error}")
+            return None
+        return tarea_id if reanudada is not None else None
 
     def _pausar_tarea_por_fallo(self, tarea_id, paso, detalle):
         pausada = not bool(tarea_id)
@@ -7098,6 +7247,11 @@ class DarkNucleo:
             )
         detalle = tr.detalle_error or tr.mensaje
         tipo, reint = self._clasificar_error(detalle)
+        if isinstance(tr.datos, dict) and tr.datos.get("etapa") in ("composicion", "plan", "cuota"):
+            # El coder ya agotó su propia reparación. Clasificar por el texto
+            # confundía «objeto 3D ram» con falta de memoria y repetía el paso
+            # entero, con otra carpeta y otra tanda de llamadas.
+            tipo, reint = "composicion", False
         return PasoResultado(
             ok=False,
             estado="fallo",
@@ -8127,6 +8281,16 @@ class DarkNucleo:
             # o «sí, constrúyelo» son respuestas, no órdenes sueltas. Se sale
             # con «cancela el plan» o dejando pasar 20 minutos.
             esp_tareas = getattr(self, "esp_tareas", None)
+            pendiente_traspaso = getattr(self, "_traspaso_pendiente", None)
+            if (pendiente_traspaso and esp_tareas is not None and not desde_modulo
+                    and not esp_tareas.planificacion_activa()
+                    and esp_tareas._es_aprobacion(text)):
+                # «Constrúyelo» tras un traspaso que no pudo entrar: el plan aprobado
+                # sigue aquí, no se abre otro.
+                self._traspaso_pendiente = None
+                self._planificar_en_fondo(lambda: {"traspaso": pendiente_traspaso})
+                print(f"DEBUG - retoma el traspaso pendiente al coder: {text}")
+                return True
             if esp_tareas is not None and not desde_modulo:
                 if esp_tareas.planificacion_activa():
                     acciones_sistema = {
@@ -8162,6 +8326,16 @@ class DarkNucleo:
                         print(f"DEBUG - comando del sistema con foco {foco}: {text}")
                         return True
                     if foco == "tareas":
+                        # Sin plan abierto, «hazlo tú», «sí» u «olvídalo» no son un
+                        # proyecto: abrir con ellas un plan nuevo («Hazlo tú») lo
+                        # cruzaba con el que el coder seguía esperando.
+                        respuesta_suelta = getattr(
+                            esp_tareas, "respuesta_sin_plan", None)
+                        aviso = respuesta_suelta(text) if callable(respuesta_suelta) else ""
+                        if aviso:
+                            self.speak(aviso)
+                            print(f"DEBUG - respuesta a Tareas sin plan abierto: {text}")
+                            return True
                         self._planificar_en_fondo(
                             esp_tareas.iniciar_planificacion, text, "guiado")
                         print(f"DEBUG - turno libre dirigido a Tareas: {text}")

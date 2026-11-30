@@ -168,7 +168,13 @@ export interface SesionLocal {
   modeloId: string;
 }
 
+/** Servidor local opcional: con él, los datos viven en SQLite y no en el navegador. */
+export interface ServidorApp {
+  activo: boolean;
+}
+
 export interface AppDatos {
+  servidor?: ServidorApp;
   titulo: string;
   descripcion: string;
   idioma: string;
@@ -728,6 +734,111 @@ export function filtrarRegistros(
     const valor = registro.valores[campo];
     return valor !== null && valor !== undefined && normalizarTexto(String(valor)).includes(busqueda);
   }));
+}
+
+/**
+ * Una modificación del almacén expresada como intención, no como el almacén resultante.
+ *
+ * El navegador sin servidor la aplica en local; con servidor la envía y el servidor
+ * la aplica con esta misma función sobre sus datos: un cliente no puede sobrescribir
+ * el almacén ni saltarse las reglas (permisos de la acción, stock, validación).
+ */
+export type Operacion =
+  | { tipo: "agregar"; modelo: string; valores: Record<string, unknown>; accion?: string }
+  | { tipo: "editar"; accion: string; registro: string; valores: Record<string, unknown> }
+  | { tipo: "eliminar"; accion: string; registro: string }
+  | { tipo: "mover"; modelo: string; registro: string; valor: string }
+  | { tipo: "carrito-agregar"; accion: string; producto: string; cantidad: number }
+  | { tipo: "carrito-cambiar"; accion: string; producto: string; cantidad: number }
+  | { tipo: "carrito-quitar"; accion: string; producto: string }
+  | { tipo: "checkout"; accion: string }
+  | { tipo: "mensaje"; accion: string; valores: Record<string, unknown> };
+
+function accionDeclarada(app: AppDatos, id: unknown, tipo: AccionApp["tipo"]): AccionApp {
+  const accion = app.acciones?.find((declarada) => declarada.id === id && declarada.tipo === tipo);
+  if (!accion) throw new ErrorNegocio("La acción indicada no está declarada en la app.");
+  return accion;
+}
+
+function modeloDeclarado(app: AppDatos, id: unknown): ModeloDatos {
+  const modelo = app.modelos.find((candidato) => candidato.id === id);
+  if (!modelo) throw new ErrorNegocio("El modelo indicado no existe.");
+  return modelo;
+}
+
+function bloquesDeTipo<T extends Bloque["tipo"]>(app: AppDatos, tipo: T): Extract<Bloque, { tipo: T }>[] {
+  return app.secciones.flatMap((seccion) => seccion.bloques)
+    .filter((bloque): bloque is Extract<Bloque, { tipo: T }> => bloque.tipo === tipo);
+}
+
+/** Aplica una operación permitida por la app; lanza un error legible si no lo es. */
+export function aplicarOperacion(
+  app: AppDatos,
+  datos: AlmacenDatos,
+  operacion: Operacion,
+  ahora: Date = new Date(),
+): AlmacenDatos {
+  if (!esObjeto(operacion)) throw new ErrorNegocio("La operación no es válida.");
+  switch (operacion.tipo) {
+    case "agregar": {
+      const modelo = modeloDeclarado(app, operacion.modelo);
+      const crud = operacion.accion === undefined ? undefined
+        : accionDeclarada(app, operacion.accion, "crud");
+      if (crud ? crud.modelo !== modelo.id
+        : !bloquesDeTipo(app, "formulario").some((bloque) => bloque.modelo === modelo.id)) {
+        throw new ErrorNegocio("Esta app no permite crear registros de ese modelo.");
+      }
+      const valores = crud ? valoresSeleccionados(crud, modelo, operacion.valores) : operacion.valores;
+      return { ...datos, [modelo.id]: agregarRegistro(datos, modelo, valores) };
+    }
+    case "editar": {
+      const crud = accionDeclarada(app, operacion.accion, "crud");
+      if (!crud.permitir_editar) throw new ErrorNegocio("Esta acción no permite editar.");
+      const modelo = modeloDeclarado(app, crud.modelo);
+      return editarRegistroConCredenciales(app, datos, modelo, operacion.registro,
+        valoresSeleccionados(crud, modelo, operacion.valores));
+    }
+    case "eliminar": {
+      const crud = accionDeclarada(app, operacion.accion, "crud");
+      if (!crud.permitir_eliminar) throw new ErrorNegocio("Esta acción no permite eliminar.");
+      return eliminarRegistro(app, datos, crud.modelo ?? "", operacion.registro);
+    }
+    case "mover": {
+      const modelo = modeloDeclarado(app, operacion.modelo);
+      const tablero = bloquesDeTipo(app, "kanban").find((bloque) => bloque.modelo === modelo.id);
+      if (!tablero?.campo_columna) throw new ErrorNegocio("Esta app no tiene un tablero de ese modelo.");
+      const registro = listaModelo(datos, modelo.id).find((candidato) => candidato.id === operacion.registro);
+      if (!registro) throw new ErrorNegocio("No se encontró el registro que se quiere mover.");
+      const error = validarValores(modelo, { ...registro.valores, [tablero.campo_columna]: operacion.valor }, datos);
+      if (error) throw new ErrorNegocio(error);
+      return moverRegistro(datos, modelo.id, registro.id, tablero.campo_columna, operacion.valor);
+    }
+    case "carrito-agregar":
+      return agregarAlCarrito(app, datos, accionDeclarada(app, operacion.accion, "carrito"),
+        operacion.producto, operacion.cantidad);
+    case "carrito-cambiar":
+      return cambiarCantidadCarrito(app, datos, accionDeclarada(app, operacion.accion, "carrito"),
+        operacion.producto, operacion.cantidad);
+    case "carrito-quitar":
+      return quitarDelCarrito(app, datos, accionDeclarada(app, operacion.accion, "carrito"),
+        operacion.producto);
+    case "checkout": {
+      const resultado = checkoutAtomico(app, datos, accionDeclarada(app, operacion.accion, "checkout"), ahora);
+      if (resultado.error) throw new ErrorNegocio(resultado.error);
+      return resultado.datos;
+    }
+    case "mensaje":
+      return guardarMensajeLocal(app, datos, accionDeclarada(app, operacion.accion, "mensajes_locales"),
+        operacion.valores);
+    default:
+      throw new ErrorNegocio("La operación no es válida.");
+  }
+}
+
+/** Lo que un navegador puede ver del almacén: nunca las credenciales. */
+export function vistaPublica(datos: AlmacenDatos): AlmacenDatos {
+  const { [CLAVE_CREDENCIALES]: _credenciales, ...visible } = datos;
+  return visible as AlmacenDatos;
 }
 
 export function moverRegistro(

@@ -1115,6 +1115,37 @@ _PATRON_CAPACIDAD_PLAN: Tuple[Tuple[str, str], ...] = (
 )
 
 
+#: Lo que convierte una mención en «Fuera de alcance» en una mejora futura de la
+#: capacidad, no en la capacidad misma: «filtros avanzados de búsqueda» no quita la
+#: búsqueda por nombre del MVP (NovaTech, 30/11/2026), ni «carrito sincronizado entre
+#: dispositivos» quita el carrito local.
+_RE_MATIZ_FUERA_DE_ALCANCE = re.compile(
+    r"\b(?:avanzad\w*|complej\w*|sofisticad\w*|inteligente\w*|sem[aá]ntic\w*|"
+    r"por\s+voz|por\s+imagen|por\s+rangos?|rangos?\s+de|ia\b|con\s+ia|"
+    r"recomendaci\w*|personalizad\w*|predictiv\w*|autocomplet\w*|"
+    r"entre\s+dispositivos|sincroniz\w*|en\s+la\s+nube|servidor|remot\w*|multidispositivo|"
+    r"guardad\w*\s+entre|compartid\w*|abandonad\w*|"
+    r"pasarela|pago\s+real|cobro\s+real|tarjeta|paypal|stripe|env[ií]o\s+f[ií]sico|"
+    r"log[ií]stic\w*|factura\w*|cup[oó]n\w*|descuento\w*|"
+    r"oauth|google|facebook|redes\s+sociales|dos\s+factores|2fa|recuperaci[oó]n\s+de\s+"
+    r"contrase\w*|correo\s+de\s+verificaci\w*|roles?\s+de\s+administra\w*)\b",
+    re.IGNORECASE)
+
+
+def patron_capacidad(capacidad: str) -> Optional[str]:
+    """La expresión con que el contrato reconoce una capacidad en el plan."""
+    return dict(_PATRON_CAPACIDAD_PLAN).get(capacidad)
+
+
+def excluye_capacidad(excluido: Optional[str], capacidad: str) -> bool:
+    """¿«Fuera de alcance» deja fuera la capacidad entera, no solo una mejora suya?"""
+    patron = patron_capacidad(capacidad)
+    if not excluido or not patron:
+        return False
+    return any(_plan_exige(clausula, patron) and not _RE_MATIZ_FUERA_DE_ALCANCE.search(clausula)
+               for clausula in re.split(r"[\n.;]+", excluido))
+
+
 def validar_coherencia_especificacion(especificacion: Especificacion) -> Tuple[str, ...]:
     """Contradicciones y promesas que el kit React no puede ejecutar."""
     if not isinstance(especificacion, Especificacion):
@@ -1125,7 +1156,7 @@ def validar_coherencia_especificacion(especificacion: Especificacion) -> Tuple[s
     excluido = especificacion.seccion("fuera_de_alcance")
     errores: List[str] = []
     for capacidad, patron in _PATRON_CAPACIDAD_PLAN[:4]:
-        if _plan_exige(incluido, patron) and _plan_exige(excluido, patron):
+        if _plan_exige(incluido, patron) and excluye_capacidad(excluido, capacidad):
             errores.append(
                 f"contradicción: el plan pide {capacidad} y también lo pone fuera de alcance")
     persistencia = r"\b(?:localstorage|persist\w*|recargar|guardar\s+(?:los\s+)?datos)\b"
@@ -1149,6 +1180,27 @@ def validar_coherencia_especificacion(especificacion: Especificacion) -> Tuple[s
     if _plan_exige(incluido, r"\b(?:env[ií]o\s+real|enviar\s+(?:el\s+)?mensaje\s+por\s+correo)\b"):
         errores.append("el kit no envía mensajes: usa mensajes locales con aviso de que no se envía")
     return tuple(errores)
+
+
+_PATRON_SELECCION_3D = (r"\b(?:3d|flot\w*|animaci[oó]n\w*)\b[^.;\n]{0,120}\bseleccion\w*\b|"
+                        r"\bseleccion\w*\b[^.;\n]{0,120}\b(?:3d|flot\w*|animaci[oó]n\w*)\b")
+
+
+def capacidades_pedidas(plan_texto: Optional[str]) -> frozenset:
+    """Las conductas que el plan (sin «Fuera de alcance») exige: la misma vara que
+    `validar_cobertura_app` y el cálculo de `validar_app`, para quien completa el JSON."""
+    plan = _plan_sin_fuera_de_alcance(plan_texto)
+    pedidas = {capacidad for capacidad, patron in _PATRON_CAPACIDAD_PLAN
+               if _plan_exige(plan, patron)}
+    if _plan_exige_calculo(plan):
+        pedidas.add("calculo")
+    if _plan_exige(plan, r"\b(?:editar|modificar)\b"):
+        pedidas.add("editar")
+    if _plan_exige(plan, r"\b(?:eliminar|borrar)\b"):
+        pedidas.add("eliminar")
+    if _plan_exige(plan, _PATRON_SELECCION_3D):
+        pedidas.add("seleccion3d")
+    return frozenset(pedidas)
 
 
 def validar_cobertura_app(app: Mapping[str, Any], plan_texto: Optional[str]) -> Tuple[str, ...]:
@@ -1185,9 +1237,7 @@ def validar_cobertura_app(app: Mapping[str, Any], plan_texto: Optional[str]) -> 
             por_tipo_objeto.setdefault(objeto["tipo"], []).append(objeto)
     patrones_objeto = {"cpu": r"\bcpu\b", "gpu": r"\bgpu\b", "ram": r"\brams?\b"}
     tipos_pedidos = [tipo for tipo, patron in patrones_objeto.items() if _plan_exige(plan, patron)]
-    seleccion_3d = (r"\b(?:3d|flot\w*|animaci[oó]n\w*)\b[^.;\n]{0,120}\bseleccion\w*\b|"
-                    r"\bseleccion\w*\b[^.;\n]{0,120}\b(?:3d|flot\w*|animaci[oó]n\w*)\b")
-    exige_seleccion = _plan_exige(plan, seleccion_3d)
+    exige_seleccion = _plan_exige(plan, _PATRON_SELECCION_3D)
     for tipo in tipos_pedidos:
         if not por_tipo_objeto.get(tipo):
             errores.append(f"el plan pide objeto 3D {tipo}: declara «objetos3d» con tipo «{tipo}»")

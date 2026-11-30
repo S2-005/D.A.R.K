@@ -43,6 +43,14 @@
 .lateral a[aria-current] { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 
 main.contenido { padding: 26px 0 40px; overflow: auto; min-height: 0; scrollbar-gutter: stable; }
+/* Con objetos 3D, el que se selecciona se agranda detrás del contenido: los bloques
+   llevan una superficie velada para que el texto y los campos sigan legibles. */
+body:has(.controles-3d) main.contenido {
+  /* Abajo, sitio para la barra fija de objetos 3D: no tapa el final del contenido. */
+  padding-left: 18px; padding-right: 18px; padding-bottom: 96px; border-radius: var(--radio);
+  background: color-mix(in srgb, var(--fondo) 82%, transparent);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+}
 [data-nav="lateral"] main.contenido { padding-left: 28px; }
 .fila-titulo { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: var(--espacio-bloque); }
 .fila-titulo > div { display: flex; align-items: baseline; gap: 12px; }
@@ -110,7 +118,10 @@ main.contenido { padding: 26px 0 40px; overflow: auto; min-height: 0; scrollbar-
 
 .panel3d {
   position: relative; padding: 20px; border: 1px solid var(--line); border-radius: var(--radio);
-  background: color-mix(in srgb, var(--fg) 5%, transparent);
+  /* Casi opaco: el objeto 3D seleccionado se agranda detrás del panel y, con un
+     fondo translúcido, sus formas se mezclaban con los campos (NovaTech, 30/11/2026). */
+  background: color-mix(in srgb, var(--fondo) 90%, var(--fg) 4%);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: inset 0 0 0 5px color-mix(in srgb, var(--fondo) 55%, transparent),
     0 18px 44px rgba(0, 0, 0, 0.2);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;

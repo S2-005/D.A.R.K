@@ -211,6 +211,46 @@ El metrónomo no crea otra tarea si el Manager no confirma la cancelación de la
 - **Corrección posterior de runtime y STT (28/11/2026).** La expectativa de runtime se alineó con el modelo q8_0 que ya usaban runtime, Manager e instalador; no cambió el modelo efectivo. El hilo lector de STT recibe la cola de su propio proceso y ya no puede dejar su señal de cierre en la cola del proceso nuevo. La línea base ejecutó 2357 pruebas con los dos fallos conocidos; la suite final ejecutó 2358 en 84,068 s, con 0 fallos, 0 errores y 1 fallo esperado. Las 143 pruebas focalizadas de runtime y voz y 25 reinicios consecutivos de STT pasaron. La regresión del lector se vio fallar contra `d99b7da` limpio. Frontend mantiene 281 de 282 pruebas pasando: el runner nativo de Node no resuelve el alias `@/lib` en `dark-state.ts`, y el fallo es idéntico en la línea base.
 - **Corrección posterior de ids técnicos y referencias (28/11/2026).** El prompt de Coder exige que cada referencia use el id exacto de su modelo. Tareas reconoce slugs inválidos y campos inexistentes como huecos recuperables; ante una referencia rota exige una cláusula positiva con el modelo y el campo canónico con guiones, como `componente-id`. El clasificador ignora errores de procedencia que solo citan otro error y la aclaración rechaza tokens con guion bajo que siguen inválidos. Las doce regresiones nuevas pasan: once se vieron fallar antes de su arreglo —siete contra `f46a98a` limpio y cuatro durante el endurecimiento— y una prueba de control ya era verde. Las cinco suites focales ejecutaron 270 pruebas, todas OK. La suite completa ejecutó 2370 pruebas en 115,076 s: 0 fallos, 0 errores y 1 fallo esperado. Con una copia temporal del plan real de RigForge, Tareas reabrió el plan, aclaró ComponenteHardware y Carrito, y lo dejó listo para aprobación sin modificar el original. No se regeneró RigForge contra el proveedor externo: esa verificación extremo a extremo sigue pendiente.
 
+### Bloque F. Kit con servidor (plan del 30/11/2026)
+
+**Por qué.** La prueba en vivo de NovaTech del 30/11 confirmó la regla del Coder v2: un modelo pequeño no escribe 2.900 líneas coherentes, pero sí elige y rellena un JSON corto, y el kit hace la ingeniería. La versión de referencia escrita a mano (`Desktop/Paginas web dinamicas`: Express, `node:sqlite`, scrypt, cookie httpOnly, admin y pedidos con estados) se diferencia de la generada por lo que el **kit** sabe hacer, no por el modelo. El bloque F lleva esas capacidades al kit como piezas declarativas.
+
+**Decisiones tomadas con el usuario.**
+- Las apps con servidor viven **en este PC**: Node con `node:sqlite` (Node ≥ 22.13; aquí v24), sin servicios externos. La publicación en internet queda fuera de este bloque.
+- **Lo decide el plan.** Tareas propone servidor cuando el MVP tiene cuentas, administrador o pedidos que gestionar, y lo marca como supuesto cambiable. Sin eso, el navegador (`localStorage`) sigue siendo el defecto.
+- **Orden:** F1 servidor y cuentas → F2 administrador y pedidos → F3 carrito de invitado → F4 acabado 3D.
+
+**Principio.** El modelo añade pocas claves al JSON; todo lo demás es código del kit, escrito una vez, con pruebas, y genérico sobre `modelos`. Ninguna pieza nueva obliga al modelo a escribir SQL, rutas o código.
+
+**F1. Servidor genérico, SQLite y cuentas.**
+- Contrato: clave de raíz `"servidor": {"activo": true}`; `validar_app` la exige si el plan pide servidor (nueva capacidad en `capacidades_pedidas`) y `_completar_kit_app` la activa cuando el plan pide cuentas, administrador o pedidos.
+- Kit: `kit/apps/servidor/` (`index.js`, `db.js`, `api.js`, `auth.js`) con `node:http` y `node:sqlite`, sin dependencias nuevas. Lee `app.json` al arrancar y crea una tabla por modelo, con columnas tipadas desde `campos` (número, fecha, referencia con clave foránea). La **validación** se comparte: el servidor importa `datos.ts` (`validarValores`, la misma que ya prueba `node --test`), así que no hay dos reglas que se desincronicen.
+- API genérica: `/api/sesion`, `/api/registro`, `/api/login`, `/api/logout` y `/api/modelos/:id` (listar, crear, editar, borrar). Contraseñas con `scrypt`, tabla de sesiones, cookie `httpOnly` y `SameSite=Lax`, límite de intentos de inicio de sesión, solo `127.0.0.1`.
+- Frente: `datos.ts` gana una interfaz de almacén con dos implementaciones, la local de hoy y una de servidor (`fetch`). `Cascaron` mantiene su estado en memoria; con servidor, carga al inicio y confirma cada operación con la API antes de aplicarla. Es el cambio más delicado (`Cascaron.tsx`, ~980 líneas, hoy síncrono).
+- D.A.R.K.: `_ensamblar_app_react` copia `servidor/` y añade `"start": "node servidor/index.js"`; `_iniciar_servidor_app` arranca Node en vez de `http.server` cuando hay servidor, y lo usan también la apertura y el revisor visual. Datos en `<proyecto>/datos/app.db`.
+- Tareas: regla nueva en `_REGLAS_ACCIONES_APP` y el Stack «react con servidor local».
+- Hecho cuando: pruebas de API con `node --test` (registro, sesión, CRUD, validación compartida), contrato y completado en la suite de Python, y una prueba en vivo de NovaTech con cuentas reales que sobreviven a reiniciar el servidor.
+
+- **Estado (30/11/2026, a medias).** Hecho: la capa de operaciones de `datos.ts` (`Operacion`, `aplicarOperacion` con comprobación de permisos, `vistaPublica`) y el servidor `kit/apps/servidor/servidor.ts`. El almacén compartido vive en una fila de SQLite (se reutilizan `cargarAlmacen` y `guardarAlmacen`); hay sesiones con cookie httpOnly y un carrito por sesión, y las credenciales usan el PBKDF2 compartido del kit, no scrypt. Pasan las 5 pruebas de `tests/servidor.test.ts` y las 28 de `datos.test.ts`. Pendiente: que `Cascaron.tsx` mande operaciones (`useAlmacen` con `operar`, y registro e inicio de sesión por la API, sin romper el modo local ni `guardarAlmacen(app, datos)`, que comprueba `test_coder`), el contrato y el completado de la clave `servidor`, la regla de Tareas, que `_ensamblar_app_react` copie `servidor/` reescribiendo `../datos.ts` a `../src/kit/datos.ts`, que `_iniciar_servidor_app` arranque `node servidor/servidor.ts --puerto N` (con `DARK_APP_DB=:memory:` en la revisión) y la prueba en vivo.
+
+**F2. Administrador y pedidos.**
+- `"servidor": {"admin": "primer_usuario"}`: la primera cuenta es administradora. Acción `crud` con `"solo_admin": true`: el servidor rechaza a quien no lo es y el frente oculta el control.
+- Checkout con `"estados": true`: el pedido lleva un estado que gestiona el kit (pendiente de pago, pagado, enviado, cancelado). Descontar existencias y crear el pedido es una sola transacción con comprobación de stock; cancelar devuelve las existencias.
+- Pantallas automáticas: «Mis pedidos» para la cuenta y un listado con cambio de estado para el administrador.
+- Hecho cuando: pruebas de API de permisos, transacción y cancelación, y la prueba en vivo con dos cuentas.
+
+**F3. Carrito de invitado.**
+- Sin sesión, el carrito vive en el navegador; al iniciar sesión se fusiona con el de la cuenta, sumando cantidades y limitándolas al stock. Es código del kit, sin clave nueva para el modelo.
+
+**F4. Acabado 3D.**
+- Por ejemplo, el registro grabado en la tapa de la CPU. Se planea junto con el usuario antes de integrar (preguntas, guion y prototipo aislado), como el resto del trabajo visual.
+
+**Riesgos de F.**
+- El paso de `Cascaron` a operaciones confirmadas por la API puede romper el modo local: las dos implementaciones del almacén pasan las mismas pruebas.
+- Seguridad: es un servidor real aunque escuche solo en `127.0.0.1`. Contraseñas con scrypt, sesión revocable, sin secretos en el JSON y límite de intentos.
+- Procesos: cada app con servidor es un Node persistente. Hay que registrar su PID y su puerto en `.dark_project.json` para poder pararlo; no son procesos del Supervisor.
+- Presupuesto del modelo: el JSON crece solo en tres o cuatro claves, y lo demás lo deduce el completado desde el plan.
+
 **Después: automejoras.** El mismo ciclo (especificación → coder → verificación) aplicado a D.A.R.K. mismo: UI generativa en el overlay y capacidades nuevas, siempre en una rama o *worktree* aislado, con pruebas y con aprobación explícita del usuario antes de integrar.
 
 ## Riesgos

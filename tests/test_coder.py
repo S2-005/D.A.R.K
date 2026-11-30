@@ -1189,7 +1189,9 @@ class PruebasAppReact(unittest.TestCase):
         self.assertFalse(errores)
         self.assertEqual(app["titulo"], "Bitácora")
         primero, segundo = coder._llamar_online.call_args_list
-        self.assertEqual(primero.kwargs["max_tokens"], 5000)
+        # El presupuesto recorta la salida para que prompt + salida quepan en 7800.
+        self.assertLessEqual(primero.kwargs["max_tokens"], 5000)
+        self.assertGreaterEqual(primero.kwargs["max_tokens"], 1800)
         self.assertIn("no contiene un objeto JSON completo", segundo.args[0])
         self.assertNotIn("Tu respuesta anterior:", segundo.args[0])
 

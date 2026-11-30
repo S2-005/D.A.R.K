@@ -9,11 +9,12 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CANDIDATE = ROOT / ".output" / "release" / "dark-app-payload-candidate-20261123-privacy-v30"
+DEFAULT_CANDIDATE = ROOT / ".output" / "release" / "dark-app-payload-candidate-20261126-v31"
 OMIT_DIRS = {".git", ".pytest_cache", "__pycache__", "tests", "pruebas", "_voz_logs", "_voz_tmp", "_tts_temp", "_tts_cache", ".venv", ".estado_usuario"}
 OMIT_STATE_FILES = {
     "_cache_apps.json", "memoria.db", "dark_temas.json", "dark_memoria.json", "dark_intenciones.json",
     "dark_entidades.json", "dark_cache_patrones.json", "dark_perfil_conductual.json", "dark_neuronas.json",
+    "consentimiento_facial.json",
 }
 OMIT_SUFFIXES = {".pyc", ".pyo", ".log", ".jsonl", ".db", ".sqlite", ".sqlite3", ".onnx", ".gguf", ".pt"}
 PIPER_OPTIONAL_PACKAGES = {
@@ -87,7 +88,7 @@ def add_tree(expected: dict[str, tuple[Path, str]], source: Path, prefix: str,
 
 def expected_source_files() -> dict[str, tuple[Path, str]]:
     expected: dict[str, tuple[Path, str]] = {}
-    outputs = ROOT / ".output" / "release" / "rebuild-20261122"
+    outputs = ROOT / ".output" / "release" / "rebuild-20261126"
     add_tree(expected, ROOT / ".output" / "release" / "piper-runtime-prototype" / "python", "python",
              strip_optional_piper=True)
     add_tree(expected, preparar_vision(), "python/Lib/site-packages")

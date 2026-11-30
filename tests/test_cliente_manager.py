@@ -173,9 +173,9 @@ class TestConformidadConElPuerto(unittest.TestCase):
         return {n for n in dir(puerto) if not n.startswith("_")
                 and callable(getattr(puerto, n, None))}
 
-    def test_el_cliente_es_exactamente_los_dieciseis_metodos_del_puerto(self):
+    def test_el_cliente_es_exactamente_los_diecisiete_metodos_del_puerto(self):
         promesa = self._metodos(PuertoClienteManager)
-        self.assertEqual(len(promesa), 16)
+        self.assertEqual(len(promesa), 17)
         self.assertEqual(promesa,
                          self._metodos(PuertoRecursos)
                          | self._metodos(PuertoTaskManager) | {"cerrar"},
@@ -297,7 +297,7 @@ class TestLasCatorceRutas(unittest.TestCase):
 
     def test_las_rutas_que_puede_pedir_el_cliente_son_las_del_contrato(self):
         self.assertEqual(_rutas_del_cliente(), _rutas_del_contrato())
-        self.assertEqual(len(_rutas_del_cliente()), 14)
+        self.assertEqual(len(_rutas_del_cliente()), 15)
 
     def test_las_tres_del_manager(self):
         c = self.cliente
@@ -371,6 +371,7 @@ class TestLasCatorceRutas(unittest.TestCase):
             ("POST", "/tasks/{*}/cancel"): 5.0,
             ("POST", "/tasks/{*}/pause"): 5.0,
             ("POST", "/tasks/{*}/resume"): 5.0,
+            ("POST", "/tasks/{*}/fail"): 5.0,
             ("GET", "/tasks/interrupted"): 5.0,
         })
 

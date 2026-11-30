@@ -18,8 +18,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / ".output" / "release" / "dark-app-payload-candidate-20261123-privacy-v30"
-DOTNET_RELEASE = ROOT / ".output" / "release" / "rebuild-20261122"
+OUTPUT = ROOT / ".output" / "release" / "dark-app-payload-candidate-20261126-v31"
+DOTNET_RELEASE = ROOT / ".output" / "release" / "rebuild-20261126"
 PYTHON = ROOT / ".output" / "release" / "piper-runtime-prototype" / "python"
 NODE = ROOT / ".output" / "private-node" / "node.exe"
 NODE_LICENSE = ROOT / "tools" / "installer" / "third-party" / "node-24.22.3" / "LICENSE"
@@ -36,7 +36,7 @@ OMIT_DIRS = {
 OMIT_STATE_FILES = {
     "_cache_apps.json", "memoria.db", "dark_temas.json", "dark_memoria.json",
     "dark_intenciones.json", "dark_entidades.json", "dark_cache_patrones.json",
-    "dark_perfil_conductual.json", "dark_neuronas.json",
+    "dark_perfil_conductual.json", "dark_neuronas.json", "consentimiento_facial.json",
 }
 OMIT_SUFFIXES = {".pyc", ".pyo", ".log", ".jsonl", ".db", ".sqlite", ".sqlite3", ".onnx", ".gguf", ".pt"}
 # Compuerta de privacidad: nada de esto puede viajar en el payload propio de DARK.

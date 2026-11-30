@@ -20,7 +20,8 @@ from typing import List, Dict, Optional, Tuple
 import requests
 from contratos.especialista import (
     MARCA_SUPUESTO, SECCIONES_ESPECIFICACION, Especificacion, escribir_especificacion,
-    huecos_especificacion, leer_especificacion, validar_coherencia_especificacion,
+    excluye_capacidad, huecos_especificacion, leer_especificacion,
+    validar_coherencia_especificacion,
 )
 from contratos.manager import EstadoRecursos, Tarea
 from herramientas.internas.model_broker import broker
@@ -805,8 +806,20 @@ class EspecialistaTareas:
         "cancela el plan", "cancela la planificacion", "cancela la planificación",
         "olvida el plan", "deja el plan", "salir del plan", "sal del plan",
         "pausa el plan", "luego seguimos", "lo seguimos luego", "seguimos despues",
-        "seguimos después",
+        "seguimos después", "cancela el proyecto", "olvida el proyecto",
+        "cancelar el plan", "ya no quiero el plan", "no quiero seguir con el plan",
     )
+    # Solas, o casi, también cierran el plan. Dentro de una frase larga no:
+    # «mejor no pongas carrito» es un cambio, no una salida.
+    FRASES_SALIR_CORTAS = (
+        "olvidalo", "olvídalo", "olvidalo todo", "olvídalo todo", "mejor no",
+        "mejor olvidalo", "mejor olvídalo", "cancela", "cancelalo", "cancélalo",
+        "cancelar", "ya no", "no lo hagas", "salir", "no gracias",
+        # Fuera a propósito: «para»/«detente» (interrumpen la voz), «nada» y «no
+        # importa» (responden a una pregunta) y «déjalo así» (consolida el plan).
+    )
+    # Sin «no»: quitarlo de «no cancelar» lo convertiría en una salida.
+    _RELLENO_SALIDA = frozenset("dark senor bueno pues entonces mejor".split())
     # Pedir que D.A.R.K. decida lo que falta también cierra el modo guiado.
     FRASES_DECIDE_TU = (
         "decide tu", "decide tú", "decidelo tu", "decídelo tú", "lo demas decidelo",
@@ -871,7 +884,9 @@ class EspecialistaTareas:
          ("funcionalidades", "datos", "pantallas")),
         (": esta acción necesita un modelo persistente", "la persistencia de la acción",
          ("datos", "funcionalidades")),
-        (": «tipo» debe ser uno de", "el tipo de acción del catálogo cerrado",
+        # Solo el de acciones: un tipo de bloque inventado («boton») es un fallo de
+        # composición del coder, no algo que el plan deba reescribir.
+        (": «tipo» debe ser uno de crud", "el tipo de acción del catálogo cerrado",
          ("funcionalidades",)),
         (": el carrito «", "el carrito al que apunta el checkout",
          ("funcionalidades", "datos")),
@@ -906,6 +921,9 @@ class EspecialistaTareas:
         "Catálogo cerrado de acciones: crud, busqueda, carrito, checkout, acceso-local, "
         "mensajes_locales y enlace. CRUD crea, edita y elimina registros reales; la "
         "búsqueda consulta campos del modelo; el carrito añade, cambia y quita líneas; "
+        "el carrito no es un modelo de datos: la acción carrito apunta al modelo de "
+        "productos y el kit guarda sus líneas, así que en Datos no declares Carrito, "
+        "CarritoItem ni líneas de carrito (solo las líneas del pedido); "
         "el checkout local calcula totales, crea el pedido y sus líneas, y vacía el "
         "carrito en una sola operación. El acceso local guarda credenciales con hash "
         "y mantiene la sesión solo en memoria; no es autenticación segura ni un "
@@ -1003,6 +1021,51 @@ class EspecialistaTareas:
         return bool(cls._RE_APP.search(texto or ""))
 
     @classmethod
+    def pide_salir_plan(cls, texto: str) -> bool:
+        """«Cancela el plan» en cualquier frase; «olvídalo» o «mejor no» solo sueltas."""
+        if cls._contiene_frase(texto, cls.FRASES_SALIR_PLAN):
+            return True
+        palabras = cls._normal(texto).split()
+        if not palabras or len(palabras) > 4:
+            return False
+        if any(cls._normal(f) == " ".join(palabras) for f in cls.FRASES_SALIR_CORTAS):
+            return True
+        # «Dark, mejor olvídalo, señor»: fuera el relleno, ¿queda una salida?
+        nucleo = " ".join(p for p in palabras if p not in cls._RELLENO_SALIDA)
+        return bool(nucleo) and any(
+            cls._normal(f) == nucleo for f in cls.FRASES_SALIR_CORTAS)
+
+    def salir_planificacion(self) -> Dict:
+        """Cierra el plan sin aprobarlo; el MD queda guardado para retomarlo."""
+        if not self.planificacion_activa():
+            return {"decir": ""}
+        ruta = self._plan["ruta"]
+        if not self._cerrar_plan():
+            return {"decir": "No pude cerrar la tarea anterior. El plan sigue abierto "
+                             "para reintentar el cierre."}
+        return {"decir": f"De acuerdo, salgo del plan. Queda guardado en {ruta}."}
+
+    def respuesta_sin_plan(self, texto: str) -> str:
+        """Qué decir a una respuesta suelta cuando no hay plan abierto ("" si es un pedido).
+
+        «Hazlo tú», «sí» o «cancela» solo tienen sentido dentro de un plan. Sin
+        él no se abre uno nuevo con esa frase como pedido.
+        """
+        if self.planificacion_activa():
+            return ""
+        if self.pide_salir_plan(texto):
+            return "No hay ningún plan abierto, señor. No queda nada pendiente conmigo."
+        palabras = self._normal(texto).split()
+        if len(palabras) <= 6 and (
+                self._es_aprobacion(texto)
+                or self._contiene_frase(texto, self.FRASES_DECIDE_TU)
+                or self.es_frase_consolidacion(texto)):
+            return ("No tengo un plan abierto al que aplicar eso. Si el programador se "
+                    "detuvo, el plan anterior ya se cerró; dígame qué proyecto "
+                    "construimos y lo retomo.")
+        return ""
+
+    @classmethod
     def _es_aprobacion(cls, texto: str) -> bool:
         """Un «sí» corto. «Sí, pero cambia el color» no es aprobación: es un cambio."""
         palabras = cls._normal(texto).split()
@@ -1068,16 +1131,28 @@ class EspecialistaTareas:
         ruta = os.path.join(carpeta, f"{self._slug(titulo)}.md")
         recuperaciones = getattr(self, "_recuperaciones_por_ruta", {})
         recuperaciones.pop(os.path.normcase(os.path.abspath(ruta)), None)
+        detallado = modo == "guiado" and self._pedido_detallado(pedido)
         self._plan = {
             "modo": modo, "pedido": pedido, "ruta": ruta, "ts": time.time(),
             "estado": "preguntando", "especificacion": Especificacion(titulo=titulo),
-            "respuestas": 0,
+            "respuestas": 0, "pedido_detallado": detallado,
         }
         if not pedido:
             return self._siguiente_paso()
         claves = self._todas() if modo == "rapido" else ["vision"]
-        if not self._redactar(f"Lo que pide la persona: {pedido}", claves,
-                              completar=(modo == "rapido")):
+        instruccion = f"Lo que pide la persona: {pedido}"
+        if detallado:
+            # Un encargo largo ya contesta varias preguntas: se extrae lo dicho y
+            # solo se pregunta lo que de verdad falta. Con un pedido corto no,
+            # porque el modelo rellenaba todo y el guiado dejaba de preguntar.
+            claves = list(self.PREGUNTAS_GUIADAS)
+            instruccion += (
+                "\nEl pedido ya es detallado. En cada sección escribe solo lo que el "
+                "pedido dice o implica sin duda (una tienda la usan sus clientes; "
+                "«fondos violetas» ya decide la paleta). Si el pedido no dice nada de "
+                "una sección, omítela entera: no escribas su título ni la marques "
+                "como pendiente.")
+        if not self._redactar(instruccion, claves, completar=(modo == "rapido")):
             # Sin modelo no se finge un plan: se arma juntos, pregunta a pregunta,
             # con las respuestas guardadas tal cual en su sección.
             self._plan["modo"] = "guiado"
@@ -1086,7 +1161,27 @@ class EspecialistaTareas:
             paso["decir"] = ("Ahora no tengo un modelo libre para pensarlo solo, así que "
                              "lo armamos juntos. " + paso["decir"])
             return paso
+        if detallado:
+            self._descartar_sin_respaldo(claves[1:])
         return self._siguiente_paso()
+
+    PALABRAS_PEDIDO_DETALLADO = 30
+    _RE_SIN_DATO = re.compile(
+        r"\b(?:no\s+(?:se\s+)?(?:especifica|indica|menciona|define|dice)\w*|"
+        r"sin\s+especificar|por\s+definir|pendiente)\b", re.IGNORECASE)
+
+    @classmethod
+    def _pedido_detallado(cls, pedido: str) -> bool:
+        return len(cls._normal(pedido).split()) >= cls.PALABRAS_PEDIDO_DETALLADO
+
+    def _descartar_sin_respaldo(self, claves) -> None:
+        """Vacía lo que el modelo supuso o dejó «sin especificar»: eso se pregunta."""
+        esp = self._plan["especificacion"]
+        for clave in claves:
+            texto = esp.seccion(clave)
+            if texto and ("[supuesto" in texto.lower() or self._RE_SIN_DATO.search(texto)):
+                esp = esp.con_seccion(clave, "")
+        self._plan["especificacion"] = esp
 
     def atender_planificacion(self, texto: str) -> Dict:
         """Un turno dentro de la sesión. Devuelve {"decir": ..., "traspaso"?: {...}}."""
@@ -1094,12 +1189,8 @@ class EspecialistaTareas:
             return {"decir": ""}
         plan = self._plan
         plan["ts"] = time.time()
-        if self._contiene_frase(texto, self.FRASES_SALIR_PLAN):
-            ruta = plan["ruta"]
-            if not self._cerrar_plan():
-                return {"decir": "No pude cerrar la tarea anterior. El plan sigue abierto "
-                                 "para reintentar el cierre."}
-            return {"decir": f"De acuerdo, dejo el plan guardado en {ruta}."}
+        if self.pide_salir_plan(texto):
+            return self.salir_planificacion()
         if plan["estado"] == "esperando_aprobacion":
             if self._es_aprobacion(texto):
                 return self._traspasar()
@@ -1142,6 +1233,11 @@ class EspecialistaTareas:
                 plan.pop("recuperacion_anterior", None)
                 return {"decir": "Sin un modelo libre no puedo decidirlo yo. Sigamos: "
                                  + self._pregunta_de(hueco)}
+        elif plan.get("errores_coherencia") and not recuperando:
+            # La respuesta a una contradicción decide entre dos secciones: si solo se
+            # pudiera reescribir la preguntada, lo contradictorio de «Fuera de alcance»
+            # seguiría ahí y la misma pregunta volvería sin fin (NovaTech, 30/11/2026).
+            self._resolver_contradicciones(texto)
         else:
             if recuperando and hueco:
                 plan["recuperacion_anterior"] = {
@@ -1330,6 +1426,48 @@ class EspecialistaTareas:
                         return False
         return True
 
+    _RE_CAPACIDAD_CONTRADICHA = re.compile(
+        r"contradicción: el plan pide (\S+) y también lo pone fuera de alcance")
+    _RE_SACAR_DEL_MVP = re.compile(
+        r"\b(?:qu[ií]t\w*|elimin\w*|sac\w*|borr\w*)\b[^.;]{0,40}\b(?:del?\s+(?:el\s+)?mvp|"
+        r"de\s+(?:las\s+)?funcionalidades)\b|\b(?:no\s+(?:la|lo|las|los)?\s*(?:quiero|"
+        r"necesito|hace\s+falta)|que\s+quede\s+fuera|d[eé]j\w*\s+fuera|fuera\s+del\s+mvp)\b",
+        re.IGNORECASE)
+
+    def _resolver_contradicciones(self, texto: str) -> None:
+        """Aplica la respuesta a una contradicción en todas las secciones que toca.
+
+        El modelo reescribe lo que haga falta; si aun así la contradicción de una
+        capacidad sigue y la persona no la sacó del MVP, se quitan de «Fuera de
+        alcance» las líneas que la excluyen: la respuesta siempre hace avanzar el plan.
+        """
+        plan = self._plan
+        errores = list(plan.get("errores_coherencia") or [])
+        self._redactar(
+            "Hay contradicciones o promesas que el kit no puede cumplir:\n- "
+            + "\n- ".join(errores)
+            + f"\nLa persona decide: {texto}\n"
+            "Aplica su decisión en TODAS las secciones afectadas: si algo queda en el MVP, "
+            "quita de Fuera de alcance la línea que lo excluye; si sale del MVP, quítalo de "
+            "Funcionalidades, Pantallas y Criterios. No inventes nada más.",
+            self._todas(), completar=False, solo_cambios=True)
+        if self._RE_SACAR_DEL_MVP.search(texto or ""):
+            return
+        esp = plan["especificacion"]
+        pendientes = validar_coherencia_especificacion(esp)
+        for error in pendientes:
+            coincidencia = self._RE_CAPACIDAD_CONTRADICHA.search(error)
+            if not coincidencia:
+                continue
+            capacidad = coincidencia.group(1)
+            fuera = esp.seccion("fuera_de_alcance")
+            lineas = [linea for linea in fuera.splitlines()
+                      if not excluye_capacidad(linea, capacidad)]
+            # Vacía, la sección se volvería a «completar» y podría reaparecer lo quitado.
+            esp = esp.con_seccion("fuera_de_alcance", "\n".join(lineas).strip() or (
+                "- Lo que no figura en el MVP queda para una versión posterior."))
+        plan["especificacion"] = esp
+
     def _preguntar_por_coherencia(self, errores) -> Dict:
         plan = self._plan
         texto = " ".join(errores).lower()
@@ -1412,7 +1550,9 @@ class EspecialistaTareas:
         """Pide al modelo de nube una pregunta con voz de Tareas; cae al contrato."""
         plan = self._plan or {}
         pregunta = self._pregunta_de(clave)
-        if not plan.get("respuestas"):
+        # La primera pregunta de un pedido corto es la del contrato (sin gastar
+        # cuota); con un encargo detallado se adapta al proyecto desde el inicio.
+        if not plan.get("respuestas") and not plan.get("pedido_detallado"):
             return pregunta
         seccion = next((s for s in SECCIONES_ESPECIFICACION if s.clave == clave), None)
         if seccion is None:
@@ -1426,7 +1566,10 @@ class EspecialistaTareas:
             "un trade-off real o un supuesto débil solo si la especificación da "
             "evidencia; después haga UNA pregunta concreta que resuelva esta "
             "sección. Si no hay evidencia suficiente, haga la pregunta base sin "
-            "añadir una crítica. No invente datos ni responda por la persona."
+            "añadir una crítica. No invente datos ni responda por la persona. "
+            "La pregunta base es una plantilla: adáptela a este proyecto y no "
+            "pregunte nada que el pedido o la especificación ya respondan (por "
+            "ejemplo, la hora del día no importa en una tienda web)."
         )
         try:
             salida = self._texto_online(

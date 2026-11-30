@@ -340,6 +340,16 @@ class PruebasComandoDelOverlay(unittest.TestCase):
         #: camping».
         self.assertIsNone(
             self.nucleo._match_comando_menu("busca sitios de camping"))
+
+    def test_un_encargo_largo_con_cpu_y_dime_no_abre_recursos(self):
+        #: Prueba real: el pedido de NovaTech («CPU, GPU y RAM flotando…
+        #: Dime qué comprobaste») abría el panel de recursos y se perdía.
+        pedido = ("Crea un proyecto nuevo llamado NovaTech con CPU, GPU y RAM "
+                  "flotando en 3D. Cuando termines, compílalo y pruébalo. "
+                  "Dime qué comprobaste y qué quedó pendiente.")
+        self.assertIsNone(self.nucleo._match_comando_menu(pedido))
+        self.assertEqual(self.nucleo._match_comando_menu("dime la ram"), "recursos")
+        self.assertEqual(self.nucleo._match_comando_menu("cpu"), "recursos")
         for frase in MENU_COMANDOS["sitios"] + MENU_COMANDOS["esconder_sitios"]:
             self.assertGreaterEqual(len(frase.split()), 2, frase)
 

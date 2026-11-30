@@ -85,14 +85,11 @@ inventario de diseño: son lo que hay.
          `_clave_reanudada`, marcadas *antes* de ejecutar) y no repregunta una
          confirmación que sigue pendiente; eso sigue igual y lo vigilan
          `TestElMetronomoNoHablaSolo`.
-         **Lo que NO cerró la Fase D: reanudar por `/tasks/{id}/resume`.** La ruta está
-         declarada y el cliente la implementa (`cliente.py reanudar`), pero el núcleo
-         sigue cancelando y creando con id nuevo (`_ejecutar_tareas :5899`). Por qué:
-         `_pasos_originales` es **local a la sesión** y el worker necesita sus `args`;
-         `resume` le devolvería al Task Manager el mando de los pasos que el núcleo no
-         tiene, y en el caso común (núcleo reiniciado) los pasos ni siquiera existen ahí.
-         Cambiar eso es cambiar cómo se ejecutan las tareas, no cómo se llaman: es
-         decisión de comportamiento y hace falta el `POST` vivo para medirlo.
+         **Reanudar por `/tasks/{id}/resume` — cerrado el 30/11/2026.** El núcleo
+         reanuda la MISMA tarea (`_reanudar_tarea_existente`) en el metrónomo y al
+         traspasar un plan corregido, en vez de cancelar y crear con id nuevo. Los
+         `args` siguen siendo del núcleo (`_pasos_originales` o la reconstrucción):
+         `resume` solo devuelve la tarea a En ejecución.
       2. **El resultado de `/tasks/interrupted` se tiraba — cerrado por la Fase D.**
          `_verificar_tareas_interrumpidas` (:6517) devuelve las tareas y se arranca como
          `threading.Thread` (:963) —el valor de vuelta de un hilo no lo lee nadie, y sigue
@@ -274,9 +271,9 @@ RUTAS_MANAGER: Tuple[Tuple[str, str, str], ...] = (
                                  "`descargar_modelo(timeout=15)`"),
 )
 
-#: Las 11 rutas del Task Manager que alguien pide. `reanudar` y `eliminar` solo las
-#: conoce el especialista; el núcleo tiene cuatro formas de cancelar y ninguna de
-#: reanudar (el `resume` es lo único que queda vivo del defecto 1). `GET /tasks/{tarea_id}`
+#: Las 12 rutas del Task Manager que alguien pide. `reanudar` y `eliminar` solo las
+#: conoce el especialista y, desde el 30/11/2026, el núcleo reanuda con `reanudar` y
+#: cierra un fallo definitivo con `fallar`. `GET /tasks/{tarea_id}`
 #: y `POST /tasks/{tarea_id}/steps` salieron de la tabla con la C2: las llamaban solo los
 #: cuatro helpers de sub-pasos borrados.
 RUTAS_TAREAS: Tuple[Tuple[str, str, str], ...] = (
@@ -311,10 +308,14 @@ RUTAS_TAREAS: Tuple[Tuple[str, str, str], ...] = (
      "`cancelar()`"),
     ("/tasks/{tarea_id}/pause", "POST",
      "núcleo `_pausar_tarea_por_fallo` :6157 → `pausar()` timeout=5"),
+    ("/tasks/{tarea_id}/fail", "POST",
+     "núcleo `_cerrar_tarea_fallida` → `fallar()` timeout=5: el fallo definitivo del "
+     "coder cierra la tarea como Fallida en vez de dejarla Pausada (estado zombi que "
+     "bloqueaba la compilación siguiente)"),
     ("/tasks/{tarea_id}/resume", "POST",
      "especialista_tareas reanudar_tarea :128 → `reanudar()` con el timeout=5 de la "
-     "tabla — **el metrónomo sigue sin usarla**: ver el final del defecto 1, es la parte "
-     "de la Fase D que no se cerró porque necesita `POST` vivo y cambia cómo se ejecuta"),
+     "tabla | núcleo `_reanudar_tarea_existente` (metrónomo y traspaso de un plan "
+     "corregido): la misma tarea vuelve a En ejecución, sin crear otra"),
     ("/tasks/interrupted", "GET", "núcleo `_verificar_tareas_interrumpidas` :6531 → "
                                  "`interrumpidas(timeout=3)` y filtro por `reanudable` | "
                                  "especialista_tareas "
@@ -684,6 +685,11 @@ class PuertoTaskManager(Protocol):
 
     def reanudar(self, tarea_id: str,
                  timeout: Optional[float] = None) -> Optional[Tarea]:
+        ...
+
+    def fallar(self, tarea_id: str, razon: Any, *,
+               timeout: Optional[float] = None) -> bool:
+        """Cierre definitivo: la tarea pasa a Fallida y deja de contar como viva."""
         ...
 
     def eliminar(self, tarea_id: str, timeout: Optional[float] = None) -> bool:

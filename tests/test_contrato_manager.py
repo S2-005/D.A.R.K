@@ -280,10 +280,11 @@ class TestContratoSoloStdlib(unittest.TestCase):
 
 
 class TestInventarioDeRutas(unittest.TestCase):
-    def test_catorce_rutas_tres_del_manager_y_once_del_task_manager(self):
+    def test_quince_rutas_tres_del_manager_y_doce_del_task_manager(self):
+        # La 15.ª es `/tasks/{id}/fail`: el cierre definitivo del coder (30/11/2026).
         self.assertEqual(len(RUTAS_MANAGER), 3)
-        self.assertEqual(len(RUTAS_TAREAS), 11)
-        self.assertEqual(len(_declaradas()), 14)
+        self.assertEqual(len(RUTAS_TAREAS), 12)
+        self.assertEqual(len(_declaradas()), 15)
 
     def test_el_contrato_no_inventa_rutas_que_nadie_llama(self):
         """Set equality sobre las dos familias: ni una ruta declarada sin llamada real,
@@ -511,12 +512,13 @@ class TestPuertos(unittest.TestCase):
                          {"estado", "esta_vivo", "cargar_modelo", "descargar_modelo"})
 
     def test_puerto_task_manager(self):
-        """Once métodos. No están `obtener` ni `añadir_pasos`, que el servidor sí sirve:
+        """Doce métodos (`fallar` cierra el fallo definitivo del coder). No están `obtener` ni `añadir_pasos`, que el servidor sí sirve:
         los pedían solo los cuatro helpers de sub-pasos que la C2 borró, y un puerto con
         un método sin llamador es una invitación a inventarle uno."""
         self.assertEqual(self._metodos(PuertoTaskManager), {
             "listar", "interrumpidas", "crear", "iniciar", "completar_paso",
-            "fallar_paso", "completar", "cancelar", "pausar", "reanudar", "eliminar"})
+            "fallar_paso", "completar", "cancelar", "pausar", "reanudar", "fallar",
+            "eliminar"})
 
     def test_el_puerto_completo_es_la_reunion_mas_cerrar(self):
         self.assertEqual(self._metodos(PuertoClienteManager),
@@ -634,15 +636,15 @@ class TestDefectosEscritos(unittest.TestCase):
         self.assertEqual(len(preguntar), 1,
                          "más de una llamada a pedir confirmación en la pasada")
 
-    def test_el_nucleo_sigue_sin_usa_resume(self):
-        """De los dos mitades del defecto 1, la Fase D cerró el latido y deja viva esta:
-        `_ejecutar_tareas` sigue cancelando y creando con id nuevo en vez de llamar a
-        `/tasks/{id}/resume`. Moverla requiere un POST real contra el Manager y cambia
-        cómo se ejecutan las tareas, así que es línea del usuario, no del refactor. La
-        ruta sí la llama producción: la usa el especialista a través del cliente."""
+    def test_el_nucleo_reanuda_por_el_cliente_sin_escribir_la_ruta(self):
+        """Defecto 1 cerrado el 30/11/2026 a petición del usuario: `_ejecutar_tareas` y
+        el traspaso de un plan corregido reanudan la MISMA tarea con `reanudar()` en vez
+        de cancelar y crear otra. Los `args` siguen siendo del núcleo
+        (`_pasos_originales` o la reconstrucción); `/resume` solo cambia el estado."""
         self.assertNotIn("/resume", _fuente(NUCLEO_REL),
-                         "el núcleo ya reanuda por la ruta buena: defecto 1 cerrado del "
-                         "todo, hay que reescribir el contrato")
+                         "el núcleo escribe la ruta a mano: debe pasar por el cliente")
+        self.assertIn("_cliente_manager.reanudar(", _fuente(NUCLEO_REL),
+                      "el núcleo volvió a cancelar y crear en vez de reanudar")
         self.assertNotIn("/resume", _fuente(TAREAS_REL),
                          "el especialista volvió a escribir la ruta: la Fase C1 se "
                          "deshizo a medias")

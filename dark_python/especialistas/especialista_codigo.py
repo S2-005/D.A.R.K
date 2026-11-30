@@ -44,6 +44,7 @@ import sys
 import datetime
 import hashlib
 import tempfile
+import functools
 import threading
 import html as html_lib
 import unicodedata
@@ -57,14 +58,16 @@ import requests
 
 from herramientas.internas.model_broker import broker
 from especialistas import revisor_visual
-from proveedores.llm.contrato import ChatRequest, sin_razonamiento
+from proveedores.llm.contrato import (HOLGURA_RAZONAMIENTO_TOKENS, MARGEN_TOPE_PETICION,
+                                      ChatRequest, estimar_tokens_texto,
+                                      salida_que_cabe, sin_razonamiento)
 from proveedores.llm.fabrica import (crear_proveedor_chat, crear_proveedor_trabajo,
                                      aviso_de_espera)
 from proveedores.manager.fabrica import crear_cliente_manager
 from utils.rutas_usuario import resolver_ruta_usuario
 from contratos.especialista import (ACCIONES_APP, BLOQUES_APP, ESTILO, NAVEGACIONES,
                                     OBJETOS3D_APP, SECCIONES_ESPECIFICACION, TIPOS_CAMPO_APP,
-                                    leer_especificacion, validar_app,
+                                    capacidades_pedidas, leer_especificacion, validar_app,
                                     validar_coherencia_especificacion, validar_mundo)
 
 
@@ -104,6 +107,158 @@ _ARCHIVOS_APP_GENERADOS = (
 _ARCHIVOS_APP_NO_EDITABLES = {"src/kit/datos.ts", "tests/datos.test.ts"}
 _PRESUPUESTO_BUILD_MINIMO_MB = 2048
 _MAX_TOKENS_APP = 5000
+#: Intentos de composición mientras el validador vea progreso; se corta antes si
+#: dos reparaciones seguidas devuelven los mismos errores.
+_INTENTOS_COMPOSICION_APP = 5
+_MAX_CARACTERES_JSON_REPARACION = 24000
+_ESTADOS_EN_EJECUCION = frozenset(("enprogreso", "encurso", "ejecutando", "ejecutandose"))
+#: Presupuesto de una petición de composición: entrada + salida + holgura de
+#: razonamiento ≤ 7800 (Groq gratuito corta en 8000 TPM; medido el 30/11/2026 con
+#: «Limit 8000, Requested 8277»). Por debajo de la salida mínima un JSON completo
+#: no cabe y la petición se recompone sin el JSON anterior.
+_TOPE_PETICION_APP = 8000 - MARGEN_TOPE_PETICION
+_SALIDA_PARCHE = 1000
+_MIN_SALIDA_APP = 1800
+#: Lo que ocupa reescribir el JSON anterior respecto a su tamaño de entrada.
+_FACTOR_SALIDA_JSON = 1.15
+#: El ejemplo literal del checkout solo viaja si el plan pide carrito o checkout.
+_RE_PLAN_COMPRA = re.compile(r"\b(?:carrito|checkout|pedido|compra)", re.IGNORECASE)
+_EJEMPLO_CHECKOUT_APP = (
+    "Ejemplo de checkout: {\"id\": \"confirmar-pedido\", \"tipo\": \"checkout\", "
+    "\"pantalla\": \"carrito\", \"carrito\": \"carrito-compras\", \"modelo\": \"pedidos\", "
+    "\"modelo_lineas\": \"lineas-pedido\", \"campo_total\": \"total\", "
+    "\"campo_fecha\": \"fecha\", \"campos_linea\": {\"producto\": \"producto\", "
+    "\"pedido\": \"pedido\", \"cantidad\": \"cantidad\", \"precio\": \"precio-unitario\", "
+    "\"subtotal\": \"subtotal\"}}. «campos_linea» es un objeto con esas claves; cada valor "
+    "es el id de un campo del modelo de líneas (producto y pedido son referencias, "
+    "cantidad es entera).")
+
+
+#: Fallos de la llamada que otro intento no arregla: cuota, sin proveedor, no cabe.
+_FALLOS_LLAMADA_FATALES = (
+    "cuota diaria", "la cuota seguía", "solo local", "sin proveedor",
+    "desactivada", "todos los proveedores", "cancelado", "petición demasiado grande",
+)
+#: Lo que de una revisión viaja al prompt de corrección: el log de un build puede
+#: ocupar 4000 caracteres por ancho de captura y comerse el presupuesto.
+_MAX_HALLAZGOS_CORRECCION = 8
+_MAX_CARACTERES_HALLAZGO = 300
+
+
+#: Un solo trabajo de proyecto a la vez: el coder guarda el proyecto activo en
+#: atributos compartidos (`_estado_proyecto_activo`, `_fase_proyecto`) y la
+#: instalación confirmada corre en su propio hilo.
+_CANDADO_PROYECTOS = threading.RLock()
+
+
+def _un_proyecto_a_la_vez(metodo):
+    @functools.wraps(metodo)
+    def envoltura(self, *args, **kwargs):
+        with _CANDADO_PROYECTOS:
+            return metodo(self, *args, **kwargs)
+    return envoltura
+
+
+def _fallo_llamada_fatal(texto):
+    bajo = str(texto or "").lower()
+    return any(marca in bajo for marca in _FALLOS_LLAMADA_FATALES)
+
+
+def _hallazgos_para_prompt(hallazgos):
+    """Hallazgos únicos y recortados para el prompt de corrección."""
+    vistos = []
+    for hallazgo in hallazgos or ():
+        texto = " ".join(str(hallazgo).split())
+        if len(texto) > _MAX_CARACTERES_HALLAZGO:
+            texto = texto[:_MAX_CARACTERES_HALLAZGO].rsplit(" ", 1)[0] + "…"
+        if texto and texto not in vistos:
+            vistos.append(texto)
+    return vistos[:_MAX_HALLAZGOS_CORRECCION]
+
+
+def _plan_sin_alcance_excluido(esp):
+    """El plan sin «Fuera de alcance»: «sin carrito» ahí no pide un checkout."""
+    return "\n".join(esp.sin_marcas(s.clave) for s in SECCIONES_ESPECIFICACION
+                     if s.clave != "fuera_de_alcance")
+
+
+def _salida_app(sistema, pedido):
+    """`max_tokens` de composición que cabe en el tope junto al prompt."""
+    entrada = estimar_tokens_texto(sistema) + estimar_tokens_texto(pedido) + 16
+    return salida_que_cabe(entrada, _TOPE_PETICION_APP, _MAX_TOKENS_APP,
+                           HOLGURA_RAZONAMIENTO_TOKENS)
+#: Fragmento del error de `validar_app` → instrucción de reparación del esquema.
+_GUIAS_REPARACION_APP = (
+    ("no existe en el modelo «",
+     "Cada referencia a un campo usa exactamente el «id» de un campo declarado en ese "
+     "modelo; si el campo hace falta, decláralo en el modelo."),
+    ("la referencia al modelo «",
+     "Declara en «modelos» el modelo referenciado o apunta a uno que exista."),
+    ("el plan pide carrito:",
+     "Declara una acción {\"tipo\": \"carrito\"} con pantalla, modelo de productos, "
+     "campo_titulo, campo_precio y campo_stock."),
+    ("el plan pide checkout:",
+     "Declara una acción {\"tipo\": \"checkout\"} con pantalla, carrito (id de la acción "
+     "carrito), modelo de pedidos, modelo_lineas, campo_total, campo_fecha y "
+     "campos_linea {producto, pedido, cantidad, precio, subtotal}; declara esos modelos "
+     "y campos."),
+    ("el carrito «", "El checkout apunta al id de una acción carrito declarada."),
+    ("«campos_linea» necesita",
+     "«campos_linea» es un OBJETO con exactamente estas claves y, como valor, el id de un "
+     "campo del modelo de líneas: {\"producto\": \"<referencia al modelo del carrito>\", "
+     "\"pedido\": \"<referencia al modelo del pedido>\", \"cantidad\": \"<número entero>\", "
+     "\"precio\": \"<número>\", \"subtotal\": \"<número, opcional>\"}. Ni lista ni otras "
+     "claves (no «precio_unitario» como clave). Ejemplo: \"campos_linea\": "
+     "{\"producto\": \"producto\", \"pedido\": \"pedido\", \"cantidad\": \"cantidad\", "
+     "\"precio\": \"precio-unitario\", \"subtotal\": \"subtotal\"}."),
+    ("las referencias de línea deben apuntar",
+     "En el modelo de líneas, el campo de «producto» es referencia al modelo del carrito "
+     "y el de «pedido» es referencia al modelo del checkout."),
+    ("las líneas tienen campos obligatorios que el checkout no deriva",
+     "El modelo de líneas solo lleva como obligatorios producto, pedido, cantidad, precio "
+     "y subtotal: el checkout no rellena otros campos."),
+    ("el pedido tiene campos obligatorios que el checkout no deriva",
+     "El modelo del pedido solo lleva como obligatorios campo_total y campo_fecha."),
+    ("la cantidad de línea debe ser entera", "El campo de cantidad lleva «entero»: true."),
+    ("el plan pide acceso-local:",
+     "Declara una acción {\"tipo\": \"acceso-local\"} con pantalla, modelo de usuarios y "
+     "campo_usuario; la contraseña no se declara en el modelo."),
+    ("la contraseña no se declara",
+     "Quita del modelo cualquier campo de contraseña: el acceso local la gestiona aparte."),
+    ("el plan pide editar o modificar datos:",
+     "Declara una acción {\"tipo\": \"crud\"} con modelo, campo_titulo, campos y "
+     "permitir_editar: true."),
+    ("el plan pide eliminar datos:",
+     "Declara una acción {\"tipo\": \"crud\"} con permitir_eliminar: true."),
+    ("declara un «formulario» conectado a un modelo",
+     "Añade un bloque formulario o una acción crud conectados a un modelo persistente."),
+    ("conecta un «calculo» a estadísticas",
+     "Añade un bloque estadisticas cuyos indicadores llevan «calculo» (suma o conteo) "
+     "sobre un modelo y un campo numérico declarados."),
+    ("declara «modelos» y conecta los bloques",
+     "Declara «modelos» con sus campos y conecta cada bloque de datos a uno de ellos."),
+    ("«persistencia» debe ser true", "Pon «persistencia»: true."),
+    ("esta acción necesita un modelo persistente",
+     "Cada acción, salvo enlace, apunta a un modelo declarado y con persistencia."),
+    ("«tipo» debe ser uno de estadisticas",
+     "Cada bloque usa solo un tipo del catálogo cerrado de bloques. Un botón no es un "
+     "bloque: cada acción declarada ya dibuja sus controles en su pantalla."),
+    ("«tipo» debe ser uno de crud", "Usa solo tipos de acción del catálogo cerrado."),
+    (" debe ser de tipo texto, area",
+     "«campo_titulo» es un campo de texto o area del MISMO modelo, nunca una referencia. "
+     "La acción carrito apunta al modelo de productos (campo_titulo = su nombre); el "
+     "carrito no es un modelo: no declares Carrito ni CarritoItem, el kit guarda sus "
+     "líneas. Para mostrar un registro referenciado, lista el modelo referenciado."),
+    ("el plan pide objeto 3D",
+     "Declara en «objetos3d» cada objeto pedido (cpu, gpu, ram) con id, tipo, posicion, "
+     "escala y seleccionable: true; «fondo3d»: true."),
+    ("el plan pide selección 3D", "Marca los objetos 3D pedidos con «seleccionable»: true."),
+    ("panel3d",
+     "El bloque panel3d apunta al id de un objeto seleccionable de «objetos3d» y al id de "
+     "una acción acceso-local de la misma pantalla."),
+    ("«id» debe ser un slug", "Todos los ids son únicos, en minúsculas y con guiones."),
+    ("«secciones» debe ser una lista", "«secciones» lleva de 1 a 8 pantallas con bloques."),
+)
 
 _RUTAS_BLOQUEADAS = (
     os.environ.get("WINDIR", "C:\\Windows"),
@@ -238,6 +393,815 @@ def _color_sobre(color):
 def _oscurecer(color, factor=0.65):
     r, g, b = (int(int(color[i:i + 2], 16) * factor) for i in (1, 3, 5))
     return f"#{r:02x}{g:02x}{b:02x}"
+
+
+# Claves de texto visible: su valor se muestra tal cual aunque coincida con un id.
+_CLAVES_TEXTO_APP = frozenset((
+    "titulo", "etiqueta", "descripcion", "texto", "subtitulo", "nombre",
+    "placeholder", "ayuda", "mensaje", "aviso", "contenido", "cta", "boton",
+    "alt", "label", "registros",
+))
+
+
+def _slug_id_app(valor):
+    sin_acentos = unicodedata.normalize("NFKD", valor).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", sin_acentos.lower()).strip("-")
+
+
+def _normalizar_ids_app(datos):
+    """«precio_unitario» → «precio-unitario» en cada id y en cada referencia a él.
+
+    El contrato pide slugs con guion y los modelos escriben snake_case o
+    mayúsculas por costumbre. Es forma, no contenido: se corrige aquí, sin
+    gastar un reintento del modelo ni preguntarle a la persona por «los ids
+    técnicos». Un id que tras normalizarse choca con otro se deja como está
+    para que el contrato lo señale.
+    """
+    mapa, usados = {}, set()
+
+    def recoger(nodo):
+        if isinstance(nodo, dict):
+            valor = nodo.get("id")
+            if isinstance(valor, str):
+                slug = _slug_id_app(valor)
+                if slug and slug != valor:
+                    mapa.setdefault(valor, slug)
+                elif slug:
+                    usados.add(slug)
+            for hijo in nodo.values():
+                recoger(hijo)
+        elif isinstance(nodo, list):
+            for hijo in nodo:
+                recoger(hijo)
+
+    recoger(datos)
+    destinos = list(mapa.values())
+    mapa = {orig: slug for orig, slug in mapa.items()
+            if slug not in usados and destinos.count(slug) == 1}
+    if not mapa:
+        return datos
+
+    def cambiar(nodo, clave=None):
+        if clave in _CLAVES_TEXTO_APP:
+            return nodo
+        if isinstance(nodo, dict):
+            return {k: cambiar(v, k) for k, v in nodo.items()}
+        if isinstance(nodo, list):
+            return [cambiar(hijo, clave) for hijo in nodo]
+        if isinstance(nodo, str) and nodo in mapa:
+            return mapa[nodo]
+        return nodo
+
+    return cambiar(datos)
+
+
+#: Cómo llaman los modelos a cada clave de `campos_linea` (ya en slug).
+_ALIAS_LINEA_CHECKOUT = {
+    "producto": ("producto", "producto-id", "id-producto", "componente", "articulo", "item"),
+    "pedido": ("pedido", "pedido-id", "id-pedido", "orden", "compra"),
+    "cantidad": ("cantidad", "unidades", "qty"),
+    "precio": ("precio", "precio-unitario", "precio-unidad", "precio-linea", "precio-item"),
+    "subtotal": ("subtotal", "total-linea", "importe", "importe-linea"),
+}
+
+
+def _clave_linea_checkout(texto):
+    slug = _slug_id_app(texto) if isinstance(texto, str) else ""
+    for clave, alias in _ALIAS_LINEA_CHECKOUT.items():
+        if slug in alias:
+            return clave
+    return None
+
+
+#: Bloques que los modelos inventan y su equivalente honesto del catálogo. Medido en
+#: la prueba real de NovaTech (30/11/2026): `busqueda`, `checkout` y `crud` como
+#: bloques vacíos de «origen: plan» (el modelo confunde acción con bloque).
+_ALIAS_BLOQUE_TEXTO = frozenset((
+    "hero", "banner", "intro", "introduccion", "cabecera", "encabezado", "portada",
+    "presentacion", "bienvenida", "destacado", "seccion", "parrafo", "aviso"))
+_ALIAS_BLOQUE_LISTA = frozenset((
+    "catalogo", "productos", "listado", "galeria", "grid", "rejilla", "ofertas", "items"))
+#: Un bloque de acceso no se convierte en formulario: un formulario sobre el modelo
+#: de usuarios guardaría usuarios sin contraseña ni sesión (acceso falso). La acción
+#: `acceso-local` ya dibuja registro e inicio de sesión reales.
+_ALIAS_BLOQUE_ACCESO = frozenset((
+    "login", "registro", "signup", "acceso", "inicio-sesion", "iniciar-sesion", "auth",
+    "autenticacion", "cuenta"))
+_ALIAS_BLOQUE_BOTON = frozenset(("boton", "button", "cta", "accion", "boton-accion"))
+_ALIAS_ACCION_BLOQUE = {"carrito": "carrito", "cart": "carrito", "checkout": "checkout",
+                        "pago": "checkout", "crud": "crud", "busqueda": "busqueda",
+                        "buscador": "busqueda", "search": "busqueda",
+                        "acceso-local": "acceso-local", "mensajes-locales": "mensajes_locales",
+                        "mensajes_locales": "mensajes_locales", "enlace": "enlace"}
+_RE_CAMPO_SECRETO = re.compile(r"(?:contrase[nñ]a|password|passwd|clave|hash|secret)",
+                               re.IGNORECASE)
+#: Campos que el kit gestiona solo y que un modelo no debe declarar.
+_CAMPOS_DEL_KIT = frozenset(("id", "uuid", "creado", "actualizado"))
+_BLOQUES_VALIDOS_APP = frozenset(BLOQUES_APP)
+_RE_BOTON_COMPRA = re.compile(r"carrito|cesta|comprar|a[ñn]adir al|agregar al", re.IGNORECASE)
+
+
+def _sanear_esquema_app(datos):
+    """Repara lo que el modelo escribe mal de forma recurrente, sin inventar contenido.
+
+    - Bloques que son nombres de acción (`checkout`, `crud`…) se quitan; si la
+      acción apuntaba a una pantalla inexistente, pasa a la del bloque. Igual
+      un «boton» que dispara una acción declarada.
+    - Un carrito sobre un modelo de líneas («CarritoItem») pasa al modelo de
+      productos que referencia; el modelo de líneas sin otro uso se quita.
+    - Alias visuales pasan a `texto` o `lista` solo si traen con qué llenarlos;
+      los de acceso se quitan si hay una acción `acceso-local` que los cubre.
+    - Fuera de los modelos: `id` (lo pone el kit) y la contraseña (la protege el
+      acceso local); también de las listas de campos que los nombraban.
+    - El checkout: faltan `pedido`/`subtotal`/`producto` en las líneas → se
+      declaran; `campo_fecha` y `campo_total` toman su tipo; lo obligatorio que el
+      checkout no deriva deja de serlo; una referencia del pedido a sus líneas
+      (relación al revés) se quita.
+    - Columnas y campos de bloque que apuntan a un campo inexistente se quitan.
+    """
+    if not isinstance(datos, dict):
+        return datos
+    modelos = [m for m in (datos.get("modelos") or []) if isinstance(m, dict)]
+    por_modelo = {m.get("id"): m for m in modelos}
+    acciones = [a for a in (datos.get("acciones") or []) if isinstance(a, dict)]
+    secciones = [s for s in (datos.get("secciones") or []) if isinstance(s, dict)]
+
+    # 1. Campos que no son del modelo: id del kit y secretos.
+    for modelo in modelos:
+        campos = [c for c in (modelo.get("campos") or []) if isinstance(c, dict)]
+        quitar = {c.get("id") for c in campos
+                  if c.get("id") in _CAMPOS_DEL_KIT
+                  or _RE_CAMPO_SECRETO.search(str(c.get("id", "")))
+                  or _RE_CAMPO_SECRETO.search(str(c.get("etiqueta", "")))}
+        if quitar and len(campos) > len(quitar):
+            modelo["campos"] = [c for c in campos if c.get("id") not in quitar]
+            for accion in acciones:
+                if accion.get("modelo") == modelo.get("id") and isinstance(accion.get("campos"), list):
+                    accion["campos"] = [c for c in accion["campos"] if c not in quitar]
+
+    def campos_de(mid):
+        return {c.get("id"): c for c in (por_modelo.get(mid, {}).get("campos") or [])
+                if isinstance(c, dict)}
+
+    def declarar(mid, campo):
+        if mid in por_modelo and campo["id"] not in campos_de(mid):
+            por_modelo[mid].setdefault("campos", []).append(campo)
+
+    # 1b. El carrito sobre un modelo de líneas («CarritoItem»: referencia a producto +
+    # cantidad) en vez del catálogo. El kit guarda las líneas del carrito: la acción
+    # pasa al modelo de productos y el modelo de líneas, sin otro uso, se quita.
+    quitados = set()
+    for accion in acciones:
+        if accion.get("tipo") != "carrito" or accion.get("modelo") not in por_modelo:
+            continue
+        mid = accion["modelo"]
+        precio = accion.get("campo_precio")
+        if (campos_de(mid).get(precio) or {}).get("tipo") == "numero":
+            continue  # ya apunta al catálogo
+        candidatos = {c.get("modelo") for c in campos_de(mid).values()
+                      if c.get("tipo") == "referencia" and c.get("modelo") in por_modelo
+                      and (campos_de(c.get("modelo")).get(precio) or {}).get("tipo") == "numero"}
+        if len(candidatos) != 1:
+            continue
+        producto = candidatos.pop()
+        accion["modelo"] = producto
+        textos = [cid for cid, c in campos_de(producto).items()
+                  if c.get("tipo", "texto") in ("texto", "area")]
+        if accion.get("campo_titulo") not in textos and textos:
+            accion["campo_titulo"] = textos[0]
+        stock = campos_de(producto).get(accion.get("campo_stock"))
+        if accion.get("campo_stock") is not None and (stock or {}).get("tipo") != "numero":
+            accion.pop("campo_stock")
+        solo_lineas = all(c.get("tipo") in ("referencia", "numero") for c in campos_de(mid).values())
+        otro_uso = any(a is not accion and mid in (a.get("modelo"), a.get("modelo_lineas"))
+                       for a in acciones)
+        if solo_lineas and not otro_uso:
+            quitados.add(mid)
+    if quitados:
+        modelos = [m for m in modelos if m.get("id") not in quitados]
+        datos["modelos"] = modelos
+        por_modelo = {m.get("id"): m for m in modelos}
+        for modelo in modelos:
+            modelo["campos"] = [c for c in (modelo.get("campos") or [])
+                                if not (isinstance(c, dict) and c.get("tipo") == "referencia"
+                                        and c.get("modelo") in quitados)]
+
+        def usa_quitado(bloque):
+            if not isinstance(bloque, dict):
+                return False
+            calculos = [bloque.get("calculo"), bloque.get("total_calculo")] + [
+                i.get("calculo") for i in (bloque.get("indicadores") or []) if isinstance(i, dict)]
+            return bloque.get("modelo") in quitados or any(
+                isinstance(c, dict) and c.get("modelo") in quitados for c in calculos)
+
+        for seccion in secciones:
+            seccion["bloques"] = [b for b in (seccion.get("bloques") or []) if not usa_quitado(b)]
+
+    # 2. Checkout: los campos derivados existen, tienen su tipo y son los únicos obligatorios.
+    por_accion = {a.get("id"): a for a in acciones}
+    for accion in acciones:
+        if accion.get("tipo") != "checkout":
+            continue
+        pedido_id, lineas_id = accion.get("modelo"), accion.get("modelo_lineas")
+        producto_id = (por_accion.get(accion.get("carrito")) or {}).get("modelo")
+        if pedido_id in por_modelo:
+            for clave, tipo in (("campo_total", "numero"), ("campo_fecha", "fecha")):
+                campo = campos_de(pedido_id).get(accion.get(clave))
+                if campo is not None and campo.get("tipo") != tipo:
+                    campo["tipo"] = tipo
+                    campo.pop("entero", None) if tipo == "fecha" else None
+            derivados = {accion.get("campo_total"), accion.get("campo_fecha")}
+            por_modelo[pedido_id]["campos"] = [
+                c for c in por_modelo[pedido_id].get("campos", [])
+                if not (c.get("tipo") == "referencia" and c.get("modelo") == lineas_id)]
+            for campo in por_modelo[pedido_id]["campos"]:
+                if campo.get("id") not in derivados:
+                    campo["obligatorio"] = False
+        if lineas_id in por_modelo:
+            mapa = accion.get("campos_linea") if isinstance(accion.get("campos_linea"), dict) else {}
+            existentes = campos_de(lineas_id)
+            refs = {c.get("modelo"): cid for cid, c in existentes.items()
+                    if c.get("tipo") == "referencia"}
+            if producto_id and producto_id not in refs:
+                declarar(lineas_id, {"id": "producto", "etiqueta": "Producto",
+                                     "tipo": "referencia", "modelo": producto_id,
+                                     "obligatorio": True})
+            if pedido_id and pedido_id not in refs:
+                nombre = mapa.get("pedido") if mapa.get("pedido") not in existentes else None
+                declarar(lineas_id, {"id": _slug_id_app(nombre or "pedido") or "pedido",
+                                     "etiqueta": "Pedido", "tipo": "referencia",
+                                     "modelo": pedido_id, "obligatorio": True})
+            if "subtotal" in mapa and mapa["subtotal"] not in existentes:
+                declarar(lineas_id, {"id": _slug_id_app(str(mapa["subtotal"])) or "subtotal",
+                                     "etiqueta": "Subtotal", "tipo": "numero",
+                                     "obligatorio": True, "min": 0})
+            cantidad = campos_de(lineas_id).get(mapa.get("cantidad"))
+            if cantidad is not None and cantidad.get("tipo") == "numero":
+                cantidad["entero"] = True
+            # Lo obligatorio de una línea solo puede ser lo que el checkout deriva.
+            derivables = {c for c in mapa.values() if isinstance(c, str)}
+            derivables |= {cid for cid, c in campos_de(lineas_id).items()
+                           if c.get("tipo") == "referencia"
+                           or _clave_linea_checkout(cid) is not None}
+            for cid, campo in campos_de(lineas_id).items():
+                if cid not in derivables:
+                    campo["obligatorio"] = False
+
+    # 3. Bloques: alias, acciones disfrazadas de bloque y campos huérfanos.
+    tipos_accion = {a.get("tipo") for a in acciones}
+    ids_seccion = {s.get("id") for s in secciones}
+    for seccion in secciones:
+        bloques = []
+        for bloque in (seccion.get("bloques") or []):
+            if not isinstance(bloque, dict):
+                bloques.append(bloque)
+                continue
+            tipo = _slug_id_app(str(bloque.get("tipo", "")))
+            if bloque.get("tipo") in _BLOQUES_VALIDOS_APP:
+                bloques.append(bloque)
+                continue
+            accion_tipo = _ALIAS_ACCION_BLOQUE.get(tipo)
+            if accion_tipo:
+                # La acción se dibuja en su pantalla; si apuntaba a una que no
+                # existe, la del bloque es la que el modelo quería.
+                for accion in acciones:
+                    if (accion.get("tipo") == accion_tipo
+                            and accion.get("pantalla") not in ids_seccion
+                            and seccion.get("id")):
+                        accion["pantalla"] = seccion["id"]
+                continue
+            if tipo in _ALIAS_BLOQUE_ACCESO and "acceso-local" in tipos_accion:
+                continue
+            if tipo in _ALIAS_BLOQUE_BOTON and bloque.get("accion") in por_accion:
+                # Un botón que dispara una acción declarada: la acción ya dibuja
+                # sus controles en su pantalla.
+                accion = por_accion[bloque["accion"]]
+                if accion.get("pantalla") not in ids_seccion and seccion.get("id"):
+                    accion["pantalla"] = seccion["id"]
+                continue
+            texto = " ".join(str(bloque.get(k) or "").strip()
+                             for k in ("titulo", "subtitulo", "texto") if bloque.get(k)).strip()
+            if tipo in _ALIAS_BLOQUE_TEXTO:
+                if texto:
+                    bloques.append({"tipo": "texto", "origen": bloque.get("origen", "plan"),
+                                    "texto": texto})
+                continue
+            if tipo in _ALIAS_BLOQUE_LISTA:
+                if bloque.get("modelo") in por_modelo and bloque.get("campo_titulo"):
+                    bloques.append({k: v for k, v in bloque.items() if k != "tipo"} | {"tipo": "lista"})
+                continue
+            bloques.append(bloque)  # desconocido: que lo señale el contrato
+        seccion["bloques"] = bloques
+
+        for bloque in seccion["bloques"]:
+            if not isinstance(bloque, dict) or bloque.get("modelo") not in por_modelo:
+                continue
+            existentes = campos_de(bloque["modelo"])
+            if isinstance(bloque.get("columnas"), list):
+                columnas = [c for c in bloque["columnas"]
+                            if not isinstance(c, dict) or c.get("id") in existentes]
+                if columnas:
+                    bloque["columnas"] = columnas
+            for clave in ("campo_detalle", "campo_nota"):
+                if bloque.get(clave) is not None and bloque[clave] not in existentes:
+                    bloque.pop(clave)
+            if isinstance(bloque.get("campos"), list):
+                bloque["campos"] = [c for c in bloque["campos"] if c in existentes]
+
+    # 3b. Un formulario sobre el modelo del acceso local («Registrarse / Iniciar
+    # sesión») solo guardaría un registro sin contraseña ni sesión: acceso falso.
+    # La acción `acceso-local` ya dibuja el registro y el inicio de sesión reales.
+    modelos_acceso = {a.get("modelo") for a in acciones if a.get("tipo") == "acceso-local"}
+    # Igual con un formulario del catálogo cuyo botón promete comprar («Agregar al
+    # carrito»): crearía un producto nuevo. Lo hace la acción carrito.
+    modelos_carrito = {a.get("modelo") for a in acciones if a.get("tipo") == "carrito"}
+    for seccion in secciones:
+        seccion["bloques"] = [
+            b for b in seccion["bloques"]
+            if not (isinstance(b, dict) and b.get("tipo") == "formulario"
+                    and (b.get("modelo") in modelos_acceso
+                         or (b.get("modelo") in modelos_carrito
+                             and _RE_BOTON_COMPRA.search(str(b.get("boton_abrir") or "")))))]
+
+    # 3c. Un panel3d va en la pantalla de su acción: si el modelo lo dejó en otra,
+    # se lleva a la de la acción (o, si esa no existe, la acción viene al panel).
+    por_seccion = {s.get("id"): s for s in secciones}
+    for seccion in list(secciones):
+        for bloque in list(seccion["bloques"]):
+            if not (isinstance(bloque, dict) and bloque.get("tipo") == "panel3d"):
+                continue
+            accion = por_accion.get(bloque.get("accion"))
+            if accion is None or accion.get("pantalla") == seccion.get("id"):
+                continue
+            destino = por_seccion.get(accion.get("pantalla"))
+            if destino is not None:
+                seccion["bloques"].remove(bloque)
+                destino.setdefault("bloques", []).append(bloque)
+            else:
+                accion["pantalla"] = seccion.get("id")
+    for seccion in secciones:
+        if not seccion["bloques"]:
+            # El contrato pide al menos un bloque por pantalla aunque su acción
+            # (carrito, checkout…) ya la llene: queda su título como texto.
+            seccion["bloques"] = [{"tipo": "texto", "origen": "plan",
+                                   "texto": str(seccion.get("titulo") or "")}]
+
+    # 4. Una acción en una pantalla inexistente con un único candidato por nombre.
+    for accion in acciones:
+        if accion.get("pantalla") in ids_seccion or not ids_seccion:
+            continue
+        nombre = _slug_id_app(str(accion.get("pantalla", "")))
+        candidatas = [s.get("id") for s in secciones
+                      if nombre and (nombre in _slug_id_app(str(s.get("id", "")))
+                                     or nombre in _slug_id_app(str(s.get("titulo", ""))))]
+        if len(candidatas) == 1:
+            accion["pantalla"] = candidatas[0]
+        elif not candidatas and nombre and len(secciones) < 8:
+            # Ninguna se le parece: la pantalla que la acción nombra se declara, con
+            # su título como texto; la acción dibuja el resto.
+            titulo = nombre.replace("-", " ").capitalize()
+            secciones.append({"id": nombre, "titulo": titulo,
+                              "bloques": [{"tipo": "texto", "origen": "plan", "texto": titulo}]})
+            datos["secciones"] = secciones
+            ids_seccion.add(nombre)
+            accion["pantalla"] = nombre
+    return datos
+
+
+#: Claves de acción o bloque que nombran un campo del modelo y qué hacer si no existe.
+_CLAVES_CAMPO_APP = ("campo_titulo", "campo_detalle", "campo_nota", "campo_precio",
+                     "campo_stock", "campo_usuario", "campo_fecha", "campo_hora",
+                     "campo_columna", "eje_x")
+_CLAVES_CAMPO_OPCIONALES = frozenset(("campo_detalle", "campo_nota", "campo_hora"))
+#: Tipos de campo que los modelos inventan → su equivalente del catálogo.
+_TIPO_CAMPO_EQUIVALENTE = {
+    **dict.fromkeys(("entero", "integer", "int", "cantidad"), "entero"),
+    **dict.fromkeys(("decimal", "float", "number", "numerico", "moneda", "precio",
+                     "importe", "porcentaje"), "numero"),
+    **dict.fromkeys(("booleano", "boolean", "bool", "si-no", "checkbox"), "booleano"),
+    **dict.fromkeys(("string", "text", "cadena", "url", "enlace", "imagen", "image", "email",
+                     "correo", "telefono", "hora", "color", "slug"), "texto"),
+    **dict.fromkeys(("textarea", "texto-largo", "descripcion", "multilinea"), "area"),
+    **dict.fromkeys(("date", "datetime", "fecha-hora"), "fecha"),
+    **dict.fromkeys(("select", "enum", "opcion", "opciones", "lista"), "seleccion"),
+}
+_MONEDAS_SIMBOLO = {"$": "USD", "US$": "USD", "€": "EUR", "£": "GBP", "¥": "JPY"}
+_RE_PANTALLA_ACCESO = re.compile(r"acceso|cuenta|login|sesion|perfil|registro|usuario")
+
+
+def _completar_kit_app(datos, plan=None):
+    """Completa lo que el kit define y el modelo olvidó o nombró mal, sin inventar contenido.
+
+    Los modelos pequeños (o el respaldo cuando el principal agota su cuota) escriben
+    la etiqueta en vez del id («Buscar»), el tipo de acción en vez de su id
+    («acceso-local») u omiten estructuras cuya forma fija el kit. Repararlo con
+    reintentos del modelo fallaba una y otra vez (NovaTech, 30/11/2026):
+    - Un campo referido por su etiqueta o por un id parecido pasa al id; un
+      `campo_titulo` desconocido toma el primer campo de texto del modelo y un
+      campo opcional desconocido se quita.
+    - Una referencia a acción que es su tipo pasa al id de la única acción de ese tipo.
+    - El checkout sin modelo de pedido o de líneas: se declaran con la forma del kit.
+    - Lo que el plan pide y nadie declaró, si hay una sola forma honesta de hacerlo:
+      acceso local (en la pantalla de su panel3d o de acceso), checkout (junto al
+      carrito), búsqueda (sobre el catálogo) y un total o conteo calculado.
+    """
+    if not isinstance(datos, dict):
+        return datos
+    pedidas = capacidades_pedidas(plan) if plan else frozenset()
+    modelos = [m for m in (datos.get("modelos") or []) if isinstance(m, dict)]
+    datos["modelos"] = modelos
+    acciones = [a for a in (datos.get("acciones") or []) if isinstance(a, dict)]
+    datos["acciones"] = acciones
+    secciones = [s for s in (datos.get("secciones") or []) if isinstance(s, dict)]
+    por_modelo = {m.get("id"): m for m in modelos}
+
+    def campos_de(mid):
+        return [c for c in (por_modelo.get(mid, {}).get("campos") or [])
+                if isinstance(c, dict) and isinstance(c.get("id"), str)]
+
+    def textos_de(mid):
+        return [c["id"] for c in campos_de(mid) if c.get("tipo", "texto") in ("texto", "area")]
+
+    def declarar_modelo(mid, titulo, campos):
+        if mid in por_modelo or len(modelos) >= 8:
+            return mid in por_modelo
+        modelo = {"id": mid, "titulo": titulo, "registros": [], "campos": campos}
+        modelos.append(modelo)
+        por_modelo[mid] = modelo
+        return True
+
+    def libre(base, usados):
+        candidato, n = base, 2
+        while candidato in usados:
+            candidato, n = f"{base}-{n}", n + 1
+        return candidato
+
+    # 0. Tipos de campo fuera del catálogo con un equivalente sin ambigüedad.
+    for modelo in modelos:
+        for campo in campos_de(modelo.get("id")):
+            tipo = _slug_id_app(str(campo.get("tipo") or "texto"))
+            if tipo in TIPOS_CAMPO_APP:
+                continue
+            equivalente = _TIPO_CAMPO_EQUIVALENTE.get(tipo)
+            if equivalente == "entero":
+                campo.update(tipo="numero", entero=True)
+            elif equivalente == "booleano":
+                campo.update(tipo="seleccion", opciones=["Sí", "No"])
+            elif equivalente:
+                campo["tipo"] = equivalente
+        for campo in campos_de(modelo.get("id")):
+            opciones = campo.get("opciones")
+            if campo.get("tipo") == "seleccion" and not (
+                    isinstance(opciones, list) and len({str(o).strip() for o in opciones if
+                                                        str(o).strip()}) >= 2):
+                # Sin opciones que elegir no hay selección: queda como texto libre.
+                campo["tipo"] = "texto"
+                campo.pop("opciones", None)
+
+    # 0a. Moneda: «usd», «$» o «€» al código ISO; sin código claro, formato número.
+    for seccion in secciones:
+        for bloque in seccion.get("bloques") or []:
+            for indicador in (bloque.get("indicadores") or []) if isinstance(bloque, dict) else []:
+                if not isinstance(indicador, dict) or indicador.get("formato") != "moneda":
+                    continue
+                moneda = str(indicador.get("moneda") or "").strip()
+                moneda = _MONEDAS_SIMBOLO.get(moneda, moneda.upper())
+                if re.fullmatch(r"[A-Z]{3}", moneda):
+                    indicador["moneda"] = moneda
+                else:
+                    indicador["formato"] = "numero"
+                    indicador.pop("moneda", None)
+
+    # 0b. Si el plan pide seleccionar los objetos 3D, todos se pueden seleccionar.
+    if "seleccion3d" in pedidas:
+        for objeto in datos.get("objetos3d") or []:
+            if isinstance(objeto, dict):
+                objeto["seleccionable"] = True
+
+    # 1. Campos nombrados por su etiqueta o con otra grafía.
+    def resolver_campos(nodo):
+        mid = nodo.get("modelo")
+        if mid not in por_modelo:
+            return
+        campos = campos_de(mid)
+        ids = {c["id"] for c in campos}
+        por_nombre = {}
+        for c in campos:
+            for nombre in (c["id"], c.get("etiqueta")):
+                if isinstance(nombre, str) and _slug_id_app(nombre):
+                    por_nombre.setdefault(_slug_id_app(nombre), c["id"])
+        tipo_de = {c["id"]: c.get("tipo", "texto") for c in campos}
+        for clave, admitidos in (("campo_titulo", ("texto", "area")),
+                                 ("campo_detalle", ("texto", "area", "fecha", "numero")),
+                                 ("campo_nota", ("texto", "area", "fecha", "numero"))):
+            # Existe pero no es del tipo que el bloque pinta («productoid» es una
+            # referencia): el título pasa al primer texto; un detalle se quita.
+            if nodo.get(clave) in tipo_de and tipo_de[nodo[clave]] not in admitidos:
+                if clave == "campo_titulo" and textos_de(mid):
+                    nodo[clave] = textos_de(mid)[0]
+                elif clave != "campo_titulo":
+                    nodo.pop(clave)
+        for clave in _CLAVES_CAMPO_APP:
+            valor = nodo.get(clave)
+            if valor is None or valor in ids:
+                continue
+            resuelto = por_nombre.get(_slug_id_app(str(valor)))
+            if resuelto:
+                nodo[clave] = resuelto
+            elif clave == "campo_titulo" and textos_de(mid):
+                nodo[clave] = textos_de(mid)[0]
+            elif clave in _CLAVES_CAMPO_OPCIONALES:
+                nodo.pop(clave)
+        if isinstance(nodo.get("campos"), list):
+            nodo["campos"] = [por_nombre.get(_slug_id_app(str(c)), c) for c in nodo["campos"]]
+
+    for accion in acciones:
+        resolver_campos(accion)
+    for seccion in secciones:
+        for bloque in seccion.get("bloques") or []:
+            if isinstance(bloque, dict):
+                resolver_campos(bloque)
+
+    # 2. Referencias a acciones por su tipo.
+    def resolver_accion(valor, tipo_esperado=None):
+        ids = {a.get("id") for a in acciones}
+        if valor in ids:
+            return valor
+        tipo = _ALIAS_ACCION_BLOQUE.get(_slug_id_app(str(valor or "")), tipo_esperado)
+        candidatas = [a for a in acciones if a.get("tipo") == tipo]
+        return candidatas[0]["id"] if len(candidatas) == 1 else valor
+
+    accesos = [a for a in acciones if a.get("tipo") == "acceso-local"]
+    for seccion in secciones:
+        for bloque in seccion.get("bloques") or []:
+            if isinstance(bloque, dict) and bloque.get("tipo") == "panel3d":
+                bloque["accion"] = resolver_accion(bloque.get("accion"), "acceso-local")
+                if bloque["accion"] not in {a.get("id") for a in accesos}:
+                    # Un panel3d solo integra un acceso local («agregar-carrito» no vale).
+                    bloque["accion"] = accesos[0]["id"] if len(accesos) == 1 else None
+    for accion in acciones:
+        if accion.get("tipo") == "checkout":
+            accion["carrito"] = resolver_accion(accion.get("carrito"), "carrito")
+
+    ids_seccion = [s.get("id") for s in secciones if s.get("id")]
+    tipos = {a.get("tipo") for a in acciones}
+
+    # 3a. Un acceso local sobre un modelo de usuarios que nadie declaró: se declara.
+    for accion in acciones:
+        if accion.get("tipo") != "acceso-local" or accion.get("modelo") in por_modelo:
+            continue
+        mid = _slug_id_app(str(accion.get("modelo") or "")) or "usuario"
+        campo = _slug_id_app(str(accion.get("campo_usuario") or "")) or "usuario"
+        if declarar_modelo(mid, "Usuarios", [{"id": campo, "etiqueta": "Usuario",
+                                              "tipo": "texto", "obligatorio": True}]):
+            accion.update(modelo=mid, campo_usuario=campo,
+                          campos=[c for c in (accion.get("campos") or [campo])
+                                  if c in {x["id"] for x in campos_de(mid)}] or [campo])
+
+    # 3. Acceso local: el panel3d que lo integra, o el plan que lo pide.
+    paneles_huerfanos = [(s, b) for s in secciones for b in (s.get("bloques") or [])
+                         if isinstance(b, dict) and b.get("tipo") == "panel3d"
+                         and b.get("accion") not in {a.get("id") for a in acciones}]
+    if "acceso-local" not in tipos and (paneles_huerfanos or "acceso-local" in pedidas):
+        pantalla = (paneles_huerfanos[0][0].get("id") if paneles_huerfanos else next(
+            (s.get("id") for s in secciones
+             if _RE_PANTALLA_ACCESO.search(_slug_id_app(f"{s.get('id', '')} {s.get('titulo', '')}"))),
+            None))
+        usuarios = next((mid for mid in por_modelo if _RE_PANTALLA_ACCESO.search(str(mid))), None)
+        if usuarios is None and declarar_modelo(
+                "usuario", "Usuarios", [{"id": "usuario", "etiqueta": "Usuario",
+                                         "tipo": "texto", "obligatorio": True}]):
+            usuarios = "usuario"
+        campo_usuario = next((c["id"] for c in campos_de(usuarios) if c.get("tipo", "texto") == "texto"),
+                             None) if usuarios else None
+        if pantalla and campo_usuario:
+            aid = libre("acceso-local", {a.get("id") for a in acciones})
+            acciones.append({"id": aid, "tipo": "acceso-local", "pantalla": pantalla,
+                             "modelo": usuarios, "campo_usuario": campo_usuario,
+                             "campos": [campo_usuario]})
+            for seccion, bloque in paneles_huerfanos:
+                bloque["accion"] = aid
+    # El panel3d vive en la pantalla de su acción de acceso.
+    pantalla_de = {a.get("id"): a.get("pantalla") for a in acciones}
+    por_seccion = {s.get("id"): s for s in secciones}
+    for seccion in list(secciones):
+        for bloque in list(seccion.get("bloques") or []):
+            if not (isinstance(bloque, dict) and bloque.get("tipo") == "panel3d"):
+                continue
+            destino = por_seccion.get(pantalla_de.get(bloque.get("accion")))
+            if destino is not None and destino is not seccion and len(destino.get("bloques") or []) < 6:
+                seccion["bloques"].remove(bloque)
+                destino.setdefault("bloques", []).append(bloque)
+                if not seccion["bloques"]:
+                    seccion["bloques"] = [{"tipo": "texto", "origen": "plan",
+                                           "texto": str(seccion.get("titulo") or "")}]
+
+    # 4. Checkout: sus modelos con la forma del kit; si el plan lo pide, junto al carrito.
+    carritos = [a for a in acciones if a.get("tipo") == "carrito" and a.get("modelo") in por_modelo]
+    # Si hay una pantalla del carrito, el carrito (y su checkout) se dibuja ahí, no en
+    # el catálogo (NovaTech en vivo, 30/11/2026: «Carrito» mostraba solo el botón de pedir).
+    pantalla_carrito = next((s.get("id") for s in secciones if re.search(
+        r"carrito|cesta", _slug_id_app(f"{s.get('id', '')} {s.get('titulo', '')}"))), None)
+    if pantalla_carrito and len(carritos) == 1:
+        carritos[0]["pantalla"] = pantalla_carrito
+        for accion in acciones:
+            if accion.get("tipo") == "checkout":
+                accion["pantalla"] = pantalla_carrito
+    if "checkout" in pedidas and "checkout" not in tipos and len(carritos) == 1:
+        acciones.append({"id": libre("checkout", {a.get("id") for a in acciones}),
+                         "tipo": "checkout", "pantalla": carritos[0].get("pantalla"),
+                         "carrito": carritos[0]["id"], "modelo": "pedido",
+                         "modelo_lineas": "linea-pedido", "campo_total": "total",
+                         "campo_fecha": "fecha",
+                         "campos_linea": {"producto": "producto", "pedido": "pedido",
+                                          "cantidad": "cantidad", "precio": "precio",
+                                          "subtotal": "subtotal"}})
+    por_accion = {a.get("id"): a for a in acciones}
+    for accion in acciones:
+        if accion.get("tipo") != "checkout":
+            continue
+        carrito = por_accion.get(accion.get("carrito")) or {}
+        pedido = _slug_id_app(str(accion.get("modelo") or "")) or "pedido"
+        lineas = _slug_id_app(str(accion.get("modelo_lineas") or "")) or "linea-pedido"
+        accion["modelo"], accion["modelo_lineas"] = pedido, lineas
+        total = _slug_id_app(str(accion.get("campo_total") or "")) or "total"
+        fecha = _slug_id_app(str(accion.get("campo_fecha") or "")) or "fecha"
+        accion["campo_total"], accion["campo_fecha"] = total, fecha
+        declarar_modelo(pedido, "Pedidos", [
+            {"id": total, "etiqueta": "Total", "tipo": "numero", "obligatorio": True, "min": 0},
+            {"id": fecha, "etiqueta": "Fecha", "tipo": "fecha", "obligatorio": True}])
+        mapa = accion.get("campos_linea") if isinstance(accion.get("campos_linea"), dict) else {}
+        nombres = {clave: _slug_id_app(str(mapa.get(clave) or clave)) or clave
+                   for clave in ("producto", "pedido", "cantidad", "precio", "subtotal")}
+        if lineas not in por_modelo and carrito.get("modelo") in por_modelo:
+            declarar_modelo(lineas, "Líneas del pedido", [
+                {"id": nombres["producto"], "etiqueta": "Producto", "tipo": "referencia",
+                 "modelo": carrito["modelo"], "obligatorio": True},
+                {"id": nombres["pedido"], "etiqueta": "Pedido", "tipo": "referencia",
+                 "modelo": pedido, "obligatorio": True},
+                {"id": nombres["cantidad"], "etiqueta": "Cantidad", "tipo": "numero",
+                 "entero": True, "obligatorio": True, "min": 1},
+                {"id": nombres["precio"], "etiqueta": "Precio", "tipo": "numero",
+                 "obligatorio": True, "min": 0},
+                {"id": nombres["subtotal"], "etiqueta": "Subtotal", "tipo": "numero",
+                 "obligatorio": True, "min": 0}])
+            accion["campos_linea"] = nombres
+
+    # 4b. Editar y eliminar: el crud existente los permite; sin crud, uno sobre el
+    # catálogo (el modelo del carrito o el único con texto), donde ya se muestra.
+    pide_gestion = {"editar", "eliminar"} & pedidas
+    if pide_gestion:
+        cruds = [a for a in acciones if a.get("tipo") == "crud" and a.get("modelo") in por_modelo]
+        if not cruds:
+            catalogo = carritos[0].get("modelo") if len(carritos) == 1 else None
+            if catalogo is None:
+                ajenos = {a.get("modelo") for a in acciones} | {
+                    a.get("modelo_lineas") for a in acciones}
+                con_texto = [m for m in por_modelo if textos_de(m) and m not in ajenos]
+                catalogo = con_texto[0] if len(con_texto) == 1 else None
+            pantalla = next((s.get("id") for s in secciones for b in (s.get("bloques") or [])
+                             if isinstance(b, dict) and b.get("modelo") == catalogo), None)
+            if catalogo and pantalla and textos_de(catalogo):
+                cruds = [{"id": libre("gestionar", {a.get("id") for a in acciones}),
+                          "tipo": "crud", "pantalla": pantalla, "modelo": catalogo,
+                          "campo_titulo": textos_de(catalogo)[0],
+                          "campos": [c["id"] for c in campos_de(catalogo)][:8]}]
+                acciones.extend(cruds)
+        for crud in cruds[:1]:
+            if "editar" in pide_gestion and not any(c.get("permitir_editar") is True for c in cruds):
+                crud["permitir_editar"] = True
+            if "eliminar" in pide_gestion and not any(c.get("permitir_eliminar") is True
+                                                      for c in cruds):
+                crud["permitir_eliminar"] = True
+
+    # 5. Búsqueda sobre el catálogo (el modelo del carrito, o el único con texto).
+    tipos = {a.get("tipo") for a in acciones}
+    if "busqueda" in pedidas and "busqueda" not in tipos:
+        catalogo = carritos[0] if len(carritos) == 1 else None
+        mid = catalogo.get("modelo") if catalogo else None
+        if mid is None:
+            con_texto = [m for m in por_modelo if textos_de(m)]
+            mid = con_texto[0] if len(con_texto) == 1 else None
+        pantalla = next((b_s.get("id") for b_s in secciones for b in (b_s.get("bloques") or [])
+                         if isinstance(b, dict) and b.get("modelo") == mid), None)
+        pantalla = pantalla or (catalogo or {}).get("pantalla")
+        if mid and pantalla and textos_de(mid):
+            acciones.append({"id": libre("busqueda", {a.get("id") for a in acciones}),
+                             "tipo": "busqueda", "pantalla": pantalla, "modelo": mid,
+                             "campos": textos_de(mid)[:3], "campo_titulo": textos_de(mid)[0]})
+
+    # 5b. Textos vacíos fuera (o el título, si son lo único) y un solo panel3d por
+    # acción y por objeto: el kit integra cada acceso una vez.
+    vistos = set()
+    for seccion in secciones:
+        bloques = []
+        for bloque in seccion.get("bloques") or []:
+            if isinstance(bloque, dict) and bloque.get("tipo") == "texto" and not str(
+                    bloque.get("texto") or "").strip():
+                continue
+            if isinstance(bloque, dict) and bloque.get("tipo") == "panel3d":
+                claves = {("accion", bloque.get("accion")), ("objeto", bloque.get("objeto"))}
+                if claves & vistos:
+                    continue
+                vistos |= claves
+            bloques.append(bloque)
+        seccion["bloques"] = bloques or [{"tipo": "texto", "origen": "plan",
+                                          "texto": str(seccion.get("titulo") or "")}]
+
+    # 6. Un total o un conteo calculado si el plan lo pide y ningún bloque calcula.
+    def calcula(b):
+        return isinstance(b, dict) and ("calculo" in b or "total_calculo" in b or any(
+            isinstance(i, dict) and "calculo" in i for i in (b.get("indicadores") or [])))
+
+    if "calculo" in pedidas and not any(calcula(b) for s in secciones
+                                        for b in (s.get("bloques") or [])):
+        checkout = next((a for a in acciones if a.get("tipo") == "checkout"
+                         and a.get("modelo") in por_modelo), None)
+        if checkout:
+            mid, pantalla = checkout["modelo"], checkout.get("pantalla")
+            indicadores = [
+                {"etiqueta": "Total en pedidos", "formato": "numero",
+                 "calculo": {"operacion": "suma", "modelo": mid, "campo": checkout["campo_total"]}},
+                {"etiqueta": "Pedidos", "formato": "numero",
+                 "calculo": {"operacion": "conteo", "modelo": mid}}]
+        else:
+            mid = next(iter(por_modelo), None)
+            pantalla = next((s.get("id") for s in secciones for b in (s.get("bloques") or [])
+                             if isinstance(b, dict) and b.get("modelo") == mid), None)
+            numericos = [c["id"] for c in campos_de(mid) if c.get("tipo") == "numero"]
+            indicadores = [{"etiqueta": "Registros", "formato": "numero",
+                            "calculo": {"operacion": "conteo", "modelo": mid}}]
+            if numericos:
+                indicadores.insert(0, {"etiqueta": "Total", "formato": "numero",
+                                       "calculo": {"operacion": "suma", "modelo": mid,
+                                                   "campo": numericos[0]}})
+        destino = next((s for s in secciones if s.get("id") == pantalla), None)
+        if mid and destino is not None and len(destino.get("bloques") or []) < 6:
+            destino.setdefault("bloques", []).insert(0, {"tipo": "estadisticas",
+                                                         "indicadores": indicadores})
+    return datos
+
+
+def _normalizar_checkout_app(datos):
+    """Rehace «campos_linea» del checkout cuando su forma es la única falla.
+
+    El contrato pide {producto, pedido, cantidad, precio, subtotal?} → id de campo
+    del modelo de líneas. Los modelos escriben una lista, claves como
+    «precio_unitario» o se dejan una que se deduce sin duda del modelo de líneas
+    (la única referencia al modelo del carrito es «producto»). Solo se reescribe
+    si el resultado queda completo; si no, el contrato lo sigue señalando.
+    """
+    if not isinstance(datos, dict):
+        return datos
+    modelos = {m.get("id"): m for m in (datos.get("modelos") or []) if isinstance(m, dict)}
+    acciones = [a for a in (datos.get("acciones") or []) if isinstance(a, dict)]
+    por_id = {a.get("id"): a for a in acciones}
+    for accion in acciones:
+        if accion.get("tipo") != "checkout":
+            continue
+        lineas = modelos.get(accion.get("modelo_lineas"))
+        if not lineas:
+            continue
+        campos = [c for c in (lineas.get("campos") or [])
+                  if isinstance(c, dict) and isinstance(c.get("id"), str)]
+        ids = {c["id"] for c in campos}
+        crudo = accion.get("campos_linea")
+        mapa = {}
+        if isinstance(crudo, dict):
+            for clave, valor in crudo.items():
+                destino = _clave_linea_checkout(clave)
+                if destino and isinstance(valor, str):
+                    mapa.setdefault(destino, _slug_id_app(valor))
+        elif isinstance(crudo, list):
+            for valor in crudo:
+                destino = _clave_linea_checkout(valor)
+                if destino:
+                    mapa.setdefault(destino, _slug_id_app(valor))
+        mapa = {clave: valor for clave, valor in mapa.items() if valor in ids}
+
+        def unico(condicion):
+            libres = [c["id"] for c in campos
+                      if condicion(c) and c["id"] not in mapa.values()]
+            return libres[0] if len(libres) == 1 else None
+
+        modelo_carrito = (por_id.get(accion.get("carrito")) or {}).get("modelo")
+        for clave in ("producto", "pedido", "cantidad", "precio", "subtotal"):
+            if clave in mapa:
+                continue
+            valor = unico(lambda c, k=clave: _clave_linea_checkout(c["id"]) == k)
+            if valor is None and clave == "producto":
+                valor = unico(lambda c: c.get("tipo") == "referencia"
+                              and c.get("modelo") == modelo_carrito)
+            if valor is None and clave == "pedido":
+                valor = unico(lambda c: c.get("tipo") == "referencia"
+                              and c.get("modelo") == accion.get("modelo"))
+            if valor is None and clave == "cantidad":
+                valor = unico(lambda c: c.get("tipo") == "numero" and c.get("entero"))
+            if valor is not None:
+                mapa[clave] = valor
+        if {"producto", "pedido", "cantidad", "precio"}.issubset(mapa):
+            accion["campos_linea"] = mapa
+    return datos
 
 
 def _normalizar_consulta(texto):
@@ -1359,7 +2323,8 @@ _FORMA_APP += (
     "campos declarados, sin resultados inventados.\n"
     "- carrito: modelo de productos, campo_titulo, campo_precio y campo_stock opcional. "
     "El kit admite un único carrito por app. El stock debe ser numérico y entero; las "
-    "líneas guardan producto y cantidad.\n"
+    "líneas guardan producto y cantidad y las guarda el kit: no declares un modelo "
+    "Carrito ni CarritoItem aunque el plan lo describa, ni bloques que lo listen.\n"
     "- checkout: carrito, modelo del pedido, modelo_lineas, campo_total, campo_fecha y "
     "campos_linea con producto, pedido, cantidad, precio y subtotal opcional. Deriva "
     "totales, precios y subtotales, crea pedido y líneas, y vacía el carrito en una "
@@ -1698,6 +2663,18 @@ class EspecialistaCodigo:
         except Exception as error:
             print(f"[Código] no pude actualizar el progreso: {error}")
 
+    @staticmethod
+    def _resultado_pausa_cuota(esp):
+        """La pausa por cuota es un fallo reanudable, no una entrega."""
+        mensaje = (f"El trabajo de «{esp.titulo}» quedó pausado por la cuota diaria. "
+                   "Su estado se guardó en .dark_project.json.")
+        return {"ok": False, "mensaje": mensaje, "error": mensaje,
+                "datos": {"etapa": "cuota", "pausado": True}}
+
+    def _proyecto_pausado(self):
+        estado = self._estado_proyecto_activo or {}
+        return str(estado.get("estado", "")).startswith(("pausado", "esperando_reinicio"))
+
     def _guardar_estado_proyecto_activo(self, **cambios):
         """Actualiza el manifiesto del proyecto mientras se construye o se pausa."""
         if self._estado_proyecto_activo is None:
@@ -1804,7 +2781,15 @@ class EspecialistaCodigo:
                 "codigo", session=self._http, por_funcion=self._chat_provider)
         return self._trabajo
 
-    def _llamar_online(self, user, system, extension, max_tokens=4000):
+    @staticmethod
+    def _opciones_salida(max_tokens, min_tokens=None):
+        """`min_output_tokens` le dice al remoto por debajo de qué recorte no cabe."""
+        opciones = {"max_output_tokens": max_tokens}
+        if min_tokens:
+            opciones["min_output_tokens"] = min(int(min_tokens), int(max_tokens))
+        return opciones
+
+    def _llamar_online(self, user, system, extension, max_tokens=4000, min_tokens=None):
         """Modelo de nube del proyecto, en modo paciente.
 
         Un límite por minuto se espera y el trabajo sigue con el mismo modelo.
@@ -1825,7 +2810,7 @@ class EspecialistaCodigo:
                     {"role": "system", "content": system},
                     {"role": "user", "content": user},
                 ], response_format="json" if extension == "json" else None,
-                options={"max_output_tokens": max_tokens}),
+                options=self._opciones_salida(max_tokens, min_tokens)),
                 al_esperar=self._al_esperar_cuota)
         except Exception as e:
             if getattr(e, "diario", False):
@@ -1838,7 +2823,7 @@ class EspecialistaCodigo:
                         {"role": "system", "content": system},
                         {"role": "user", "content": user},
                     ], response_format="json" if extension == "json" else None,
-                    options={"max_output_tokens": max_tokens})
+                    options=self._opciones_salida(max_tokens, min_tokens))
                     for _intento in range(2):
                         try:
                             resultado = proveedor.complete_paciente(
@@ -2863,6 +3848,7 @@ class EspecialistaCodigo:
         })
         estado["busquedas_edicion"] = anotaciones[-20:]
 
+    @_un_proyecto_a_la_vez
     def modificar_ultimo_proyecto(self, pedido):
         """Busca un cambio en el último mapa y verifica el parche antes de entregarlo."""
         pedido = (pedido or "").strip()
@@ -2926,9 +3912,18 @@ class EspecialistaCodigo:
             "y deje buscar/reemplazar vacíos.\n"
             f"Contenido actual:\n{contenido}"
         )
+        if salida_que_cabe(
+                estimar_tokens_texto(_SYSTEM_PARCHE_PUNTUAL) + estimar_tokens_texto(prompt) + 16,
+                _TOPE_PETICION_APP, _SALIDA_PARCHE, HOLGURA_RAZONAMIENTO_TOKENS) < _SALIDA_PARCHE:
+            # La pieza entera viaja en el prompt: si no cabe con su parche, el proveedor
+            # la rechazaría con un 413 y se diría un «no pude» genérico.
+            self._registrar_busqueda_edicion(estado, pedido, destino, "pieza_fuera_de_presupuesto")
+            self._escribir_json_atomico(manifiesto, estado)
+            return (f"La pieza «{destino.get('nombre')}» es demasiado extensa para el "
+                    "presupuesto de una edición puntual. No he modificado el proyecto.")
         try:
             ok, texto = self._llamar_online(
-                prompt, _SYSTEM_PARCHE_PUNTUAL, "json", max_tokens=1000)
+                prompt, _SYSTEM_PARCHE_PUNTUAL, "json", max_tokens=_SALIDA_PARCHE)
         except Exception as error:
             return f"No pude preparar el cambio puntual: {error}"
         parche = self._leer_json_incrustado(texto) if ok else None
@@ -2972,7 +3967,11 @@ class EspecialistaCodigo:
                 self._escribir_json_atomico(manifiesto, estado)
                 return ("No encontré el plan aprobado de esta app. "
                         "No he modificado el proyecto para no introducir datos sin procedencia.")
-            normalizado, errores_app = validar_app(self._leer_json_incrustado(nuevo), plan_texto=plan_texto)
+            editado = self._leer_json_incrustado(nuevo)
+            if isinstance(editado, dict):
+                editado = _normalizar_checkout_app(_completar_kit_app(
+                    _sanear_esquema_app(_normalizar_ids_app(editado)), plan_texto))
+            normalizado, errores_app = validar_app(editado, plan_texto=plan_texto)
             if errores_app:
                 self._registrar_busqueda_edicion(estado, pedido, destino, "app_json_invalido")
                 self._escribir_json_atomico(manifiesto, estado)
@@ -4000,14 +4999,20 @@ class EspecialistaCodigo:
         )
         if hallazgos_revision:
             pedido += ("\n\nLa revisión anterior encontró estos problemas. Corrige el JSON "
-                       "completo para resolverlos:\n- " + "\n- ".join(hallazgos_revision))
+                       "completo para resolverlos:\n- "
+                       + "\n- ".join(_hallazgos_para_prompt(hallazgos_revision)))
         mundo, errores = None, ("sin respuesta del modelo",)
         original = pedido
         for _intento in range(3):
             ok, texto = self._llamar_online(pedido, _SYSTEM_MUNDO, "json", max_tokens=2600)
             if not ok:
                 print(f"[Código] mundo inmersivo: el modelo no respondió ({texto})")
-                return None, (texto,)
+                if _fallo_llamada_fatal(texto) or self._proyecto_pausado():
+                    return None, (texto,)
+                mundo, errores = None, (f"el modelo no devolvió una respuesta válida: {texto}",)
+                pedido = (original + "\n\nLa respuesta anterior no llegó completa. Responde "
+                          "SOLO con el objeto JSON, con textos breves.")
+                continue
             datos = self._leer_json_incrustado(texto)
             mundo, errores = validar_mundo(datos)
             if not errores:
@@ -4188,6 +5193,7 @@ class EspecialistaCodigo:
         self._escribir_texto_atomico(os.path.join(carpeta, "index.html"), pagina)
         return os.path.join(carpeta, "index.html"), avisos
 
+    @_un_proyecto_a_la_vez
     def generar_web_inmersiva(self, esp, ruta_especificacion, ruta_destino):
         """Del plan aprobado a una web inmersiva lista para abrir con doble clic."""
         self._modelos_usados.clear()
@@ -4214,11 +5220,16 @@ class EspecialistaCodigo:
             mundo, errores = self._componer_mundo(esp, huella)
             if mundo is None:
                 if estado.get("estado") == "pausado_cuota_diaria":
-                    return (f"El trabajo de «{esp.titulo}» quedó pausado por la cuota diaria. "
-                            "Su estado se guardó en .dark_project.json.")
+                    return self._resultado_pausa_cuota(esp)
                 estado.update(estado="fallido", errores=list(errores))
+                # Igual que la app de React: sin etapa, el worker dejaba la tarea
+                # Pausada (viva) y un «ram» en los errores reintentaba el paso.
+                etapa = "plan" if validar_coherencia_especificacion(esp) else "composicion"
                 return {"ok": False, "mensaje": "No pude componer el mundo de la web.",
-                        "error": "; ".join(errores)}
+                        "error": "; ".join(errores),
+                        "datos": {"etapa": etapa, "errores": list(errores),
+                                  "especificacion": ruta_especificacion,
+                                  "definitivo": etapa == "composicion"}}
             avisos_estilo = list(errores)
             self._anotar_variedad(huella, mundo)
             self._fase_proyecto = "ensamblado"
@@ -4246,8 +5257,7 @@ class EspecialistaCodigo:
                 except Exception as error:
                     print(f"[Código] no pude aplicar la corrección visual: {error}")
                     if estado.get("estado") == "pausado_cuota_diaria":
-                        return (f"El trabajo de «{esp.titulo}» quedó pausado por la cuota diaria. "
-                                "Su estado se guardó en .dark_project.json.")
+                        return self._resultado_pausa_cuota(esp)
                     revision["hallazgos"].append(
                         "no pude aplicar la corrección sugerida por la revisión")
                     break
@@ -4319,42 +5329,115 @@ class EspecialistaCodigo:
                 "\n\nCombinaciones de presentación usadas en otras apps recientes de D.A.R.K.; "
                 "si el tema lo permite, elige una combinación distinta:\n- "
                 + "\n- ".join(firmas))
+        ejemplo_checkout = ("\n\n" + _EJEMPLO_CHECKOUT_APP
+                            if _RE_PLAN_COMPRA.search(_plan_sin_alcance_excluido(esp)) else "")
         pedido = (
             f"Plan aprobado de «{esp.titulo}»:\n\n{plan}\n\n"
             "Compón la app. Responde SOLO con el JSON, con esta forma:\n"
-            f"{_FORMA_APP}{variedad_previa}"
+            f"{_FORMA_APP}{ejemplo_checkout}{variedad_previa}"
         )
         if hallazgos_revision:
             pedido += ("\n\nLa revisión anterior encontró estos problemas. Corrige el JSON "
-                       "completo para resolverlos:\n- " + "\n- ".join(hallazgos_revision))
+                       "completo para resolverlos:\n- "
+                       + "\n- ".join(_hallazgos_para_prompt(hallazgos_revision)))
         app, errores = None, ("sin respuesta del modelo",)
         original = pedido
-        for _intento in range(3):
+        # Un JSON incompleto (sin la acción checkout, una referencia a un campo
+        # que no existe, sin el cálculo de totales) es un fallo de generación del
+        # coder, no una duda de la persona: se repara aquí, con los errores exactos
+        # del validador y el JSON anterior, mientras cada intento progrese.
+        historial = []
+        self._ultimo_json_app = None
+        # El mejor intento entregable (solo avisos de estilo): una reparación posterior
+        # de un modelo débil puede romper lo que ya estaba bien, y no debe perderse.
+        mejor = None
+        base = None  # (errores graves, JSON, errores) del mejor intento para reparar
+        for _intento in range(_INTENTOS_COMPOSICION_APP):
             ok, texto = self._llamar_online(
-                pedido, _SYSTEM_APP, "json", max_tokens=_MAX_TOKENS_APP)
+                pedido, _SYSTEM_APP, "json", max_tokens=_salida_app(_SYSTEM_APP, pedido),
+                min_tokens=_MIN_SALIDA_APP)
             if not ok:
                 print(f"[Código] app de React: el modelo no respondió ({texto})")
-                return None, (texto,)
+                if _fallo_llamada_fatal(texto) or self._proyecto_pausado():
+                    return None, (texto,)
+                # Una generación vacía o que no validó como JSON gasta un intento,
+                # no la composición entera.
+                app, errores, datos = None, (f"el modelo no devolvió una respuesta válida: {texto}",), None
+                historial.append(frozenset(errores))
+                if len(historial) >= 3 and historial[-1] == historial[-2] == historial[-3]:
+                    break
+                pedido = (original + "\n\nLa respuesta anterior no llegó completa. Responde "
+                          "SOLO con el objeto JSON, con textos breves.")
+                continue
             datos = self._leer_json_incrustado(texto, permitir_anidados=False)
             if datos is None:
                 app, errores = None, ("la respuesta no contiene un objeto JSON completo",)
             else:
                 if not str(datos.get("titulo") or "").strip():
                     datos["titulo"] = esp.titulo
+                datos = _normalizar_checkout_app(_completar_kit_app(
+                    _sanear_esquema_app(_normalizar_ids_app(datos)), plan))
+                self._ultimo_json_app = datos
                 app, errores = validar_app(datos, plan_texto=plan)
             if not errores:
                 return app, ()
             print(f"[Código] app de React con errores: {errores}")
-            pedido = (
-                f"{original}\n\n"
-                "Devuelve de nuevo el JSON completo corregido. No copies fragmentos "
-                "de la respuesta anterior.\n"
-                "Tenía estos errores:\n- "
-                + "\n- ".join(e.removeprefix(ESTILO) for e in errores)
-            )
+            if app and all(e.startswith(ESTILO) for e in errores):
+                if mejor is not None:
+                    # Ya hubo un intento de pulir el estilo: no se gasta más cuota.
+                    return min((mejor, (app, errores)), key=lambda par: len(par[1]))
+                mejor = (app, errores)
+            historial.append(frozenset(errores))
+            if len(historial) >= 3 and historial[-1] == historial[-2] == historial[-3]:
+                break  # dos reparaciones seguidas sin progreso: no se gasta más cuota
+            # Se repara desde el mejor JSON hasta ahora, no desde el último: un modelo
+            # pequeño a veces «repara» perdiendo pantallas, y partir de ahí diverge.
+            graves = sum(not e.startswith(ESTILO) for e in errores)
+            if datos is not None and (base is None or graves <= base[0]):
+                base = (graves, datos, errores)
+            if base is not None:
+                pedido = self._pedido_reparacion_app(original, base[1], base[2], _SYSTEM_APP)
+            else:
+                pedido = self._pedido_reparacion_app(original, datos, errores, _SYSTEM_APP)
         if app and errores and all(e.startswith(ESTILO) for e in errores):
             return app, errores
+        if mejor is not None:
+            return mejor
         return None, errores
+
+    @staticmethod
+    def _pedido_reparacion_app(original, datos, errores, sistema=""):
+        """El reintento lleva los errores exactos, cómo repararlos y el JSON anterior.
+
+        Solo las guías de los errores reportados. El JSON anterior va compacto y solo
+        si cabe junto a su reescritura dentro del tope por petición; si no, el
+        reintento se apoya en los errores y las guías.
+        """
+        limpios = [e.removeprefix(ESTILO) for e in errores]
+        guias = []
+        for fragmento, guia in _GUIAS_REPARACION_APP:
+            if any(fragmento in error for error in limpios) and guia not in guias:
+                guias.append(guia)
+        partes = [
+            original,
+            "Devuelve de nuevo el JSON completo corregido. Conserva lo que ya era "
+            "válido y añade o corrige solo lo necesario para resolver cada error.",
+            "Tenía estos errores:\n- " + "\n- ".join(limpios),
+        ]
+        if guias:
+            partes.append("Cómo repararlos según el esquema:\n- " + "\n- ".join(guias))
+        if datos is not None:
+            anterior = json.dumps(datos, ensure_ascii=False, separators=(",", ":"))
+            con_json = "\n\n".join(partes + ["JSON anterior que debes corregir:\n" + anterior])
+            reescritura = int(estimar_tokens_texto(anterior) * _FACTOR_SALIDA_JSON)
+            if (len(anterior) <= _MAX_CARACTERES_JSON_REPARACION
+                    and _salida_app(sistema, con_json) >= max(_MIN_SALIDA_APP, reescritura)):
+                return con_json
+            partes.append("Devuelve el JSON completo desde el plan: no cabe adjuntar el anterior.")
+        else:
+            partes.append("La respuesta anterior se cortó: usa textos más breves para "
+                          "que el JSON completo quepa.")
+        return "\n\n".join(partes)
 
     def _ensamblar_app_react(self, carpeta, app, nombre_npm):
         """Escribe el proyecto en `carpeta`: package.json, Vite, index.html y src/."""
@@ -4427,8 +5510,10 @@ class EspecialistaCodigo:
             return False, "el Gestor de Recursos no respondió; omití la instalación"
         if tareas is None:
             return False, "el Task Manager no respondió; pospuse la instalación"
-        if any(tarea.viva for tarea in tareas):
-            return False, "hay otra tarea activa en el Task Manager; pospuse la instalación"
+        # Solo compite por recursos lo que se está ejecutando: una tarea Pausada o
+        # Pendiente no consume nada y no debe dejar la compilación en espera.
+        if any(tarea.estado_canonico in _ESTADOS_EN_EJECUCION for tarea in tareas):
+            return False, "hay otra tarea en ejecución en el Task Manager; pospuse la instalación"
         libre = min(estado.ram_disponible_mb, estado.presupuesto_restante_mb)
         if libre < _PRESUPUESTO_BUILD_MINIMO_MB:
             return False, (f"el presupuesto seguro disponible es {libre} MB; "
@@ -4523,6 +5608,7 @@ class EspecialistaCodigo:
             self._detener_servidor_app(proceso)
         return revision
 
+    @_un_proyecto_a_la_vez
     def generar_app_react(self, esp, ruta_especificacion, ruta_destino):
         """Compone la app y pide permiso antes de instalar su kit de dependencias."""
         self._modelos_usados.clear()
@@ -4547,13 +5633,27 @@ class EspecialistaCodigo:
             app, errores = self._componer_app(esp, huella=huella)
             if app is None:
                 if estado.get("estado") == "pausado_cuota_diaria":
-                    return (f"El trabajo de «{esp.titulo}» quedó pausado por la cuota diaria. "
-                            "Su estado se guardó en .dark_project.json.")
+                    return self._resultado_pausa_cuota(esp)
                 estado.update(estado="fallido", errores=list(errores))
+                # El último JSON del modelo queda en el proyecto: sin él, un fallo
+                # en vivo solo deja la lista de errores y no se puede diagnosticar.
+                ultimo = getattr(self, "_ultimo_json_app", None)
+                if ultimo is not None:
+                    try:
+                        self._escribir_json_atomico(
+                            os.path.join(carpeta, "composicion_fallida.json"), ultimo)
+                        estado["composicion_fallida"] = "composicion_fallida.json"
+                    except (OSError, TypeError, ValueError) as error:
+                        print(f"[Código] no pude guardar la composición fallida: {error}")
+                # Solo una contradicción del plan aprobado es cosa de la persona
+                # (etapa «plan»). Lo demás es un JSON que el coder no logró reparar
+                # tras sus reintentos: fallo definitivo, sin reabrir Tareas.
+                etapa = "plan" if validar_coherencia_especificacion(esp) else "composicion"
                 return {"ok": False, "mensaje": "No pude componer la app.",
                         "error": "; ".join(errores),
-                        "datos": {"etapa": "composicion", "errores": list(errores),
-                                  "especificacion": ruta_especificacion}}
+                        "datos": {"etapa": etapa, "errores": list(errores),
+                                  "especificacion": ruta_especificacion,
+                                  "definitivo": etapa == "composicion"}}
             nombre_npm = re.sub(r"[^a-z0-9-]+", "-", nombre.replace("_", "-")).strip("-") or "app"
             self._ensamblar_app_react(carpeta, app, nombre_npm)
             estado["composicion"] = app
@@ -4626,8 +5726,7 @@ class EspecialistaCodigo:
                     except Exception as error:
                         print(f"[Código] no pude aplicar la corrección de la app: {error}")
                         if estado.get("estado") == "pausado_cuota_diaria":
-                            return (f"El trabajo de «{esp.titulo}» quedó pausado por la cuota diaria. "
-                                    "Su estado se guardó en .dark_project.json.")
+                            return self._resultado_pausa_cuota(esp)["mensaje"]
                         hallazgos.append("no pude aplicar la corrección sugerida por la revisión")
                         break
                     app = corregida
@@ -4662,14 +5761,16 @@ class EspecialistaCodigo:
             def instalar_y_verificar():
                 # La confirmación llega después de que generar_app_react haya
                 # terminado; se vuelve a enlazar el manifiesto durante este callback.
-                self._estado_proyecto_activo = estado
-                self._ruta_estado_proyecto_activo = estado_path
-                try:
-                    return ejecutar_instalacion_confirmada()
-                finally:
-                    self._estado_proyecto_activo = None
-                    self._ruta_estado_proyecto_activo = None
-                    self._fase_proyecto = ""
+                with _CANDADO_PROYECTOS:
+                    self._estado_proyecto_activo = estado
+                    self._ruta_estado_proyecto_activo = estado_path
+                    try:
+                        return ejecutar_instalacion_confirmada()
+                    finally:
+                        self._estado_proyecto_activo = None
+                        self._ruta_estado_proyecto_activo = None
+                        self._fase_proyecto = ""
+                        self._liberar_coder()
 
             estado.update(estado="esperando_confirmacion_instalacion")
             return self._confirmar_instalacion(instalar_y_verificar)

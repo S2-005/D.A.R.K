@@ -810,7 +810,8 @@ class EspecialistaTareas:
     FRASES_DECIDE_TU = (
         "decide tu", "decide tú", "decidelo tu", "decídelo tú", "lo demas decidelo",
         "lo demás decídelo", "elige tu", "elige tú", "como veas", "lo que veas mejor",
-        "sorprendeme", "sorpréndeme",
+        "hazlo tu", "hazlo tú", "haz tu", "haz tú", "hazlo todo", "encargate",
+        "encárgate", "tu decides", "tú decides", "sorprendeme", "sorpréndeme",
     )
     PLAN_TTL_SEGUNDOS = 20 * 60
     # El modo guiado pregunta solo lo que es de la persona decidir; lo técnico
@@ -1104,8 +1105,23 @@ class EspecialistaTareas:
             if recuperando:
                 plan["recuperacion_anterior"] = {
                     clave: plan["especificacion"].seccion(clave) for clave in faltan}
-            if not self._redactar("La persona te deja decidir lo que falta.", faltan,
-                                  completar=True):
+            errores_coherencia = list(plan.get("errores_coherencia") or [])
+            if errores_coherencia:
+                plan["coherencia_reescrita"] = True
+                claves = self._todas()
+                instruccion = (
+                    "La persona te deja decidir cómo corregir el MVP. Corrige estas "
+                    "contradicciones o promesas que el kit no puede cumplir. Conserva "
+                    "el pedido de la persona, no inventes datos operativos ni "
+                    "funcionalidad y no apruebes una capacidad que el kit no ejecuta. "
+                    "El fondo 3D, si se mantiene, es decorativo y no hardware "
+                    "flotante seleccionable. Errores que debes resolver:\n- "
+                    + "\n- ".join(errores_coherencia))
+            else:
+                claves = faltan
+                instruccion = "La persona te deja decidir lo que falta."
+            if not self._redactar(instruccion, claves, completar=True,
+                                  solo_cambios=bool(errores_coherencia)):
                 plan.pop("recuperacion_anterior", None)
                 return {"decir": "Sin un modelo libre no puedo decidirlo yo. Sigamos: "
                                  + self._pregunta_de(hueco)}

@@ -16,7 +16,9 @@ if str(DARK_PYTHON) not in sys.path:
 
 from especialistas.especialista_tareas import EspecialistaTareas
 from especialistas.especialista_codigo import EspecialistaCodigo
-from contratos.especialista import SECCIONES_ESPECIFICACION, leer_especificacion
+from contratos.especialista import (
+    SECCIONES_ESPECIFICACION, leer_especificacion, validar_coherencia_especificacion,
+)
 from nucleo.identidades.guardia import reparar_tuteo
 
 
@@ -90,6 +92,26 @@ SPEC_PERSISTENCIA_CONTRADICTORIA = SPEC_COMPLETA.replace(
     "- MVP: anotar y listar gastos persistentes en localStorage.").replace(
     "Gasto: importe, categoría, fecha y nota; en localStorage.",
     "Gasto: importe, categoría, fecha y nota; solo en memoria, sin persistencia.")
+
+ERROR_FONDO_3D = (
+    "el fondo 3D es decorativo: no presentes CPU, GPU o RAM como hardware "
+    "flotante seleccionable")
+
+SPEC_HARDWARE_CONTRADICTORIO = SPEC_COMPLETA.replace(
+    "Anotar gastos del hogar y ver en qué se va el dinero.",
+    "Tienda inmersiva con efectos 3D y hardware interactivo.").replace(
+    "- Inicio: total del mes y últimos gastos.",
+    "- Tienda inmersiva 3D: fondo decorativo 3D no interactivo con estética de hardware.").replace(
+    "Sobria y densa.",
+    "CPU, GPU y RAM flotantes y seleccionables en 3D.\nSobria y densa.")
+
+SPEC_HARDWARE_DECORATIVO = SPEC_HARDWARE_CONTRADICTORIO.replace(
+    "Tienda inmersiva con efectos 3D y hardware interactivo.",
+    "Tienda inmersiva con un fondo decorativo.").replace(
+    "- Tienda inmersiva 3D: fondo decorativo 3D no interactivo con estética de hardware.",
+    "- Tienda inmersiva: fondo decorativo con estética de hardware.").replace(
+    "CPU, GPU y RAM flotantes y seleccionables en 3D.",
+    "Fondo 3D decorativo y no interactivo.")
 
 
 class PruebaPlanificadorDeProyectos(unittest.TestCase):
@@ -239,6 +261,59 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
                 self.assertIn("contradic", resultado["decir"].lower())
                 self.assertNotIn("traspaso", tareas.atender_planificacion("sí, constrúyelo"))
                 self.assertTrue(tareas.planificacion_activa())
+
+    def test_delegar_corrige_toda_la_coherencia_y_pide_aprobacion(self):
+        original = leer_especificacion(SPEC_HARDWARE_CONTRADICTORIO)
+        for frase in ("hazlo tú", "haz tú los elementos", "hazlo todo", "decide tú"):
+            with self.subTest(frase=frase):
+                tareas = self.tareas(SPEC_HARDWARE_CONTRADICTORIO,
+                                     SPEC_HARDWARE_CONTRADICTORIO,
+                                     SPEC_HARDWARE_CONTRADICTORIO,
+                                     SPEC_HARDWARE_CONTRADICTORIO,
+                                     SPEC_HARDWARE_DECORATIVO)
+
+                inicio = tareas.iniciar_planificacion("hazme una tienda de componentes", "rapido")
+
+                self.assertIn("¿Qué debe quedar en el MVP?", inicio["decir"])
+                self.assertEqual(tareas._pensar.call_count, 4, "solo hay una reescritura automática")
+                self.assertEqual(tareas._plan["errores_coherencia"], [ERROR_FONDO_3D])
+
+                resultado = tareas.atender_planificacion(frase)
+
+                self.assertEqual(tareas._pensar.call_count, 5, "delegar exige otra reescritura")
+                prompt = tareas._pensar.call_args.args[0]
+                self.assertIn("La persona te deja decidir", prompt)
+                self.assertIn("Conserva el pedido de la persona", prompt)
+                self.assertIn("no inventes datos operativos", prompt.lower())
+                self.assertIn("decorativo", prompt.lower())
+                self.assertIn("no hardware flotante seleccionable", prompt.lower())
+                self.assertIn(ERROR_FONDO_3D, prompt)
+                self.assertNotIn("traspaso", resultado)
+                self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
+                self.assertEqual(tareas._plan["errores_coherencia"], [])
+                self.assertTrue(resultado["decir"].endswith("¿Lo construyo, o desea cambiar algo?"))
+                self.assertTrue(tareas.planificacion_activa())
+                esp = tareas._plan["especificacion"]
+                self.assertEqual(validar_coherencia_especificacion(esp), ())
+                self.assertEqual(esp.seccion("vision"), "Tienda inmersiva con un fondo decorativo.")
+                self.assertIn("Fondo 3D decorativo y no interactivo.", esp.seccion("visual"))
+                for clave in ("usuarios", "datos", "funcionalidades", "stack", "criterios",
+                              "fuera_de_alcance"):
+                    self.assertEqual(esp.seccion(clave), original.seccion(clave),
+                                     "delegar no inventa datos ni funcionalidad")
+
+    def test_delegar_no_aprueba_si_la_contradiccion_persiste(self):
+        tareas = self.tareas(SPEC_HARDWARE_CONTRADICTORIO)
+        tareas.iniciar_planificacion("hazme una tienda de componentes", "rapido")
+
+        resultado = tareas.atender_planificacion("decide tú")
+
+        self.assertEqual(tareas._pensar.call_count, 5)
+        self.assertNotIn("traspaso", resultado)
+        self.assertEqual(tareas._plan["estado"], "preguntando")
+        self.assertEqual(tareas._plan["errores_coherencia"], [ERROR_FONDO_3D])
+        self.assertIn("fondo 3D", resultado["decir"])
+        self.assertTrue(tareas.planificacion_activa())
 
     def test_el_traspaso_revalida_la_coherencia_antes_de_cerrar_el_plan(self):
         tareas = self.tareas(SPEC_COMPLETA)

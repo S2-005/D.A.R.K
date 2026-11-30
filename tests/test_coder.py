@@ -589,6 +589,16 @@ React con Vite y TypeScript.
 Sincronizar en la nube.
 """
 
+SPEC_REACT_CONTRADICTORIA = SPEC_REACT.replace(
+    "- MVP: ver y añadir notas.",
+    "- MVP: ver y añadir notas con carrito y checkout.").replace(
+    "Sincronizar en la nube.", "Carrito y checkout.")
+
+SPEC_REACT_CON_COBERTURA = SPEC_REACT.replace(
+    "- MVP: ver y añadir notas.",
+    "- MVP: búsqueda de notas, carrito, checkout y acceso-local.")
+
+
 APP_JSON = json.dumps({
     "titulo": "Bitácora", "descripcion": "Notas rápidas.", "personalidad": "tecnica",
     "navegacion": "superior", "fondo3d": True, "persistencia": True,
@@ -795,6 +805,70 @@ class PruebasAppReact(unittest.TestCase):
             self.assertIn(clave, pedido)
         self.assertIn("deben existir en el modelo indicado", pedido)
 
+    def test_el_prompt_enseña_el_catalogo_cerrado_de_acciones(self):
+        from contratos.especialista import leer_especificacion
+        coder = self.coder(APP_JSON)
+
+        coder._componer_app(leer_especificacion(SPEC_REACT))
+
+        pedido = coder._llamar_online.call_args.args[0]
+        for accion in ("crud", "busqueda", "carrito", "checkout", "acceso-local",
+                       "mensajes_locales", "enlace"):
+            self.assertIn(accion, pedido)
+        self.assertIn("referencia", pedido)
+        self.assertIn("entero", pedido)
+        self.assertIn("decimales", pedido)
+        self.assertIn("fondo decorativo", pedido)
+
+    def test_la_composicion_exige_las_capacidades_declaradas_por_el_mvp(self):
+        from contratos.especialista import leer_especificacion
+        self.spec.write_text(SPEC_REACT_CON_COBERTURA, encoding="utf-8")
+        coder = self.coder(*(APP_JSON for _ in range(3)))
+
+        with patch("builtins.print"):
+            app, errores = coder._componer_app(leer_especificacion(SPEC_REACT_CON_COBERTURA))
+
+        self.assertIsNone(app)
+        texto = "\n".join(errores)
+        for accion in ("busqueda", "carrito", "checkout", "acceso-local"):
+            self.assertIn(accion, texto)
+
+    def test_la_composicion_no_convierte_fuera_de_alcance_en_requisitos(self):
+        from contratos.especialista import leer_especificacion
+        especificacion = SPEC_REACT.replace("Sincronizar en la nube.", "Checkout y carrito.")
+        coder = self.coder(*(APP_JSON for _ in range(3)))
+
+        app, errores = coder._componer_app(leer_especificacion(especificacion))
+
+        self.assertIsNotNone(app, errores)
+        self.assertEqual(errores, ())
+        pedido = coder._llamar_online.call_args.args[0]
+        self.assertIn("## Fuera de alcance", pedido)
+
+    def test_un_plan_contradictorio_no_gasta_llamadas_de_composicion(self):
+        from contratos.especialista import leer_especificacion
+        coder = self.coder(APP_JSON)
+
+        app, errores = coder._componer_app(leer_especificacion(SPEC_REACT_CONTRADICTORIA))
+
+        self.assertIsNone(app)
+        self.assertTrue(any("contradic" in error.lower() for error in errores), errores)
+        coder._llamar_online.assert_not_called()
+
+    def test_react_no_cambia_su_estado_si_falla_el_guardado(self):
+        kit = DARK_PYTHON / "especialistas" / "kit" / "apps"
+        cascaron = (kit / "Cascaron.tsx").read_text(encoding="utf-8")
+        inicio = cascaron.index("function useAlmacen")
+        bloque = cascaron[inicio:cascaron.index("\nfunction Estadisticas", inicio)]
+        self.assertIn("if (error)", bloque)
+        error = bloque.index("const error = guardarAlmacen")
+        condicional = bloque.index("if (error)", error)
+        actual = bloque.index("actual.current = siguiente")
+        estado = bloque.index("setEstado(siguiente)")
+        self.assertLess(condicional, actual)
+        self.assertLess(actual, estado)
+        self.assertIn("return error", bloque[condicional:actual])
+
     def test_instalar_y_compilar_queda_detras_de_confirmar_accion(self):
         coder = self.coder(APP_JSON)
         coder._confirmar_instalacion = Mock(return_value="¿Autoriza instalar?")
@@ -962,6 +1036,7 @@ class PruebasAppReact(unittest.TestCase):
         self.assertEqual([llamada.args[1] for llamada in coder._comando_npm.call_args_list],
                          ["instalar", "probar", "compilar"])
         self.assertIn("no habrá cuentas de usuario", mensaje)
+        self.assertIn("fondo decorativo 3D activo", mensaje)
         self.assertIn("No quedaron hallazgos pendientes", mensaje)
         self.assertIn("http://127.0.0.1:4173/", mensaje)
         abrir.assert_not_called()
@@ -1144,6 +1219,40 @@ class PruebasRevisionVisual(unittest.TestCase):
         self.spec = self.raiz / "cumbre.md"
         self.spec.write_text(SPEC_INMERSIVA, encoding="utf-8")
 
+    def _app_sonda(self, *, modelos, secciones, acciones=(), persistencia=True, clave):
+        return {
+            "titulo": "Sonda", "descripcion": "Prueba funcional.", "idioma": "es",
+            "personalidad": "sobria", "navegacion": "superior", "fondo3d": False,
+            "persistencia": persistencia, "clave_almacenamiento": clave,
+            "modelos": modelos, "secciones": secciones, "acciones": list(acciones),
+        }
+
+    def _sondear(self, nombre, html, app):
+        from especialistas import revisor_visual
+        if not revisor_visual.electron_disponible():
+            self.skipTest("Electron no está disponible")
+        pagina = self.raiz / nombre
+        pagina.write_text(html, encoding="utf-8")
+        capturas, error = revisor_visual.capturar_pantallas(
+            pagina.as_uri(), str(self.raiz), anchos=((400, 300),), espera_ms=50, app=app)
+        self.assertIsNone(error)
+        self.assertTrue(capturas[0].ok, capturas[0].error)
+        return capturas[0].comprobaciones["funcional"]
+
+    def _app_acceso_sonda(self, clave):
+        return self._app_sonda(
+            clave=clave,
+            modelos=[{"id": "usuarios", "titulo": "Usuarios", "registros": [], "campos": [
+                {"id": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": True},
+                {"id": "correo", "etiqueta": "Correo", "tipo": "texto", "obligatorio": True},
+            ]}],
+            secciones=[{"id": "cuenta", "titulo": "Cuenta", "bloques": [
+                {"tipo": "texto", "origen": "plan", "texto": "Cuenta local."},
+            ]}],
+            acciones=[{"id": "acceso-usuarios", "tipo": "acceso-local", "pantalla": "cuenta",
+                       "modelo": "usuarios", "campo_usuario": "correo",
+                       "campos": ["nombre", "correo"]}])
+
     def test_arma_la_url_de_archivo_y_pasa_la_direccion_visual_y_los_criterios(self):
         from contratos.especialista import leer_especificacion
         coder = EspecialistaCodigo(chat_provider=Mock())
@@ -1237,6 +1346,328 @@ class PruebasRevisionVisual(unittest.TestCase):
         self.assertTrue(capturas[0].ok, capturas[0].error)
         self.assertEqual(capturas[0].comprobaciones["textos_bajo_contraste"], 1)
 
+    def test_la_sonda_comprueba_todos_los_formularios_y_no_genera_numeros_imposibles(self):
+        html = (
+            "<!doctype html><html><head><meta charset=\"utf-8\">"
+            "<style>body{background:#f2efe7;color:#111;font:16px sans-serif}</style>"
+            "</head><body>"
+            "<nav><a href=\"#notas\">Notas</a><a href=\"#medidas\">Medidas</a></nav>"
+            "<main data-pantalla=\"notas\">"
+            "<div data-vista=\"notas\"><div data-tipo=\"formulario\">"
+            "<button type=\"button\" class=\"boton\" data-abrir=\"notas\">Nueva nota</button>"
+            "</div><form data-modelo=\"notas\" hidden>"
+            "<input name=\"titulo\"><button type=\"submit\">Guardar</button></form></div>"
+            "<div data-vista=\"medidas\" hidden><div data-tipo=\"formulario\">"
+            "<button type=\"button\" class=\"boton\" data-abrir=\"medidas\">Nueva medida</button>"
+            "</div><form data-modelo=\"medidas\" hidden>"
+            "<input name=\"valor\" type=\"number\"><button type=\"submit\">Guardar</button></form></div>"
+            "</main><script>"
+            "const clave='sonda_formularios';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={notas:[],medidas:[]};localStorage.setItem(clave,JSON.stringify(datos));}"
+            "document.querySelectorAll('nav a').forEach((enlace,indice)=>{"
+            "enlace.onclick=(evento)=>{evento.preventDefault();const id=indice===0?'notas':'medidas';"
+            "document.querySelector('main').dataset.pantalla=id;"
+            "document.querySelectorAll('[data-vista]').forEach((vista)=>{"
+            "vista.hidden=vista.dataset.vista!==id;});};});"
+            "document.querySelectorAll('[data-abrir]').forEach((boton)=>{"
+            "boton.onclick=()=>{document.querySelector('form[data-modelo=\"'+boton.dataset.abrir+'\"]').hidden=false;};});"
+            "document.querySelectorAll('form[data-modelo]').forEach((formulario)=>{"
+            "formulario.onsubmit=(evento)=>{evento.preventDefault();const modelo=formulario.dataset.modelo;"
+            "const valores=modelo==='notas'?{titulo:formulario.elements.titulo.value}"
+            ":{valor:Number(formulario.elements.valor.value)};"
+            "datos[modelo].push({id:'usuario-'+Date.now(),valores});"
+            "localStorage.setItem(clave,JSON.stringify(datos));formulario.hidden=true;};});"
+            "</script></body></html>"
+        )
+        app = self._app_sonda(
+            clave="sonda_formularios",
+            modelos=[
+                {"id": "notas", "titulo": "Notas", "registros": [], "campos": [
+                    {"id": "titulo", "etiqueta": "Título", "tipo": "texto", "obligatorio": True},
+                ]},
+                {"id": "medidas", "titulo": "Medidas", "registros": [], "campos": [
+                    {"id": "valor", "etiqueta": "Valor", "tipo": "numero", "obligatorio": True,
+                     "min": 0.001, "max": 0.002, "decimales": 2},
+                ]},
+            ],
+            secciones=[
+                {"id": "notas", "titulo": "Notas", "bloques": [
+                    {"tipo": "formulario", "modelo": "notas", "campos": ["titulo"],
+                     "boton_abrir": "Nueva nota"},
+                ]},
+                {"id": "medidas", "titulo": "Medidas", "bloques": [
+                    {"tipo": "formulario", "modelo": "medidas", "campos": ["valor"],
+                     "boton_abrir": "Nueva medida"},
+                ]},
+            ])
+
+        funcional = self._sondear("formularios.html", html, app)
+
+        self.assertFalse(funcional["ok"], funcional)
+        self.assertFalse(funcional["cobertura"]["formulario"]["comprobada"])
+        self.assertTrue(any("medidas" in hallazgo or "valor" in hallazgo
+                            for hallazgo in funcional["hallazgos"]), funcional)
+
+    def test_la_sonda_genera_referencias_y_numeros_validos_en_el_formulario_inicial(self):
+        html = (
+            "<!doctype html><html><head><meta charset=\"utf-8\"></head><body>"
+            "<nav><a href=\"#notas\">Notas</a></nav><main data-pantalla=\"notas\">"
+            "<div data-tipo=\"formulario\"><button type=\"button\" class=\"boton\">Nueva nota</button></div>"
+            "<form data-modelo=\"notas\" hidden>"
+            "<input name=\"titulo\"><input name=\"referencia\">"
+            "<input name=\"cantidad\" type=\"number\" step=\"1\">"
+            "<input name=\"ratio\" type=\"number\" step=\"any\">"
+            "<button type=\"submit\">Guardar</button></form>"
+            "</main><script>"
+            "const clave='sonda_valores_iniciales';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={productos:[{id:'inicial-productos-1',valores:{nombre:'Producto'}}],notas:[]};"
+            "localStorage.setItem(clave,JSON.stringify(datos));}"
+            "document.querySelector('button.boton').onclick=()=>{document.querySelector('form').hidden=false;};"
+            "document.querySelector('form').onsubmit=(evento)=>{evento.preventDefault();"
+            "const formulario=evento.currentTarget;"
+            "const valores={titulo:formulario.elements.titulo.value,referencia:formulario.elements.referencia.value,"
+            "cantidad:Number(formulario.elements.cantidad.value),ratio:Number(formulario.elements.ratio.value)};"
+            "if(valores.referencia!=='inicial-productos-1'||!Number.isInteger(valores.cantidad)"
+            "||valores.cantidad<2||valores.cantidad>4||valores.ratio<0.001||valores.ratio>0.02"
+            "||Number(valores.ratio.toFixed(2))!==valores.ratio)return;"
+            "datos.notas.push({id:'usuario-1',valores});localStorage.setItem(clave,JSON.stringify(datos));"
+            "formulario.hidden=true;};"
+            "</script></body></html>"
+        )
+        app = self._app_sonda(
+            clave="sonda_valores_iniciales",
+            modelos=[
+                {"id": "productos", "titulo": "Productos", "registros": [
+                    {"origen": "plan", "valores": {"nombre": "Producto"}},
+                ], "campos": [
+                    {"id": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": True},
+                ]},
+                {"id": "notas", "titulo": "Notas", "registros": [], "campos": [
+                    {"id": "titulo", "etiqueta": "Título", "tipo": "texto", "obligatorio": True},
+                    {"id": "referencia", "etiqueta": "Producto", "tipo": "referencia",
+                     "modelo": "productos", "obligatorio": True},
+                    {"id": "cantidad", "etiqueta": "Cantidad", "tipo": "numero",
+                     "obligatorio": True, "min": 2, "max": 4, "entero": True},
+                    {"id": "ratio", "etiqueta": "Ratio", "tipo": "numero", "obligatorio": True,
+                     "min": 0.001, "max": 0.02, "decimales": 2},
+                ]},
+            ],
+            secciones=[{"id": "notas", "titulo": "Notas", "bloques": [
+                {"tipo": "formulario", "modelo": "notas",
+                 "campos": ["titulo", "referencia", "cantidad", "ratio"],
+                 "boton_abrir": "Nueva nota"},
+            ]}])
+
+        funcional = self._sondear("valores-iniciales.html", html, app)
+
+        self.assertTrue(funcional["ok"], funcional)
+        self.assertEqual(funcional["valores"]["referencia"], "inicial-productos-1")
+        self.assertIs(type(funcional["valores"]["cantidad"]), int)
+        self.assertGreaterEqual(funcional["valores"]["cantidad"], 2)
+        self.assertLessEqual(funcional["valores"]["cantidad"], 4)
+        self.assertGreaterEqual(funcional["valores"]["ratio"], 0.001)
+        self.assertLessEqual(funcional["valores"]["ratio"], 0.02)
+        self.assertEqual(funcional["hallazgos"], [])
+
+    def test_la_sonda_rechaza_una_busqueda_que_deja_resultados_ajenos(self):
+        html = (
+            "<!doctype html><html><head><meta charset=\"utf-8\"></head><body>"
+            "<nav><a href=\"#notas\">Notas</a></nav><main data-pantalla=\"notas\">"
+            "<section data-accion=\"buscar-notas\">"
+            "<input data-capacidad=\"busqueda-consulta\">"
+            "<div data-capacidad=\"busqueda-resultados\" data-registros=\"2\"><ul>"
+            "<li data-registro-id=\"n1\"><span>Norte</span><span>Revisar</span></li>"
+            "<li data-registro-id=\"n2\"><span>Sur</span><span>Cerrar</span></li>"
+            "</ul></div></section></main><script>"
+            "localStorage.setItem('sonda_busqueda_estatica',JSON.stringify({notas:["
+            "{id:'n1',valores:{titulo:'Norte',detalle:'Revisar'}},"
+            "{id:'n2',valores:{titulo:'Sur',detalle:'Cerrar'}}]}));"
+            "</script></body></html>"
+        )
+        app = self._app_sonda(
+            clave="sonda_busqueda_estatica",
+            modelos=[{"id": "notas", "titulo": "Notas", "registros": [
+                {"origen": "plan", "valores": {"titulo": "Norte", "detalle": "Revisar"}},
+                {"origen": "plan", "valores": {"titulo": "Sur", "detalle": "Cerrar"}},
+            ], "campos": [
+                {"id": "titulo", "etiqueta": "Título", "tipo": "texto", "obligatorio": True},
+                {"id": "detalle", "etiqueta": "Detalle", "tipo": "texto"},
+            ]}],
+            secciones=[{"id": "notas", "titulo": "Notas", "bloques": [
+                {"tipo": "texto", "origen": "plan", "texto": "Notas."},
+            ]}],
+            acciones=[{"id": "buscar-notas", "tipo": "busqueda", "pantalla": "notas",
+                       "modelo": "notas", "campos": ["titulo", "detalle"],
+                       "campo_titulo": "titulo", "campo_detalle": "detalle"}])
+
+        funcional = self._sondear("busqueda-estatica.html", html, app)
+
+        self.assertFalse(funcional["ok"], funcional)
+        self.assertFalse(funcional["cobertura"]["busqueda"]["comprobada"])
+        self.assertTrue(any("busqueda" in hallazgo for hallazgo in funcional["hallazgos"]), funcional)
+
+    def test_la_sonda_rechaza_un_acceso_que_acepta_contrasena_incorrecta(self):
+        html = (
+            "<!doctype html><html><head><meta charset=\"utf-8\"></head><body>"
+            "<nav><a href=\"#cuenta\">Cuenta</a></nav><main data-pantalla=\"cuenta\">"
+            "<section data-accion=\"acceso-usuarios\">"
+            "<form data-capacidad=\"acceso-registro\">"
+            "<input name=\"nombre\"><input name=\"correo\">"
+            "<input name=\"contrasena\" type=\"password\"><button type=\"submit\">Registrar</button></form>"
+            "<form data-capacidad=\"acceso-inicio\">"
+            "<input name=\"usuario\"><input name=\"contrasena\" type=\"password\">"
+            "<button type=\"submit\">Entrar</button></form></section></main><script>"
+            "const clave='sonda_contrasena_incorrecta';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={usuarios:[]};localStorage.setItem(clave,JSON.stringify(datos));}"
+            "const registro=document.querySelector('[data-capacidad=\"acceso-registro\"]');"
+            "const inicio=document.querySelector('[data-capacidad=\"acceso-inicio\"]');"
+            "const seccion=document.querySelector('[data-accion=\"acceso-usuarios\"]');"
+            "registro.onsubmit=(evento)=>{evento.preventDefault();"
+            "datos.usuarios.push({id:'usuario-'+Date.now(),valores:{nombre:registro.elements.nombre.value,"
+            "correo:registro.elements.correo.value}});localStorage.setItem(clave,JSON.stringify(datos));};"
+            "inicio.onsubmit=(evento)=>{evento.preventDefault();"
+            "if(!inicio.elements.usuario.value||!inicio.elements.contrasena.value)return;"
+            "seccion.querySelectorAll('[data-capacidad=\"acceso-sesion\"]').forEach((nodo)=>nodo.remove());"
+            "const sesion=document.createElement('div');sesion.dataset.capacidad='acceso-sesion';"
+            "sesion.dataset.usuario=inicio.elements.usuario.value;"
+            "const cerrar=document.createElement('button');cerrar.type='button';"
+            "cerrar.dataset.capacidad='acceso-cierre';cerrar.textContent='Cerrar';"
+            "cerrar.onclick=()=>sesion.remove();sesion.append(cerrar);seccion.append(sesion);};"
+            "</script></body></html>"
+        )
+        app = self._app_sonda(
+            clave="sonda_contrasena_incorrecta",
+            modelos=[{"id": "usuarios", "titulo": "Usuarios", "registros": [], "campos": [
+                {"id": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": True},
+                {"id": "correo", "etiqueta": "Correo", "tipo": "texto", "obligatorio": True},
+            ]}],
+            secciones=[{"id": "cuenta", "titulo": "Cuenta", "bloques": [
+                {"tipo": "texto", "origen": "plan", "texto": "Cuenta local."},
+            ]}],
+            acciones=[{"id": "acceso-usuarios", "tipo": "acceso-local", "pantalla": "cuenta",
+                       "modelo": "usuarios", "campo_usuario": "correo",
+                       "campos": ["nombre", "correo"]}])
+
+        funcional = self._sondear("contrasena-incorrecta.html", html, app)
+
+        self.assertFalse(funcional["ok"], funcional)
+        self.assertFalse(funcional["cobertura"]["acceso-local"]["comprobada"])
+        self.assertTrue(any("contraseña" in hallazgo for hallazgo in funcional["hallazgos"]), funcional)
+
+    def test_la_sonda_rechaza_un_crud_que_solo_conserva_el_titulo(self):
+        html = (
+            "<!doctype html><html><head><meta charset=\"utf-8\"></head><body>"
+            "<nav><a href=\"#notas\">Notas</a></nav><main data-pantalla=\"notas\">"
+            "<section data-accion=\"gestionar-notas\">"
+            "<button type=\"button\" data-capacidad=\"crud-abrir\">Crear</button>"
+            "<form data-capacidad=\"crud-crear\" data-modelo=\"notas\" hidden>"
+            "<input name=\"titulo\"><input name=\"texto\"><input name=\"cantidad\" type=\"number\">"
+            "<button type=\"submit\">Guardar</button></form>"
+            "<form data-capacidad=\"crud-editar\" data-modelo=\"notas\" hidden>"
+            "<input name=\"titulo\"><input name=\"texto\"><input name=\"cantidad\" type=\"number\">"
+            "<button type=\"submit\">Guardar cambios</button></form>"
+            "<ul data-capacidad=\"crud-registros\"></ul></section></main><script>"
+            "const clave='sonda_crud_parcial';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={notas:[]};localStorage.setItem(clave,JSON.stringify(datos));}"
+            "const seccion=document.querySelector('[data-accion=\"gestionar-notas\"]');"
+            "const lista=seccion.querySelector('[data-capacidad=\"crud-registros\"]');"
+            "let editando=null;"
+            "function dibujar(){lista.replaceChildren();for(const registro of datos.notas){"
+            "const li=document.createElement('li');li.dataset.registroId=registro.id;"
+            "const titulo=document.createElement('span');titulo.textContent=registro.valores.titulo;"
+            "const editar=document.createElement('button');editar.type='button';"
+            "editar.dataset.capacidad='crud-editar';editar.textContent='Editar';"
+            "editar.onclick=()=>{editando=registro.id;const formulario=seccion.querySelector"
+            "('[data-capacidad=\"crud-editar\"]');formulario.elements.titulo.value=registro.valores.titulo;"
+            "formulario.hidden=false;};li.append(titulo,editar);lista.append(li);}}"
+            "seccion.querySelector('[data-capacidad=\"crud-abrir\"]').onclick=()=>{"
+            "seccion.querySelector('[data-capacidad=\"crud-crear\"]').hidden=false;};"
+            "seccion.querySelector('[data-capacidad=\"crud-crear\"]').onsubmit=(evento)=>{"
+            "evento.preventDefault();const formulario=evento.currentTarget;"
+            "datos.notas.unshift({id:'nota-'+Date.now(),valores:{titulo:formulario.elements.titulo.value}});"
+            "localStorage.setItem(clave,JSON.stringify(datos));formulario.hidden=true;dibujar();};"
+            "seccion.querySelector('[data-capacidad=\"crud-editar\"]').onsubmit=(evento)=>{"
+            "evento.preventDefault();const formulario=evento.currentTarget;"
+            "const registro=datos.notas.find((item)=>item.id===editando);"
+            "registro.valores.titulo=formulario.elements.titulo.value;"
+            "localStorage.setItem(clave,JSON.stringify(datos));formulario.hidden=true;dibujar();};"
+            "dibujar();"
+            "</script></body></html>"
+        )
+        app = self._app_sonda(
+            clave="sonda_crud_parcial",
+            modelos=[{"id": "notas", "titulo": "Notas", "registros": [], "campos": [
+                {"id": "titulo", "etiqueta": "Título", "tipo": "texto", "obligatorio": True},
+                {"id": "texto", "etiqueta": "Texto", "tipo": "area", "obligatorio": True},
+                {"id": "cantidad", "etiqueta": "Cantidad", "tipo": "numero",
+                 "obligatorio": True, "min": 1, "entero": True},
+            ]}],
+            secciones=[{"id": "notas", "titulo": "Notas", "bloques": [
+                {"tipo": "texto", "origen": "plan", "texto": "Notas."},
+            ]}],
+            acciones=[{"id": "gestionar-notas", "tipo": "crud", "pantalla": "notas",
+                       "modelo": "notas", "campo_titulo": "titulo",
+                       "campos": ["titulo", "texto", "cantidad"],
+                       "permitir_editar": True, "permitir_eliminar": False}])
+
+        funcional = self._sondear("crud-parcial.html", html, app)
+
+        self.assertFalse(funcional["ok"], funcional)
+        self.assertFalse(funcional["cobertura"]["crud"]["comprobada"])
+        self.assertTrue(any("crud" in hallazgo for hallazgo in funcional["hallazgos"]), funcional)
+
+    def test_la_sonda_no_acepta_un_numero_fuera_de_los_limites_decimales(self):
+        html = (
+            "<!doctype html><html><head><meta charset=\"utf-8\"></head><body>"
+            "<nav><a href=\"#medidas\">Medidas</a></nav><main data-pantalla=\"medidas\">"
+            "<section data-accion=\"gestionar-medidas\">"
+            "<button type=\"button\" data-capacidad=\"crud-abrir\">Crear</button>"
+            "<form data-capacidad=\"crud-crear\" data-modelo=\"medidas\" hidden>"
+            "<input name=\"titulo\"><input name=\"valor\" type=\"number\">"
+            "<button type=\"submit\">Guardar</button></form>"
+            "<ul data-capacidad=\"crud-registros\"></ul></section></main><script>"
+            "const clave='sonda_numero_imposible';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={medidas:[]};localStorage.setItem(clave,JSON.stringify(datos));}"
+            "const seccion=document.querySelector('[data-accion=\"gestionar-medidas\"]');"
+            "const lista=seccion.querySelector('[data-capacidad=\"crud-registros\"]');"
+            "function dibujar(){lista.replaceChildren();for(const registro of datos.medidas){"
+            "const li=document.createElement('li');li.dataset.registroId=registro.id;"
+            "li.textContent=registro.valores.titulo;lista.append(li);}}"
+            "seccion.querySelector('[data-capacidad=\"crud-abrir\"]').onclick=()=>{"
+            "seccion.querySelector('[data-capacidad=\"crud-crear\"]').hidden=false;};"
+            "seccion.querySelector('[data-capacidad=\"crud-crear\"]').onsubmit=(evento)=>{"
+            "evento.preventDefault();const formulario=evento.currentTarget;"
+            "datos.medidas.unshift({id:'medida-'+Date.now(),valores:{titulo:formulario.elements.titulo.value,"
+            "valor:Number(formulario.elements.valor.value)}});localStorage.setItem(clave,JSON.stringify(datos));"
+            "formulario.hidden=true;dibujar();};dibujar();"
+            "</script></body></html>"
+        )
+        app = self._app_sonda(
+            clave="sonda_numero_imposible",
+            modelos=[{"id": "medidas", "titulo": "Medidas", "registros": [], "campos": [
+                {"id": "titulo", "etiqueta": "Título", "tipo": "texto", "obligatorio": True},
+                {"id": "valor", "etiqueta": "Valor", "tipo": "numero", "obligatorio": True,
+                 "min": 0.001, "max": 0.002, "decimales": 2},
+            ]}],
+            secciones=[{"id": "medidas", "titulo": "Medidas", "bloques": [
+                {"tipo": "texto", "origen": "plan", "texto": "Medidas."},
+            ]}],
+            acciones=[{"id": "gestionar-medidas", "tipo": "crud", "pantalla": "medidas",
+                       "modelo": "medidas", "campo_titulo": "titulo",
+                       "campos": ["titulo", "valor"], "permitir_eliminar": False}])
+
+        funcional = self._sondear("numero-imposible.html", html, app)
+
+        self.assertFalse(funcional["ok"], funcional)
+        self.assertFalse(funcional["cobertura"]["crud"]["comprobada"])
+        self.assertTrue(any("crud" in hallazgo and "valor" in hallazgo
+                            for hallazgo in funcional["hallazgos"]), funcional)
+
     def test_la_sonda_no_pide_localstorage_a_una_app_estatica(self):
         from especialistas import revisor_visual
         if not revisor_visual.electron_disponible():
@@ -1263,9 +1694,494 @@ class PruebasRevisionVisual(unittest.TestCase):
         funcional = capturas[0].comprobaciones["funcional"]
         self.assertTrue(funcional["ok"], funcional)
         self.assertEqual(funcional["hallazgos"], [])
-        self.assertIn("no declara formularios", funcional["motivo"])
+        self.assertEqual(funcional["motivo"], "la app no declara capacidades dinámicas")
+        for capacidad in ("formulario", "crud", "busqueda", "carrito", "checkout",
+                          "acceso-local", "mensajes_locales", "enlace"):
+            self.assertEqual(funcional["cobertura"][capacidad],
+                             {"declarada": False, "comprobada": False})
 
-    def test_la_sonda_no_confunde_chips_estaticos_con_indicadores_calculados(self):
+    def test_la_sonda_no_aprueba_una_accion_declarada_sin_control(self):
+        from especialistas import revisor_visual
+        if not revisor_visual.electron_disponible():
+            self.skipTest("Electron no está disponible")
+        pagina = self.raiz / "busqueda-ausente.html"
+        pagina.write_text(
+            "<!doctype html><html><head><meta charset=\"utf-8\"></head>"
+            "<body><main><p>Notas.</p></main></body></html>", encoding="utf-8")
+        app = {
+            "titulo": "Notas", "descripcion": "Buscar notas.", "idioma": "es",
+            "personalidad": "sobria", "navegacion": "superior", "fondo3d": False,
+            "persistencia": True, "clave_almacenamiento": "busqueda_ausente",
+            "modelos": [{"id": "notas", "titulo": "Notas", "registros": [],
+                         "campos": [{"id": "titulo", "etiqueta": "Título", "tipo": "texto",
+                                     "obligatorio": True}]}],
+            "secciones": [{"id": "notas", "titulo": "Notas", "bloques": [
+                {"tipo": "texto", "origen": "plan", "texto": "Notas."}]}],
+            "acciones": [{"id": "buscar-notas", "tipo": "busqueda", "pantalla": "notas",
+                          "modelo": "notas", "campos": ["titulo"],
+                          "campo_titulo": "titulo"}],
+        }
+
+        capturas, error = revisor_visual.capturar_pantallas(
+            pagina.as_uri(), str(self.raiz), anchos=((400, 300),), espera_ms=50, app=app)
+
+        self.assertIsNone(error)
+        self.assertTrue(capturas[0].ok, capturas[0].error)
+        funcional = capturas[0].comprobaciones["funcional"]
+        self.assertFalse(funcional["ok"], funcional)
+        self.assertEqual(funcional["cobertura"]["busqueda"],
+                         {"declarada": True, "comprobada": False})
+        self.assertTrue(any("busqueda" in hallazgo for hallazgo in funcional["hallazgos"]))
+
+    def test_la_sonda_comprueba_el_carrito_aunque_solo_haya_stock_unitario(self):
+        from especialistas import revisor_visual
+        if not revisor_visual.electron_disponible():
+            self.skipTest("Electron no está disponible")
+        pagina = self.raiz / "carrito-stock-uno.html"
+        pagina.write_text(
+            "<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">"
+            "<title>Carrito</title></head><body>"
+            "<nav><a href=\"#catalogo\">Catálogo</a></nav>"
+            "<main data-pantalla=\"catalogo\" data-accion=\"carrito-compras\">"
+            "<select data-capacidad=\"carrito-producto\">"
+            "<option value=\"inicial-productos-1\">Producto</option></select>"
+            "<button type=\"button\" data-capacidad=\"carrito-agregar\">Añadir</button>"
+            "<ul class=\"lista\" data-capacidad=\"carrito-lineas\"></ul>"
+            "<strong data-capacidad=\"carrito-total\" data-valor=\"0\">0</strong>"
+            "</main><script>"
+            "const clave='carrito_stock_uno';"
+            "const productoId='inicial-productos-1';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={productos:[{id:productoId,valores:{nombre:'Producto',"
+            "precio:10,stock:1}}],'__dark_carrito__':[]};}"
+            "const lista=document.querySelector('[data-capacidad=\"carrito-lineas\"]');"
+            "const total=document.querySelector('[data-capacidad=\"carrito-total\"]');"
+            "const guardar=()=>{localStorage.setItem(clave,JSON.stringify(datos));dibujar();};"
+            "function dibujar(){"
+            "const lineas=datos['__dark_carrito__']||[];"
+            "const suma=lineas.reduce((acumulado,linea)=>acumulado+10*linea.cantidad,0);"
+            "total.dataset.valor=suma;total.textContent=suma;lista.replaceChildren();"
+            "for(const linea of lineas){const li=document.createElement('li');"
+            "li.dataset.registroId=linea.productoId;"
+            "const cantidad=document.createElement('input');"
+            "cantidad.type='number';cantidad.min='1';cantidad.max='1';cantidad.step='1';"
+            "cantidad.value=linea.cantidad;cantidad.dataset.capacidad='carrito-cantidad';"
+            "const quitar=document.createElement('button');quitar.type='button';"
+            "quitar.dataset.capacidad='carrito-quitar';quitar.textContent='Quitar';"
+            "li.append(cantidad,quitar);lista.append(li);}}"
+            "document.querySelector('[data-capacidad=\"carrito-agregar\"]').onclick=()=>{"
+            "const lineas=datos['__dark_carrito__']||[];"
+            "const existente=lineas.find((linea)=>linea.productoId===productoId);"
+            "if(existente)existente.cantidad+=1;else lineas.push({productoId,cantidad:1});"
+            "datos['__dark_carrito__']=lineas;guardar();};"
+            "lista.addEventListener('click',(evento)=>{"
+            "if(!evento.target.matches('[data-capacidad=\"carrito-quitar\"]'))return;"
+            "const id=evento.target.closest('[data-registro-id]').dataset.registroId;"
+            "datos['__dark_carrito__']=(datos['__dark_carrito__']||[])"
+            ".filter((linea)=>linea.productoId!==id);guardar();});"
+            "dibujar();"
+            "</script></body></html>", encoding="utf-8")
+        app = {
+            "titulo": "Carrito", "descripcion": "Catálogo local.", "idioma": "es",
+            "personalidad": "sobria", "navegacion": "superior", "fondo3d": False,
+            "persistencia": True, "clave_almacenamiento": "carrito_stock_uno",
+            "modelos": [{"id": "productos", "titulo": "Productos", "registros": [
+                {"origen": "plan", "valores": {"nombre": "Producto", "precio": 10, "stock": 1}},
+            ], "campos": [
+                {"id": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": True},
+                {"id": "precio", "etiqueta": "Precio", "tipo": "numero", "obligatorio": True},
+                {"id": "stock", "etiqueta": "Stock", "tipo": "numero", "obligatorio": True},
+            ]}],
+            "secciones": [{"id": "catalogo", "titulo": "Catálogo", "bloques": [
+                {"tipo": "texto", "origen": "plan", "texto": "Catálogo."},
+            ]}],
+            "acciones": [{"id": "carrito-compras", "tipo": "carrito", "pantalla": "catalogo",
+                          "modelo": "productos", "campo_titulo": "nombre",
+                          "campo_precio": "precio", "campo_stock": "stock"}],
+        }
+
+        capturas, error = revisor_visual.capturar_pantallas(
+            pagina.as_uri(), str(self.raiz), anchos=((400, 300),), espera_ms=50, app=app)
+
+        self.assertIsNone(error)
+        self.assertTrue(capturas[0].ok, capturas[0].error)
+        funcional = capturas[0].comprobaciones["funcional"]
+        self.assertTrue(funcional["ok"], funcional)
+        self.assertEqual(funcional["cobertura"]["carrito"],
+                         {"declarada": True, "comprobada": True})
+        self.assertEqual(funcional["hallazgos"], [])
+
+    def test_la_sonda_rechaza_sesion_que_reaparece_al_recargar(self):
+        from especialistas import revisor_visual
+        if not revisor_visual.electron_disponible():
+            self.skipTest("Electron no está disponible")
+        pagina = self.raiz / "sesion-recarga.html"
+        pagina.write_text(
+            "<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">"
+            "<title>Sesión</title></head><body>"
+            "<nav><a href=\"#cuenta\">Cuenta</a></nav>"
+            "<main data-pantalla=\"cuenta\"><section data-accion=\"acceso-usuarios\">"
+            "<form data-capacidad=\"acceso-registro\">"
+            "<input name=\"nombre\"><input name=\"correo\" type=\"email\">"
+            "<input name=\"contrasena\" type=\"password\"><button type=\"submit\">Registrar</button>"
+            "</form><form data-capacidad=\"acceso-inicio\">"
+            "<input name=\"usuario\"><input name=\"contrasena\" type=\"password\">"
+            "<button type=\"submit\">Entrar</button></form><div role=\"alert\"></div>"
+            "</section></main><script>"
+            "const clave='sesion_recarga_sonda';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={usuarios:[]};localStorage.setItem(clave,JSON.stringify(datos));}"
+            "const claves=new Map();"
+            "const seccion=document.querySelector('[data-accion=\"acceso-usuarios\"]');"
+            "const registro=document.querySelector('[data-capacidad=\"acceso-registro\"]');"
+            "const inicio=document.querySelector('[data-capacidad=\"acceso-inicio\"]');"
+            "registro.onsubmit=(evento)=>{evento.preventDefault();"
+            "const usuario=registro.elements.correo.value;"
+            "datos.usuarios.push({id:'usuario-'+Date.now(),valores:{"
+            "nombre:registro.elements.nombre.value,correo:usuario}});"
+            "claves.set(usuario,registro.elements.contrasena.value);"
+            "sessionStorage.setItem('sesion_sonda',usuario);"
+            "localStorage.setItem(clave,JSON.stringify(datos));};"
+            "inicio.onsubmit=(evento)=>{evento.preventDefault();"
+            "const usuario=inicio.elements.usuario.value;"
+            "const aviso=seccion.querySelector('[role=\"alert\"]');"
+            "if(claves.get(usuario)!==inicio.elements.contrasena.value){"
+            "aviso.textContent='El usuario o la contraseña no son válidos.';return;}"
+            "aviso.textContent='';mostrar(usuario);};"
+            "function mostrar(usuario){"
+            "seccion.querySelectorAll('[data-capacidad=\"acceso-sesion\"]')"
+            ".forEach((nodo)=>nodo.remove());"
+            "if(!usuario)return;"
+            "const sesion=document.createElement('div');"
+            "sesion.dataset.capacidad='acceso-sesion';sesion.dataset.usuario=usuario;"
+            "const cerrar=document.createElement('button');cerrar.type='button';"
+            "cerrar.dataset.capacidad='acceso-cierre';cerrar.textContent='Cerrar';"
+            "cerrar.onclick=()=>sesion.remove();"
+            "sesion.append(cerrar);seccion.append(sesion);}"
+            "document.querySelector('nav a').onclick=(evento)=>{evento.preventDefault();"
+            "document.querySelector('main').dataset.pantalla='cuenta';};"
+            "mostrar();"
+            "</script></body></html>", encoding="utf-8")
+        app = {
+            "titulo": "Sesión", "descripcion": "Acceso local.", "idioma": "es",
+            "personalidad": "sobria", "navegacion": "superior", "fondo3d": False,
+            "persistencia": True, "clave_almacenamiento": "sesion_recarga_sonda",
+            "modelos": [{"id": "usuarios", "titulo": "Usuarios", "registros": [], "campos": [
+                {"id": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": True},
+                {"id": "correo", "etiqueta": "Correo", "tipo": "texto", "obligatorio": True},
+            ]}],
+            "secciones": [{"id": "cuenta", "titulo": "Cuenta", "bloques": [
+                {"tipo": "texto", "origen": "plan", "texto": "Cuenta local."},
+            ]}],
+            "acciones": [{"id": "acceso-usuarios", "tipo": "acceso-local", "pantalla": "cuenta",
+                          "modelo": "usuarios", "campo_usuario": "correo",
+                          "campos": ["nombre", "correo"]}],
+        }
+
+        capturas, error = revisor_visual.capturar_pantallas(
+            pagina.as_uri(), str(self.raiz), anchos=((400, 300),), espera_ms=50, app=app)
+
+        self.assertIsNone(error)
+        self.assertTrue(capturas[0].ok, capturas[0].error)
+        funcional = capturas[0].comprobaciones["funcional"]
+        self.assertFalse(funcional["ok"], funcional)
+        self.assertEqual(funcional["cobertura"]["acceso-local"],
+                         {"declarada": True, "comprobada": False})
+        self.assertTrue(any("sesión" in hallazgo and "recarg" in hallazgo
+                            for hallazgo in funcional["hallazgos"]), funcional)
+
+    def test_la_sonda_espera_el_registro_local_lento(self):
+        html = (
+            "<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">"
+            "<title>Acceso lento</title></head><body>"
+            "<nav><a href=\"#cuenta\">Cuenta</a></nav>"
+            "<main data-pantalla=\"cuenta\"><section data-accion=\"acceso-usuarios\">"
+            "<form data-capacidad=\"acceso-registro\">"
+            "<input name=\"nombre\"><input name=\"correo\" type=\"email\">"
+            "<input name=\"contrasena\" type=\"password\"><button type=\"submit\">Registrar</button>"
+            "</form><form data-capacidad=\"acceso-inicio\">"
+            "<input name=\"usuario\"><input name=\"contrasena\" type=\"password\">"
+            "<button type=\"submit\">Entrar</button></form><div role=\"alert\"></div>"
+            "</section></main><script>"
+            "const clave='acceso_lento_sonda';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={usuarios:[]};localStorage.setItem(clave,JSON.stringify(datos));}"
+            "const claves=new Map();"
+            "const seccion=document.querySelector('[data-accion=\"acceso-usuarios\"]');"
+            "const registro=document.querySelector('[data-capacidad=\"acceso-registro\"]');"
+            "const inicio=document.querySelector('[data-capacidad=\"acceso-inicio\"]');"
+            "const crear=()=>{const usuario=registro.elements.correo.value;"
+            "datos.usuarios.push({id:'usuario-'+Date.now(),valores:{"
+            "nombre:registro.elements.nombre.value,correo:usuario}});"
+            "claves.set(usuario,registro.elements.contrasena.value);"
+            "localStorage.setItem(clave,JSON.stringify(datos));};"
+            "registro.onsubmit=(evento)=>{evento.preventDefault();setTimeout(crear,700);};"
+            "function mostrar(usuario){"
+            "seccion.querySelectorAll('[data-capacidad=\"acceso-sesion\"]').forEach((nodo)=>nodo.remove());"
+            "const sesion=document.createElement('div');"
+            "sesion.dataset.capacidad='acceso-sesion';sesion.dataset.usuario=usuario;"
+            "const cerrar=document.createElement('button');cerrar.type='button';"
+            "cerrar.dataset.capacidad='acceso-cierre';cerrar.textContent='Cerrar';"
+            "cerrar.onclick=()=>sesion.remove();sesion.append(cerrar);seccion.append(sesion);}"
+            "inicio.onsubmit=(evento)=>{evento.preventDefault();"
+            "const usuario=inicio.elements.usuario.value;"
+            "const aviso=seccion.querySelector('[role=\"alert\"]');"
+            "if(claves.get(usuario)!==inicio.elements.contrasena.value){"
+            "aviso.textContent='El usuario o la contraseña no son válidos.';return;}"
+            "aviso.textContent='';mostrar(usuario);};"
+            "document.querySelector('nav a').onclick=(evento)=>{evento.preventDefault();"
+            "document.querySelector('main').dataset.pantalla='cuenta';};"
+            "</script></body></html>"
+        )
+
+        funcional = self._sondear("acceso-lento.html", html,
+                                  self._app_acceso_sonda("acceso_lento_sonda"))
+
+        self.assertTrue(funcional["ok"], funcional)
+        self.assertEqual(funcional["cobertura"]["acceso-local"],
+                         {"declarada": True, "comprobada": True})
+        self.assertEqual(funcional["hallazgos"], [])
+        self.assertTrue(funcional["comprobaciones"]["sesion_no_persistida"])
+
+    def test_la_sonda_rechaza_sesion_guardada_bajo_una_clave_ajena(self):
+        html = (
+            "<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">"
+            "<title>Sesión ajena</title></head><body>"
+            "<nav><a href=\"#cuenta\">Cuenta</a></nav>"
+            "<main data-pantalla=\"cuenta\"><section data-accion=\"acceso-usuarios\">"
+            "<form data-capacidad=\"acceso-registro\">"
+            "<input name=\"nombre\"><input name=\"correo\" type=\"email\">"
+            "<input name=\"contrasena\" type=\"password\"><button type=\"submit\">Registrar</button>"
+            "</form><form data-capacidad=\"acceso-inicio\">"
+            "<input name=\"usuario\"><input name=\"contrasena\" type=\"password\">"
+            "<button type=\"submit\">Entrar</button></form><div role=\"alert\"></div>"
+            "</section></main><script>"
+            "const clave='acceso_clave_ajena_sonda';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={usuarios:[]};localStorage.setItem(clave,JSON.stringify(datos));}"
+            "const claves=new Map();"
+            "const seccion=document.querySelector('[data-accion=\"acceso-usuarios\"]');"
+            "const registro=document.querySelector('[data-capacidad=\"acceso-registro\"]');"
+            "const inicio=document.querySelector('[data-capacidad=\"acceso-inicio\"]');"
+            "registro.onsubmit=(evento)=>{evento.preventDefault();"
+            "const usuario=registro.elements.correo.value;"
+            "datos.usuarios.push({id:'usuario-'+Date.now(),valores:{"
+            "nombre:registro.elements.nombre.value,correo:usuario}});"
+            "claves.set(usuario,registro.elements.contrasena.value);"
+            "localStorage.setItem(clave,JSON.stringify(datos));};"
+            "function mostrar(usuario){"
+            "seccion.querySelectorAll('[data-capacidad=\"acceso-sesion\"]').forEach((nodo)=>nodo.remove());"
+            "const sesion=document.createElement('div');"
+            "sesion.dataset.capacidad='acceso-sesion';sesion.dataset.usuario=usuario;"
+            "const cerrar=document.createElement('button');cerrar.type='button';"
+            "cerrar.dataset.capacidad='acceso-cierre';cerrar.textContent='Cerrar';"
+            "cerrar.onclick=()=>{sessionStorage.removeItem('perfil_activo');sesion.remove();};"
+            "sesion.append(cerrar);seccion.append(sesion);}"
+            "inicio.onsubmit=(evento)=>{evento.preventDefault();"
+            "const usuario=inicio.elements.usuario.value;"
+            "const aviso=seccion.querySelector('[role=\"alert\"]');"
+            "if(claves.get(usuario)!==inicio.elements.contrasena.value){"
+            "aviso.textContent='El usuario o la contraseña no son válidos.';return;}"
+            "aviso.textContent='';sessionStorage.setItem('perfil_activo',usuario);mostrar(usuario);};"
+            "document.querySelector('nav a').onclick=(evento)=>{evento.preventDefault();"
+            "document.querySelector('main').dataset.pantalla='cuenta';};"
+            "</script></body></html>"
+        )
+
+        funcional = self._sondear("acceso-clave-ajena.html", html,
+                                  self._app_acceso_sonda("acceso_clave_ajena_sonda"))
+
+        self.assertFalse(funcional["ok"], funcional)
+        self.assertEqual(funcional["cobertura"]["acceso-local"],
+                         {"declarada": True, "comprobada": False})
+        self.assertTrue(any("sesión" in hallazgo for hallazgo in funcional["hallazgos"]), funcional)
+
+    def test_la_sonda_rechaza_que_desaparezca_el_acceso_tras_recargar(self):
+        html = (
+            "<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">"
+            "<title>Acceso ausente</title></head><body>"
+            "<nav><a href=\"#cuenta\">Cuenta</a></nav>"
+            "<main data-pantalla=\"cuenta\"><section data-accion=\"acceso-usuarios\">"
+            "<form data-capacidad=\"acceso-registro\">"
+            "<input name=\"nombre\"><input name=\"correo\" type=\"email\">"
+            "<input name=\"contrasena\" type=\"password\"><button type=\"submit\">Registrar</button>"
+            "</form><form data-capacidad=\"acceso-inicio\">"
+            "<input name=\"usuario\"><input name=\"contrasena\" type=\"password\">"
+            "<button type=\"submit\">Entrar</button></form><div role=\"alert\"></div>"
+            "</section></main><script>"
+            "const clave='acceso_ausente_sonda';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={usuarios:[]};localStorage.setItem(clave,JSON.stringify(datos));}"
+            "const claves=new Map();"
+            "const seccion=document.querySelector('[data-accion=\"acceso-usuarios\"]');"
+            "const registro=document.querySelector('[data-capacidad=\"acceso-registro\"]');"
+            "const inicio=document.querySelector('[data-capacidad=\"acceso-inicio\"]');"
+            "registro.onsubmit=(evento)=>{evento.preventDefault();"
+            "const usuario=registro.elements.correo.value;"
+            "datos.usuarios.push({id:'usuario-'+Date.now(),valores:{"
+            "nombre:registro.elements.nombre.value,correo:usuario}});"
+            "claves.set(usuario,registro.elements.contrasena.value);"
+            "localStorage.setItem(clave,JSON.stringify(datos));};"
+            "function mostrar(usuario){"
+            "seccion.querySelectorAll('[data-capacidad=\"acceso-sesion\"]').forEach((nodo)=>nodo.remove());"
+            "const sesion=document.createElement('div');"
+            "sesion.dataset.capacidad='acceso-sesion';sesion.dataset.usuario=usuario;"
+            "const cerrar=document.createElement('button');cerrar.type='button';"
+            "cerrar.dataset.capacidad='acceso-cierre';cerrar.textContent='Cerrar';"
+            "cerrar.onclick=()=>{window.name='';sesion.remove();};"
+            "sesion.append(cerrar);seccion.append(sesion);}"
+            "inicio.onsubmit=(evento)=>{evento.preventDefault();"
+            "const usuario=inicio.elements.usuario.value;"
+            "const aviso=seccion.querySelector('[role=\"alert\"]');"
+            "if(claves.get(usuario)!==inicio.elements.contrasena.value){"
+            "aviso.textContent='El usuario o la contraseña no son válidos.';return;}"
+            "aviso.textContent='';window.name='sesion_sonda_activa';mostrar(usuario);};"
+            "document.querySelector('nav a').onclick=(evento)=>{evento.preventDefault();"
+            "document.querySelector('main').dataset.pantalla='cuenta';};"
+            "if(window.name)seccion.remove();"
+            "</script></body></html>"
+        )
+
+        funcional = self._sondear("acceso-ausente.html", html,
+                                  self._app_acceso_sonda("acceso_ausente_sonda"))
+
+        self.assertFalse(funcional["ok"], funcional)
+        self.assertEqual(funcional["cobertura"]["acceso-local"],
+                         {"declarada": True, "comprobada": False})
+        self.assertTrue(any("acceso" in hallazgo and "recarg" in hallazgo
+                            for hallazgo in funcional["hallazgos"]), funcional)
+
+    def test_la_sonda_detecta_checkout_sin_descontar_stock(self):
+        from especialistas import revisor_visual
+        if not revisor_visual.electron_disponible():
+            self.skipTest("Electron no está disponible")
+        pagina = self.raiz / "checkout-stock.html"
+        pagina.write_text(
+            "<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">"
+            "<title>Checkout</title></head><body>"
+            "<nav><a href=\"#catalogo\">Catálogo</a><a href=\"#carrito\">Carrito</a></nav>"
+            "<main data-pantalla=\"catalogo\">"
+            "<section data-accion=\"carrito-compras\">"
+            "<select data-capacidad=\"carrito-producto\">"
+            "<option value=\"inicial-productos-1\">Producto</option></select>"
+            "<button type=\"button\" data-capacidad=\"carrito-agregar\">Añadir</button>"
+            "<ul data-capacidad=\"carrito-lineas\"></ul>"
+            "<strong data-capacidad=\"carrito-total\" data-valor=\"0\">0</strong>"
+            "</section><section data-accion=\"confirmar-pedido\">"
+            "<button type=\"button\" data-capacidad=\"checkout-confirmar\">Confirmar</button>"
+            "<div data-capacidad=\"checkout-resultado\" hidden></div>"
+            "</section></main><script>"
+            "const clave='checkout_stock_sonda';"
+            "const productoId='inicial-productos-1';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={productos:[{id:productoId,valores:{nombre:'Producto',"
+            "precio:10,stock:3}}],pedidos:[],lineas:[],'__dark_carrito__':[]};}"
+            "const lista=document.querySelector('[data-capacidad=\"carrito-lineas\"]');"
+            "const total=document.querySelector('[data-capacidad=\"carrito-total\"]');"
+            "const guardar=()=>{localStorage.setItem(clave,JSON.stringify(datos));dibujar();};"
+            "function dibujar(){"
+            "const lineas=datos['__dark_carrito__']||[];"
+            "const suma=lineas.reduce((acumulado,linea)=>acumulado+10*linea.cantidad,0);"
+            "total.dataset.valor=String(suma);total.textContent=String(suma);lista.replaceChildren();"
+            "for(const linea of lineas){const li=document.createElement('li');"
+            "li.dataset.registroId=linea.productoId;"
+            "const cantidad=document.createElement('input');"
+            "cantidad.type='number';cantidad.min='1';cantidad.max='3';cantidad.step='1';"
+            "cantidad.value=linea.cantidad;cantidad.dataset.capacidad='carrito-cantidad';"
+            "cantidad.oninput=()=>{const valor=Number(cantidad.value);"
+            "if(Number.isInteger(valor)&&valor>=1){linea.cantidad=Math.min(3,valor);guardar();}};"
+            "const quitar=document.createElement('button');quitar.type='button';"
+            "quitar.dataset.capacidad='carrito-quitar';quitar.textContent='Quitar';"
+            "li.append(cantidad,quitar);lista.append(li);}}"
+            "document.querySelector('[data-capacidad=\"carrito-agregar\"]').onclick=()=>{"
+            "const lineas=datos['__dark_carrito__']||[];"
+            "const existente=lineas.find((linea)=>linea.productoId===productoId);"
+            "if(existente)existente.cantidad=Math.min(3,existente.cantidad+1);"
+            "else lineas.push({productoId,cantidad:1});"
+            "datos['__dark_carrito__']=lineas;guardar();};"
+            "lista.addEventListener('click',(evento)=>{"
+            "if(!evento.target.matches('[data-capacidad=\"carrito-quitar\"]'))return;"
+            "const id=evento.target.closest('[data-registro-id]').dataset.registroId;"
+            "datos['__dark_carrito__']=(datos['__dark_carrito__']||[])"
+            ".filter((linea)=>linea.productoId!==id);guardar();});"
+            "document.querySelectorAll('nav a').forEach((enlace,indice)=>{"
+            "enlace.onclick=(evento)=>{evento.preventDefault();"
+            "document.querySelector('main').dataset.pantalla=indice===0?'catalogo':'carrito';};});"
+            "document.querySelector('[data-capacidad=\"checkout-confirmar\"]').onclick=()=>{"
+            "const lineas=datos['__dark_carrito__']||[];if(!lineas.length)return;"
+            "const pedidoId='pedido-sonda';"
+            "const importe=lineas.reduce((acumulado,linea)=>acumulado+10*linea.cantidad,0);"
+            "datos.pedidos.push({id:pedidoId,valores:{total:importe,"
+            "fecha:new Date().toISOString().slice(0,10)}});"
+            "for(const linea of lineas){datos.lineas.push({id:'linea-'+linea.productoId,"
+            "valores:{producto:linea.productoId,pedido:pedidoId,cantidad:linea.cantidad,"
+            "precio:10,subtotal:10*linea.cantidad}});}"
+            "datos['__dark_carrito__']=[];"
+            "const resultado=document.querySelector('[data-capacidad=\"checkout-resultado\"]');"
+            "resultado.hidden=false;resultado.textContent='Pedido creado';guardar();};"
+            "dibujar();"
+            "</script></body></html>", encoding="utf-8")
+        app = {
+            "titulo": "Checkout", "descripcion": "Tienda local.", "idioma": "es",
+            "personalidad": "sobria", "navegacion": "superior", "fondo3d": False,
+            "persistencia": True, "clave_almacenamiento": "checkout_stock_sonda",
+            "modelos": [
+                {"id": "productos", "titulo": "Productos", "registros": [
+                    {"origen": "plan", "valores": {"nombre": "Producto", "precio": 10, "stock": 3}},
+                ], "campos": [
+                    {"id": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": True},
+                    {"id": "precio", "etiqueta": "Precio", "tipo": "numero", "obligatorio": True},
+                    {"id": "stock", "etiqueta": "Stock", "tipo": "numero", "entero": True,
+                     "obligatorio": True},
+                ]},
+                {"id": "pedidos", "titulo": "Pedidos", "registros": [], "campos": [
+                    {"id": "total", "etiqueta": "Total", "tipo": "numero", "obligatorio": True},
+                    {"id": "fecha", "etiqueta": "Fecha", "tipo": "fecha", "obligatorio": True},
+                ]},
+                {"id": "lineas", "titulo": "Líneas", "registros": [], "campos": [
+                    {"id": "producto", "etiqueta": "Producto", "tipo": "referencia",
+                     "modelo": "productos", "obligatorio": True},
+                    {"id": "pedido", "etiqueta": "Pedido", "tipo": "referencia",
+                     "modelo": "pedidos", "obligatorio": True},
+                    {"id": "cantidad", "etiqueta": "Cantidad", "tipo": "numero", "entero": True,
+                     "obligatorio": True},
+                    {"id": "precio", "etiqueta": "Precio", "tipo": "numero", "obligatorio": True},
+                    {"id": "subtotal", "etiqueta": "Subtotal", "tipo": "numero", "obligatorio": True},
+                ]},
+            ],
+            "secciones": [
+                {"id": "catalogo", "titulo": "Catálogo", "bloques": [
+                    {"tipo": "texto", "origen": "plan", "texto": "Catálogo."},
+                ]},
+                {"id": "carrito", "titulo": "Carrito", "bloques": [
+                    {"tipo": "texto", "origen": "plan", "texto": "Carrito."},
+                ]},
+            ],
+            "acciones": [
+                {"id": "carrito-compras", "tipo": "carrito", "pantalla": "catalogo",
+                 "modelo": "productos", "campo_titulo": "nombre",
+                 "campo_precio": "precio", "campo_stock": "stock"},
+                {"id": "confirmar-pedido", "tipo": "checkout", "pantalla": "carrito",
+                 "carrito": "carrito-compras", "modelo": "pedidos", "modelo_lineas": "lineas",
+                 "campo_total": "total", "campo_fecha": "fecha",
+                 "campos_linea": {"producto": "producto", "pedido": "pedido",
+                                  "cantidad": "cantidad", "precio": "precio",
+                                  "subtotal": "subtotal"}},
+            ],
+        }
+
+        capturas, error = revisor_visual.capturar_pantallas(
+            pagina.as_uri(), str(self.raiz), anchos=((400, 300),), espera_ms=50, app=app)
+
+        self.assertIsNone(error)
+        self.assertTrue(capturas[0].ok, capturas[0].error)
+        funcional = capturas[0].comprobaciones["funcional"]
+        self.assertFalse(funcional["ok"], funcional)
+        self.assertEqual(funcional["cobertura"]["checkout"],
+                         {"declarada": True, "comprobada": False})
+        self.assertTrue(any("stock" in hallazgo for hallazgo in funcional["hallazgos"]), funcional)
+
+    def test_la_sonda_espera_indicadores_y_no_confunde_chips_estaticos(self):
         from especialistas import revisor_visual
         if not revisor_visual.electron_disponible():
             self.skipTest("Electron no está disponible")
@@ -1274,24 +2190,34 @@ class PruebasRevisionVisual(unittest.TestCase):
             "<!doctype html><html><head><meta charset=\"utf-8\"><style>"
             "html,body{height:100%;margin:0}body{background:#f2efe7;font:16px sans-serif}"
             "</style></head><body><nav><a href=\"#inicio\">Inicio</a></nav><main>"
-            "<div data-tipo=\"estadisticas\" data-indicadores=\"estaticos\">"
+            "<div data-tipo=\"estadisticas\"><div data-indicadores=\"estaticos\">"
             "<div class=\"estadistica\"><span class=\"etiqueta\">Fijo</span>"
-            "<strong class=\"valor\">99</strong></div></div>"
-            "<div data-tipo=\"estadisticas\" data-indicadores=\"calculados\">"
+            "<strong class=\"valor\">99</strong></div></div></div>"
+            "<div data-tipo=\"estadisticas\"><div data-indicadores=\"calculados\">"
             "<div class=\"estadistica\"><span class=\"etiqueta\">Notas</span>"
-            "<strong class=\"valor\">0</strong></div></div>"
+            "<strong class=\"valor\">0</strong></div></div></div>"
             "<div data-tipo=\"formulario\"><button class=\"boton\" type=\"button\">Nueva nota</button></div>"
             "<form data-modelo=\"notas\" hidden><input name=\"titulo\"></form>"
             "</main><script>"
             "const clave='indicadores_prueba';"
             "const form=document.querySelector('form');"
+            "const principal=document.querySelector('main');"
+            "const indicadores=document.querySelector('[data-indicadores=\"calculados\"]');"
+            "const contenedorIndicadores=indicadores.parentElement;"
             "const mostrar=()=>{const datos=JSON.parse(localStorage.getItem(clave)||'{\"notas\":[]}');"
-            "document.querySelector('[data-indicadores=\"calculados\"] .valor').textContent=datos.notas.length;};"
+            "indicadores.querySelector('.valor').textContent=datos.notas.length;};"
+            "document.querySelector('nav a').onclick=(evento)=>{evento.preventDefault();"
+            "if(sessionStorage.getItem('recargado')==='1'){"
+            "principal.removeAttribute('data-pantalla');indicadores.remove();"
+            "setTimeout(()=>{principal.dataset.pantalla='inicio';},75);"
+            "setTimeout(()=>{contenedorIndicadores.appendChild(indicadores);},225);"
+            "}else{principal.dataset.pantalla='inicio';}};"
             "document.querySelector('button.boton').onclick=()=>{form.hidden=false;};"
             "form.onsubmit=(evento)=>{evento.preventDefault();"
             "const datos=JSON.parse(localStorage.getItem(clave)||'{\"notas\":[]}');"
             "datos.notas.push({id:'usuario-1',valores:{titulo:form.elements.titulo.value}});"
-            "localStorage.setItem(clave,JSON.stringify(datos));mostrar();};mostrar();"
+            "localStorage.setItem(clave,JSON.stringify(datos));"
+            "sessionStorage.setItem('recargado','1');mostrar();};mostrar();"
             "</script></body></html>", encoding="utf-8")
         app = {
             "titulo": "Indicadores", "descripcion": "Prueba.", "idioma": "es",
@@ -1318,6 +2244,8 @@ class PruebasRevisionVisual(unittest.TestCase):
         funcional = capturas[0].comprobaciones["funcional"]
         self.assertTrue(funcional["ok"], funcional)
         self.assertEqual(funcional["indicadores_comprobados"], 1)
+        self.assertEqual(funcional["cobertura"]["formulario"],
+                         {"declarada": True, "comprobada": True})
         self.assertEqual(funcional["hallazgos"], [])
 
     def test_el_desplazamiento_horizontal_intencional_no_es_un_elemento_fuera(self):

@@ -20,7 +20,7 @@ from typing import List, Dict, Optional, Tuple
 import requests
 from contratos.especialista import (
     MARCA_SUPUESTO, SECCIONES_ESPECIFICACION, Especificacion, escribir_especificacion,
-    huecos_especificacion, leer_especificacion,
+    huecos_especificacion, leer_especificacion, validar_coherencia_especificacion,
 )
 from contratos.manager import EstadoRecursos, Tarea
 from herramientas.internas.model_broker import broker
@@ -832,6 +832,43 @@ class EspecialistaTareas:
         ("el id técnico de la columna debe ser un slug único en minúsculas",
          "los ids técnicos de las columnas", ("datos",)),
         ("no existe en el modelo «", "las referencias a campos existentes", ("datos",)),
+        ("la referencia al modelo «", "el modelo referenciado declarado", ("datos",)),
+        ("contradicción:", "la coherencia entre alcance y funcionalidades",
+         ("funcionalidades", "fuera_de_alcance", "datos")),
+        ("el kit no ejecuta pago real", "un checkout local sin cobro", ("funcionalidades",)),
+        ("el kit no ofrece autenticación segura multiusuario", "el acceso local del navegador",
+         ("funcionalidades", "datos")),
+        ("el kit no envía mensajes", "los mensajes locales sin promesa de envío",
+         ("funcionalidades",)),
+        ("el fondo 3D es decorativo", "un fondo 3D decorativo", ("visual",)),
+        ("el plan pide busqueda:", "la acción de búsqueda",
+         ("funcionalidades", "pantallas", "datos")),
+        ("el plan pide carrito:", "la acción de carrito",
+         ("funcionalidades", "pantallas", "datos")),
+        ("el plan pide checkout:", "la acción de checkout local",
+         ("funcionalidades", "pantallas", "datos")),
+        ("el plan pide acceso-local:", "la acción de acceso local",
+         ("funcionalidades", "pantallas", "datos")),
+        ("el plan pide contacto:", "el contacto como enlace o mensaje local",
+         ("funcionalidades", "pantallas")),
+        ("el plan pide editar o modificar datos:", "la edición mediante una acción crud",
+         ("funcionalidades", "datos")),
+        ("el plan pide eliminar datos:", "la eliminación mediante una acción crud",
+         ("funcionalidades", "datos")),
+        ("«acciones» debe ser una lista", "las acciones declarativas",
+         ("funcionalidades", "datos", "pantallas")),
+        (": esta acción necesita un modelo persistente", "la persistencia de la acción",
+         ("datos", "funcionalidades")),
+        (": «tipo» debe ser uno de", "el tipo de acción del catálogo cerrado",
+         ("funcionalidades",)),
+        (": el carrito «", "el carrito al que apunta el checkout",
+         ("funcionalidades", "datos")),
+        (": «campos_linea» necesita", "los campos derivados de las líneas del pedido",
+         ("funcionalidades", "datos")),
+        (": el mensaje es local", "el aviso honesto del mensaje local",
+         ("funcionalidades",)),
+        (": la contraseña no se declara", "las credenciales fuera del modelo de datos",
+         ("funcionalidades", "datos")),
     )
 
     _RE_PLANIFICAR = re.compile(
@@ -850,6 +887,20 @@ class EspecialistaTareas:
         r"\b(?:investig\w*|averigua\w*|consulta\s+(?:fuentes|la\s+web)|"
         r"busca\w*\s+(?:en\s+internet|en\s+la\s+web|fuentes|informaci[oó]n))\b",
         re.IGNORECASE,
+    )
+
+    _REGLAS_ACCIONES_APP = (
+        "Catálogo cerrado de acciones: crud, busqueda, carrito, checkout, acceso-local, "
+        "mensajes_locales y enlace. CRUD crea, edita y elimina registros reales; la "
+        "búsqueda consulta campos del modelo; el carrito añade, cambia y quita líneas; "
+        "el checkout local calcula totales, crea el pedido y sus líneas, y vacía el "
+        "carrito en una sola operación. El acceso local guarda credenciales con hash "
+        "y mantiene la sesión solo en memoria; no es autenticación segura ni un "
+        "sistema multiusuario. El contacto es un enlace aprobado o un mensaje local "
+        "con el aviso explícito de que no se envía; nunca prometas envío real. El "
+        "fondo decorativo 3D no es hardware flotante seleccionable. En Datos, cada "
+        "referencia declara el modelo al que apunta y cada número indica si es entero "
+        "y qué precisión decimal admite.\n"
     )
 
     _SISTEMA_PLANIFICADOR = (
@@ -879,6 +930,7 @@ class EspecialistaTareas:
         "colores con su uso, tipografía, y qué evitar (degradados morados genéricos, "
         "emojis como iconos, sombras y tarjetas por todas partes, textos de relleno, "
         "«Bienvenido a…»).\n"
+        + _REGLAS_ACCIONES_APP +
         "Escribes en español, breve y concreto, también los nombres de pantallas y "
         "estaciones (solo los nombres propios van como son)."
     )
@@ -1185,6 +1237,28 @@ class EspecialistaTareas:
                     return False
                 if re.search(r"(?<!\w)[A-Za-z0-9]+(?:_[A-Za-z0-9_-]+)+(?!\w)", texto):
                     return False
+            elif campo == "el modelo referenciado declarado":
+                referencias = re.findall(
+                    r"la referencia al modelo «([^»]+)» no existe",
+                    " ".join(errores))
+                if not referencias:
+                    return False
+                clausulas = [clausula.lower() for clausula in re.split(r"[.;\n]+", texto)]
+                for modelo in referencias:
+                    modelo_normal = cls._normal(modelo)
+                    declarada = False
+                    for clausula in clausulas:
+                        if re.search(r"\b(?:no|ni|nunca|tampoco|carece|falta)\b", clausula):
+                            continue
+                        clausula_normal = cls._normal(clausula)
+                        if (re.search(r"\breferencias?\b", clausula_normal)
+                                and re.search(
+                                    rf"(?<!\w){re.escape(modelo_normal)}(?!\w)",
+                                    clausula_normal)):
+                            declarada = True
+                            break
+                    if not declarada:
+                        return False
             elif campo == "las referencias a campos existentes":
                 referencias = re.findall(
                     r"el campo «([^»]+)» no existe en el modelo «([^»]+)»",
@@ -1222,6 +1296,24 @@ class EspecialistaTareas:
                     if not declarada:
                         return False
         return True
+
+    def _preguntar_por_coherencia(self, errores) -> Dict:
+        plan = self._plan
+        texto = " ".join(errores).lower()
+        if "persistencia" in texto:
+            hueco = "datos"
+        elif "fondo 3d" in texto:
+            hueco = "visual"
+        else:
+            hueco = "funcionalidades"
+        plan["modo"], plan["estado"] = "guiado", "preguntando"
+        plan["hueco"] = hueco
+        plan["errores_coherencia"] = list(errores)
+        self._guardar_plan()
+        return {"decir": (
+            "Hay una contradicción o una promesa que el kit no puede cumplir:\n- "
+            + "\n- ".join(errores)
+            + "\n¿Qué debe quedar en el MVP?")}
 
     def _siguiente_paso(self, cambio: bool = False) -> Dict:
         plan = self._plan
@@ -1266,6 +1358,19 @@ class EspecialistaTareas:
                 plan["modo"], plan["estado"] = "guiado", "preguntando"
                 plan["hueco"] = huecos[0]
                 return {"decir": self._pregunta_proactiva(plan["hueco"])}
+        errores = validar_coherencia_especificacion(plan["especificacion"])
+        if errores and not plan.get("coherencia_reescrita", False):
+            plan["coherencia_reescrita"] = True
+            self._redactar(
+                "Corrige las contradicciones y las promesas que el kit no puede "
+                "cumplir. Conserva el pedido de la persona y no inventes datos. "
+                "Errores que debes resolver:\n- " + "\n- ".join(errores),
+                self._todas(), completar=True, solo_cambios=True)
+            self._guardar_plan()
+            errores = validar_coherencia_especificacion(plan["especificacion"])
+        if errores:
+            return self._preguntar_por_coherencia(errores)
+        plan["errores_coherencia"] = []
         plan["estado"] = "esperando_aprobacion"
         plan["hueco"] = None
         return {"decir": self._resumen(plan["especificacion"], cambio=cambio)}
@@ -1416,6 +1521,9 @@ class EspecialistaTareas:
         """El plan aprobado pasa al coder: el Núcleo despacha `escribir_codigo`."""
         plan = self._plan
         esp = plan["especificacion"]
+        errores = validar_coherencia_especificacion(esp)
+        if errores:
+            return self._preguntar_por_coherencia(errores)
         if not self._cerrar_plan(aprobado=True):
             return {"decir": "No pude cerrar la tarea anterior. No he enviado el plan "
                              "al coder; el plan sigue abierto para reintentarlo."}
@@ -1481,6 +1589,7 @@ class EspecialistaTareas:
             if completar else
             "No inventes nada que la persona no haya dicho."
         )
+        reglas_app = self._REGLAS_ACCIONES_APP if self.pide_app(plan["pedido"]) else ""
         alguna = False
         for lote in lotes:
             pedidas = "\n".join(
@@ -1499,7 +1608,7 @@ class EspecialistaTareas:
                         f"Tema: {dato['tema']}\n{dato['resultados']}"
                         for dato in investigaciones)
                 )
-            if self.pide_app(plan["pedido"]):
+            if reglas_app:
                 propuestas = []
                 if "pantallas" in lote:
                     propuestas.append(
@@ -1533,7 +1642,7 @@ class EspecialistaTareas:
                 "y no hay formularios ni menús: el contacto es un enlace. Si el tema se puede "
                 "fotografiar (un lugar, comida, un producto, viajes, arquitectura), una "
                 "estación lleva fotos reales: dilo en su punto («con fotos de…»). "
-                f"{regla}{propuesta_interfaz} "
+                f"{regla}{propuesta_interfaz} {reglas_app}"
                 "Responde solo con el Markdown de esas secciones."
             )
             texto = self._pensar(prompt, max_tokens=self.MAX_TOKENS_POR_LOTE)

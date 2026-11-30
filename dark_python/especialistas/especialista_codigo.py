@@ -62,8 +62,10 @@ from proveedores.llm.fabrica import (crear_proveedor_chat, crear_proveedor_traba
                                      aviso_de_espera)
 from proveedores.manager.fabrica import crear_cliente_manager
 from utils.rutas_usuario import resolver_ruta_usuario
-from contratos.especialista import (BLOQUES_APP, ESTILO, NAVEGACIONES, SECCIONES_ESPECIFICACION,
-                                    leer_especificacion, validar_app, validar_mundo)
+from contratos.especialista import (ACCIONES_APP, BLOQUES_APP, ESTILO, NAVEGACIONES,
+                                    SECCIONES_ESPECIFICACION, TIPOS_CAMPO_APP,
+                                    leer_especificacion, validar_app,
+                                    validar_coherencia_especificacion, validar_mundo)
 
 
 CODER_MODEL = "qwen2.5-coder:7b"
@@ -1234,6 +1236,11 @@ _SYSTEM_APP = (
     "degradados morados, emojis, sombras y frases de bienvenida o relleno.\n"
     "6. Respeta personalidad, navegación y fondo 3D del plan salvo contradicción "
     "concreta. Todo el texto va en el idioma del plan, español si no dice otro.\n"
+    "7. Declara en «acciones» toda capacidad del MVP usando solo el catálogo cerrado: "
+    "crud, busqueda, carrito, checkout, acceso-local, mensajes_locales o enlace. El "
+    "checkout es local y no cobra; el acceso local no es autenticación segura y la "
+    "sesión vive solo en memoria; los mensajes locales deben avisar que no se envían. "
+    "El fondo decorativo 3D nunca se presenta como hardware interactivo.\n"
     "Respondes SOLO con JSON válido y compacto, en una sola línea, sin texto antes "
     "ni después."
 )
@@ -1278,6 +1285,12 @@ _FORMA_APP = """{
       {"id": "monto", "etiqueta": "Monto", "tipo": "numero", "obligatorio": true, "min": 0},
       {"id": "fecha", "etiqueta": "Fecha", "tipo": "fecha", "obligatorio": true}
     ]
+  }],
+  "acciones": [{
+    "id": "gestionar-registros", "tipo": "crud", "pantalla": "slug-corto",
+    "modelo": "slug-del-modelo", "campo_titulo": "proyecto",
+    "campos": ["proyecto", "monto", "fecha"],
+    "permitir_editar": false, "permitir_eliminar": false
   }],
   "secciones": [{
     "id": "slug-corto", "titulo": "título de la pantalla",
@@ -1325,6 +1338,32 @@ Un bloque operativo estático usa chips/items/filas/datos/eventos/tarjetas con
 «origen»: \"plan\"; sus valores tienen que estar en el plan. No los uses para rellenar.
 Navegación: superior si son pocas pantallas, lateral si son muchas. Fondo 3D: puede
 apagarse en una app seria o densa, pero no sustituye la identidad visual del proyecto."""
+_FORMA_APP += (
+    f"Catálogo cerrado de acciones: {', '.join(ACCIONES_APP)}. Toda acción lleva id, "
+    "tipo y pantalla; salvo enlace, usa un modelo persistente.\n"
+    "- crud: modelo, campo_titulo, campos, permitir_editar y permitir_eliminar. Crea, "
+    "edita y elimina registros reales según el MVP.\n"
+    "- busqueda: modelo, campos, campo_titulo y campo_detalle opcional. Consulta los "
+    "campos declarados, sin resultados inventados.\n"
+    "- carrito: modelo de productos, campo_titulo, campo_precio y campo_stock opcional. "
+    "El kit admite un único carrito por app. El stock debe ser numérico y entero; las "
+    "líneas guardan producto y cantidad.\n"
+    "- checkout: carrito, modelo del pedido, modelo_lineas, campo_total, campo_fecha y "
+    "campos_linea con producto, pedido, cantidad, precio y subtotal opcional. Deriva "
+    "totales, precios y subtotales, crea pedido y líneas, y vacía el carrito en una "
+    "sola operación. Es checkout local: no cobra ni usa pasarela.\n"
+    "- acceso-local: modelo de usuarios, campo_usuario y campos. No declares contraseña "
+    "en el modelo; el kit la protege con hash y mantiene la sesión solo en memoria. No "
+    "es autenticación segura multiusuario.\n"
+    "- mensajes_locales: modelo, campos, boton_abrir y aviso. El botón no promete envío "
+    "y el aviso debe decir «no se envía».\n"
+    "- enlace: texto, url y origen \"plan\". Solo enlaces aprobados http, https, mailto, "
+    "tel o internos.\n"
+    f"Tipos de campo: {', '.join(TIPOS_CAMPO_APP)}. Un campo «referencia» declara el "
+    "«modelo» al que apunta. Un campo «numero» admite «entero» y «decimales»; declara "
+    "esas restricciones cuando el dato las necesite. El fondo decorativo 3D no es "
+    "hardware flotante seleccionable."
+)
 
 
 class EspecialistaCodigo:
@@ -4255,8 +4294,11 @@ class EspecialistaCodigo:
 
     def _componer_app(self, esp, hallazgos_revision=(), huella=None):
         """Pide el JSON de la app; si el contrato encuentra errores, se los devuelve una vez."""
+        errores_plan = validar_coherencia_especificacion(esp)
+        if errores_plan:
+            return None, errores_plan
         plan = "\n\n".join(
-            f"{s.titulo}:\n{esp.sin_marcas(s.clave)}"
+            f"## {s.titulo}\n{esp.sin_marcas(s.clave)}"
             for s in SECCIONES_ESPECIFICACION if esp.seccion(s.clave))
         firmas = sorted({e["firma"] for e in self._leer_variedad_apps(huella)})
         variedad_previa = ""
@@ -4599,7 +4641,7 @@ class EspecialistaCodigo:
                                       f"{apertura['error']}.")
                 return (f"App «{app['titulo']}» construida en {carpeta}: "
                         f"{len(app['secciones'])} pantallas, navegación "
-                        f"{app['navegacion']} y fondo 3D "
+                        f"{app['navegacion']} y fondo decorativo 3D "
                         f"{'activo' if app['fondo3d'] else 'desactivado'}. "
                         f"{self._resumen_supuestos(esp)}{texto_apertura}{pendiente}")
 

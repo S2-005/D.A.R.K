@@ -174,6 +174,10 @@ __all__ = [
     "ESTILO",
     "NAVEGACIONES",
     "BLOQUES_APP",
+    "ACCIONES_APP",
+    "TIPOS_CAMPO_APP",
+    "validar_coherencia_especificacion",
+    "validar_cobertura_app",
     "validar_app",
 ]
 
@@ -925,6 +929,9 @@ BLOQUES_APP: Tuple[str, ...] = (
     "estadisticas", "lista", "formulario", "texto",
     "tabla", "grafico", "progreso", "agenda", "kanban",
 )
+ACCIONES_APP: Tuple[str, ...] = (
+    "crud", "busqueda", "carrito", "checkout", "acceso-local", "mensajes_locales", "enlace",
+)
 _MAX_SECCIONES_SUPERIOR = 5  # a partir de aquí, Tareas y el coder prefieren barra lateral
 
 
@@ -932,7 +939,9 @@ def _navegacion_por_defecto(num_secciones: int) -> str:
     return "superior" if num_secciones <= _MAX_SECCIONES_SUPERIOR else "lateral"
 
 
-TIPOS_CAMPO_APP: Tuple[str, ...] = ("texto", "area", "numero", "fecha", "seleccion")
+TIPOS_CAMPO_APP: Tuple[str, ...] = (
+    "texto", "area", "numero", "fecha", "seleccion", "referencia",
+)
 OPERACIONES_APP: Tuple[str, ...] = ("suma", "conteo", "promedio", "minimo", "maximo")
 FORMATOS_APP: Tuple[str, ...] = ("texto", "numero", "moneda", "porcentaje")
 DENSIDADES_APP: Tuple[str, ...] = ("compacta", "equilibrada", "amplia")
@@ -952,6 +961,16 @@ def _slug_app(valor: Any) -> str:
 def _numero_app_finito(valor: Any) -> bool:
     return (not isinstance(valor, bool) and isinstance(valor, (int, float))
             and valor == valor and valor not in (float("inf"), float("-inf")))
+
+
+def _numero_app_entero(valor: Any) -> bool:
+    return isinstance(valor, int) or (isinstance(valor, float) and valor.is_integer())
+
+
+def _numero_app_decimales(valor: Any, decimales: int) -> bool:
+    if not _numero_app_finito(valor):
+        return False
+    return Decimal(str(valor)).normalize().as_tuple().exponent >= -decimales
 
 
 def _fecha_app_valida(valor: Any) -> bool:
@@ -1083,6 +1102,87 @@ def _plan_exige_calculo(plan_texto: Optional[str]) -> bool:
         plan_texto, r"\b(?:calcular\w*|totales?|totaliz\w*|evoluci[oó]n|tendencia\w*|saldo)\b")
 
 
+_PATRON_CAPACIDAD_PLAN: Tuple[Tuple[str, str], ...] = (
+    ("busqueda", r"\b(?:buscar|buscador|b[uú]squeda|filtrar|filtros?)\b"),
+    ("carrito", r"\bcarritos?\b"),
+    ("checkout", r"\b(?:checkout|finalizar\s+(?:la\s+)?compra|confirmar\s+(?:la\s+)?compra|"
+                 r"hacer\s+(?:la\s+)?compra)\b"),
+    ("acceso-local", r"\b(?:acceso(?:\s+(?:de\s+)?|\s*-)usuario|cuenta\s+de\s+usuario|"
+                     r"inicio\s+de\s+sesi[oó]n|registro\s+de\s+usuario|acceso\s*-?\s*local)\b"),
+    ("contacto", r"\b(?:contacto|formulario\s+de\s+contacto)\b"),
+)
+
+
+def validar_coherencia_especificacion(especificacion: Especificacion) -> Tuple[str, ...]:
+    """Contradicciones y promesas que el kit React no puede ejecutar."""
+    if not isinstance(especificacion, Especificacion):
+        return ("la coherencia necesita una especificación leída",)
+    incluido = "\n".join(
+        especificacion.seccion(clave) for clave in (
+            "vision", "usuarios", "pantallas", "datos", "funcionalidades", "visual", "stack", "criterios"))
+    excluido = especificacion.seccion("fuera_de_alcance")
+    errores: List[str] = []
+    for capacidad, patron in _PATRON_CAPACIDAD_PLAN[:4]:
+        if _plan_exige(incluido, patron) and _plan_exige(excluido, patron):
+            errores.append(
+                f"contradicción: el plan pide {capacidad} y también lo pone fuera de alcance")
+    persistencia = r"\b(?:localstorage|persist\w*|recargar|guardar\s+(?:los\s+)?datos)\b"
+    limite_memoria = re.compile(
+        r"\b(?:solo\s+en\s+memoria|datos?\s+(?:viven|quedan|son)\s+(?:solo\s+)?en\s+memoria|"
+        r"sin\s+persistencia)\b", re.IGNORECASE)
+    sesion = re.compile(r"\b(?:sesi[oó]n|credenciales|contrase[nñ]as?)\b", re.IGNORECASE)
+    solo_memoria = any(
+        limite_memoria.search(clausula) and not sesion.search(clausula)
+        for clausula in re.split(r"[.;\n]+", incluido)
+    )
+    if _plan_exige(incluido, persistencia) and solo_memoria:
+        errores.append("contradicción: el plan promete persistencia y también dice que los datos "
+                       "viven solo en memoria")
+    if _plan_exige(incluido, r"\b(?:pago\s+real|pasarela\s+de\s+pago|cobro\s+real)\b"):
+        errores.append("el kit no ejecuta pago real: usa un checkout local sin cobro ni pasarela")
+    if _plan_exige(incluido, r"\b(?:autenticaci[oó]n\s+segura|seguridad\s+multiusuario|"
+                              r"multiusuario\s+seguro)\b"):
+        errores.append("el kit no ofrece autenticación segura multiusuario: usa acceso local "
+                       "en este navegador")
+    if _plan_exige(incluido, r"\b(?:env[ií]o\s+real|enviar\s+(?:el\s+)?mensaje\s+por\s+correo)\b"):
+        errores.append("el kit no envía mensajes: usa mensajes locales con aviso de que no se envía")
+    hardware = (r"\b(?:hardware|cpu|gpu|rams?)\b[^.;\n]{0,100}\b(?:3d|flot\w*|seleccion\w*|"
+                r"interactiv\w*)\b|\b(?:3d|flot\w*|seleccion\w*|interactiv\w*)\b[^.;\n]{0,100}"
+                r"\b(?:hardware|cpu|gpu|rams?)\b")
+    if _plan_exige(incluido, hardware):
+        errores.append("el fondo 3D es decorativo: no presentes CPU, GPU o RAM como hardware "
+                       "flotante seleccionable")
+    return tuple(errores)
+
+
+def validar_cobertura_app(app: Mapping[str, Any], plan_texto: Optional[str]) -> Tuple[str, ...]:
+    """El JSON debe declarar todas las conductas que el MVP aprobado pide."""
+    plan = _plan_sin_fuera_de_alcance(plan_texto)
+    acciones = app.get("acciones") if isinstance(app, Mapping) else None
+    acciones = acciones if isinstance(acciones, list) else []
+    por_tipo = {a.get("tipo") for a in acciones if isinstance(a, dict)}
+    errores: List[str] = []
+    for capacidad, patron in _PATRON_CAPACIDAD_PLAN:
+        if not _plan_exige(plan, patron):
+            continue
+        if capacidad == "contacto":
+            cubierta = any(t in por_tipo for t in ("mensajes_locales", "enlace"))
+        else:
+            cubierta = capacidad in por_tipo
+        if not cubierta:
+            errores.append(f"el plan pide {capacidad}: declara una acción «{capacidad}»")
+    cruds = [a for a in acciones if isinstance(a, dict) and a.get("tipo") == "crud"]
+    if (_plan_exige(plan, r"\b(?:editar|modificar)\b")
+            and not any(crud.get("permitir_editar") is True for crud in cruds)):
+        errores.append("el plan pide editar o modificar datos: declara una acción «crud» "
+                       "con «permitir_editar»: true")
+    if (_plan_exige(plan, r"\b(?:eliminar|borrar)\b")
+            and not any(crud.get("permitir_eliminar") is True for crud in cruds)):
+        errores.append("el plan pide eliminar datos: declara una acción «crud» "
+                       "con «permitir_eliminar»: true")
+    return tuple(errores)
+
+
 def _validar_direccion_visual(datos: Any, personalidad: str) -> Tuple[dict, List[str]]:
     errores: List[str] = []
     defecto = _PALETA_APP_POR_DEFECTO.get(personalidad, _PALETA_APP_POR_DEFECTO["tecnica"])
@@ -1167,15 +1267,24 @@ def _validar_modelos_app(datos: Any, plan_texto: Optional[str]) -> Tuple[dict, L
             normal = {"id": cid, "etiqueta": _texto(campo["etiqueta"], _LARGOS["ficha_titulo"]),
                       "tipo": tipo,
                       "obligatorio": _booleano_app(campo, "obligatorio", False, dc, errores)}
-            if tipo == "seleccion":
-                opciones = campo.get("opciones")
-                if (not isinstance(opciones, list) or not 2 <= len(opciones) <= 8
-                        or any(not isinstance(o, str) or not o.strip() for o in opciones)
-                        or len({o.strip() for o in opciones}) != len(opciones)):
-                    errores.append(f"{dc}: «seleccion» necesita de 2 a 8 opciones únicas")
+            if tipo == "referencia":
+                modelo_referido = campo.get("modelo")
+                if (not isinstance(modelo_referido, str) or not modelo_referido
+                        or modelo_referido != _slug_app(modelo_referido)):
+                    errores.append(f"{dc}: una referencia necesita «modelo» con un slug válido")
                     continue
-                normal["opciones"] = [_texto(o, 40) for o in opciones]
+                normal["modelo"] = modelo_referido
+            if tipo != "numero" and any(clave in campo for clave in ("entero", "decimales", "min", "max")):
+                errores.append(f"{dc}: «entero», «decimales», «min» y «max» solo valen para números")
             if tipo == "numero":
+                if "entero" in campo:
+                    normal["entero"] = _booleano_app(campo, "entero", False, dc, errores)
+                if "decimales" in campo:
+                    decimales = campo["decimales"]
+                    if isinstance(decimales, bool) or not isinstance(decimales, int) or not 0 <= decimales <= 6:
+                        errores.append(f"{dc}: «decimales» debe ser un entero de 0 a 6")
+                    else:
+                        normal["decimales"] = decimales
                 for limite in ("min", "max"):
                     if limite in campo:
                         valor = campo[limite]
@@ -1185,6 +1294,14 @@ def _validar_modelos_app(datos: Any, plan_texto: Optional[str]) -> Tuple[dict, L
                             normal[limite] = valor
                 if "min" in normal and "max" in normal and normal["min"] > normal["max"]:
                     errores.append(f"{dc}: «min» no puede superar «max»")
+            if tipo == "seleccion":
+                opciones = campo.get("opciones")
+                if (not isinstance(opciones, list) or not 2 <= len(opciones) <= 8
+                        or any(not isinstance(o, str) or not o.strip() for o in opciones)
+                        or len({o.strip() for o in opciones}) != len(opciones)):
+                    errores.append(f"{dc}: «seleccion» necesita de 2 a 8 opciones únicas")
+                    continue
+                normal["opciones"] = [_texto(o, 40) for o in opciones]
             ids.add(cid)
             campos.append(normal)
         if not campos:
@@ -1226,8 +1343,23 @@ def _validar_modelos_app(datos: Any, plan_texto: Optional[str]) -> Tuple[dict, L
                         errores.append(f"{dr}, {cid}: debe ser un número finito")
                         valido = False
                         break
-                    if "min" in campo and valor < campo["min"] or "max" in campo and valor > campo["max"]:
+                    if campo.get("entero") and not _numero_app_entero(valor):
+                        errores.append(f"{dr}, {cid}: debe ser un número entero")
+                        valido = False
+                        break
+                    if "decimales" in campo and not _numero_app_decimales(valor, campo["decimales"]):
+                        errores.append(f"{dr}, {cid}: supera la precisión decimal del campo")
+                        valido = False
+                        break
+                    if (("min" in campo and valor < campo["min"])
+                            or ("max" in campo and valor > campo["max"])):
                         errores.append(f"{dr}, {cid}: está fuera de los límites del campo")
+                        valido = False
+                        break
+                    normales[cid] = valor
+                elif campo["tipo"] == "referencia":
+                    if not isinstance(valor, str) or not valor.strip():
+                        errores.append(f"{dr}, {cid}: una referencia debe contener un id de registro")
                         valido = False
                         break
                     normales[cid] = valor
@@ -1237,7 +1369,8 @@ def _validar_modelos_app(datos: Any, plan_texto: Optional[str]) -> Tuple[dict, L
                     break
                 else:
                     normales[cid] = valor
-                if not _consta_en_plan(valor, plan_texto, numero=campo["tipo"] == "numero"):
+                if (campo["tipo"] != "referencia"
+                        and not _consta_en_plan(valor, plan_texto, numero=campo["tipo"] == "numero")):
                     errores.append(f"{dr}, {cid}: el dato no consta en el plan aprobado")
                     valido = False
                     break
@@ -1246,7 +1379,241 @@ def _validar_modelos_app(datos: Any, plan_texto: Optional[str]) -> Tuple[dict, L
         modelos[identificador] = {"id": identificador,
                                   "titulo": _texto(crudo["titulo"], _LARGOS["ficha_titulo"]),
                                   "campos": campos, "registros": registros}
+    for modelo in modelos.values():
+        for campo in modelo["campos"]:
+            if campo["tipo"] != "referencia":
+                continue
+            referido = modelos.get(campo["modelo"])
+            if referido is None:
+                errores.append(f"modelo «{modelo['id']}», campo «{campo['id']}»: la referencia "
+                               f"al modelo «{campo['modelo']}» no existe")
+                continue
+            ids_referidos = {f"inicial-{referido['id']}-{indice + 1}"
+                             for indice in range(len(referido["registros"]))}
+            for indice, registro in enumerate(modelo["registros"], 1):
+                valor = registro["valores"][campo["id"]]
+                if valor not in ids_referidos:
+                    errores.append(
+                        f"modelo «{modelo['id']}», registro {indice}, campo «{campo['id']}»: "
+                        f"la referencia «{valor}» no existe en el modelo «{referido['id']}»")
     return modelos, errores
+
+
+def _validar_acciones_app(datos: Any, app: dict, modelos: dict, plan_texto: Optional[str],
+                          errores: List[str]) -> List[dict]:
+    if datos is None:
+        return []
+    if not isinstance(datos, list) or len(datos) > 16:
+        errores.append("«acciones» debe ser una lista de hasta 16 acciones")
+        return []
+    pantallas = {seccion["id"] for seccion in app["secciones"]}
+    bases: List[Tuple[dict, dict]] = []
+    por_id: dict = {}
+    crudos_por_id: dict = {}
+    for indice, cruda in enumerate(datos[:16], 1):
+        donde = f"acción {indice}"
+        if not isinstance(cruda, dict):
+            errores.append(f"{donde}: debe ser un objeto")
+            continue
+        identificador = cruda.get("id")
+        tipo = cruda.get("tipo")
+        pantalla = cruda.get("pantalla")
+        if not isinstance(identificador, str) or not identificador:
+            errores.append(f"{donde}: necesita «id»")
+            continue
+        if identificador != _slug_app(identificador) or identificador in por_id:
+            errores.append(f"{donde}: «id» debe ser un slug único en minúsculas")
+            continue
+        if tipo not in ACCIONES_APP:
+            errores.append(f"{donde}: «tipo» debe ser uno de {', '.join(ACCIONES_APP)}")
+            continue
+        if pantalla not in pantallas:
+            errores.append(f"{donde}: la pantalla «{pantalla}» no existe")
+            continue
+        normal = {"id": identificador, "tipo": tipo, "pantalla": pantalla}
+        por_id[identificador] = normal
+        crudos_por_id[identificador] = cruda
+        bases.append((cruda, normal))
+
+    def modelo_de(cruda: dict, donde: str) -> Optional[str]:
+        mid = cruda.get("modelo")
+        if mid not in modelos:
+            errores.append(f"{donde}: el modelo «{mid}» no existe")
+            return None
+        return mid
+
+    def campo_de(mid: str, cid: Any, donde: str, tipos: Tuple[str, ...] = ()) -> Optional[dict]:
+        campos = {campo["id"]: campo for campo in modelos[mid]["campos"]}
+        if not isinstance(cid, str) or cid not in campos:
+            errores.append(f"{donde}: el campo «{cid}» no existe en el modelo «{mid}»")
+            return None
+        campo = campos[cid]
+        if tipos and campo["tipo"] not in tipos:
+            errores.append(f"{donde}: el campo «{cid}» debe ser de tipo {', '.join(tipos)}")
+            return None
+        return campo
+
+    def campos_de(cruda: dict, mid: str, donde: str, requeridos: bool = True,
+                  exigir_obligatorios: bool = True) -> Optional[List[str]]:
+        valores = cruda.get("campos")
+        if valores is None and not requeridos:
+            return [campo["id"] for campo in modelos[mid]["campos"]]
+        if (not isinstance(valores, list) or not valores
+                or any(not isinstance(cid, str) for cid in valores)
+                or len(set(valores)) != len(valores)):
+            errores.append(f"{donde}: «campos» debe ser una lista de ids únicos del modelo")
+            return None
+        for cid in valores:
+            campo_de(mid, cid, donde)
+        obligatorios = {campo["id"] for campo in modelos[mid]["campos"] if campo["obligatorio"]}
+        faltantes = obligatorios.difference(valores) if exigir_obligatorios else set()
+        if faltantes:
+            errores.append(f"{donde}: omite campos obligatorios: {', '.join(sorted(faltantes))}")
+            return None
+        return valores
+
+    acciones: List[dict] = []
+    for cruda, normal in bases:
+        donde = f"acción «{normal['id']}»"
+        tipo = normal["tipo"]
+        if tipo != "enlace" and not app["persistencia"]:
+            errores.append(f"{donde}: esta acción necesita un modelo persistente")
+            continue
+        if tipo == "enlace":
+            texto = _texto(cruda.get("texto"), _LARGOS["ficha_titulo"])
+            url = cruda.get("url")
+            if not texto:
+                errores.append(f"{donde}: necesita «texto»")
+            if cruda.get("origen") != "plan":
+                errores.append(f"{donde}: el enlace necesita «origen»: \"plan\"")
+            if (not isinstance(url, str) or not url or len(url) > 2048
+                    or re.search(r"[\s\x00-\x1f\x7f]", url)
+                    or not re.match(r"^(?:https?://|mailto:|tel:|/|#)", url, re.IGNORECASE)):
+                errores.append(f"{donde}: «url» no es segura; solo se permiten http, https, mailto, "
+                               "tel o enlaces internos")
+            else:
+                normal["url"] = url
+            if texto and not _consta_en_plan(texto, plan_texto):
+                errores.append(f"{donde}: el texto {texto!r} no consta en el plan aprobado")
+            normal["texto"] = texto
+            normal["origen"] = "plan"
+            acciones.append(normal)
+            continue
+
+        mid = modelo_de(cruda, donde)
+        if mid is None:
+            continue
+        normal["modelo"] = mid
+        if tipo in ("crud", "busqueda", "carrito"):
+            titulo = campo_de(mid, cruda.get("campo_titulo"), donde, ("texto", "area"))
+            if titulo is None:
+                continue
+            normal["campo_titulo"] = titulo["id"]
+        if tipo in ("crud", "busqueda", "acceso-local", "mensajes_locales"):
+            campos = campos_de(cruda, mid, donde, requeridos=tipo != "acceso-local",
+                                exigir_obligatorios=tipo != "busqueda")
+            if campos is None:
+                continue
+            normal["campos"] = campos
+        if tipo == "crud":
+            normal["permitir_editar"] = _booleano_app(cruda, "permitir_editar", False, donde, errores)
+            normal["permitir_eliminar"] = _booleano_app(cruda, "permitir_eliminar", False, donde, errores)
+        elif tipo == "busqueda":
+            if cruda.get("campo_detalle") is not None:
+                detalle = campo_de(mid, cruda["campo_detalle"], donde,
+                                   ("texto", "area", "fecha", "numero"))
+                if detalle is None:
+                    continue
+                normal["campo_detalle"] = detalle["id"]
+        elif tipo == "carrito":
+            precio = campo_de(mid, cruda.get("campo_precio"), donde, ("numero",))
+            if precio is None:
+                continue
+            normal["campo_precio"] = precio["id"]
+            if cruda.get("campo_stock") is not None:
+                stock = campo_de(mid, cruda["campo_stock"], donde, ("numero",))
+                if stock is None:
+                    continue
+                if not stock.get("entero"):
+                    errores.append(f"{donde}: «campo_stock» debe ser numérico y entero")
+                    continue
+                normal["campo_stock"] = stock["id"]
+        elif tipo == "checkout":
+            carrito_id = cruda.get("carrito")
+            carrito = por_id.get(carrito_id)
+            if not isinstance(carrito, dict) or carrito.get("tipo") != "carrito":
+                errores.append(f"{donde}: el carrito «{carrito_id}» no existe")
+                continue
+            normal["carrito"] = carrito_id
+            lineas_id = cruda.get("modelo_lineas")
+            if lineas_id not in modelos or lineas_id == mid:
+                errores.append(f"{donde}: el modelo de líneas «{lineas_id}» no existe o es el pedido")
+                continue
+            normal["modelo_lineas"] = lineas_id
+            total = campo_de(mid, cruda.get("campo_total"), f"{donde}, «campo_total»", ("numero",))
+            fecha = campo_de(mid, cruda.get("campo_fecha"), f"{donde}, «campo_fecha»", ("fecha",))
+            if total is None or fecha is None:
+                continue
+            normal["campo_total"] = total["id"]
+            normal["campo_fecha"] = fecha["id"]
+            mapping = cruda.get("campos_linea")
+            requeridas = {"producto", "pedido", "cantidad", "precio"}
+            if (not isinstance(mapping, dict) or not requeridas.issubset(mapping)
+                    or set(mapping).difference(requeridas | {"subtotal"})):
+                errores.append(f"{donde}: «campos_linea» necesita producto, pedido, cantidad y precio; "
+                               "subtotal es opcional")
+                continue
+            producto = campo_de(lineas_id, mapping["producto"], donde, ("referencia",))
+            pedido = campo_de(lineas_id, mapping["pedido"], donde, ("referencia",))
+            cantidad = campo_de(lineas_id, mapping["cantidad"], donde, ("numero",))
+            precio_linea = campo_de(lineas_id, mapping["precio"], donde, ("numero",))
+            if any(campo is None for campo in (producto, pedido, cantidad, precio_linea)):
+                continue
+            if producto["modelo"] != crudos_por_id[carrito_id].get("modelo") or pedido["modelo"] != mid:
+                errores.append(f"{donde}: las referencias de línea deben apuntar al producto y al pedido")
+                continue
+            if not cantidad.get("entero"):
+                errores.append(f"{donde}: la cantidad de línea debe ser entera")
+                continue
+            normal["campos_linea"] = {clave: mapping[clave] for clave in requeridas}
+            if "subtotal" in mapping:
+                subtotal = campo_de(lineas_id, mapping["subtotal"], donde, ("numero",))
+                if subtotal is None:
+                    continue
+                normal["campos_linea"]["subtotal"] = subtotal["id"]
+            obligatorios_pedido = {campo["id"] for campo in modelos[mid]["campos"] if campo["obligatorio"]}
+            if not obligatorios_pedido.issubset({total["id"], fecha["id"]}):
+                errores.append(f"{donde}: el pedido tiene campos obligatorios que el checkout no deriva")
+                continue
+            derivados = set(normal["campos_linea"].values())
+            obligatorios_linea = {campo["id"] for campo in modelos[lineas_id]["campos"]
+                                  if campo["obligatorio"]}
+            if not obligatorios_linea.issubset(derivados):
+                errores.append(f"{donde}: las líneas tienen campos obligatorios que el checkout no deriva")
+                continue
+        elif tipo == "acceso-local":
+            usuario = campo_de(mid, cruda.get("campo_usuario"), donde, ("texto",))
+            if usuario is None:
+                continue
+            normal["campo_usuario"] = usuario["id"]
+            if any(re.search(r"(?:contrase[nñ]a|password|clave)", cid, re.IGNORECASE)
+                   for cid in normal["campos"]):
+                errores.append(f"{donde}: la contraseña no se declara como campo del modelo")
+                continue
+        elif tipo == "mensajes_locales":
+            boton = _texto(cruda.get("boton_abrir"), _LARGOS["ficha_titulo"]) or "Guardar mensaje local"
+            aviso = _texto(cruda.get("aviso"), _LARGOS["descripcion"])
+            if (re.search(r"\benv(?:iar|io|ia)\b", _normal(boton))
+                    or "no se envia" not in _normal(aviso)):
+                errores.append(f"{donde}: el mensaje es local; el botón no puede prometer envío y "
+                               "el aviso debe decir «no se envía»")
+                continue
+            normal["boton_abrir"] = boton
+            normal["aviso"] = aviso
+        acciones.append(normal)
+    if sum(accion["tipo"] == "carrito" for accion in acciones) > 1:
+        errores.append("el kit admite un único carrito persistente por app")
+    return acciones
 
 
 def _validar_calculo_app(datos: Any, modelos: dict, donde: str,
@@ -1284,6 +1651,8 @@ def validar_app(datos: Any, plan_texto: Optional[str] = None) -> Tuple[dict, Tup
     errores: List[str] = []
     if not isinstance(datos, dict):
         return {}, ("la app debe ser un objeto JSON",)
+    if plan_texto:
+        errores.extend(validar_coherencia_especificacion(leer_especificacion(plan_texto)))
     plan_texto = _plan_sin_fuera_de_alcance(plan_texto)
     idioma = datos.get("idioma") or "es"
     if not isinstance(idioma, str) or not re.fullmatch(
@@ -1746,6 +2115,7 @@ def validar_app(datos: Any, plan_texto: Optional[str] = None) -> Tuple[dict, Tup
                 "boton_abrir": _texto(cruda.get("boton_abrir"), _LARGOS["ficha_titulo"]) or "Nuevo"}
 
     app["secciones"] = []
+    ids_secciones = set()
     for i, s in enumerate(secciones[:8]):
         donde = f"sección {i + 1}"
         if not isinstance(s, dict) or not s.get("titulo"):
@@ -1756,6 +2126,10 @@ def validar_app(datos: Any, plan_texto: Optional[str] = None) -> Tuple[dict, Tup
             "titulo": _texto(s["titulo"], _LARGOS["ficha_titulo"]),
             "bloques": [],
         }
+        if seccion["id"] in ids_secciones:
+            errores.append(f"{donde}: el id de pantalla debe ser único")
+            continue
+        ids_secciones.add(seccion["id"])
         bloques = s.get("bloques")
         if not isinstance(bloques, list) or not 1 <= len(bloques) <= 6:
             errores.append(f"{donde}: «bloques» debe ser una lista de 1 a 6")
@@ -1824,9 +2198,14 @@ def validar_app(datos: Any, plan_texto: Optional[str] = None) -> Tuple[dict, Tup
             seccion["bloques"].append(bloque)
         app["secciones"].append(seccion)
 
+    app["acciones"] = _validar_acciones_app(datos.get("acciones"), app, modelos, plan_texto, errores)
+    errores.extend(validar_cobertura_app(app, plan_texto))
     bloques = [bloque for seccion in app["secciones"] for bloque in seccion["bloques"]]
-    if _plan_exige_formulario(plan_texto) and not any(b["tipo"] == "formulario" for b in bloques):
-        errores.append("el plan pide registrar o modificar datos: declara un «formulario» conectado a un modelo")
+    if _plan_exige_formulario(plan_texto) and not any(
+            b["tipo"] == "formulario" for b in bloques) and not any(
+            a["tipo"] == "crud" for a in app["acciones"]):
+        errores.append("el plan pide registrar o modificar datos: declara un «formulario» conectado "
+                       "a un modelo o una acción «crud»")
     tiene_calculo = any(
         "calculo" in b or "total_calculo" in b
         or any("calculo" in indicador for indicador in b.get("indicadores", []))

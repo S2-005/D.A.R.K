@@ -206,7 +206,8 @@ class PruebaReexportos(unittest.TestCase):
                     "OBJETOS_INMERSIVOS", "VARIANTES", "AMBIENTES", "RECORRIDOS", "TIPOGRAFIAS", "CARACTERES_SONIDO",
                     "FRASES_DE_RELLENO", "contraste", "validar_mundo", "ESTILO",
                     # el mundo que el coder compone para el kit de apps de React
-                    "NAVEGACIONES", "BLOQUES_APP", "validar_app"}
+                    "NAVEGACIONES", "BLOQUES_APP", "ACCIONES_APP", "TIPOS_CAMPO_APP",
+                    "validar_coherencia_especificacion", "validar_cobertura_app", "validar_app"}
         self.assertEqual(set(esp.__all__), esperado)
 
     def test_tuplas_sin_repetidos(self):
@@ -744,12 +745,106 @@ def app_con_datos(**cambios):
     return app
 
 
+def app_tienda(**cambios):
+    app = {
+        "titulo": "Tienda local",
+        "descripcion": "Catálogo y pedidos locales.",
+        "personalidad": "tecnica",
+        "persistencia": True,
+        "modelos": [
+            {"id": "productos", "titulo": "Productos", "registros": [], "campos": [
+                {"id": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": True},
+                {"id": "precio", "etiqueta": "Precio", "tipo": "numero", "obligatorio": True,
+                 "min": 0, "decimales": 2},
+                {"id": "stock", "etiqueta": "Stock", "tipo": "numero", "obligatorio": True,
+                 "min": 0, "entero": True},
+            ]},
+            {"id": "pedidos", "titulo": "Pedidos", "registros": [], "campos": [
+                {"id": "total", "etiqueta": "Total", "tipo": "numero", "obligatorio": True, "min": 0},
+                {"id": "fecha", "etiqueta": "Fecha", "tipo": "fecha", "obligatorio": True},
+            ]},
+            {"id": "lineas-pedido", "titulo": "Líneas de pedido", "registros": [], "campos": [
+                {"id": "producto", "etiqueta": "Producto", "tipo": "referencia",
+                 "obligatorio": True, "modelo": "productos"},
+                {"id": "pedido", "etiqueta": "Pedido", "tipo": "referencia",
+                 "obligatorio": True, "modelo": "pedidos"},
+                {"id": "cantidad", "etiqueta": "Cantidad", "tipo": "numero", "obligatorio": True,
+                 "min": 1, "entero": True},
+                {"id": "precio-unitario", "etiqueta": "Precio unitario", "tipo": "numero",
+                 "obligatorio": True, "min": 0},
+                {"id": "subtotal", "etiqueta": "Subtotal", "tipo": "numero",
+                 "obligatorio": True, "min": 0},
+            ]},
+        ],
+        "secciones": [
+            {"id": "catalogo", "titulo": "Catálogo", "bloques": [
+                {"tipo": "lista", "modelo": "productos", "campo_titulo": "nombre",
+                 "campo_detalle": "precio", "vacio": "Sin productos."},
+            ]},
+            {"id": "carrito", "titulo": "Carrito", "bloques": [
+                {"tipo": "texto", "origen": "plan", "texto": "Revisa el pedido local."},
+            ]},
+        ],
+        "acciones": [
+            {"id": "carrito-compras", "tipo": "carrito", "pantalla": "catalogo",
+             "modelo": "productos", "campo_titulo": "nombre", "campo_precio": "precio",
+             "campo_stock": "stock"},
+            {"id": "confirmar-pedido", "tipo": "checkout", "pantalla": "carrito",
+             "carrito": "carrito-compras", "modelo": "pedidos", "modelo_lineas": "lineas-pedido",
+             "campo_total": "total", "campo_fecha": "fecha",
+             "campos_linea": {"producto": "producto", "pedido": "pedido", "cantidad": "cantidad",
+                              "precio": "precio-unitario", "subtotal": "subtotal"}},
+        ],
+    }
+    app.update(cambios)
+    return app
+
+
 class PruebaAppReact(unittest.TestCase):
     def test_una_app_bien_formada_no_tiene_errores(self):
         app, errores = esp.validar_app(app_valida())
         self.assertEqual(errores, ())
         self.assertEqual(app["navegacion"], "superior")
         self.assertEqual(app["secciones"][0]["id"], "notas")
+
+    def test_normalizar_una_app_sin_acciones_es_idempotente(self):
+        app, errores = esp.validar_app(app_valida())
+        self.assertEqual(errores, ())
+        self.assertEqual(app["acciones"], [])
+        revalidada, errores = esp.validar_app(app)
+        self.assertEqual(errores, ())
+        self.assertEqual(revalidada, app)
+
+    def test_las_referencias_semilla_aceptan_ids_generados_por_el_kit(self):
+        crudo = app_tienda()
+        crudo["modelos"][0]["registros"] = [{"origen": "plan", "valores": {
+            "nombre": "Teclado", "precio": 10, "stock": 5,
+        }}]
+        crudo["modelos"][1]["registros"] = [{"origen": "plan", "valores": {
+            "total": 10, "fecha": "2026-11-29",
+        }}]
+        crudo["modelos"][2]["registros"] = [{"origen": "plan", "valores": {
+            "producto": "inicial-productos-1", "pedido": "inicial-pedidos-1",
+            "cantidad": 1, "precio-unitario": 10, "subtotal": 10,
+        }}]
+        _, errores = esp.validar_app(crudo)
+        self.assertEqual(errores, ())
+
+    def test_las_referencias_semilla_rechazan_ids_inexistentes(self):
+        crudo = app_tienda()
+        crudo["modelos"][0]["registros"] = [{"origen": "plan", "valores": {
+            "nombre": "Teclado", "precio": 10, "stock": 5,
+        }}]
+        crudo["modelos"][1]["registros"] = [{"origen": "plan", "valores": {
+            "total": 10, "fecha": "2026-11-29",
+        }}]
+        crudo["modelos"][2]["registros"] = [{"origen": "plan", "valores": {
+            "producto": "inicial-productos-99", "pedido": "inicial-pedidos-1",
+            "cantidad": 1, "precio-unitario": 10, "subtotal": 10,
+        }}]
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("referencia" in error and "no existe" in error
+                            for error in errores), errores)
 
     def test_la_navegacion_se_decide_sola_por_el_numero_de_secciones(self):
         crudo = app_valida(secciones=[
@@ -1133,6 +1228,212 @@ class PruebaAppReact(unittest.TestCase):
         self.assertTrue(all(e.startswith(esp.ESTILO) for e in errores))
         self.assertTrue(any("emojis" in e for e in errores))
         self.assertTrue(any("relleno" in e for e in errores))
+
+    def test_la_tienda_normaliza_acciones_referencias_enteros_y_decimales(self):
+        app, errores = esp.validar_app(app_tienda())
+        self.assertEqual(errores, ())
+        self.assertEqual([accion["tipo"] for accion in app["acciones"]],
+                         ["carrito", "checkout"])
+        productos = app["modelos"][0]
+        self.assertEqual(productos["campos"][1]["decimales"], 2)
+        self.assertTrue(productos["campos"][2]["entero"])
+        lineas = app["modelos"][2]
+        self.assertEqual(lineas["campos"][0]["tipo"], "referencia")
+        self.assertEqual(lineas["campos"][0]["modelo"], "productos")
+        self.assertEqual(app["acciones"][1]["campos_linea"]["pedido"], "pedido")
+
+    def test_las_acciones_no_apuntan_a_pantallas_modelos_campos_o_carritos_inexistentes(self):
+        casos = (
+            ("pantalla", "fantasma", "pantalla"),
+            ("modelo", "fantasma", "modelo"),
+            ("campo_precio", "gratis", "campo"),
+            ("campo_stock", "unidades", "campo"),
+        )
+        for clave, valor, esperado in casos:
+            with self.subTest(clave=clave):
+                crudo = app_tienda()
+                crudo["acciones"][0][clave] = valor
+                _, errores = esp.validar_app(crudo)
+                self.assertTrue(any(esperado in error and valor in error for error in errores), errores)
+        crudo = app_tienda()
+        crudo["acciones"][1]["carrito"] = "carrito-fantasma"
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("carrito" in error and "carrito-fantasma" in error
+                            for error in errores), errores)
+        crudo = app_tienda()
+        crudo["acciones"][1]["campo_total"] = "importe"
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("campo_total" in error and "importe" in error
+                            for error in errores), errores)
+
+    def test_el_kit_rechaza_varios_carritos_porque_comparten_almacenamiento(self):
+        crudo = app_tienda()
+        crudo["acciones"].insert(1, {
+            "id": "otro-carrito", "tipo": "carrito", "pantalla": "catalogo",
+            "modelo": "productos", "campo_titulo": "nombre", "campo_precio": "precio",
+            "campo_stock": "stock",
+        })
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("único carrito" in error for error in errores), errores)
+
+    def test_las_acciones_de_datos_necesitan_persistencia_y_slugs_propios(self):
+        crudo = app_tienda(persistencia=False)
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("persistente" in error for error in errores), errores)
+        crudo = app_tienda()
+        crudo["acciones"][0]["id"] = "Carrito Compras"
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("slug" in error for error in errores), errores)
+
+    def test_una_referencia_rota_o_un_entero_decimal_no_pasan_el_contrato(self):
+        crudo = app_tienda()
+        crudo["modelos"][2]["campos"][0]["modelo"] = "productos-fantasma"
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("referencia" in error and "productos-fantasma" in error
+                            for error in errores), errores)
+        crudo = app_tienda()
+        crudo["modelos"][0]["campos"][2]["entero"] = "false"
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("entero" in error and "true o false" in error
+                            for error in errores), errores)
+        crudo = app_tienda()
+        crudo["modelos"][0]["campos"][1]["decimales"] = 9
+        _, errores = esp.validar_app(crudo)
+        self.assertTrue(any("decimales" in error for error in errores), errores)
+
+    def test_la_cobertura_del_mvp_exige_busqueda_carrito_checkout_y_acceso(self):
+        plan = ("## 5. Funcionalidades\n"
+                "- MVP: búsqueda de productos, carrito, checkout y acceso-local.\n")
+        _, errores = esp.validar_app(app_tienda(), plan_texto=plan)
+        self.assertTrue(any("busqueda" in error for error in errores), errores)
+        self.assertTrue(any("acceso-local" in error for error in errores), errores)
+
+        crudo = app_tienda()
+        crudo["modelos"].append({
+            "id": "usuarios", "titulo": "Usuarios", "registros": [], "campos": [
+                {"id": "correo", "etiqueta": "Correo", "tipo": "texto", "obligatorio": True},
+                {"id": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": True},
+            ],
+        })
+        crudo["secciones"].append({
+            "id": "cuenta", "titulo": "Cuenta", "bloques": [
+                {"tipo": "texto", "origen": "plan", "texto": "Acceso local."}],
+        })
+        crudo["acciones"].extend([
+            {"id": "buscar-productos", "tipo": "busqueda", "pantalla": "catalogo",
+             "modelo": "productos", "campos": ["nombre"], "campo_titulo": "nombre",
+             "campo_detalle": "precio"},
+            {"id": "acceso-usuarios", "tipo": "acceso-local", "pantalla": "cuenta",
+             "modelo": "usuarios", "campo_usuario": "correo"},
+        ])
+        app, errores = esp.validar_app(crudo, plan_texto=plan)
+        self.assertEqual(errores, ())
+        self.assertEqual([accion["tipo"] for accion in app["acciones"]],
+                         ["carrito", "checkout", "busqueda", "acceso-local"])
+
+    def test_el_mvp_exige_crud_cuando_pide_editar_y_eliminar(self):
+        plan = "## 5. Funcionalidades\n- MVP: crear, editar y eliminar productos.\n"
+        _, errores = esp.validar_app(app_tienda(), plan_texto=plan)
+        self.assertTrue(any("crud" in error for error in errores), errores)
+        crudo = app_tienda()
+        crudo["acciones"].append({
+            "id": "gestionar-productos", "tipo": "crud", "pantalla": "catalogo",
+            "modelo": "productos", "campo_titulo": "nombre", "campos": ["nombre", "precio", "stock"],
+            "permitir_editar": True, "permitir_eliminar": True,
+        })
+        _, errores = esp.validar_app(crudo, plan_texto=plan)
+        self.assertEqual(errores, ())
+        crudo["acciones"].append({
+            "id": "consultar-productos", "tipo": "crud", "pantalla": "catalogo",
+            "modelo": "productos", "campo_titulo": "nombre", "campos": ["nombre", "precio", "stock"],
+            "permitir_editar": False, "permitir_eliminar": False,
+        })
+        _, errores = esp.validar_app(crudo, plan_texto=plan)
+        self.assertEqual(errores, ())
+
+    def test_contacto_local_no_se_vende_como_envio_y_enlace_rechaza_javascript(self):
+        plan = "## 5. Funcionalidades\n- MVP: contacto.\n"
+        crudo = app_tienda()
+        crudo["secciones"].append({
+            "id": "contacto", "titulo": "Contacto", "bloques": [
+                {"tipo": "texto", "origen": "plan", "texto": "Contacto."}],
+        })
+        crudo["modelos"].append({
+            "id": "mensajes", "titulo": "Mensajes", "registros": [], "campos": [
+                {"id": "nombre", "etiqueta": "Nombre", "tipo": "texto", "obligatorio": True},
+                {"id": "correo", "etiqueta": "Correo", "tipo": "texto", "obligatorio": True},
+                {"id": "mensaje", "etiqueta": "Mensaje", "tipo": "area", "obligatorio": True},
+            ],
+        })
+        crudo["acciones"].append({
+            "id": "contacto-local", "tipo": "mensajes_locales", "pantalla": "contacto",
+            "modelo": "mensajes", "campos": ["nombre", "correo", "mensaje"],
+            "boton_abrir": "Guardar mensaje local", "aviso": "El mensaje se guarda en este navegador; no se envía.",
+        })
+        _, errores = esp.validar_app(crudo, plan_texto=plan)
+        self.assertEqual(errores, ())
+        crudo["acciones"][-1]["boton_abrir"] = "Enviar mensaje"
+        _, errores = esp.validar_app(crudo, plan_texto=plan)
+        self.assertTrue(any("no se envía" in error for error in errores), errores)
+
+        crudo["acciones"][-1] = {
+            "id": "contacto", "tipo": "enlace", "pantalla": "contacto",
+            "texto": "Escríbenos", "url": "javascript:alert(1)", "origen": "plan",
+        }
+        _, errores = esp.validar_app(crudo, plan_texto=plan)
+        self.assertTrue(any("url" in error and "permit" in error for error in errores), errores)
+
+    def test_el_plan_no_puede_pedir_y_excluir_el_carrito_a_la_vez(self):
+        especificacion = esp.Especificacion(titulo="Tienda", secciones={
+            "funcionalidades": "- MVP: carrito y checkout local.",
+            "fuera_de_alcance": "- Carrito.\n- Checkout.",
+        })
+        errores = esp.validar_coherencia_especificacion(especificacion)
+        self.assertTrue(any("contradic" in error and "carrito" in error for error in errores), errores)
+        self.assertTrue(any("checkout" in error for error in errores), errores)
+
+    def test_el_plan_no_puede_prometer_persistencia_y_solo_memoria(self):
+        especificacion = esp.Especificacion(titulo="Notas", secciones={
+            "datos": "Los datos viven solo en memoria; no se usa localStorage.",
+            "funcionalidades": "- MVP: registrar notas.",
+            "criterios": "- Las notas persisten y se recuperan al recargar.",
+        })
+        errores = esp.validar_coherencia_especificacion(especificacion)
+        self.assertTrue(any("persistencia" in error and "contradic" in error
+                            for error in errores), errores)
+
+    def test_la_sesion_en_memoria_no_contradice_los_datos_persistentes(self):
+        especificacion = esp.Especificacion(titulo="Tienda", secciones={
+            "datos": "Los productos y usuarios se guardan en localStorage.",
+            "funcionalidades": "- MVP: acceso local; la sesión vive solo en memoria.",
+            "criterios": "- Los datos sobreviven a recargar; la sesión no se conserva.",
+        })
+        self.assertEqual(esp.validar_coherencia_especificacion(especificacion), ())
+
+    def test_la_sesion_sin_persistencia_no_contradice_los_datos_persistentes(self):
+        especificacion = esp.Especificacion(titulo="Tienda", secciones={
+            "datos": "Los productos se guardan en localStorage.",
+            "funcionalidades": "- MVP: acceso local; la sesión no tiene persistencia.",
+            "criterios": "- Los datos sobreviven a recargar; la sesión no se conserva.",
+        })
+        self.assertEqual(esp.validar_coherencia_especificacion(especificacion), ())
+
+    def test_el_plan_no_promete_pagos_seguridad_o_hardware_que_el_kit_no_ejecuta(self):
+        especificacion = esp.Especificacion(titulo="Tienda", secciones={
+            "funcionalidades": "- MVP: pago real con tarjeta y autenticación segura multiusuario.",
+            "visual": "CPU, GPU y RAM flotantes y seleccionables en 3D.",
+        })
+        errores = esp.validar_coherencia_especificacion(especificacion)
+        self.assertTrue(any("pago real" in error for error in errores), errores)
+        self.assertTrue(any("acceso local" in error for error in errores), errores)
+        self.assertTrue(any("decorativo" in error for error in errores), errores)
+
+    def test_las_exclusiones_y_negaciones_no_crean_contradicciones(self):
+        especificacion = esp.Especificacion(titulo="Notas", secciones={
+            "funcionalidades": "- MVP: registrar notas; sin carrito ni checkout.",
+            "fuera_de_alcance": "- Pago real, autenticación segura y hardware 3D seleccionable.",
+        })
+        self.assertEqual(esp.validar_coherencia_especificacion(especificacion), ())
 
 
 class PruebaMundoInmersivo(unittest.TestCase):

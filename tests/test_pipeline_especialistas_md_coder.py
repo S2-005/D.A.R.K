@@ -16,7 +16,7 @@ if str(DARK_PYTHON) not in sys.path:
 
 from especialistas.especialista_tareas import EspecialistaTareas
 from especialistas.especialista_codigo import EspecialistaCodigo
-from contratos.especialista import SECCIONES_ESPECIFICACION
+from contratos.especialista import SECCIONES_ESPECIFICACION, leer_especificacion
 from nucleo.identidades.guardia import reparar_tuteo
 
 
@@ -80,6 +80,17 @@ DATOS_IDS_Y_CAMPOS = (
 SPEC_IDS_Y_CAMPOS = SPEC_COMPLETA.replace(
     "Gasto: importe, categoría, fecha y nota; en localStorage.", DATOS_IDS_Y_CAMPOS)
 
+SPEC_ALCANCE_CONTRADICTORIO = SPEC_COMPLETA.replace(
+    "- MVP: anotar y listar gastos.",
+    "- MVP: anotar y listar gastos con carrito y checkout.").replace(
+    "Cuentas de usuario.", "Carrito y checkout.")
+
+SPEC_PERSISTENCIA_CONTRADICTORIA = SPEC_COMPLETA.replace(
+    "- MVP: anotar y listar gastos.",
+    "- MVP: anotar y listar gastos persistentes en localStorage.").replace(
+    "Gasto: importe, categoría, fecha y nota; en localStorage.",
+    "Gasto: importe, categoría, fecha y nota; solo en memoria, sin persistencia.")
+
 
 class PruebaPlanificadorDeProyectos(unittest.TestCase):
     """Tareas como planificador: escribe la especificación y la pasa al coder."""
@@ -129,6 +140,21 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         self.assertIn("modelos de datos", sistema)
         self.assertIn("persistencia", sistema)
         self.assertIn("identidad visual propia", sistema)
+        for accion in ("crud", "busqueda", "carrito", "checkout", "acceso-local",
+                       "mensajes_locales", "enlace"):
+            self.assertIn(accion, sistema)
+        self.assertIn("fondo decorativo", sistema)
+        self.assertIn("no se envía", sistema)
+
+    def test_la_redaccion_enseña_acciones_y_limites_honestos(self):
+        tareas = self.tareas(SPEC_COMPLETA)
+        tareas.iniciar_planificacion("hazme una app para controlar mis gastos", "rapido")
+        prompt = tareas._pensar.call_args.args[0]
+        self.assertIn("Catálogo cerrado de acciones", prompt)
+        self.assertIn("checkout local", prompt)
+        self.assertIn("acceso local", prompt)
+        self.assertIn("no es autenticación segura", prompt)
+        self.assertIn("fondo decorativo", prompt)
 
     def test_el_resumen_entiende_el_formato_que_escribe_el_modelo(self):
         """Negritas y «[supuesto: motivo]», como salió de Groq el 25-11-2026."""
@@ -189,6 +215,42 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         self.assertTrue(Path(traspaso["especificacion"]).is_file())
         self.assertFalse(tareas.planificacion_activa())
 
+    def test_una_contradiccion_de_alcance_se_reescribe_una_vez_antes_de_aprobar(self):
+        tareas = self.tareas(SPEC_ALCANCE_CONTRADICTORIO, SPEC_ALCANCE_CONTRADICTORIO,
+                             SPEC_ALCANCE_CONTRADICTORIO, SPEC_COMPLETA)
+
+        resultado = tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
+
+        self.assertEqual(tareas._pensar.call_count, 4)
+        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
+        self.assertTrue(resultado["decir"].endswith("¿Lo construyo, o desea cambiar algo?"))
+        self.assertIn("traspaso", tareas.atender_planificacion("sí, constrúyelo"))
+
+    def test_si_la_contradiccion_persiste_tareas_pregunta_y_no_traspasa(self):
+        for especificacion in (SPEC_ALCANCE_CONTRADICTORIO, SPEC_PERSISTENCIA_CONTRADICTORIA):
+            with self.subTest(especificacion=especificacion.splitlines()[0]):
+                tareas = self.tareas(especificacion)
+
+                resultado = tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
+
+                self.assertEqual(tareas._pensar.call_count, 4, "solo hay una reescritura")
+                self.assertTrue(tareas.planificacion_activa())
+                self.assertEqual(tareas._plan["estado"], "preguntando")
+                self.assertIn("contradic", resultado["decir"].lower())
+                self.assertNotIn("traspaso", tareas.atender_planificacion("sí, constrúyelo"))
+                self.assertTrue(tareas.planificacion_activa())
+
+    def test_el_traspaso_revalida_la_coherencia_antes_de_cerrar_el_plan(self):
+        tareas = self.tareas(SPEC_COMPLETA)
+        tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
+        tareas._plan["especificacion"] = leer_especificacion(SPEC_ALCANCE_CONTRADICTORIO)
+
+        resultado = tareas.atender_planificacion("sí, constrúyelo")
+
+        self.assertNotIn("traspaso", resultado)
+        self.assertIn("contradic", resultado["decir"].lower())
+        self.assertTrue(tareas.planificacion_activa())
+
     def test_el_coder_puede_reabrir_el_plan_y_aclarar_los_campos_faltantes(self):
         ruta = self.especificacion_en_disco()
         revisada = SPEC_COMPLETA.replace(
@@ -237,6 +299,28 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         for error in errores:
             with self.subTest(error=error):
                 self.assertFalse(EspecialistaTareas.es_error_recuperable([error]))
+
+    def test_tareas_reconoce_coherencia_cobertura_y_acciones_como_recuperables(self):
+        errores = (
+            "contradicción: el plan pide carrito y también lo pone fuera de alcance",
+            "el plan pide busqueda: declara una acción «busqueda»",
+            "acción «carrito-compras»: esta acción necesita un modelo persistente",
+            "el kit no envía mensajes: usa mensajes locales con aviso de que no se envía",
+            "el fondo 3D es decorativo: no presentes CPU, GPU o RAM como hardware "
+            "flotante seleccionable",
+        )
+        for error in errores:
+            with self.subTest(error=error):
+                self.assertTrue(EspecialistaTareas.es_error_recuperable([error]))
+
+    def test_tareas_reconoce_un_modelo_de_referencia_inexistente(self):
+        error = ("modelo «lineas-pedido», campo «producto»: la referencia al modelo "
+                 "«productos» no existe")
+        self.assertTrue(EspecialistaTareas.es_error_recuperable([error]))
+        self.assertTrue(EspecialistaTareas._seccion_cumple_recuperacion(
+            "datos", "Líneas de pedido: producto es una referencia al modelo productos.", (error,)))
+        self.assertFalse(EspecialistaTareas._seccion_cumple_recuperacion(
+            "datos", "Líneas de pedido: producto y cantidad.", (error,)))
 
     def test_tareas_aclara_sola_ids_y_referencias_para_reintentar(self):
         ruta = self.especificacion_en_disco()

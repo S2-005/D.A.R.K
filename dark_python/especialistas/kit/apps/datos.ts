@@ -1112,6 +1112,36 @@ export function quitarDelCarrito(
   });
 }
 
+/**
+ * Une el carrito de invitado con el guardado en la cuenta: suma cantidades por producto,
+ * sin pasar del stock, y descarta productos que ya no existen o no se pueden comprar.
+ */
+export function fusionarCarritos(
+  app: AppDatos,
+  datos: AlmacenDatos,
+  ...carritos: LineaCarrito[][]
+): LineaCarrito[] {
+  const accion = app.acciones?.find((declarada) => declarada.tipo === "carrito");
+  if (!accion?.modelo) return [];
+  const productos = new Map((datos[accion.modelo] ?? []).map((registro) => [registro.id, registro]));
+  const cantidades = new Map<string, number>();
+  for (const carrito of carritos) {
+    for (const linea of copiarCarrito(carrito) ?? []) {
+      cantidades.set(linea.productoId, (cantidades.get(linea.productoId) ?? 0) + linea.cantidad);
+    }
+  }
+  const resultado: LineaCarrito[] = [];
+  for (const [productoId, cantidad] of cantidades) {
+    const producto = productos.get(productoId);
+    if (!producto || !productoDisponibleParaCarrito(producto, accion)) continue;
+    const stock = accion.campo_stock === undefined ? cantidad
+      : numeroReal(producto.valores[accion.campo_stock]) ?? 0;
+    const tope = Math.min(cantidad, stock);
+    if (tope >= 1) resultado.push({ productoId, cantidad: tope });
+  }
+  return resultado;
+}
+
 export function totalCarrito(app: AppDatos, datos: AlmacenDatos, accion: AccionApp): number {
   const { modelo } = contextoCarrito(app, datos, accion);
   let total = 0;

@@ -243,6 +243,8 @@ El metrónomo no crea otra tarea si el Manager no confirma la cancelación de la
 **F3. Carrito de invitado.**
 - Sin sesión, el carrito vive en el navegador; al iniciar sesión se fusiona con el de la cuenta, sumando cantidades y limitándolas al stock. Es código del kit, sin clave nueva para el modelo.
 
+- **Hecha (30/11/2026).** Tabla `carritos` por cuenta (`registro`). Con sesión, cada cambio del carrito se guarda también en la cuenta. Al iniciar sesión, `fusionarCarritos` une el carrito de invitado con el guardado, sumando cantidades sin pasar del stock y descartando productos que ya no existen. El token de sesión se renueva al iniciar sesión, y al cerrarla el invitado empieza con el carrito vacío.
+
 **F4. Acabado 3D.**
 - Por ejemplo, el registro grabado en la tapa de la CPU. Se planea junto con el usuario antes de integrar (preguntas, guion y prototipo aislado), como el resto del trabajo visual.
 

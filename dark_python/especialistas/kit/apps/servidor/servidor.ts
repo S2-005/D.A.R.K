@@ -17,6 +17,7 @@ import {
   guardarAlmacen,
   iniciarSesionLocal,
   registrarUsuarioLocal,
+  fusionarCarritos,
   vistaParaSesion,
   type ContextoOperacion,
   type AccionApp,
@@ -67,6 +68,7 @@ function abrirDb(ruta: string): DatabaseSync {
     PRAGMA journal_mode = WAL;
     CREATE TABLE IF NOT EXISTS almacen (clave TEXT PRIMARY KEY, valor TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS administradores (registro TEXT PRIMARY KEY);
+    CREATE TABLE IF NOT EXISTS carritos (registro TEXT PRIMARY KEY, carrito TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS sesiones (
       token TEXT PRIMARY KEY,
       expira INTEGER NOT NULL,
@@ -175,6 +177,22 @@ export function crearServidor({ app, rutaDb, dist }: OpcionesServidor) {
   function guardarSesion(fila: FilaSesion) {
     db.prepare("UPDATE sesiones SET sesion = ?, carrito = ? WHERE token = ?")
       .run(fila.sesion ? JSON.stringify(fila.sesion) : null, JSON.stringify(fila.carrito), fila.token);
+    // Con sesión, el carrito también es de la cuenta: sigue ahí desde otro navegador.
+    if (fila.sesion) {
+      db.prepare("INSERT INTO carritos (registro, carrito) VALUES (?, ?) "
+        + "ON CONFLICT(registro) DO UPDATE SET carrito = excluded.carrito")
+        .run(fila.sesion.registroId, JSON.stringify(fila.carrito));
+    }
+  }
+
+  function carritoDeCuenta(registroId: string): LineaCarrito[] {
+    const fila = db.prepare("SELECT carrito FROM carritos WHERE registro = ?").get(registroId) as
+      { carrito?: string } | undefined;
+    try {
+      return fila?.carrito ? JSON.parse(fila.carrito) : [];
+    } catch {
+      return [];
+    }
   }
 
   function contexto(fila: FilaSesion | null): ContextoOperacion {
@@ -264,11 +282,22 @@ export function crearServidor({ app, rutaDb, dist }: OpcionesServidor) {
         }
         fallosLogin.delete(usuario);
         sesion.sesion = { ...resultado.sesion, admin: esAdmin(resultado.sesion.registroId) };
+        // El carrito de invitado se une al que la cuenta ya tenía (F3).
+        sesion.carrito = fusionarCarritos(appServidor, almacen,
+          carritoDeCuenta(resultado.sesion.registroId), sesion.carrito);
+        // Token nuevo al iniciar sesión: una cookie anterior no sirve para la cuenta.
+        const nuevo = randomBytes(32).toString("base64url");
+        db.prepare("UPDATE sesiones SET token = ? WHERE token = ?").run(nuevo, sesion.token);
+        sesion.token = nuevo;
         guardarSesion(sesion);
-        return responder(respuesta, 200, estado(sesion), cabeceras);
+        return responder(respuesta, 200, estado(sesion), {
+          "Set-Cookie": `${COOKIE}=${nuevo}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${DURACION_SESION_MS / 1000}`,
+        });
       }
       if (ruta === "/api/logout") {
+        // El carrito queda guardado en la cuenta; el invitado empieza vacío.
         sesion.sesion = null;
+        sesion.carrito = [];
         guardarSesion(sesion);
         return responder(respuesta, 200, estado(sesion), cabeceras);
       }

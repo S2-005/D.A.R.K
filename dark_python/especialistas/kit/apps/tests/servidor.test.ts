@@ -275,3 +275,31 @@ test("los pedidos llevan estado y cliente; cada cuenta ve los suyos y cancelar d
     await cerrar();
   }
 });
+
+test("el carrito de invitado se une al de la cuenta al iniciar sesión, sin pasar del stock", async () => {
+  const { base, cerrar } = await levantar(":memory:", APP_ADMIN as unknown as AppDatos);
+  try {
+    const admin = await cuenta(base, "admin@prueba.test");
+    const creado = await admin.navegador.operar({ tipo: "agregar", accion: "gestionar", modelo: "productos",
+      valores: { nombre: "SSD", precio: "80", stock: "3" } });
+    const producto = creado.cuerpo.datos.productos[0].id;
+
+    // Ana deja 2 en su carrito en un navegador y cierra sesión.
+    const ana = await cuenta(base, "ana@prueba.test");
+    await ana.navegador.operar({ tipo: "carrito-agregar", accion: "carrito", producto, cantidad: 2 });
+    const salida = await ana.navegador.pedir("/api/logout", {});
+    assert.deepEqual(salida.cuerpo.datos.__dark_carrito__, [], "el invitado empieza vacío");
+
+    // En otro navegador, como invitada, añade 2 más y luego entra en su cuenta.
+    const otro = cliente(base);
+    await otro.operar({ tipo: "carrito-agregar", accion: "carrito", producto, cantidad: 2 });
+    const antes = (await otro.pedir("/api/estado")).cookieFijada;
+    const login = await otro.pedir("/api/login", { accion: "acceso", usuario: "ana@prueba.test",
+      contrasena: "clave-segura" });
+    assert.ok(login.cookieFijada && login.cookieFijada !== antes, "el token cambia al iniciar sesión");
+    assert.deepEqual(login.cuerpo.datos.__dark_carrito__, [{ productoId: producto, cantidad: 3 }],
+      "2 + 2 se limitan al stock de 3");
+  } finally {
+    await cerrar();
+  }
+});

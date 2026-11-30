@@ -38,6 +38,8 @@ function coberturaVacia() {
     "acceso-local": { declarada: false, comprobada: false },
     mensajes_locales: { declarada: false, comprobada: false },
     enlace: { declarada: false, comprobada: false },
+    objetos3d: { declarada: false, comprobada: false },
+    panel3d: { declarada: false, comprobada: false },
   };
 }
 
@@ -45,6 +47,9 @@ function coberturaDeclarada(app) {
   const cobertura = coberturaVacia();
   cobertura.formulario.declarada = (app.secciones || []).some((seccion) =>
     (seccion.bloques || []).some((bloque) => bloque.tipo === "formulario"));
+  cobertura.objetos3d.declarada = Array.isArray(app.objetos3d) && app.objetos3d.length > 0;
+  cobertura.panel3d.declarada = (app.secciones || []).some((seccion) =>
+    (seccion.bloques || []).some((bloque) => bloque.tipo === "panel3d"));
   for (const accion of app.acciones || []) {
     if (Object.hasOwn(cobertura, accion.tipo)) cobertura[accion.tipo].declarada = true;
   }
@@ -63,6 +68,7 @@ const JS_ASENTAR_ANIMACIONES = `
     if (el._raf) cancelAnimationFrame(el._raf);
     if (el.dataset.final) el.innerHTML = el.dataset.final;
   });
+  window.dispatchEvent(new Event('dark:asentar-3d'));
 `;
 
 const JS_COMPROBACIONES = `
@@ -979,11 +985,87 @@ function codigoSondaCapacidades(app) {
       if (!visitado) throw new Error('el enlace no se puede activar');
     };
 
+    const comprobarObjetos3d = async () => {
+      if (!cobertura.objetos3d.declarada) return;
+      if (!document.querySelector('[data-escena3d="activa"]')) {
+        throw new Error('no hay una escena 3D activa con WebGL');
+      }
+      const marcadorDe = (id) => [...document.querySelectorAll('[data-objeto3d]')]
+        .find((nodo) => nodo.dataset.objeto3d === id);
+      for (const objeto of app.objetos3d) {
+        const marcador = marcadorDe(objeto.id);
+        if (!marcador || marcador.dataset.renderizado !== 'true' || marcador.dataset.tipo !== objeto.tipo) {
+          throw new Error('el objeto ' + objeto.id + ' no está renderizado en la escena');
+        }
+        if (!objeto.seleccionable) continue;
+        const boton = document.querySelector('[data-seleccionar-objeto="' + objeto.id + '"]');
+        if (!boton) throw new Error('falta el control accesible del objeto ' + objeto.id);
+        await pulsar(boton, 30);
+        await esperarCondicion(() => boton.getAttribute('aria-pressed') === 'true',
+          'no se seleccionó el objeto ' + objeto.id, 2000);
+        window.dispatchEvent(new Event('dark:asentar-3d'));
+        await esperarCondicion(() => Number(marcador.dataset.posicionZ) > objeto.posicion[2] + 1,
+          'el objeto ' + objeto.id + ' no avanzó hacia el frente', 2000);
+        if (marcador.dataset.seleccionado !== 'true') {
+          throw new Error('el objeto ' + objeto.id + ' no conserva la selección');
+        }
+      }
+      cobertura.objetos3d.comprobada = true;
+    };
+
+    const comprobarPaneles3d = async () => {
+      if (!cobertura.panel3d.declarada) return;
+      for (const seccion of app.secciones) {
+        for (const bloque of seccion.bloques) {
+          if (bloque.tipo !== 'panel3d') continue;
+          await irA(seccion.id);
+          const paneles = [...document.querySelectorAll('[data-panel3d]')]
+            .filter((nodo) => nodo.dataset.objeto === bloque.objeto);
+          if (paneles.length !== 1) throw new Error('el panel de ' + bloque.objeto + ' no aparece una sola vez');
+          const panel = paneles[0];
+          const accion = (app.acciones || []).find((item) => item.id === bloque.accion);
+          if (!accion || accion.tipo !== 'acceso-local' || panel.dataset.accion !== accion.id) {
+            throw new Error('el panel no apunta a su acción de acceso local');
+          }
+          const contenedores = [...document.querySelectorAll('[data-accion]')]
+            .filter((nodo) => nodo.dataset.accion === accion.id);
+          if (contenedores.length !== 1 || contenedores[0] !== panel) {
+            throw new Error('la acción de acceso está duplicada fuera del panel');
+          }
+          if (!panel.querySelector('[data-capacidad="acceso-registro"]')) {
+            throw new Error('el panel no contiene el formulario de registro');
+          }
+          const marcador = [...document.querySelectorAll('[data-objeto3d]')]
+            .find((nodo) => nodo.dataset.objeto3d === bloque.objeto);
+          await esperarCondicion(() => Boolean(marcador && marcador.dataset.seleccionado === 'true'),
+            'el panel no selecciona su objeto 3D', 2000);
+          window.dispatchEvent(new Event('dark:asentar-3d'));
+          const objeto = (app.objetos3d || []).find((item) => item.id === bloque.objeto);
+          if (!objeto || Number(marcador.dataset.posicionZ) <= objeto.posicion[2] + 1) {
+            throw new Error('el objeto del panel no avanzó hacia el frente');
+          }
+        }
+      }
+      cobertura.panel3d.comprobada = true;
+    };
+
     const comprobadores = {
       crud: comprobarCrud, busqueda: comprobarBusqueda, carrito: comprobarCarrito,
       checkout: comprobarCheckout, 'acceso-local': comprobarAcceso,
       mensajes_locales: comprobarMensajes, enlace: comprobarEnlace,
     };
+    try {
+      await comprobarPaneles3d();
+    } catch (error) {
+      cobertura.panel3d.comprobada = false;
+      hallazgos.push('panel3d: ' + String((error && error.message) || error));
+    }
+    try {
+      await comprobarObjetos3d();
+    } catch (error) {
+      cobertura.objetos3d.comprobada = false;
+      hallazgos.push('objetos3d: ' + String((error && error.message) || error));
+    }
     for (const accion of app.acciones || []) {
       if (!comprobadores[accion.tipo]) continue;
       try {

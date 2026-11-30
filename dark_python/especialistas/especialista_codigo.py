@@ -63,7 +63,7 @@ from proveedores.llm.fabrica import (crear_proveedor_chat, crear_proveedor_traba
 from proveedores.manager.fabrica import crear_cliente_manager
 from utils.rutas_usuario import resolver_ruta_usuario
 from contratos.especialista import (ACCIONES_APP, BLOQUES_APP, ESTILO, NAVEGACIONES,
-                                    SECCIONES_ESPECIFICACION, TIPOS_CAMPO_APP,
+                                    OBJETOS3D_APP, SECCIONES_ESPECIFICACION, TIPOS_CAMPO_APP,
                                     leer_especificacion, validar_app,
                                     validar_coherencia_especificacion, validar_mundo)
 
@@ -1239,8 +1239,13 @@ _SYSTEM_APP = (
     "7. Declara en «acciones» toda capacidad del MVP usando solo el catálogo cerrado: "
     "crud, busqueda, carrito, checkout, acceso-local, mensajes_locales o enlace. El "
     "checkout es local y no cobra; el acceso local no es autenticación segura y la "
-    "sesión vive solo en memoria; los mensajes locales deben avisar que no se envían. "
-    "El fondo decorativo 3D nunca se presenta como hardware interactivo.\n"
+    "sesión vive solo en memoria; los mensajes locales deben avisar que no se envían.\n"
+    "8. Si el plan pide objetos 3D, declara en «objetos3d» los tipos cpu, gpu o ram "
+    "necesarios, con posición, escala y «seleccionable»: true cuando haya selección o "
+    "animación. El fondo3d debe ser true. Integra el panel pedido con un bloque "
+    "«panel3d» que apunte al objeto y a una acción «acceso-local» de la misma pantalla. "
+    "No sustituyas objetos interactivos por partículas decorativas ni inventes otros "
+    "tipos de hardware.\n"
     "Respondes SOLO con JSON válido y compacto, en una sola línea, sin texto antes "
     "ni después."
 )
@@ -1270,6 +1275,7 @@ _FORMA_APP = """{
   "personalidad": "tecnica | sobria | calida",
   "navegacion": "lateral | superior",
   "fondo3d": true,
+  "objetos3d": [],
   "persistencia": true,
   "clave_almacenamiento": "slug_unico_de_la_app",
   "direccion_visual": {
@@ -1328,6 +1334,12 @@ Catálogo de bloques:
 - agenda: modelo, campo_titulo, campo_fecha y opcionales campo_hora/campo_detalle.
 - kanban: modelo, campo_titulo, campo_columna de tipo seleccion y campo_detalle opcional;
   cada columna lleva id, titulo y valor exacto de una opción del modelo.
+- panel3d: objeto y accion. Integra una acción acceso-local existente en el objeto 3D
+  seleccionable; el objeto y la acción deben pertenecer a la misma pantalla.
+Objetos 3D: «objetos3d» es una lista de hasta 8 objetos. Cada uno lleva id slug único,
+tipo cpu, gpu o ram, posicion [x, y, z] con x e y entre -8 y 8 y z entre -12 y -1,
+escala entre 0.25 y 2.5 y seleccionable booleano. Exige fondo3d: true. Declara cada
+objeto que pida el plan y usa seleccionable: true si debe animarse al seleccionarse.
 Campos: texto, area, numero, fecha o seleccion. operacion: suma, conteo, promedio,
 minimo o maximo. Los ids de modelos y campos son slugs únicos en minúsculas.
 Toda referencia posterior usa sus ids exactos: «modelo», «campo», «eje_x», «campo_titulo»,
@@ -1361,8 +1373,8 @@ _FORMA_APP += (
     "tel o internos.\n"
     f"Tipos de campo: {', '.join(TIPOS_CAMPO_APP)}. Un campo «referencia» declara el "
     "«modelo» al que apunta. Un campo «numero» admite «entero» y «decimales»; declara "
-    "esas restricciones cuando el dato las necesite. El fondo decorativo 3D no es "
-    "hardware flotante seleccionable."
+    "esas restricciones cuando el dato las necesite. Los objetos 3D interactivos solo "
+    f"usan el catálogo cerrado: {', '.join(OBJETOS3D_APP)}."
 )
 
 
@@ -4639,10 +4651,12 @@ class EspecialistaCodigo:
                 else:
                     texto_apertura = (" La app está compilada, pero no pude abrirla: "
                                       f"{apertura['error']}.")
+                descripcion_3d = (f"{len(app['objetos3d'])} objeto(s) 3D y fondo activo"
+                                  if app["objetos3d"] else
+                                  f"fondo decorativo 3D {'activo' if app['fondo3d'] else 'desactivado'}")
                 return (f"App «{app['titulo']}» construida en {carpeta}: "
                         f"{len(app['secciones'])} pantallas, navegación "
-                        f"{app['navegacion']} y fondo decorativo 3D "
-                        f"{'activo' if app['fondo3d'] else 'desactivado'}. "
+                        f"{app['navegacion']} y {descripcion_3d}. "
                         f"{self._resumen_supuestos(esp)}{texto_apertura}{pendiente}")
 
             def instalar_y_verificar():

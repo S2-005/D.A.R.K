@@ -598,6 +598,19 @@ SPEC_REACT_CON_COBERTURA = SPEC_REACT.replace(
     "- MVP: ver y añadir notas.",
     "- MVP: búsqueda de notas, carrito, checkout y acceso-local.")
 
+SPEC_REACT_OBJETOS_3D = SPEC_REACT.replace(
+    "Una app de notas personales.",
+    "Una tienda local de componentes para PC.").replace(
+    "- Notas",
+    "- Inicio: CPU, GPU y RAM flotantes.\n- Acceso: panel de registro integrado en una CPU.").replace(
+    "- MVP: ver y añadir notas.",
+    "- MVP: CPU, GPU y RAM flotantes y seleccionables con animaciones 3D. "
+    "La CPU del panel de registro avanza desde el fondo hacia el frente.").replace(
+    "Oscura y técnica, con densidad compacta, cabecera dividida, formas angulares y acento verde lima.",
+    "Fondo violeta, hardware técnico y selección 3D visible.").replace(
+    "- Se puede añadir una nota y verla en la lista.",
+    "- Los objetos 3D cambian de posición al seleccionarse y el panel pertenece a la CPU.")
+
 
 APP_JSON = json.dumps({
     "titulo": "Bitácora", "descripcion": "Notas rápidas.", "personalidad": "tecnica",
@@ -702,10 +715,15 @@ class PruebasAppReact(unittest.TestCase):
         fondo = (kit / "Fondo.tsx").read_text(encoding="utf-8")
         self.assertIn("setClearColor(paleta.fondo, 1)", fondo)
         self.assertIn("color: paleta.acento", fondo)
+        for simbolo in ("construirCpu", "construirGpu", "construirRam", "THREE.Raycaster"):
+            self.assertIn(simbolo, fondo)
+        self.assertIn("data-seleccionar-objeto", fondo)
+        self.assertIn("data-objeto3d", fondo)
         cascaron = (kit / "Cascaron.tsx").read_text(encoding="utf-8")
-        for tipo in ("tabla", "grafico", "progreso", "agenda", "kanban"):
+        for tipo in ("tabla", "grafico", "progreso", "agenda", "kanban", "panel3d"):
             self.assertIn(f'bloque.tipo === "{tipo}"', cascaron)
         self.assertIn("guardarAlmacen(app, datos)", cascaron)
+        self.assertIn("data-panel3d", cascaron)
         fuentes = sorted(p.name for p in (kit / "fuentes").iterdir())
         self.assertTrue(fuentes and all(n.startswith("space-grotesk") or n.startswith("jetbrains")
                                         for n in fuentes), "solo viajan las fuentes de la personalidad elegida")
@@ -818,7 +836,42 @@ class PruebasAppReact(unittest.TestCase):
         self.assertIn("referencia", pedido)
         self.assertIn("entero", pedido)
         self.assertIn("decimales", pedido)
-        self.assertIn("fondo decorativo", pedido)
+        for clave in ("objetos3d", "panel3d", "cpu", "gpu", "ram", "seleccionable"):
+            self.assertIn(clave, pedido)
+
+    def test_el_prompt_enseña_objetos_3d_y_panel_integrado(self):
+        from contratos.especialista import leer_especificacion
+        coder = self.coder(APP_JSON)
+
+        coder._componer_app(leer_especificacion(SPEC_REACT))
+
+        pedido = coder._llamar_online.call_args.args[0]
+        for clave in ("objetos3d", "panel3d", "cpu", "gpu", "ram", "seleccionable"):
+            self.assertIn(clave, pedido)
+        self.assertIn("acceso-local", pedido)
+
+    def test_la_composicion_no_omite_los_objetos_3d_del_mvp(self):
+        from contratos.especialista import leer_especificacion
+        self.spec.write_text(SPEC_REACT_OBJETOS_3D, encoding="utf-8")
+        coder = self.coder(*(APP_JSON for _ in range(3)))
+
+        with patch("builtins.print"):
+            app, errores = coder._componer_app(leer_especificacion(SPEC_REACT_OBJETOS_3D))
+
+        self.assertIsNone(app)
+        texto = "\n".join(errores)
+        for tipo in ("cpu", "gpu", "ram"):
+            self.assertIn(f"objeto 3D {tipo}", texto)
+        self.assertIn("seleccionable", texto)
+        self.assertIn("panel3d", texto)
+
+    def test_la_sonda_declara_y_comprueba_los_objetos_3d(self):
+        sonda = (DARK_PYTHON / "especialistas" / "kit" / "revisor" / "capturar.js").read_text(
+            encoding="utf-8")
+        self.assertIn("objetos3d:", sonda)
+        self.assertIn("comprobarObjetos3d", sonda)
+        self.assertIn("data-seleccionar-objeto", sonda)
+        self.assertIn("data-objeto3d", sonda)
 
     def test_la_composicion_exige_las_capacidades_declaradas_por_el_mvp(self):
         from contratos.especialista import leer_especificacion
@@ -1252,6 +1305,108 @@ class PruebasRevisionVisual(unittest.TestCase):
             acciones=[{"id": "acceso-usuarios", "tipo": "acceso-local", "pantalla": "cuenta",
                        "modelo": "usuarios", "campo_usuario": "correo",
                        "campos": ["nombre", "correo"]}])
+
+    def test_la_sonda_valida_el_panel_3d_antes_de_cambiar_la_seleccion(self):
+        html = (
+            "<!doctype html><html lang=\"es\"><head><meta charset=\"utf-8\">"
+            "<style>body{background:#111411;color:#edf0e6;font:16px sans-serif}"
+            "main{margin:24px}input{display:block;margin:8px 0;padding:6px}"
+            "</style></head><body>"
+            "<nav><a href=\"#inicio\">Inicio</a><a href=\"#otra\">Otra</a></nav>"
+            "<div data-escena3d=\"activa\"></div>"
+            "<div class=\"escena3d-estado\">"
+            "<span data-objeto3d=\"cpu\" data-tipo=\"cpu\" data-renderizado=\"true\" "
+            "data-posicionZ=\"-3\" data-seleccionado=\"true\"></span>"
+            "<span data-objeto3d=\"gpu\" data-tipo=\"gpu\" data-renderizado=\"true\" "
+            "data-posicionZ=\"-4\" data-seleccionado=\"false\"></span>"
+            "<span data-objeto3d=\"ram\" data-tipo=\"ram\" data-renderizado=\"true\" "
+            "data-posicionZ=\"-5\" data-seleccionado=\"false\"></span></div>"
+            "<div class=\"controles-3d\">"
+            "<button type=\"button\" data-seleccionar-objeto=\"cpu\" data-objeto3d=\"cpu\" "
+            "aria-pressed=\"true\">CPU</button>"
+            "<button type=\"button\" data-seleccionar-objeto=\"gpu\" data-objeto3d=\"gpu\" "
+            "aria-pressed=\"false\">GPU</button>"
+            "<button type=\"button\" data-seleccionar-objeto=\"ram\" data-objeto3d=\"ram\" "
+            "aria-pressed=\"false\">RAM</button></div>"
+            "<main data-pantalla=\"inicio\"><section data-panel3d data-objeto=\"cpu\" "
+            "data-accion=\"acceso-usuarios\">"
+            "<form data-capacidad=\"acceso-registro\">"
+            "<input name=\"nombre\"><input name=\"correo\"><input name=\"clave\" type=\"password\">"
+            "<button type=\"submit\">Registrar</button></form>"
+            "<form data-capacidad=\"acceso-inicio\" hidden>"
+            "<input name=\"usuario\"><input name=\"contrasena\" type=\"password\">"
+            "<button type=\"submit\">Entrar</button></form>"
+            "<p role=\"alert\" hidden></p></section></main>"
+            "<main data-pantalla=\"otra\" hidden><p>Otra pantalla.</p></main><script>"
+            "const clave='sonda_objetos3d_panel';"
+            "let datos=JSON.parse(localStorage.getItem(clave)||'null');"
+            "if(!datos){datos={usuarios:[]};localStorage.setItem(clave,JSON.stringify(datos));}"
+            "const usuarios=datos.usuarios;"
+            "const credenciales=new Map();"
+            "const bases={cpu:-3,gpu:-4,ram:-5};"
+            "const panel=document.querySelector('[data-panel3d]');"
+            "const registro=panel.querySelector('[data-capacidad=\"acceso-registro\"]');"
+            "const inicio=panel.querySelector('[data-capacidad=\"acceso-inicio\"]');"
+            "const aviso=panel.querySelector('[role=\"alert\"]');"
+            "let pantalla=0;"
+            "function seleccionar(id){"
+            "document.querySelectorAll('[data-objeto3d]').forEach((nodo)=>{"
+            "const elegido=nodo.dataset.objeto3d===id;"
+            "if(nodo.tagName==='SPAN'){nodo.dataset.seleccionado=String(elegido);"
+            "nodo.dataset.posicionZ=String(bases[id]+(elegido?3.8:0));}"
+            "if(nodo.tagName==='BUTTON')nodo.setAttribute('aria-pressed',String(elegido));});}"
+            "document.querySelectorAll('[data-seleccionar-objeto]').forEach((boton)=>{"
+            "boton.onclick=()=>seleccionar(boton.dataset.seleccionarObjeto);});"
+            "document.querySelectorAll('nav a').forEach((enlace,indice)=>{"
+            "enlace.onclick=(evento)=>{evento.preventDefault();"
+            "if(indice===pantalla)return;pantalla=indice;"
+            "document.querySelectorAll('main').forEach((main,indiceMain)=>{"
+            "main.hidden=indiceMain!==indice;});"
+            "if(indice===0)seleccionar('cpu');};});"
+            "function mostrarSesion(usuario){"
+            "const sesion=document.createElement('div');"
+            "sesion.dataset.capacidad='acceso-sesion';sesion.dataset.usuario=usuario;"
+            "const cerrar=document.createElement('button');"
+            "cerrar.type='button';cerrar.dataset.capacidad='acceso-cierre';cerrar.textContent='Cerrar';"
+            "cerrar.onclick=()=>{sesion.remove();inicio.hidden=false;};"
+            "sesion.append(cerrar);panel.append(sesion);inicio.hidden=true;}"
+            "registro.onsubmit=(evento)=>{evento.preventDefault();"
+            "credenciales.set(registro.elements.correo.value,registro.elements.clave.value);"
+            "usuarios.push({id:'usuario-'+Date.now(),valores:{"
+            "nombre:registro.elements.nombre.value,correo:registro.elements.correo.value}});"
+            "localStorage.setItem(clave,JSON.stringify({usuarios}));"
+            "registro.hidden=true;inicio.hidden=false;};"
+            "inicio.onsubmit=(evento)=>{evento.preventDefault();aviso.hidden=true;"
+            "const usuario=usuarios.find((item)=>item.valores.correo===inicio.elements.usuario.value);"
+            "if(!usuario||credenciales.get(usuario.valores.correo)!==inicio.elements.contrasena.value){"
+            "aviso.textContent='Usuario o contraseña incorrectos';aviso.hidden=false;return;}"
+            "mostrarSesion(usuario.valores.correo);};"
+            "seleccionar('cpu');"
+            "</script></body></html>"
+        )
+        app = self._app_acceso_sonda("sonda_objetos3d_panel")
+        app["fondo3d"] = True
+        app["secciones"][0]["id"] = "inicio"
+        app["secciones"][0]["titulo"] = "Inicio"
+        app["acciones"][0]["pantalla"] = "inicio"
+        app["objetos3d"] = [
+            {"id": "cpu", "tipo": "cpu", "posicion": [0, 0, -3], "escala": 1,
+             "seleccionable": True},
+            {"id": "gpu", "tipo": "gpu", "posicion": [2, 1, -4], "escala": 1,
+             "seleccionable": True},
+            {"id": "ram", "tipo": "ram", "posicion": [1, -2, -5], "escala": 1,
+             "seleccionable": True},
+        ]
+        app["secciones"][0]["bloques"] = [
+            {"tipo": "panel3d", "objeto": "cpu", "accion": "acceso-usuarios"}]
+
+        funcional = self._sondear("objetos3d-panel.html", html, app)
+
+        self.assertTrue(funcional["ok"], funcional)
+        self.assertTrue(funcional["cobertura"]["objetos3d"]["comprobada"], funcional)
+        self.assertTrue(funcional["cobertura"]["panel3d"]["comprobada"], funcional)
+        self.assertFalse(any(hallazgo.startswith("panel3d:")
+                             for hallazgo in funcional["hallazgos"]), funcional)
 
     def test_arma_la_url_de_archivo_y_pasa_la_direccion_visual_y_los_criterios(self):
         from contratos.especialista import leer_especificacion

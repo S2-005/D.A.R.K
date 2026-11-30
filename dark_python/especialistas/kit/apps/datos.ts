@@ -88,6 +88,14 @@ export interface PuntoGrafico { etiqueta: string; valor: number }
 export interface EventoAgenda { fecha: string; hora: string; titulo: string; detalle: string }
 export interface TarjetaKanban { id: string; titulo: string; detalle: string; columna: string }
 
+export interface Objeto3D {
+  id: string;
+  tipo: "cpu" | "gpu" | "ram";
+  posicion: [number, number, number];
+  escala: number;
+  seleccionable: boolean;
+}
+
 export type Bloque =
   | { tipo: "estadisticas"; chips?: Chip[]; indicadores?: Indicador[]; origen?: "plan" }
   | {
@@ -117,7 +125,8 @@ export type Bloque =
   | {
       tipo: "kanban"; columnas: Columna[]; tarjetas: TarjetaKanban[]; modelo?: string;
       campo_titulo?: string; campo_columna?: string; campo_detalle?: string; origen?: "plan";
-    };
+    }
+  | { tipo: "panel3d"; objeto: string; accion: string; origen?: "plan" };
 
 export interface Seccion { id: string; titulo: string; bloques: Bloque[] }
 
@@ -166,6 +175,7 @@ export interface AppDatos {
   personalidad: string;
   navegacion: "lateral" | "superior";
   fondo3d: boolean;
+  objetos3d: Objeto3D[];
   persistencia: boolean;
   clave_almacenamiento: string;
   direccion_visual: DireccionVisual;

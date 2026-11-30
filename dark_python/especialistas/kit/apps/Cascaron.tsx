@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   agregarAlCarrito,
   agregarRegistro,
@@ -570,6 +570,31 @@ function ControlAcceso({ app, accion, datos, datosActuales, sesion, onSesion, re
   </div>;
 }
 
+function Panel3D({ bloque, accion, app, datos, datosActuales, sesion, onSesion, reemplazar, seleccionado }: {
+  bloque: Extract<Bloque, { tipo: "panel3d" }>;
+  accion: AccionControl | undefined;
+  app: AppDatos;
+  datos: AlmacenDatos;
+  datosActuales: () => AlmacenDatos;
+  sesion: SesionAcceso;
+  onSesion: (sesion: SesionAcceso) => void;
+  reemplazar: (datos: AlmacenDatos) => string;
+  seleccionado: boolean;
+}) {
+  if (!accion || accion.tipo !== "acceso-local") {
+    return <p className="error-formulario" role="alert">El panel 3D necesita una acción de acceso local válida.</p>;
+  }
+  return <section className="panel3d" data-panel3d data-objeto={bloque.objeto}
+    data-accion={accion.id} data-capacidad="acceso-local" data-seleccionado={seleccionado}
+    aria-label={`Panel de acceso integrado en ${bloque.objeto}`}>
+    <div className="panel3d-cabecera" aria-hidden="true">
+      <span>Módulo de acceso</span><span>{bloque.objeto}</span>
+    </div>
+    <ControlAcceso app={app} accion={accion} datos={datos} datosActuales={datosActuales}
+      sesion={sesion} onSesion={onSesion} reemplazar={reemplazar} />
+  </section>;
+}
+
 function ControlMensajes({ app, accion, datos, reemplazar }: {
   app: AppDatos;
   accion: AccionControl;
@@ -823,7 +848,7 @@ function Tablero({ bloque, datos, modelos, idioma, onMover }: {
   ))}</div>;
 }
 
-function Pantalla({ app, seccion, datos, datosActuales, reemplazar, reemplazarModelo, sesion, onSesion }: {
+function Pantalla({ app, seccion, datos, datosActuales, reemplazar, reemplazarModelo, sesion, onSesion, seleccion3d }: {
   app: AppDatos;
   seccion: Seccion;
   datos: AlmacenDatos;
@@ -832,11 +857,16 @@ function Pantalla({ app, seccion, datos, datosActuales, reemplazar, reemplazarMo
   reemplazarModelo: (modeloId: string, registros: RegistroDatos[]) => string;
   sesion: SesionAcceso;
   onSesion: (sesion: SesionAcceso) => void;
+  seleccion3d: string | null;
 }) {
   const modelos = new Map(app.modelos.map((modelo) => [modelo.id, modelo]));
   const lista = seccion.bloques.find((bloque) => bloque.tipo === "lista" && bloque.modelo);
   const cuenta = lista?.tipo === "lista" && lista.modelo ? datos[lista.modelo]?.length ?? 0 : null;
-  const acciones: AccionControl[] = (app.acciones ?? []).filter((accion) => accion.pantalla === seccion.id);
+  const accionesIntegradas = new Set(seccion.bloques
+    .filter((bloque): bloque is Extract<Bloque, { tipo: "panel3d" }> => bloque.tipo === "panel3d")
+    .map((bloque) => bloque.accion));
+  const acciones: AccionControl[] = (app.acciones ?? []).filter((accion) =>
+    accion.pantalla === seccion.id && !accionesIntegradas.has(accion.id));
   return (
     <main className="contenido" data-pantalla={seccion.id}>
       <div className="fila-titulo">
@@ -868,6 +898,10 @@ function Pantalla({ app, seccion, datos, datosActuales, reemplazar, reemplazarMo
           onMover={(registroId, columna) => {
             if (modelo) reemplazar(moverRegistro(datos, modelo.id, registroId, bloque.campo_columna!, columna));
           }} />;
+        else if (bloque.tipo === "panel3d") contenido = <Panel3D bloque={bloque}
+          accion={app.acciones?.find((accion) => accion.id === bloque.accion)} app={app} datos={datos}
+          datosActuales={datosActuales} sesion={sesion} onSesion={onSesion} reemplazar={reemplazar}
+          seleccionado={seleccion3d === bloque.objeto} />;
         return <div key={indice} className={`bloque-app bloque-${bloque.tipo}`}
           data-bloque={`${seccion.id}-${indice}`} data-tipo={bloque.tipo}>{contenido}</div>;
       })}
@@ -890,11 +924,20 @@ function Pantalla({ app, seccion, datos, datosActuales, reemplazar, reemplazarMo
   );
 }
 
-export default function Cascaron({ app }: { app: AppDatos }) {
+export default function Cascaron({ app, seleccion3d, onSeleccionar3d }: {
+  app: AppDatos;
+  seleccion3d: string | null;
+  onSeleccionar3d: (id: string) => void;
+}) {
   const [activa, setActiva] = useState(app.secciones[0]?.id);
   const [sesion, setSesion] = useState<SesionAcceso>(() => cerrarSesionLocal());
   const { datos, error, reemplazar, reemplazarModelo, datosActuales } = useAlmacen(app);
   const seccion = app.secciones.find((pantalla) => pantalla.id === activa) ?? app.secciones[0];
+  const panel = seccion?.bloques.find((bloque): bloque is Extract<Bloque, { tipo: "panel3d" }> =>
+    bloque.tipo === "panel3d");
+  useEffect(() => {
+    if (panel) onSeleccionar3d(panel.objeto);
+  }, [activa, panel, onSeleccionar3d]);
   const lateral = app.navegacion === "lateral";
   const paleta = app.direccion_visual.paleta;
   const estilo = {
@@ -931,7 +974,7 @@ export default function Cascaron({ app }: { app: AppDatos }) {
           {lateral && <nav className="lateral" aria-label="Secciones">{nav}</nav>}
           {seccion && <Pantalla key={seccion.id} app={app} seccion={seccion} datos={datos}
             datosActuales={datosActuales} reemplazar={reemplazar} reemplazarModelo={reemplazarModelo}
-            sesion={sesion} onSesion={setSesion} />}
+            sesion={sesion} onSesion={setSesion} seleccion3d={seleccion3d} />}
         </div>
       </div>
     </div>

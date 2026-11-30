@@ -38,6 +38,7 @@ const app: AppDatos = {
   personalidad: "sobria",
   navegacion: "superior",
   fondo3d: false,
+  objetos3d: [],
   persistencia: true,
   clave_almacenamiento: "cartera_pruebas",
   direccion_visual: {

@@ -168,9 +168,17 @@ export default function Fondo({ paleta, objetos, seleccion, onSeleccionar, graba
     const capa = capaRef.current;
     const css = capa && tapa ? new CSS3DRenderer() : null;
     const tapaObjeto = css && tapa ? new CSS3DObject(tapa) : null;
+    // Al enfocar un campo de la tapa, el navegador desplaza este contenedor (overflow:
+    // hidden) para «mostrarlo» y la capa entera se descuadra respecto a la CPU: se fija.
+    const sinDesplazar = () => {
+      if (!css) return;
+      css.domElement.scrollLeft = 0;
+      css.domElement.scrollTop = 0;
+    };
     if (css && capa) {
       css.setSize(innerWidth, innerHeight);
       capa.appendChild(css.domElement);
+      css.domElement.addEventListener("scroll", sinDesplazar);
     }
     if (tapaObjeto) {
       tapaObjeto.position.set(0, 0, CARA_TAPA_Z);
@@ -348,6 +356,7 @@ export default function Fondo({ paleta, objetos, seleccion, onSeleccionar, graba
       renderer.dispose();
       animarRef.current = () => undefined;
       tapaObjeto?.removeFromParent();
+      css?.domElement.removeEventListener("scroll", sinDesplazar);
       css?.domElement.remove();
     };
   }, [paleta.fondo, paleta.acento, paleta.linea, paleta.texto, objetos, onSeleccionar, tapa, onListo]);

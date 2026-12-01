@@ -730,6 +730,21 @@ class PruebasAppReact(unittest.TestCase):
         self.assertIn('evento.key === "Escape"', cascaron)
         self.assertIn("createPortal(", cascaron)
         self.assertIn("document.body.dataset.grabado", app)
+        # Prueba en vivo: al enfocar un campo de la tapa, el navegador desplazaba el
+        # contenedor CSS3D (overflow: hidden) y el panel se descuadraba 194 px.
+        self.assertIn('css.domElement.addEventListener("scroll", sinDesplazar)', fondo)
+
+    def test_el_revisor_comprueba_las_apps_con_servidor(self):
+        """La revisión de una app con servidor lee la API (espejo solo en la ventana de
+        revisión), comprueba el acceso antes que lo que necesita sesión, espera que la
+        sesión siga tras recargar y siembra el catálogo vacío con su propio crud."""
+        revisor = (DARK_PYTHON / "especialistas" / "kit" / "revisor" / "capturar.js").read_text(
+            encoding="utf-8")
+        self.assertIn("function codigoEspejoServidor(app)", revisor)
+        self.assertIn("if (conServidor) await win.webContents.executeJavaScript(codigoEspejoServidor", revisor)
+        self.assertIn("(b.tipo === 'acceso-local') - (a.tipo === 'acceso-local')", revisor)
+        self.assertIn("la sesión del servidor no se conservó al recargar", revisor)
+        self.assertIn("const sembrarCatalogo = async (accion)", revisor)
 
     def test_sin_servidor_el_proyecto_no_lo_trae(self):
         coder = self.coder(APP_JSON)

@@ -1066,9 +1066,49 @@ function codigoSondaCapacidades(app) {
       cobertura.objetos3d.comprobada = false;
       hallazgos.push('objetos3d: ' + String((error && error.message) || error));
     }
-    for (const accion of app.acciones || []) {
+    // La app empieza vacía: antes de buscar o comprar, un producto de prueba creado con el
+    // propio crud de la app (la revisión usa otra partición y, con servidor, una base en
+    // memoria, así que no toca datos reales).
+    const sembrarCatalogo = async (accion) => {
+      const carrito = accion.tipo === 'checkout'
+        ? (app.acciones || []).find((candidata) => candidata.id === accion.carrito) : accion;
+      const modelo = carrito && modeloDe(carrito);
+      if (!modelo) return;
+      const disponibles = (leerDatos()[modelo.id] || []).filter((registro) =>
+        carrito.tipo !== 'carrito' || productoDisponible(registro, carrito));
+      if (disponibles.length) return;
+      const crud = (app.acciones || []).find((candidata) => candidata.tipo === 'crud'
+        && candidata.modelo === modelo.id && candidata.permitir_crear !== false);
+      if (!crud) return;
+      await irA(crud.pantalla);
+      const contenedor = accionDom(crud.id);
+      const abrir = contenedor && contenedor.querySelector('[data-capacidad="crud-abrir"]');
+      if (!abrir) return;
+      await pulsar(abrir);
+      const formulario = contenedor.querySelector('form[data-capacidad="crud-crear"]');
+      if (!formulario) return;
+      const valores = generarValores(modelo, crud.campos, leerDatos(), 'Producto de prueba');
+      if (carrito.tipo === 'carrito') {
+        if (crud.campos.includes(carrito.campo_precio)) valores[carrito.campo_precio] = '25';
+        if (carrito.campo_stock && crud.campos.includes(carrito.campo_stock)) valores[carrito.campo_stock] = '5';
+      }
+      llenar(formulario, valores);
+      formulario.requestSubmit();
+      await esperarCondicion(() => (leerDatos()[modelo.id] || []).length > 0,
+        'no pude crear un producto de prueba');
+    };
+
+    // Con servidor, el acceso va primero: la primera cuenta administra la app y el crud
+    // solo para la administradora y el checkout con estados necesitan su sesión.
+    const enOrden = app.servidor && app.servidor.activo
+      ? [...(app.acciones || [])].sort((a, b) => (b.tipo === 'acceso-local') - (a.tipo === 'acceso-local'))
+      : app.acciones || [];
+    for (const accion of enOrden) {
       if (!comprobadores[accion.tipo]) continue;
       try {
+        if (['busqueda', 'carrito', 'checkout'].includes(accion.tipo)) {
+          await sembrarCatalogo(accion).catch(() => undefined);
+        }
         await comprobadores[accion.tipo](accion);
         cobertura[accion.tipo].comprobada = true;
         if (!comprobadas.includes(accion.tipo)) comprobadas.push(accion.tipo);
@@ -1094,12 +1134,49 @@ function codigoSondaCapacidades(app) {
   })()`;
 }
 
+/**
+ * App con servidor: los datos no están en localStorage sino en la API. Las sondas leen
+ * `localStorage.getItem(clave_almacenamiento)`; este espejo devuelve, solo en la ventana
+ * de revisión, el último estado que la API dio a la página (sin credenciales).
+ */
+function codigoEspejoServidor(app) {
+  const clave = JSON.stringify(app.clave_almacenamiento);
+  return `(async () => {
+    if (window.__darkEspejo) return true;
+    const clave = ${clave};
+    const espejo = { valor: null };
+    window.__darkEspejo = espejo;
+    const fetchOriginal = window.fetch.bind(window);
+    window.fetch = async (...argumentos) => {
+      const respuesta = await fetchOriginal(...argumentos);
+      const url = String((argumentos[0] && argumentos[0].url) || argumentos[0]);
+      if (url.includes('/api/')) {
+        try {
+          const contenido = await respuesta.clone().json();
+          if (contenido && contenido.datos) espejo.valor = JSON.stringify(contenido.datos);
+        } catch {}
+      }
+      return respuesta;
+    };
+    const leerOriginal = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (nombre) {
+      if (this === window.localStorage && nombre === clave) return espejo.valor;
+      return leerOriginal.call(this, nombre);
+    };
+    const inicial = await fetchOriginal('/api/estado', { credentials: 'same-origin' });
+    const contenido = await inicial.json();
+    espejo.valor = JSON.stringify(contenido.datos);
+    return true;
+  })()`;
+}
+
 function codigoSondaSesionTrasRecarga(app, sesion) {
   const appJson = JSON.stringify(app).replace(/</g, "\\u003c");
   const sesionJson = JSON.stringify(sesion).replace(/</g, "\\u003c");
   return `(async () => {
     const app = ${appJson};
     const sesion = ${sesionJson};
+    const conServidor = Boolean(app.servidor && app.servidor.activo);
     const esperar = (ms) => new Promise((resuelve) => setTimeout(resuelve, ms));
     const indice = app.secciones.findIndex((seccion) => seccion.id === sesion.pantalla);
     if (indice < 0) return { ok: false, hallazgo: 'la pantalla de acceso no existe al recargar' };
@@ -1122,11 +1199,20 @@ function codigoSondaSesionTrasRecarga(app, sesion) {
     while (Date.now() < limiteAcceso) {
       contenedor = [...document.querySelectorAll('[data-accion]')]
         .find((nodo) => nodo.dataset.accion === sesion.accion);
-      if (contenedor && contenedor.querySelector('[data-capacidad="acceso-inicio"]')) break;
+      const esperado = conServidor ? '[data-capacidad="acceso-sesion"]' : '[data-capacidad="acceso-inicio"]';
+      if (contenedor && contenedor.querySelector(esperado)) break;
       await esperar(25);
     }
     if (!contenedor) {
       return { ok: false, hallazgo: 'el control de acceso desapareció después de recargar' };
+    }
+    if (conServidor) {
+      // Con servidor la sesión vive en una cookie httpOnly: debe seguir al recargar.
+      const activa = contenedor.querySelector('[data-capacidad="acceso-sesion"]');
+      if (!activa || activa.dataset.usuario !== sesion.usuario) {
+        return { ok: false, hallazgo: 'la sesión del servidor no se conservó al recargar' };
+      }
+      return { ok: true, hallazgo: '' };
     }
     if (!contenedor.querySelector('[data-capacidad="acceso-inicio"]')) {
       return { ok: false, hallazgo: 'faltó el formulario de acceso después de recargar' };
@@ -1195,14 +1281,21 @@ async function sondearFuncional(trabajo) {
   try {
     await win.loadURL(trabajo.url);
     await new Promise((resuelve) => setTimeout(resuelve, trabajo.espera_ms ?? 300));
+    const conServidor = Boolean(trabajo.app.servidor && trabajo.app.servidor.activo);
+    const espejo = async () => {
+      if (conServidor) await win.webContents.executeJavaScript(codigoEspejoServidor(trabajo.app));
+    };
+    await espejo();
     const inicial = await win.webContents.executeJavaScript(codigoSondaInicial(trabajo.app));
     let verificacion = null;
     if (inicial.aplicado) {
       await recargar(win);
       await new Promise((resuelve) => setTimeout(resuelve, 150));
+      await espejo();
       verificacion = await win.webContents.executeJavaScript(
         codigoSondaTrasRecarga(trabajo.app, inicial));
     }
+    await espejo();
     const capacidades = await win.webContents.executeJavaScript(codigoSondaCapacidades(trabajo.app));
     const sesionPendiente = capacidades.sesion_recarga;
     delete capacidades.sesion_recarga;

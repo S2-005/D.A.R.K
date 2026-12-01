@@ -1,4 +1,5 @@
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -7,14 +8,23 @@ import {
 } from "react";
 import { getAllInterfaces } from "@/lib/interfaces/registry";
 import {
-  desplazamiento,
   indiceAlAbrir,
+  pasoDeRueda,
   rotaHacia,
   seResincroniza,
-  veHacia,
 } from "@/lib/interfaces/carrusel";
-import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { MarcoLleno } from "@/components/TesseractEnvelope";
+import { X } from "lucide-react";
+import { cajaDelNucleo, marcarOrigenTransformacion } from "@/hooks/useIgnicionArranque";
+import {
+  COLOR_PERFIL,
+  FIGURAS,
+  brilloGas,
+  pintarFigura,
+  GUION_GIRO,
+  perfilDe,
+  suave,
+  type Caja,
+} from "@/lib/presencia/ignicion";
 
 interface InterfaceRingCarouselProps {
   open: boolean;
@@ -28,6 +38,38 @@ interface InterfaceRingCarouselProps {
   acento2?: string;
 }
 
+/** La talla de una pieza del anillo respecto al núcleo (la de delante). */
+const ESCALA_PIEZA = 0.2;
+/** Lo que tardan las otras piezas en recogerse al elegir una. */
+const CIERRE_MS = 450;
+
+type Pieza = { x: number; y: number; s: number; frente: number };
+
+/** Dónde cae la pieza `i` del anillo: una elipse alrededor del núcleo. */
+function enAnillo(i: number, total: number, giro: number, caja: Caja): Pieza {
+  const ang = Math.PI / 2 + (i * Math.PI * 2) / total + giro;
+  const m = Math.min(window.innerWidth, window.innerHeight);
+  const frente = (Math.sin(ang) + 1) / 2;
+  return {
+    x: caja.cx + Math.cos(ang) * m * 0.44,
+    y: caja.cy + m * 0.1 + Math.sin(ang) * m * 0.2,
+    s: ESCALA_PIEZA * (0.65 + 0.35 * frente),
+    frente,
+  };
+}
+
+const anguloCorto = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+
+/**
+ * El selector de interfaces: un anillo de constelaciones alrededor del núcleo
+ * (prototipos/transformacion). Cada pieza es la figura de su interfaz en
+ * pequeño; la de delante es la que se activa. Flechas, rueda (un gesto, un
+ * paso) o clic en una pieza; Enter activa la de delante.
+ *
+ * El núcleo del centro es el real: el overlay se levanta mientras el carrusel
+ * está abierto. Al elegir, la pieza elegida se queda donde está (de ahí sale la
+ * transformación, que la recoge) y las demás se recogen hacia el núcleo.
+ */
 export function InterfaceRingCarousel({
   open,
   activeInterfaceId,
@@ -39,43 +81,62 @@ export function InterfaceRingCarousel({
 }: InterfaceRingCarouselProps) {
   const interfaces = getAllInterfaces();
   const ids = useMemo(() => interfaces.map((i) => i.id), [interfaces]);
+  const total = ids.length;
 
   const [currentIndex, setCurrentIndex] = useState(() =>
     indiceAlAbrir(ids, activeInterfaceId),
   );
   const abiertoAntes = useRef(false);
+  // Tras elegir, el anillo sigue unos ms para recoger las demás piezas.
+  const [cierre, setCierre] = useState<{ id: string; t0: number } | null>(null);
+  const lienzoRef = useRef<HTMLCanvasElement>(null);
+  const piezasRef = useRef<Pieza[]>([]);
+  const datosRef = useRef({ currentIndex, cierre, activeInterfaceId });
+  datosRef.current = { currentIndex, cierre, activeInterfaceId };
 
-  // Poner el centro en la interfaz activa SOLO al entrar. Que esta regla sea una
-  // transición y no «está abierto» es el arreglo: con «está abierto» el efecto se
-  // corría en cada render, devolvía la carta al sitio de la activa y el carrusel no
-  // rotaba nunca. Por eso las dependencias pueden seguir persiguiendo `ids` y
-  // `activeInterfaceId` sin daño: re-correr el efecto no hace nada mientras el
-  // carrusel lleve abierto un render.
+  // Poner delante la interfaz activa SOLO al entrar (ver `seResincroniza`).
   useEffect(() => {
     if (seResincroniza(open, abiertoAntes.current)) {
       setCurrentIndex(indiceAlAbrir(ids, activeInterfaceId));
+      setCierre(null);
     }
     abiertoAntes.current = open;
   }, [open, ids, activeInterfaceId]);
 
-  // Navegación por teclado (Flechas, Enter, Escape)
+  const elegir = useCallback(
+    (id: string) => {
+      if (id !== activeInterfaceId) {
+        const i = ids.indexOf(id);
+        const p = piezasRef.current[i];
+        if (p) marcarOrigenTransformacion({ x: p.x, y: p.y }, p.s);
+        setCierre({ id, t0: performance.now() });
+        onSelect(id);
+      }
+      onClose();
+    },
+    [activeInterfaceId, ids, onSelect, onClose],
+  );
+
+  useEffect(() => {
+    if (!cierre) return;
+    const id = window.setTimeout(() => setCierre(null), CIERRE_MS);
+    return () => window.clearTimeout(id);
+  }, [cierre]);
+
+  // Teclado: flechas giran, Enter activa la de delante, Escape cierra.
   useEffect(() => {
     if (!open) return;
-
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "ArrowLeft") {
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
         e.preventDefault();
         setCurrentIndex((prev) => rotaHacia(prev, ids, -1));
-      } else if (e.key === "ArrowRight") {
+      } else if (e.key === "ArrowRight" || e.key === "ArrowDown") {
         e.preventDefault();
         setCurrentIndex((prev) => rotaHacia(prev, ids, 1));
       } else if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        const selected = interfaces[currentIndex];
-        if (selected) {
-          onSelect(selected.id);
-          onClose();
-        }
+        const elegida = ids[currentIndex];
+        if (elegida) elegir(elegida);
       } else if (
         e.key === "Escape" ||
         (e.key.toLowerCase() === "i" && (e.ctrlKey || e.metaKey))
@@ -84,21 +145,112 @@ export function InterfaceRingCarousel({
         onClose();
       }
     };
-
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, currentIndex, interfaces, ids, onSelect, onClose]);
+  }, [open, currentIndex, ids, onClose, elegir]);
 
-  if (!open) return null;
+  // La rueda: un gesto, un paso. Cada evento alarga el gesto.
+  const ultimaRueda = useRef(-Infinity);
+  useEffect(() => {
+    if (!open) return;
+    const handleWheel = (e: WheelEvent) => {
+      const ahora = performance.now();
+      const paso = pasoDeRueda(e.deltaX, e.deltaY, ahora, ultimaRueda.current);
+      ultimaRueda.current = ahora;
+      if (paso !== 0) setCurrentIndex((prev) => rotaHacia(prev, ids, paso));
+    };
+    window.addEventListener("wheel", handleWheel, { passive: true });
+    return () => window.removeEventListener("wheel", handleWheel);
+  }, [open, ids]);
 
-  const total = interfaces.length;
+  const visible = open || cierre !== null;
+
+  // El anillo: lo pinta su propio bucle; React no se repinta por cuadro.
+  useEffect(() => {
+    if (!visible) return;
+    const lienzo = lienzoRef.current;
+    const ctx = lienzo?.getContext("2d");
+    if (!lienzo || !ctx) return;
+    const perfiles = interfaces.map((it) => perfilDe(it.entityId));
+    let caja = cajaDelNucleo();
+    const medir = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      lienzo.width = window.innerWidth * dpr;
+      lienzo.height = window.innerHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      caja = cajaDelNucleo();
+    };
+    medir();
+    window.addEventListener("resize", medir);
+    const t0 = performance.now();
+    let giro = -(datosRef.current.currentIndex * Math.PI * 2) / total;
+    let ultimo = t0;
+    let raf = 0;
+    const cuadro = (ahora: number) => {
+      raf = requestAnimationFrame(cuadro);
+      const dt = Math.min(0.1, (ahora - ultimo) / 1000);
+      ultimo = ahora;
+      const { currentIndex: frente, cierre: c, activeInterfaceId: activa } = datosRef.current;
+      const objetivo = -(frente * Math.PI * 2) / total;
+      giro += anguloCorto(objetivo - giro) * Math.min(1, dt * 7);
+      ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      ctx.globalCompositeOperation = "lighter";
+      const t = (ahora - t0) / 1000;
+      const recoge = c ? suave((ahora - c.t0) / CIERRE_MS) : 0;
+      const piezas: Pieza[] = [];
+      interfaces.forEach((it, i) => {
+        const p = enAnillo(i, total, giro, caja);
+        piezas.push(p);
+        // La elegida la recoge la transformación: aquí ya no se pinta.
+        if (c && it.id === c.id) return;
+        const x = caja.cx + (p.x - caja.cx) * (1 - 0.25 * recoge);
+        const y = caja.cy + (p.y - caja.cy) * (1 - 0.25 * recoge);
+        const s = p.s * (1 - 0.3 * recoge);
+        const alfa = (0.35 + 0.65 * p.frente) * (it.id === activa ? 0.45 : 1) * (1 - recoge);
+        if (alfa <= 0.003) return;
+        const perfil = perfiles[i]!;
+        if (perfil === "nebulosa") {
+          brilloGas(ctx, x, y, caja.lado * 0.3 * s, alfa);
+          return;
+        }
+        const figura = FIGURAS[perfil];
+        const nodos = figura.proyectar(t + 2, GUION_GIRO, { cx: x, cy: y, lado: caja.lado * s });
+        pintarFigura(ctx, figura, nodos, COLOR_PERFIL[perfil], alfa, alfa, s);
+      });
+      piezasRef.current = piezas;
+    };
+    raf = requestAnimationFrame(cuadro);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", medir);
+    };
+  }, [visible, interfaces, total]);
+
+  // Clic: la pieza más cercana al puntero (dentro de un radio) se activa.
+  const piezaEn = (x: number, y: number) => {
+    let mejor = -1;
+    let dist = 80;
+    piezasRef.current.forEach((p, i) => {
+      const d = Math.hypot(x - p.x, y - p.y);
+      if (d < dist) {
+        dist = d;
+        mejor = i;
+      }
+    });
+    return mejor;
+  };
+
+  if (!visible) return null;
+
+  const delante = interfaces[currentIndex];
+  const esActual = delante?.id === activeInterfaceId;
 
   return (
     <div
-      className="dark-carrusel-velo fixed inset-0 z-50 flex flex-col items-center justify-center transition-all duration-300 animate-in fade-in"
+      className={`dark-anillo fixed inset-0 z-50 ${cierre ? "is-cerrando" : ""}`}
       style={
         {
-          pointerEvents: "auto",
+          pointerEvents: open ? "auto" : "none",
           "--neb-acento": acento,
           "--neb-acento2": acento2,
         } as CSSProperties
@@ -109,12 +261,24 @@ export function InterfaceRingCarousel({
       data-interfaz={skin}
       // Es la superficie modal: sin esto, `useOverlayClickThrough` —que solo conoce
       // las zonas interactivas del overlay— devuelve la ventana a click-through a
-      // los 250 ms de abrir y ni los botones ni el teclado llegan al carrusel.
+      // los 250 ms de abrir y ni el clic ni el teclado llegan al anillo.
       data-interactive
+      onClick={(e) => {
+        const i = piezaEn(e.clientX, e.clientY);
+        const id = i >= 0 ? ids[i] : undefined;
+        if (id) elegir(id);
+      }}
+      onMouseMove={(e) => {
+        e.currentTarget.style.cursor = piezaEn(e.clientX, e.clientY) >= 0 ? "pointer" : "default";
+      }}
     >
-      {/* Botón de cerrar superior */}
+      <canvas ref={lienzoRef} className="dark-anillo-lienzo" aria-hidden="true" />
+
       <button
-        onClick={onClose}
+        onClick={(e) => {
+          e.stopPropagation();
+          onClose();
+        }}
         type="button"
         className="dark-nav-btn dark-recorte absolute top-6 right-8 p-2"
         aria-label="Cerrar selector"
@@ -122,179 +286,17 @@ export function InterfaceRingCarousel({
         <X className="w-5 h-5" />
       </button>
 
-      {/* Cabecera */}
-      <div className="text-center mb-8 px-4">
-        <div className="dark-recorte mb-3 inline-flex items-center gap-2 bg-[var(--dark-cyan)]/25 px-3 py-1 text-xs font-mono uppercase tracking-widest text-[var(--dark-cyan)]">
-          <span>Matriz de Interfaces D.A.R.K.</span>
-        </div>
-        <h2 className="text-2xl md:text-3xl font-semibold tracking-wide text-white">
-          Seleccionar Entidad Visual
+      {/* Lo que está delante: su nombre, para qué es y cómo se mueve el anillo. */}
+      <div className="dark-anillo-rotulo" aria-live="polite">
+        <p className="dark-anillo-matriz">MATRIZ DE INTERFACES</p>
+        <h2>
+          {delante?.name}
+          {esActual && <span className="dark-anillo-actual">ACTUAL</span>}
         </h2>
-        <p className="text-xs md:text-sm text-neutral-400 mt-1 max-w-md mx-auto">
-          Usa{" "}
-          <kbd className="dark-recorte bg-[var(--tecla-reposo)] px-1.5 py-0.5 text-neutral-200">
-            ←
-          </kbd>{" "}
-          <kbd className="dark-recorte bg-[var(--tecla-reposo)] px-1.5 py-0.5 text-neutral-200">
-            →
-          </kbd>{" "}
-          para rotar el carrusel y{" "}
-          <kbd className="dark-recorte bg-[var(--tecla-reposo)] px-1.5 py-0.5 text-neutral-200">
-            Enter
-          </kbd>{" "}
-          para activar.
+        <p className="dark-anillo-descripcion">{delante?.description}</p>
+        <p className="dark-anillo-pista">
+          ← → O RUEDA PARA GIRAR · ENTER PARA {esActual ? "MANTENER" : "ACTIVAR"}
         </p>
-      </div>
-
-      {/* Escenario 3D del Carrusel Giratorio */}
-      <div
-        className="relative w-full max-w-4xl h-[420px] flex items-center justify-center select-none"
-        style={{ perspective: "1100px" }}
-      >
-        {/* Contenedor cilíndrico rotatorio */}
-        <div
-          className="relative w-full h-full flex items-center justify-center transition-transform duration-500 ease-out"
-          style={
-            {
-              transformStyle: "preserve-3d",
-            } as CSSProperties
-          }
-        >
-          {interfaces.map((item, idx) => {
-            // Desplazamiento relativo respecto al índice activo, por el camino corto
-            const offset = desplazamiento(idx, currentIndex, total);
-
-            const isCenter = offset === 0;
-            const angle = offset * (total <= 3 ? 48 : 360 / total);
-            const zDistance = isCenter ? 40 : -Math.abs(offset) * 80;
-            const xDistance = offset * 260;
-            const opacity = isCenter
-              ? 1
-              : Math.max(0.35, 1 - Math.abs(offset) * 0.45);
-            const scale = isCenter ? 1.05 : 0.85;
-
-            const EntityComponent = item.component;
-            const isCurrentlyActive = item.id === activeInterfaceId;
-
-            return (
-              <div
-                key={item.id}
-                onClick={() => {
-                  if (isCenter) {
-                    onSelect(item.id);
-                    onClose();
-                  } else {
-                    setCurrentIndex((prev) => veHacia(prev, ids, idx));
-                  }
-                }}
-                data-interfaz={item.skin}
-                className={`dark-carrusel-card absolute w-[280px] h-[380px] cursor-pointer p-5 flex flex-col items-center justify-between transition-all duration-500 ${
-                  isCenter ? "is-centro" : ""
-                } ${isCurrentlyActive ? "is-activa" : ""}`}
-                style={
-                  {
-                    transform: `translateX(${xDistance}px) translateZ(${zDistance}px) rotateY(${angle * 0.4}deg) scale(${scale})`,
-                    opacity,
-                    zIndex: 20 - Math.abs(offset),
-                    transformStyle: "preserve-3d",
-                  } as CSSProperties
-                }
-              >
-                <MarcoLleno />
-                {/* Cabecera de la tarjeta */}
-                <div className="w-full flex items-center justify-between">
-                  <span className="dark-recorte bg-[var(--tecla-reposo)] px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-neutral-300">
-                    {item.badgeLabel ?? "MODO"}
-                  </span>
-                  {isCurrentlyActive && (
-                    <span className="dark-recorte inline-flex items-center gap-1 bg-emerald-500/25 px-2 py-0.5 text-[10px] font-mono text-emerald-300">
-                      <Check className="w-3 h-3" />
-                      ACTUAL
-                    </span>
-                  )}
-                </div>
-
-                {/* Vista previa de la entidad central. La caja la pone el contrato
-                    `.dark-core-entity` (ocupa este cuadrado), así que no hace falta
-                    escalar la figura: antes medía 240 px y se reducía a 0,62, o sea
-                    los mismos 149 px. */}
-                <div className="relative w-[150px] h-[150px] my-auto pointer-events-none overflow-hidden" data-interfaz={item.skin}>
-                  <EntityComponent
-                    state="listening"
-                    active={true}
-                    level={0.3}
-                  />
-                </div>
-
-                {/* Información y acción */}
-                <div className="w-full text-center mt-auto">
-                  <h3 className="text-base font-semibold text-white tracking-wide">
-                    {item.name}
-                  </h3>
-                  <p className="text-[11px] text-neutral-400 line-clamp-2 mt-1 leading-snug">
-                    {item.description}
-                  </p>
-
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onSelect(item.id);
-                      onClose();
-                    }}
-                    className={`dark-recorte mt-4 w-full py-2 px-3 text-xs font-medium tracking-wider uppercase transition-colors ${
-                      isCenter
-                        ? isCurrentlyActive
-                          ? "bg-[var(--tecla-reposo)] text-neutral-300 hover:bg-[var(--tecla-activa)]"
-                          : "bg-[var(--dark-cyan)] font-semibold text-black hover:brightness-110"
-                        : "bg-[var(--tecla-reposo)] text-neutral-400 hover:bg-[var(--tecla-activa)]"
-                    }`}
-                  >
-                    {isCurrentlyActive ? "Mantener Activa" : "Activar Interfaz"}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Controles de navegación inferiores */}
-      <div className="flex items-center gap-4 mt-8">
-        <button
-          type="button"
-          onClick={() => setCurrentIndex((prev) => rotaHacia(prev, ids, -1))}
-          className="dark-nav-btn dark-recorte p-3"
-          aria-label="Interfaz anterior"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </button>
-
-        {/* Indicadores de puntos */}
-        <div className="flex items-center gap-2">
-          {interfaces.map((item, idx) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setCurrentIndex((prev) => veHacia(prev, ids, idx))}
-              className={`h-2 transition-all ${
-                currentIndex === idx
-                  ? "w-7 bg-[var(--dark-cyan)]"
-                  : "w-2 bg-[var(--dark-cyan)]/30 hover:bg-[var(--dark-cyan)]/60"
-              }`}
-              aria-label={`Ir a interfaz ${item.name}`}
-            />
-          ))}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setCurrentIndex((prev) => rotaHacia(prev, ids, 1))}
-          className="dark-nav-btn dark-recorte p-3"
-          aria-label="Siguiente interfaz"
-        >
-          <ChevronRight className="w-5 h-5" />
-        </button>
       </div>
     </div>
   );

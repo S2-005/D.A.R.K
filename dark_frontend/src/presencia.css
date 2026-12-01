@@ -191,6 +191,22 @@
   transition-delay: 160ms;
 }
 
+/* Pulsar la entidad despierta a D.A.R.K.: es lo único del centinela que
+   captura el ratón. Al pulsarla se encoge en la chispa que salta al centro. */
+.dark-centinela.is-pulsable .dark-centinela-nucleo {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.dark-centinela.is-despertando {
+  opacity: 0;
+  scale: 0.15;
+  transform-origin: calc(100% - 32px) center;
+  transition:
+    opacity 200ms ease-in 60ms,
+    scale 220ms cubic-bezier(0.5, 0, 0.75, 0);
+}
+
 /* La entidad: se inclina hacia el cursor con una perspectiva corta, además de
    su propio giro (`tumble`). */
 .dark-centinela-nucleo {
@@ -552,6 +568,64 @@
 .dark-screen.is-ignicion,
 [data-interfaz].dark-screen.is-ignicion {
   background: #000;
+}
+
+/* El despertar del centinela no apaga el escritorio de golpe: la pantalla
+   aparece al instante (la chispa sale de la esquina) y el velo baja mientras
+   la chispa salta. Al terminar queda el fondo de siempre. */
+.dark-screen.is-despertar,
+[data-interfaz].dark-screen.is-despertar {
+  transition: none;
+  background: rgba(0, 0, 0, 0.9);
+  animation: dark-despertar-velo 0.67s ease both;
+}
+
+.dark-screen.is-despertar::before {
+  opacity: 0;
+  transition: none;
+}
+
+/* La pantalla aparece de golpe: el núcleo real y el suelo no pueden fundirse
+   de salida, se verían encima de la chispa. */
+.dark-screen.is-despertar.is-ignicion-oculta:not(.is-ignicion-gas) .dark-core-transform {
+  transition: none;
+}
+
+@keyframes dark-despertar-velo {
+  0%,
+  18% {
+    background-color: rgba(0, 0, 0, 0);
+  }
+}
+
+/* La transformación entre interfaces: mientras la constelación se rearma, el
+   núcleo real está escondido (la figura es del lienzo) y cambia de interfaz a
+   mitad. Al salir de la Nebulosa su gas no se corta: se apaga mientras nacen
+   las chispas (0,4 → 1 s). Al entrar en ella el núcleo nuevo sí se ve: su gas
+   se condensa solo, leyendo `ignicionGas`. */
+.dark-screen.is-transformando .dark-core-transform {
+  opacity: 0;
+  transition: none;
+}
+
+.dark-screen.is-transformando-sale.is-transformando-sale-gas .dark-core-transform,
+.dark-screen.is-transformando-sale .dark-nebulosa-campo,
+.dark-screen.is-transformando-sale .dark-nebulosa-v2-campo {
+  opacity: 0;
+  transition: opacity 600ms ease 400ms;
+}
+
+.dark-screen.is-transformando-entra.is-transformando-entra-gas .dark-core-transform {
+  opacity: 1;
+}
+
+.dark-screen.is-transformando-entra:not(.is-transformando-entra-gas) .dark-nebulosa-v2-campo {
+  opacity: 0;
+  transition: none;
+}
+
+.dark-nebulosa-v2-campo {
+  transition: opacity 600ms ease;
 }
 
 /* El núcleo real espera a la entrega y aparece fundido en el sitio de la

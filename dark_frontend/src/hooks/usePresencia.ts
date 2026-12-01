@@ -46,6 +46,8 @@ export function usePresencia({
   linea: LineaIntencion;
   tocar: (e: Earcon) => void;
   sonarIgnicion: (perfil: PerfilIgnicion, guion: Guion) => void;
+  /** La transformación entre interfaces, hacia la figura `a`. */
+  sonarTransformacion: (a: PerfilIgnicion) => void;
 } {
   const motorRef = useRef<MotorSonido | null>(null);
   const prevStateRef = useRef<DarkState | null>(null);
@@ -123,5 +125,9 @@ export function usePresencia({
     progress,
     intent,
   });
-  return { linea, tocar, sonarIgnicion };
+  const sonarTransformacion = useCallback(
+    (a: PerfilIgnicion) => motorRef.current?.transformacion(a),
+    [],
+  );
+  return { linea, tocar, sonarIgnicion, sonarTransformacion };
 }

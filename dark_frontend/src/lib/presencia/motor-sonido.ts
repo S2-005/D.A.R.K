@@ -9,7 +9,7 @@
  */
 import { brilloDeFondo, nivelDeFondo, type Earcon } from "./plan.ts";
 import type { DarkState } from "../dark-state.ts";
-import type { Guion, PerfilIgnicion } from "./ignicion.ts";
+import { T_TRANSFORMACION, type Guion, type PerfilIgnicion } from "./ignicion.ts";
 
 const VOLUMEN_MAESTRO = 0.5;
 const VOLUMEN_FONDO = 0.07;
@@ -155,6 +155,10 @@ export class MotorSonido {
     const base = ctx.currentTime + 0.03;
     const en = (s: number) => base + s;
     const ruido = this.ruido;
+    if (g.chispa) {
+      this.despertar_(perfil, g, ctx, salida, en);
+      return;
+    }
     if (perfil === "nebulosa") {
       // La carga: tono que sube, retumbar y succión; se corta en seco.
       const ini = en(g.implosion);
@@ -234,6 +238,81 @@ export class MotorSonido {
     // Hacia la puerta: el acorde baja medio tono.
     tono(ctx, salida, en(g.rojoInicio), 233.08, 220, 0.06, 1.4, "sine");
     tono(ctx, salida, en(g.rojoInicio) + 0.08, 349.23, 329.63, 0.05, 1.4, "sine");
+  }
+
+  /**
+   * El despertar del centinela, más corto: el centinela toma aire, la chispa
+   * salta con un barrido que sube, golpe al llegar, los puntos (o el gas) y un
+   * acorde breve. El «te escucho» lo pone el sonido de «activar» del estado.
+   */
+  private despertar_(
+    perfil: PerfilIgnicion,
+    g: Guion,
+    ctx: AudioContext,
+    salida: AudioNode,
+    en: (s: number) => number,
+  ): void {
+    const ruido = this.ruido;
+    const chispa = g.chispa!;
+    tono(ctx, salida, en(0), 260, 110, 0.16, 0.24, "sine");
+    soplo(ctx, salida, ruido, en(0), 300, 1400, 0.1, 0.24, 1.4);
+    soplo(ctx, salida, ruido, en(chispa.comprime), 700, 4200, 0.12, chispa.viaje - chispa.comprime, 1.8);
+    const gas = perfil === "nebulosa";
+    tono(ctx, salida, en(g.ignicion), 70, 30, 0.8, 1.0, "sine");
+    tono(ctx, salida, en(g.ignicion), 140, 52, 0.25, 0.45, "triangle");
+    soplo(ctx, salida, ruido, en(g.ignicion), 3200, 220, gas ? 0.5 : 0.35, 0.8, 0.6);
+    if (gas) {
+      soplo(ctx, salida, ruido, en(g.silencioFin), 180, 1400, 0.1, g.condensaFin - g.silencioFin + 0.2, 0.7);
+    } else {
+      // Un tono corto por cada tramo de puntos que se completa.
+      const escala = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+      const reparto = g.repartir ?? 0.25;
+      const llenado = g.vueloFin + (g.holgura ?? 0.25) + g.convergeDur[1];
+      escala.forEach((fr, i) => tono(ctx, salida, en(llenado + (i / 6) * reparto), fr, fr, 0.04, 0.22, "sine"));
+      soplo(ctx, salida, ruido, en(g.aristasInicio), 900, 4200, 0.05, 0.5, 2);
+    }
+    [293.66, 392, 587.33].forEach((fr, i) =>
+      tono(ctx, salida, en(g.destello) + i * 0.03, fr, fr, 0.07, 1.2, "sine"),
+    );
+    tono(ctx, salida, en(g.destello), 49, 49, 0.22, 1.3, "sine");
+  }
+
+  /**
+   * La transformación entre interfaces (prototipos/transformacion): un toque
+   * al elegir, un barrido que baja al desarmarse, el siseo del viaje, un tono
+   * por cada tramo de puntos que encaja (o la condensación si entra en la
+   * Nebulosa) y el acorde breve de la entrega. Sin voz.
+   */
+  transformacion(a: PerfilIgnicion): void {
+    const ctx = this.ctx;
+    const salida = this.maestro;
+    if (!ctx || !salida) return;
+    const T = T_TRANSFORMACION;
+    const ruido = this.ruido;
+    const base = ctx.currentTime + 0.02;
+    const en = (s: number) => base + s;
+    tono(ctx, salida, en(0), 880, 880, 0.05, 0.18, "sine");
+    tono(ctx, salida, en(0.07), 1318.5, 1318.5, 0.035, 0.25, "sine");
+    soplo(ctx, salida, ruido, en(T.desarma[0]), 3200, 260, 0.14, 0.65, 1.2);
+    tono(ctx, salida, en(T.desarma[0]), 330, 150, 0.08, 0.7, "sine");
+    soplo(ctx, salida, ruido, en(T.viaje), 1100, 5200, 0.08, 0.6, 1.6);
+    if (a === "nebulosa") {
+      const [c0, c1] = T.condensa;
+      soplo(ctx, salida, ruido, en(c0), 180, 1400, 0.1, c1 - c0 + 0.2, 0.7);
+      tono(ctx, salida, en(c0), 70, 30, 0.4, 0.8, "sine");
+    } else {
+      // Los puntos encajan entre el primer viaje y el último.
+      const desde = T.viaje + T.viajeDur[0];
+      const hasta = T.viaje + T.reparte + T.viajeDur[1];
+      [523.25, 587.33, 659.25, 783.99, 880, 1046.5].forEach((fr, i) =>
+        tono(ctx, salida, en(desde + ((hasta - desde) * i) / 5), fr, fr, 0.04, 0.22, "sine"),
+      );
+      soplo(ctx, salida, ruido, en(T.aristasInicio), 900, 4200, 0.05, 0.5, 2);
+    }
+    [293.66, 392, 587.33].forEach((fr, i) =>
+      tono(ctx, salida, en(T.destello) + i * 0.03, fr, fr, 0.07, 1.2, "sine"),
+    );
+    tono(ctx, salida, en(T.destello), 49, 49, 0.2, 1.3, "sine");
   }
 
   cerrar(): void {

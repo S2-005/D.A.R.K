@@ -107,6 +107,20 @@ class PruebasAccionesUI(unittest.TestCase):
         nucleo._descargar_imagen.assert_not_called()
         nucleo._text_queue.put.assert_not_called()
 
+    def test_pulsar_el_centinela_despierta_como_decir_dark(self):
+        import threading
+
+        nucleo = self.nuevo_nucleo()
+        nucleo._despertar_manual = threading.Event()
+        DarkNucleo._encolar_texto_manual(nucleo, '{"action":"despertar"}')
+        self.assertTrue(nucleo._despertar_manual.is_set())
+        nucleo._text_queue.put.assert_not_called()
+
+        bloqueado = self.nuevo_nucleo(bloqueado=True)
+        bloqueado._despertar_manual = threading.Event()
+        DarkNucleo._encolar_texto_manual(bloqueado, '{"action":"despertar"}')
+        self.assertFalse(bloqueado._despertar_manual.is_set())
+
     def test_select_result_instala_wallpaper_por_el_despachador(self):
         nucleo = self.nuevo_nucleo()
         nucleo._ejecutar_herramienta.return_value = SimpleNamespace(

@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { DarkState } from "@/lib/dark-state";
 import {
   agendaIgnicion,
   guionDe,
+  guionDespertarDe,
   hexARgb,
   perfilDe,
   poseTeseracto,
@@ -10,9 +11,12 @@ import {
   type FaseIgnicion,
   type Guion,
   type PerfilIgnicion,
+  type Punto,
   type RGB,
+  T_TRANSFORMACION,
 } from "@/lib/presencia/ignicion";
 import { giroAcumulado } from "@/lib/teseracto/giro";
+import type { DarkInterfaceDefinition } from "@/types/interfaces";
 
 /** El rojo de la puerta de cada entidad (el color de `lock` de su núcleo). */
 const ROJO_PUERTA: Record<PerfilIgnicion, string> = {
@@ -31,9 +35,11 @@ export type Ignicion = {
   inicio: number;
   caja: Caja;
   rojo: RGB | null;
+  /** El despertar sale de aquí (el centro del centinela); el arranque, null. */
+  origen: Punto | null;
 };
 
-function cajaDelNucleo(): Caja {
+export function cajaDelNucleo(): Caja {
   const shell = document.querySelector(".dark-core-shell");
   const r = shell?.getBoundingClientRect();
   if (r && r.width > 0) {
@@ -50,6 +56,9 @@ function cajaDelNucleo(): Caja {
  *
  * Lleva solo las fases que el overlay necesita (marca, entrega, fin) con
  * temporizadores: el dibujo lo anima el componente `Ignicion` por su cuenta.
+ *
+ * `despertar(origen)` lanza la versión corta al pulsar el centinela: la chispa
+ * sale de `origen` y la figura se arma donde vive el núcleo.
  */
 export function useIgnicionArranque({
   conectado,
@@ -62,7 +71,7 @@ export function useIgnicionArranque({
   entityId: string;
   /** Agenda el sonido de la ignición (el motor de la presencia). */
   sonar: (perfil: PerfilIgnicion, guion: Guion) => void;
-}): Ignicion | null {
+}): { ignicion: Ignicion | null; despertar: (origen: Punto) => void } {
   const [ignicion, setIgnicion] = useState<Ignicion | null>(null);
   const yaRef = useRef(false);
   // Fuera del efecto: si la conexión cambia a mitad, la ignición sigue.
@@ -96,6 +105,7 @@ export function useIgnicionArranque({
       inicio: 0,
       caja: cajaDelNucleo(),
       rojo: conRojo ? hexARgb(ROJO_PUERTA[perfil]) : null,
+      origen: null,
     };
     // Primero en negro, esperando a que la pantalla pinte con fluidez: con el
     // equipo cargando todo a la vez (Vite, Whisper, la cámara) la página pinta
@@ -125,7 +135,30 @@ export function useIgnicionArranque({
     );
   };
 
-  return ignicion;
+  const activaRef = useRef(false);
+  activaRef.current = Boolean(ignicion?.activa);
+  const despertar = useCallback((origen: Punto) => {
+    if (activaRef.current) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    const perfil = perfilDe(datosRef.current.entityId);
+    const guion = guionDespertarDe(perfil);
+    activaRef.current = true;
+    setIgnicion({
+      activa: true,
+      fase: "oscuro",
+      perfil,
+      guion,
+      inicio: performance.now(),
+      caja: cajaDelNucleo(),
+      rojo: null,
+      origen,
+    });
+    datosRef.current.sonar(perfil, guion);
+    programarFases(perfil, guion);
+  }, []);
+
+  return { ignicion, despertar };
 }
 
 /** Cuadros seguidos por debajo de este tiempo para dar la pantalla por fluida. */
@@ -168,4 +201,88 @@ function esperarCuadrosFluidos(
     requestAnimationFrame(cuadro);
   };
   requestAnimationFrame(cuadro);
+}
+
+/* ===================================================================
+   La transformación entre interfaces
+   =================================================================== */
+
+type OrigenPieza = Punto & { escala?: number };
+
+/** Desde dónde sale la pieza: el carrusel lo apunta justo al elegir. */
+const origenElegido = { punto: null as OrigenPieza | null, en: 0 };
+
+/** El carrusel apunta dónde estaba la pieza elegida y su talla (respecto al núcleo). */
+export function marcarOrigenTransformacion(punto: Punto, escala?: number) {
+  origenElegido.punto = { ...punto, escala };
+  origenElegido.en = performance.now();
+}
+
+export type Transformando = {
+  de: PerfilIgnicion;
+  a: PerfilIgnicion;
+  inicio: number;
+  caja: Caja;
+  origen: OrigenPieza | null;
+  /** «sale»: aún se ve la vieja; «entra»: el núcleo ya cambió, escondido;
+   * «entrega»: el núcleo real reaparece y el lienzo se funde. */
+  fase: "sale" | "entra" | "entrega";
+};
+
+/**
+ * La transformación al cambiar de interfaz: la interfaz MOSTRADA va por detrás
+ * de la pedida mientras la constelación se rearma, y cambia a mitad, con el
+ * núcleo escondido. Vale igual si el cambio viene del carrusel (con origen) o
+ * por voz (sin él: la pieza aparece en el centro). Con movimiento reducido el
+ * cambio es inmediato.
+ */
+export function useTransformacion({
+  interfaz,
+  sonar,
+}: {
+  interfaz: DarkInterfaceDefinition;
+  sonar: (a: PerfilIgnicion) => void;
+}): { mostrada: DarkInterfaceDefinition; transformando: Transformando | null } {
+  const [mostrada, setMostrada] = useState(interfaz);
+  const [transformando, setTransformando] = useState<Transformando | null>(null);
+  const mostradaRef = useRef(mostrada);
+  mostradaRef.current = mostrada;
+  const pedidaRef = useRef(interfaz);
+  pedidaRef.current = interfaz;
+  const sonarRef = useRef(sonar);
+  sonarRef.current = sonar;
+  const timersRef = useRef<number[]>([]);
+  useEffect(() => () => timersRef.current.forEach((id) => window.clearTimeout(id)), []);
+
+  useEffect(() => {
+    const pedida = pedidaRef.current;
+    const actual = mostradaRef.current;
+    if (pedida.id === actual.id) return;
+    timersRef.current.forEach((id) => window.clearTimeout(id));
+    timersRef.current = [];
+    const de = perfilDe(actual.entityId);
+    const a = perfilDe(pedida.entityId);
+    const reducido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (de === a || reducido || document.visibilityState !== "visible") {
+      setMostrada(pedida);
+      setTransformando(null);
+      return;
+    }
+    const reciente = performance.now() - origenElegido.en < 1500;
+    const origen = reciente ? origenElegido.punto : null;
+    origenElegido.punto = null;
+    const T = T_TRANSFORMACION;
+    setTransformando({ de, a, inicio: performance.now(), caja: cajaDelNucleo(), origen, fase: "sale" });
+    sonarRef.current(a);
+    const en = (s: number, fn: () => void) =>
+      timersRef.current.push(window.setTimeout(fn, s * 1000));
+    en(T.cambio, () => {
+      setMostrada(pedidaRef.current);
+      setTransformando((tr) => (tr ? { ...tr, fase: "entra" } : tr));
+    });
+    en(T.destello, () => setTransformando((tr) => (tr ? { ...tr, fase: "entrega" } : tr)));
+    en(T.fin, () => setTransformando(null));
+  }, [interfaz.id]);
+
+  return { mostrada, transformando };
 }

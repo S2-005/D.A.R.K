@@ -37,6 +37,8 @@ type Bridge = {
   centinela: CentinelaPayload | null;
   /** El cursor se acercó al centinela con avisos: que los diga. */
   sendCentinelaAtender: () => boolean;
+  /** Pulsaron el centinela: lo mismo que decir «Dark». */
+  sendDespertar: () => boolean;
   /** Estado de la infraestructura para el log de arranque de la ignición. */
   arranque: PiezaArranque[] | null;
   /** ID de la interfaz visual activa transmitida por el puente */
@@ -348,6 +350,11 @@ export function useDarkBridge(url: string = resolveBridgeUrl()): Bridge {
     sendCentinelaAtender: () => {
       if (socketRef.current?.readyState !== WebSocket.OPEN) return false;
       socketRef.current.send(JSON.stringify({ action: "centinela_atender" }));
+      return true;
+    },
+    sendDespertar: () => {
+      if (socketRef.current?.readyState !== WebSocket.OPEN) return false;
+      socketRef.current.send(JSON.stringify({ action: "despertar" }));
       return true;
     },
     arranque: payload.arranque ?? null,

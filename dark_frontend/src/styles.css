@@ -1799,46 +1799,68 @@ vive por encima de todo el overlay. */
    superficie de atrás se retira para que mande la que se está eligiendo—, así
    que se atenúa una vez. No lleva desenfoque: sobre una tele que ya es opaca
    (parte B) el `backdrop-filter` sólo emborrona lo propio de D.A.R.K. */
-.dark-carrusel-velo {
-  background: var(--velo-modal);
+
+/* El selector de interfaces es un anillo de constelaciones alrededor del núcleo
+   real (el overlay se levanta mientras está abierto): sin velo propio, porque
+   taparía el núcleo que se va a transformar. El rótulo de abajo dice qué pieza
+   está delante. */
+.dark-anillo-lienzo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
-/* La card del selector es el mismo cuadro chaflanado que el campo, el modal de
-   archivos, el panel del HUD y la card de resultado. Con perspectiva de 1100 px
-   el centro se dibuja a escala 1,05; el `MarcoLleno` mide la caja de layout —la
-   escala del `style` no entra en `offsetWidth`— y como vive DENTRO de la card
-   escala con ella: la figura nunca se despega del cuadro que se mira.
-
-   El posicionamiento lo pone el componente (`absolute`): las cartas se apilan en
-   el centro y el anillo las reparte con `translateX/translateZ`. Aquí NO se puede
-   declarar `position` sin capa: pisaría al utility `absolute` (que vive en
-   `@layer`) y volvería las cartas ítems flex en fila — doble posicionamiento que
-   las amontona y descentra. `absolute` también sirve de ancestro posicionado para
-   el `MarcoLleno`, así que basta con no tocar el position. */
-.dark-carrusel-card {
-  isolation: isolate;
+.dark-anillo-rotulo {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 7vh;
+  padding: 0 16px;
+  text-align: center;
+  pointer-events: none;
+  transition: opacity 250ms ease;
 }
 
-.dark-carrusel-card > .dark-marco-lleno {
-  z-index: -1;
-  opacity: 1;
+.dark-anillo.is-cerrando .dark-anillo-rotulo {
+  opacity: 0;
 }
 
-.dark-carrusel-card .dark-envoltura-relleno {
-  fill: var(--panel-relleno);
+.dark-anillo-rotulo h2 {
+  margin: 6px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(225, 236, 245, 0.9);
 }
 
-/* Los tres estados se leen en la figura, sin borde de dos píxeles ni halo de 35
-   px: la card de al lado es reposo (sólo la línea); la del centro enciende los
-   corchetes —el mismo gesto que «escribiendo» en la barra—; la que ya está
-   puesta sube además la línea, porque ahí lo que se afirma es el cuadro entero. */
-.dark-carrusel-card.is-centro .dark-envoltura-corchete {
-  opacity: 1;
-  stroke-width: 1.5;
+.dark-anillo-matriz,
+.dark-anillo-pista {
+  margin: 0;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  color: rgba(169, 190, 206, 0.55);
 }
 
-.dark-carrusel-card.is-activa .dark-envoltura-marco {
-  opacity: 0.55;
+.dark-anillo-descripcion {
+  max-width: 28rem;
+  margin: 6px auto 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: rgba(169, 190, 206, 0.8);
+}
+
+.dark-anillo-actual {
+  margin-left: 10px;
+  padding: 1px 6px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  vertical-align: middle;
+  color: rgb(110, 231, 183);
+  background: rgba(16, 185, 129, 0.2);
 }
 
 /* ============================================================

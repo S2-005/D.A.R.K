@@ -1,0 +1,957 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Transformación de interfaz — prototipo</title>
+<style>
+  :root { --cian: #8fdcf2; --texto: rgba(210, 222, 233, 0.82); }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    color: var(--texto);
+    background: radial-gradient(ellipse at 30% 20%, #2b3f5c 0%, #18212f 45%, #0d1117 100%);
+  }
+  /* El overlay de D.A.R.K. ya está a la vista: el carrusel se abre sobre él. */
+  #velo { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.9); pointer-events: none; }
+  canvas { position: fixed; inset: 0; display: block; pointer-events: none; }
+  #gl-campo, #gl-nucleo { display: none; }
+  body.con-gas #gl-campo { display: block; width: 100vw; height: 100vh; }
+  body.con-gas #gl-nucleo {
+    display: block; inset: auto; left: 50%; top: 50%;
+    width: 410px; height: 410px; translate: -50% -50%;
+  }
+  #cabecera { position: fixed; left: 0; right: 0; top: 7vh; text-align: center; pointer-events: none; }
+  #cabecera h1 {
+    margin: 0; font: 400 clamp(22px, 2.6vw, 32px) system-ui, sans-serif;
+    letter-spacing: 0.32em; padding-left: 0.32em; color: rgba(225, 236, 245, 0.78);
+  }
+  #cabecera p { margin: 8px 0 0; font-size: 11px; letter-spacing: 0.28em; color: var(--color-ui, var(--cian)); }
+  #pista {
+    position: fixed; left: 0; right: 0; bottom: 9vh; text-align: center;
+    font-size: 11px; letter-spacing: 0.22em; color: rgba(210, 222, 233, 0.5);
+    pointer-events: none; transition: opacity 300ms;
+  }
+  #controles {
+    position: fixed; top: 12px; right: 12px;
+    display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+    background: rgba(20, 24, 30, 0.85); border: 1px solid rgba(169, 190, 206, 0.18);
+    font-size: 11px; z-index: 10; opacity: 0.35; transition: opacity 200ms;
+  }
+  #controles:hover { opacity: 1; }
+  #controles label { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  #controles button {
+    font: inherit; color: inherit; cursor: pointer;
+    background: rgba(143, 220, 242, 0.08); border: 1px solid rgba(143, 220, 242, 0.3); padding: 5px 8px;
+  }
+  #controles input[type=range] { width: 140px; }
+  #controles .dim { color: rgba(169, 190, 206, 0.55); }
+</style>
+</head>
+<body>
+<div id="velo"></div>
+<canvas id="gl-campo"></canvas>
+<canvas id="gl-nucleo"></canvas>
+<canvas id="lienzo"></canvas>
+<canvas id="luz"></canvas>
+<div id="cabecera"><h1>D.A.R.K.</h1><p id="sub"></p></div>
+<div id="pista">← → O RUEDA PARA GIRAR · ENTER PARA ACTIVAR</div>
+
+<div id="controles">
+  <label>De <select id="de"></select></label>
+  <label>A <select id="a"></select></label>
+  <button id="transformar">▶ Transformar</button>
+  <button id="carrusel">↺ Abrir carrusel</button>
+  <label>Tiempo <input id="tiempo" type="range" min="0" max="2.9" step="0.005" value="0" /></label>
+  <label>Velocidad
+    <select id="velocidad">
+      <option value="1">1×</option>
+      <option value="0.5">0,5×</option>
+      <option value="0.25">0,25×</option>
+    </select>
+  </label>
+  <label>Sonido <input id="sonido" type="checkbox" checked /></label>
+  <span class="dim" id="info">—</span>
+</div>
+
+<script src="../ignicion/nebulosa-shader.js"></script>
+<script>
+"use strict";
+/* Lo que usa el bloque común (copiado del despertar): lienzos, colores y el
+   guion del gas, que aquí cambia según entre o salga la Nebulosa. */
+let G = { silencioFin: -10, condensaFin: -9 };
+const CIAN = [143, 220, 242];
+const BLANCO = [235, 248, 255];
+const lienzo = document.getElementById("lienzo");
+const polvo = lienzo.getContext("2d");
+const capaLuz = document.getElementById("luz");
+const ctx = capaLuz.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+
+/* ---- Común con el prototipo del despertar: figuras y shader del gas ---- */
+function medir() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = window.innerWidth; H = window.innerHeight;
+  for (const [c, g] of [[lienzo, polvo], [capaLuz, ctx]]) {
+    c.width = W * DPR; c.height = H * DPR;
+    c.style.width = W + "px"; c.style.height = H + "px";
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+}
+window.addEventListener("resize", medir);
+medir();
+
+/* ---------- utilidades ---------- */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const suave = (x) => { const c = clamp(x); return c * c * (3 - 2 * c); };
+const salida = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const entrada = (x) => Math.pow(clamp(x), 2.2);
+const mezcla = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+function azar(semilla) {
+  let s = semilla >>> 0;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+
+/* Dónde vive el centinela: right 22 + 32, bottom 56 + 32 (como en D.A.R.K.). */
+const esquina = () => ({ x: W - 54, y: H - 88 });
+const centro = () => ({ x: W / 2, y: H / 2 });
+/* El tamaño del centinela respecto a la figura grande. */
+const escalaEsquina = () => 30 / (Math.min(W, H) * 0.24);
+
+/* ===================================================================
+   Figuras (las mismas de la ignición): proyectar(giro, cx, cy, escala)
+   =================================================================== */
+const VERT = [];
+for (let i = 0; i < 16; i++) VERT.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
+const ARIST = [];
+for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) { const j = i ^ (1 << b); if (i < j) ARIST.push([i, j]); }
+
+const TESERACTO = {
+  n: 16,
+  orden: [...Array(16).keys()].sort((a, b) => (VERT[a][1] + VERT[a][3] * 0.5) - (VERT[b][1] + VERT[b][3] * 0.5)),
+  aristas: ARIST,
+  nodo: "brillo",
+  proyectar(giro, cx, cy, s) {
+    const a = giro, b = a * 0.62 + 0.4;
+    const R = Math.min(W, H) * 0.17 * s;
+    return VERT.map(([x, y, z, w]) => {
+      const x1 = x * Math.cos(a) - w * Math.sin(a), w1 = x * Math.sin(a) + w * Math.cos(a);
+      const y1 = y * Math.cos(b) - z * Math.sin(b), z1 = y * Math.sin(b) + z * Math.cos(b);
+      const k4 = 1 / (2.6 - w1);
+      const X = x1 * k4, Y = y1 * k4, Z = z1 * k4;
+      const k3 = 1 / (3.2 - Z);
+      return { x: cx + X * k3 * R * 3.4, y: cy + Y * k3 * R * 3.4, p: clamp((w1 + 1) / 2) };
+    });
+  },
+};
+
+const ESFERA = [];
+const N_ESFERA = 150;
+for (let i = 0; i < N_ESFERA; i++) {
+  const y = 1 - (i / (N_ESFERA - 1)) * 2;
+  const r = Math.sqrt(1 - y * y);
+  const th = i * Math.PI * (3 - Math.sqrt(5));
+  ESFERA.push([Math.cos(th) * r, y, Math.sin(th) * r]);
+}
+const FILAMENTOS = (() => {
+  const pares = new Set();
+  ESFERA.forEach((a, i) => {
+    ESFERA.map((b, j) => [j, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]])
+      .filter(([j]) => j !== i).sort((u, v) => v[1] - u[1]).slice(0, 3)
+      .forEach(([j]) => pares.add(i < j ? `${i}-${j}` : `${j}-${i}`));
+  });
+  return [...pares].map((k) => k.split("-").map(Number));
+})();
+const ORDEN_ESFERA = [...Array(N_ESFERA).keys()].sort((a, b) => ESFERA[a][1] - ESFERA[b][1]);
+
+const JARVIS = {
+  n: N_ESFERA,
+  orden: ORDEN_ESFERA,
+  aristas: FILAMENTOS,
+  nodo: "punto",
+  proyectar(giro, cx, cy, s) {
+    const a = giro * 0.55, inc = 0.38;
+    const R = Math.min(W, H) * 0.24 * s;
+    return ESFERA.map(([x, y, z]) => {
+      const x1 = x * Math.cos(a) + z * Math.sin(a), z1 = -x * Math.sin(a) + z * Math.cos(a);
+      const y2 = y * Math.cos(inc) - z1 * Math.sin(inc), z2 = y * Math.sin(inc) + z1 * Math.cos(inc);
+      const k = 2.6 / (3.2 - z2);
+      return { x: cx + x1 * k * R, y: cy + y2 * k * R, p: clamp((z2 + 1) / 2) };
+    });
+  },
+};
+
+const ORBE_NUCLEO = 40, ORBE_ORBITAS = 3, ORBE_POR_ORBITA = 40;
+const ORBE_N = ORBE_NUCLEO + ORBE_ORBITAS * ORBE_POR_ORBITA;
+const ORBE_ARISTAS = [];
+for (let j = 0; j < ORBE_ORBITAS; j++) {
+  const base = ORBE_NUCLEO + j * ORBE_POR_ORBITA;
+  for (let i = 0; i < ORBE_POR_ORBITA; i++) ORBE_ARISTAS.push([base + i, base + ((i + 1) % ORBE_POR_ORBITA)]);
+}
+const ORBE = {
+  n: ORBE_N,
+  orden: [...Array(ORBE_N).keys()],
+  aristas: ORBE_ARISTAS,
+  nodo: "punto",
+  proyectar(giro, cx, cy, s) {
+    const rot = giro;
+    const R = Math.min(W, H) * 0.25 * s;
+    const out = [];
+    for (let i = 0; i < ORBE_NUCLEO; i++) {
+      const y = 1 - (i / (ORBE_NUCLEO - 1)) * 2, r = Math.sqrt(1 - y * y);
+      const th = i * Math.PI * (3 - Math.sqrt(5)) + rot;
+      const z = Math.sin(th) * r;
+      out.push({ x: cx + Math.cos(th) * r * R * 0.22, y: cy + y * R * 0.22, p: (z + 1) / 2 });
+    }
+    for (let j = 0; j < ORBE_ORBITAS; j++) {
+      const fi = (j * Math.PI) / 3 + 0.3, sentido = j % 2 ? -1 : 1;
+      for (let i = 0; i < ORBE_POR_ORBITA; i++) {
+        const th = (i / ORBE_POR_ORBITA) * Math.PI * 2 + rot * (0.7 + 0.25 * j) * sentido;
+        const ex = Math.cos(th), ey = Math.sin(th) * 0.36;
+        out.push({ x: cx + R * (ex * Math.cos(fi) - ey * Math.sin(fi)), y: cy + R * (ex * Math.sin(fi) + ey * Math.cos(fi)), p: (Math.sin(th) + 1) / 2 });
+      }
+    }
+    return out;
+  },
+  extra(c, e, nodos, color, cx, cy, s) {
+    if (e <= 0) return;
+    const R = Math.min(W, H) * 0.25 * 0.3 * s;
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, R);
+    g.addColorStop(0, rgba(BLANCO, 0.4 * e));
+    g.addColorStop(0.4, rgba(color, 0.18 * e));
+    g.addColorStop(1, rgba(color, 0));
+    c.fillStyle = g;
+    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
+  },
+};
+
+const REACTOR_RADIOS = [1, 0.74, 0.5], REACTOR_CUENTAS = [54, 42, 30];
+const REACTOR_ARISTAS = [];
+const REACTOR_BASE = [];
+{
+  let base = 0;
+  REACTOR_CUENTAS.forEach((n) => {
+    REACTOR_BASE.push(base);
+    for (let i = 0; i < n; i++) REACTOR_ARISTAS.push([base + i, base + ((i + 1) % n)]);
+    base += n;
+  });
+  REACTOR_BASE.push(base);
+  for (let i = 0; i < 6; i++) {
+    REACTOR_ARISTAS.push([base + i, base + ((i + 1) % 6)]);
+    REACTOR_ARISTAS.push([base + i, REACTOR_BASE[2] + Math.round((i * REACTOR_CUENTAS[2]) / 6)]);
+  }
+}
+const REACTOR_N = REACTOR_BASE[3] + 6;
+const REACTOR = {
+  n: REACTOR_N,
+  orden: [...Array(REACTOR_N).keys()],
+  aristas: REACTOR_ARISTAS,
+  nodo: "punto",
+  proyectar(giro, cx, cy, s) {
+    const rot = giro;
+    const R = Math.min(W, H) * 0.24 * s;
+    const out = [];
+    REACTOR_CUENTAS.forEach((n, j) => {
+      const sentido = j % 2 ? -0.9 : 0.6;
+      for (let i = 0; i < n; i++) {
+        const th = (i / n) * Math.PI * 2 - Math.PI / 2 + rot * sentido;
+        out.push({ x: cx + Math.cos(th) * R * REACTOR_RADIOS[j], y: cy + Math.sin(th) * R * REACTOR_RADIOS[j], p: 0.55 + 0.45 * (1 - j / 3) });
+      }
+    });
+    for (let i = 0; i < 6; i++) {
+      const th = Math.PI / 6 + (i / 6) * Math.PI * 2 + rot * 0.3;
+      out.push({ x: cx + Math.cos(th) * R * 0.24, y: cy + Math.sin(th) * R * 0.24, p: 1 });
+    }
+    return out;
+  },
+  extra(c, e, nodos, color, cx, cy, s) {
+    if (e <= 0) return;
+    const hex = nodos.slice(REACTOR_BASE[3]);
+    c.fillStyle = rgba(color, 0.16 * e);
+    c.beginPath();
+    hex.forEach((v, i) => (i ? c.lineTo(v.x, v.y) : c.moveTo(v.x, v.y)));
+    c.closePath(); c.fill();
+    const r = Math.min(W, H) * 0.06 * s;
+    const g = c.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, rgba(BLANCO, 0.6 * e));
+    g.addColorStop(1, rgba(color, 0));
+    c.fillStyle = g;
+    c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fill();
+  },
+};
+
+const NEBULOSA = { gas: true, n: 0, orden: [], aristas: [], nodo: "ninguno", proyectar: () => [] };
+
+const FIGURAS = { teseracto: TESERACTO, jarvis: JARVIS, orbe: ORBE, reactor: REACTOR, nebulosa: NEBULOSA };
+let FIG = TESERACTO;
+let POS_ORDEN = [];
+function elegirFigura(id) {
+  FIG = FIGURAS[id] || TESERACTO;
+  G = FIG.gas ? { ...G_NEBULOSA } : { ...G_FIGURA };
+  POS_ORDEN = []; FIG.orden.forEach((n, k) => (POS_ORDEN[n] = k));
+  document.body.classList.toggle("modo-gas", Boolean(FIG.gas));
+  document.getElementById("tiempo").max = String(G.fin + 0.6);
+}
+
+/* El giro sigue el reloj del mundo (el del centinela no se detiene al pulsar). */
+const giroEn = (seg) => 0.35 + seg * 0.32;
+
+/* ===================================================================
+   La Nebulosa: el shader real de D.A.R.K. (el mismo de la ignición)
+   =================================================================== */
+const PALETA_PROFUNDA = { c: ["#1e1b4b", "#2e5fd0", "#4c3fa8", "#80b9ff"], gain: 0.9 };
+const PALETA_DESPIERTA = { c: ["#3a86ff", "#80b9ff", "#83b6ca", "#e0f2ff"], gain: 1.05 };
+const hexVec = (h) => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
+const mezclaPaleta = (a, b, k) => ({
+  c: a.c.map((h, i) => hexVec(h).map((v, j) => v + (hexVec(b.c[i])[j] - v) * k)),
+  gain: a.gain + (b.gain - a.gain) * k,
+});
+
+const motorGas = (() => {
+  const VS = "attribute vec2 a_pos; void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }";
+  const UNI = ["u_res","u_time","u_morph","u_level","u_voz","u_core","u_gain","u_seed","u_linea_y",
+    "u_c1","u_c2","u_c3","u_c4","u_pivot","u_giro","u_escala","u_px","u_estela",
+    "u_ign","u_onda","u_turb","u_frente","u_flujo"];
+  const capas = [];
+  function crear(id, core, escala) {
+    const lienzo = document.getElementById(id);
+    const gl = lienzo.getContext("webgl", { alpha: true, premultipliedAlpha: false, antialias: false, depth: false, stencil: false });
+    if (!gl || !window.NEBULOSA_FRAG) return;
+    const sh = (tipo, src) => { const x = gl.createShader(tipo); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, window.NEBULOSA_FRAG));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const u = {};
+    UNI.forEach((n) => (u[n] = gl.getUniformLocation(prog, n === "u_estela" ? "u_estela[0]" : n)));
+    capas.push({ lienzo, gl, prog, buf, u, core, escala, attr: gl.getAttribLocation(prog, "a_pos") });
+  }
+  let listo = false;
+  function dibujar(t, apaga) {
+    if (!listo) { listo = true; crear("gl-campo", 0, 0.6); crear("gl-nucleo", 1, 0.85); }
+    const te = t - G.silencioFin;
+    const dur = G.condensaFin - G.silencioFin;
+    const pal = mezclaPaleta(PALETA_PROFUNDA, PALETA_DESPIERTA, suave(te / (dur + 0.4)));
+    const maxR = Math.hypot(W, H) * 0.62;
+    const avance = 1 - Math.pow(1 - clamp(te / dur), 1.8);
+    const ondaPx = te < 0 ? maxR : maxR - (maxR + 0.35 * H) * avance;
+    const turb = te < 0 ? 0 : 0.45 * (1 - suave(te / (dur + 1)));
+    const flujo = te < 0 ? 1 : 1 - suave(te / (dur + 0.8));
+    const frente = te < 0 ? 0 : 0.35 * (1 - suave((te - dur + 0.2) / 0.5));
+    const gain = te < 0 ? 0 : pal.gain * suave(te / 0.4) * apaga;
+    for (const c of capas) {
+      const cssW = c.lienzo.clientWidth, cssH = c.lienzo.clientHeight;
+      const w = Math.max(1, Math.round(cssW * c.escala)), h = Math.max(1, Math.round(cssH * c.escala));
+      if (c.lienzo.width !== w || c.lienzo.height !== h) { c.lienzo.width = w; c.lienzo.height = h; }
+      const { gl, u } = c;
+      gl.viewport(0, 0, w, h);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.useProgram(c.prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, c.buf);
+      gl.enableVertexAttribArray(c.attr);
+      gl.vertexAttribPointer(c.attr, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform2f(u.u_res, w, h);
+      gl.uniform1f(u.u_time, 4 + t * 0.6);
+      gl.uniform1f(u.u_morph, 0); gl.uniform1f(u.u_level, 0); gl.uniform1f(u.u_voz, 0);
+      gl.uniform1f(u.u_core, c.core);
+      gl.uniform1f(u.u_gain, gain);
+      gl.uniform1f(u.u_seed, c.core ? 3.1 : 7.3);
+      gl.uniform1f(u.u_linea_y, 0.5);
+      pal.c.forEach((v, i) => gl.uniform3f(u["u_c" + (i + 1)], v[0], v[1], v[2]));
+      gl.uniform2f(u.u_pivot, 0, 0); gl.uniform1f(u.u_giro, 0); gl.uniform1f(u.u_escala, 1);
+      gl.uniform1f(u.u_px, 1 / cssH);
+      gl.uniform4fv(u.u_estela, new Float32Array(32));
+      gl.uniform1f(u.u_ign, te);
+      gl.uniform1f(u.u_onda, ondaPx / cssH);
+      gl.uniform1f(u.u_turb, turb);
+      gl.uniform1f(u.u_frente, frente);
+      gl.uniform1f(u.u_flujo, flujo);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
+  }
+  return { dibujar };
+})();
+
+/* ---- Sonido sintetizado ---- */
+let audio = null;
+function iniciarAudio() {
+  if (audio) return;
+  const ac = new (window.AudioContext || window.webkitAudioContext)();
+  const maestro = ac.createGain(); maestro.gain.value = 0.55;
+  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
+  maestro.connect(comp).connect(ac.destination);
+  const largo = Math.floor(ac.sampleRate * 2);
+  const ruido = ac.createBuffer(1, largo, ac.sampleRate);
+  const d = ruido.getChannelData(0); for (let i = 0; i < largo; i++) d[i] = Math.random() * 2 - 1;
+  audio = { ac, maestro, ruido };
+}
+function tono(t0, f0, f1, pico, dur, forma = "sine") {
+  const { ac, maestro } = audio;
+  const o = ac.createOscillator(); o.type = forma;
+  o.frequency.setValueAtTime(f0, t0);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur * 0.7);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(pico, t0 + Math.min(0.02, dur / 4));
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g).connect(maestro); o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function soplo(t0, f0, f1, pico, dur, q = 1.2) {
+  const { ac, maestro, ruido } = audio;
+  const s = ac.createBufferSource(); s.buffer = ruido;
+  const f = ac.createBiquadFilter(); f.type = "bandpass"; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t0); f.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(pico, t0 + dur * 0.3);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  s.connect(f).connect(g).connect(maestro); s.start(t0); s.stop(t0 + dur + 0.05);
+}
+
+/* ===================================================================
+   Guion de la transformación (segundos desde que se elige en el anillo)
+   =================================================================== */
+const T = {
+  elige: 0.4,            // la pieza elegida se enciende; el anillo se recoge
+  vuela: [0.4, 1.1],     // la pieza vuela en arco al centro y queda de fantasma
+  desarma: [0.4, 1.0],   // las líneas se borran; los puntos flotan sueltos
+  viaje: 1.0,            // los puntos salen hacia su sitio nuevo...
+  reparte: 0.3,          // ...repartidos en esta ventana
+  viajeDur: [0.35, 0.5],
+  aristasInicio: 1.6,    // las líneas se estiran de punto a punto
+  aristasDur: 0.35,
+  aristaDur: 0.2,
+  destello: 2.1,         // destello y entrega al núcleo real
+  fin: 2.5,
+  condensa: [1.6, 2.4],  // entrar en la Nebulosa: el gas se condensa
+};
+
+const IDS = ["teseracto", "jarvis", "orbe", "reactor", "nebulosa"];
+const NOMBRES = {
+  teseracto: "HIPERCUBO TESSERACT", jarvis: "JARVIS", orbe: "ORBE CUÁNTICO",
+  reactor: "REACTOR CIBERNÉTICO", nebulosa: "NEBULOSA",
+};
+const COLORES = {
+  teseracto: [143, 220, 242], jarvis: [120, 205, 255], orbe: [80, 225, 255],
+  reactor: [0, 245, 212], nebulosa: [150, 170, 255],
+};
+const GAS = [128, 185, 255];
+const ESCALA_PIEZA = 0.2;
+
+
+let de = "teseracto", a = "orbe";
+let estado = "carrusel"; // carrusel | transformando | listo
+let t = 0, corriendo = false, mundo = 0, mundo0 = 0;
+let giroAnillo = 0, giroAnillo0 = 0;
+let plan = null;
+/* El reloj del gas: el guion de condensación y el desfase de su tiempo. Se
+   conserva al entrar en la Nebulosa para que el gas no salte al terminar. */
+let gas = { G: { silencioFin: -10, condensaFin: -9 }, off: 20 };
+
+/* ---------- el anillo del carrusel ---------- */
+function anillo(i, rot) {
+  const ang = Math.PI / 2 + (i * Math.PI * 2) / IDS.length + rot;
+  const m = Math.min(W, H);
+  const frente = (Math.sin(ang) + 1) / 2;
+  return {
+    x: W / 2 + Math.cos(ang) * m * 0.44,
+    y: H / 2 + m * 0.1 + Math.sin(ang) * m * 0.2,
+    s: ESCALA_PIEZA * (0.65 + 0.35 * frente),
+    frente,
+  };
+}
+const giroParaFrente = (id) => -(IDS.indexOf(id) * Math.PI * 2) / IDS.length;
+function angCorto(x) { return Math.atan2(Math.sin(x), Math.cos(x)); }
+
+/* ---------- dibujo de una figura completa ---------- */
+function dibujarFig(c, F, nodos, color, alfaNodos, alfaLineas, s) {
+  const fino = F.nodo === "punto";
+  if (alfaLineas > 0.003) {
+    for (const [i, j] of F.aristas) {
+      const p = nodos[i], q = nodos[j];
+      const prof = (p.p + q.p) / 2;
+      c.strokeStyle = rgba(color, (fino ? 0.08 + 0.4 * prof : 0.25 + 0.6 * prof) * alfaLineas);
+      c.lineWidth = (fino ? 0.5 + 0.5 * prof : 0.7 + 0.8 * prof) * Math.max(0.5, s);
+      c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(q.x, q.y); c.stroke();
+    }
+  }
+  if (alfaNodos > 0.003) {
+    for (const n of nodos) {
+      c.fillStyle = rgba(fino ? color : BLANCO, (0.25 + 0.7 * n.p) * alfaNodos);
+      const r = (fino ? 0.8 + 1.1 * n.p : 1.4 + 0.9 * n.p) * Math.max(0.45, s);
+      c.beginPath(); c.arc(n.x, n.y, r, 0, Math.PI * 2); c.fill();
+    }
+  }
+}
+function brilloGas(c, x, y, r, alfa) {
+  const g = c.createRadialGradient(x, y, 0, x, y, Math.max(1, r));
+  g.addColorStop(0, rgba(BLANCO, 0.55 * alfa));
+  g.addColorStop(0.35, rgba(GAS, 0.45 * alfa));
+  g.addColorStop(1, rgba([76, 63, 168], 0));
+  c.fillStyle = g;
+  c.beginPath(); c.arc(x, y, Math.max(1, r), 0, Math.PI * 2); c.fill();
+}
+function chispa(c, x, y, radio, color, fuerza) {
+  const g = c.createRadialGradient(x, y, 0, x, y, radio);
+  g.addColorStop(0, rgba(BLANCO, 0.95 * fuerza));
+  g.addColorStop(0.18, rgba(color, 0.6 * fuerza));
+  g.addColorStop(1, rgba(color, 0));
+  c.fillStyle = g;
+  c.beginPath(); c.arc(x, y, radio, 0, Math.PI * 2); c.fill();
+}
+function dibujarPieza(c, id, x, y, s, alfa, giro) {
+  const F = FIGURAS[id];
+  if (F.gas) { brilloGas(c, x, y, 120 * s, alfa); return; }
+  const nodos = F.proyectar(giro, x, y, s);
+  dibujarFig(c, F, nodos, COLORES[id], alfa, alfa, s);
+  if (F.extra) F.extra(c, alfa, nodos, COLORES[id], x, y, s);
+}
+
+/* ===================================================================
+   El plan: qué punto viejo va a qué punto nuevo
+   =================================================================== */
+function angulo(p) { return Math.atan2(p.y - H / 2, p.x - W / 2); }
+
+function preparar() {
+  const FD = FIGURAS[de], FA = FIGURAS[a];
+  const cx = W / 2, cy = H / 2, m0 = Math.min(W, H);
+  const r = azar(23);
+  // Los puntos de salida: los nodos de la figura vieja cuando se sueltan, o
+  // las chispas en que se contrae el gas.
+  const nNuevos = FA.gas ? Math.max(40, FD.n) : FA.n;
+  const origen = FD.gas
+    ? Array.from({ length: nNuevos }, () => {
+        const ang = r() * Math.PI * 2, rad = Math.pow(r(), 0.7) * m0 * 0.2;
+        return { x: cx + Math.cos(ang) * rad, y: cy + Math.sin(ang) * rad, p: r() };
+      })
+    : FD.proyectar(giroEn(mundo0 + T.desarma[0]), cx, cy, 1);
+  // Los destinos al entrar en la Nebulosa: un disco pequeño donde el polvo se deshace.
+  const discoGas = FA.gas
+    ? Array.from({ length: nNuevos }, () => {
+        const ang = r() * Math.PI * 2, rad = Math.sqrt(r()) * m0 * 0.09;
+        return { dx: Math.cos(ang) * rad, dy: Math.sin(ang) * rad, p: r() };
+      })
+    : null;
+  const nO = origen.length;
+  const destinoEn = (tt) => FA.gas
+    ? discoGas.map((d) => ({ x: cx + d.dx, y: cy + d.dy, p: d.p }))
+    : FA.proyectar(giroEn(mundo0 + tt), cx, cy, 1);
+  const dest0 = destinoEn(T.viaje + 0.3);
+  const nD = dest0.length;
+
+  // Emparejar por ángulo alrededor del centro: cada punto va hacia su lado.
+  const ordO = [...Array(nO).keys()].sort((i, j) => angulo(origen[i]) - angulo(origen[j]));
+  const ordD = [...Array(nD).keys()].sort((i, j) => angulo(dest0[i]) - angulo(dest0[j]));
+  const N = Math.max(nO, nD);
+  const viajes = [];
+  for (let k = 0; k < N; k++) {
+    const rO = nD >= nO ? Math.floor((k * nO) / nD) : k;
+    const rD = nD >= nO ? k : Math.floor((k * nD) / nO);
+    const ini = T.viaje + (rD / nD) * T.reparte + r() * 0.05;
+    viajes.push({
+      o: ordO[rO], d: ordD[rD], ini,
+      dur: T.viajeDur[0] + r() * (T.viajeDur[1] - T.viajeDur[0]),
+      curva: (r() - 0.5) * 0.5,
+      brillo: 0.6 + r() * 0.4,
+    });
+  }
+  // Grupos: cuántos salen de un mismo punto (se parte) o llegan a uno (se funden).
+  const salen = new Array(nO).fill(0), llegan = new Array(nD).fill(0);
+  const ultimoSale = new Array(nO).fill(0), ultimaLlegada = new Array(nD).fill(0);
+  const primero = new Map();
+  for (const v of viajes) {
+    salen[v.o]++; llegan[v.d]++;
+    ultimoSale[v.o] = Math.max(ultimoSale[v.o], v.ini);
+    ultimaLlegada[v.d] = Math.max(ultimaLlegada[v.d], v.ini + v.dur);
+    if (!primero.has(v.o) || primero.get(v.o).ini > v.ini) primero.set(v.o, v);
+  }
+  // Un solo destello por punto que se parte: el de la primera copia que sale.
+  for (const v of viajes) v.abre = salen[v.o] > 1 && primero.get(v.o) === v;
+  // Cada punto suelto flota a su aire mientras espera.
+  const deriva = origen.map(() => ({ amp: 5 + r() * 12, w: 1.5 + r() * 2, f: r() * 6.28, g: r() * 6.28 }));
+  // El polvo en que se deshacen los puntos al entrar en la Nebulosa.
+  const polvoGas = FA.gas
+    ? Array.from({ length: 700 }, () => {
+        const ang = r() * Math.PI * 2, vel = 80 + Math.pow(r(), 0.6) * 420;
+        return { o: Math.floor(r() * nD), vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, k: 2 + r() * 1.5, b: 0.4 + r() * 0.6 };
+      })
+    : null;
+  plan = { FD, FA, origen, destinoEn, viajes, salen, llegan, ultimoSale, ultimaLlegada, deriva, polvoGas, nO, nD };
+}
+
+/* Dónde está un punto viejo en `tt`: girando con su figura, o ya suelto. */
+function puntoViejo(i, tt) {
+  const { FD, origen, deriva } = plan;
+  const cx = W / 2, cy = H / 2;
+  if (!FD.gas && tt < T.desarma[0]) return FD.proyectar(giroEn(mundo0 + tt), cx, cy, 1)[i];
+  const o = origen[i], d = deriva[i];
+  const u = Math.max(0, tt - T.desarma[0]);
+  // Se abre un poco y flota; las chispas del gas, en cambio, se recogen.
+  const abre = FD.gas ? 1.35 - 0.35 * suave(u / 0.6) : 1 + 0.12 * suave(u / 0.6);
+  return {
+    x: cx + (o.x - cx) * abre + d.amp * (Math.sin(d.w * u + d.f) - Math.sin(d.f)),
+    y: cy + (o.y - cy) * abre + d.amp * (Math.cos(d.w * u + d.g) - Math.cos(d.g)),
+    p: o.p,
+  };
+}
+
+/* ===================================================================
+   Dibujo
+   =================================================================== */
+let ultimoT = 0;
+function dibujar(dt) {
+  // Polvo con estela; luz limpia en cada cuadro.
+  polvo.globalCompositeOperation = "destination-out";
+  polvo.fillStyle = estado === "transformando" && corriendo ? "rgba(0,0,0,0.25)" : "rgba(0,0,0,1)";
+  polvo.fillRect(0, 0, W, H);
+  polvo.globalCompositeOperation = "lighter";
+  ctx.globalCompositeOperation = "source-over";
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "lighter";
+  const cx = W / 2, cy = H / 2;
+  const nucleo = document.getElementById("gl-nucleo");
+  const campo = document.getElementById("gl-campo");
+  campo.style.opacity = 1;
+  document.getElementById("pista").style.opacity = estado === "carrusel" ? 1 : 0;
+
+  if (estado !== "transformando") {
+    const id = estado === "listo" ? a : de;
+    const F = FIGURAS[id];
+    document.body.classList.toggle("con-gas", Boolean(F.gas));
+    if (F.gas) {
+      G = gas.G;
+      motorGas.dibujar(mundo + gas.off, 1);
+      nucleo.style.opacity = 1;
+    } else {
+      const nodos = F.proyectar(giroEn(mundo), cx, cy, 1);
+      dibujarFig(ctx, F, nodos, COLORES[id], 1, 1, 1);
+      if (F.extra) F.extra(ctx, 1, nodos, COLORES[id], cx, cy, 1);
+    }
+    if (estado === "carrusel") {
+      // El anillo gira hasta dejar delante la interfaz que está en «A».
+      giroAnillo += angCorto(giroParaFrente(a) - giroAnillo) * Math.min(1, dt * 5);
+      IDS.forEach((pid, i) => {
+        const p = anillo(i, giroAnillo);
+        dibujarPieza(ctx, pid, p.x, p.y, p.s, (0.35 + 0.65 * p.frente) * (pid === de ? 0.45 : 1), giroEn(mundo));
+      });
+    }
+    cabecera(id, -1);
+    return;
+  }
+
+  const { FD, FA, viajes, salen, llegan, ultimoSale, ultimaLlegada, nO, nD } = plan;
+  const colDe = COLORES[de], colA = COLORES[a];
+  document.body.classList.toggle("con-gas", Boolean(FD.gas || FA.gas));
+
+  // 0) El gas: se apaga al salir de la Nebulosa, se condensa al entrar.
+  if (FD.gas) {
+    const apaga = 1 - suave((t - T.desarma[0]) / 0.6);
+    G = gas.G;
+    motorGas.dibujar(mundo0 + gas.off + t, apaga);
+    // Las estrellas del campo no dependen de la ganancia: se van con el gas.
+    nucleo.style.opacity = apaga;
+    campo.style.opacity = apaga;
+  } else if (FA.gas) {
+    G = { silencioFin: T.condensa[0], condensaFin: T.condensa[1] };
+    motorGas.dibujar(t, 1);
+    nucleo.style.opacity = suave((t - (T.condensa[1] - 0.35)) / 0.45);
+  }
+
+  // 1) El anillo: la elegida se enciende, las demás se recogen y se apagan.
+  IDS.forEach((pid, i) => {
+    if (pid === a) return;
+    const p = anillo(i, giroAnillo0);
+    const k = suave(t / T.elige);
+    const x = cx + (p.x - cx) * (1 - 0.25 * k), y = cy + (p.y - cy) * (1 - 0.25 * k);
+    dibujarPieza(ctx, pid, x, y, p.s * (1 - 0.3 * k), (0.35 + 0.65 * p.frente) * (1 - k) * (pid === de ? 0.45 : 1), giroEn(mundo0 + t));
+  });
+
+  // 2) La pieza elegida vuela en arco al centro y queda de fantasma.
+  {
+    const p = anillo(IDS.indexOf(a), giroAnillo0);
+    const k = salida((t - T.vuela[0]) / (T.vuela[1] - T.vuela[0]));
+    const ctrl = { x: p.x + (cx - p.x) * 0.2, y: Math.min(p.y, cy) - H * 0.12 };
+    const u = 1 - k;
+    const x = u * u * p.x + 2 * u * k * ctrl.x + k * k * cx;
+    const y = u * u * p.y + 2 * u * k * ctrl.y + k * k * cy;
+    const s = p.s + (1 - p.s) * k;
+    const enciende = 1 + 0.8 * Math.sin(Math.PI * clamp(t / T.elige)); // el pulso al elegirla
+    const fantasma = t < T.vuela[0] ? 1 : 1 - 0.85 * k;
+    const vaSe = 1 - suave((t - T.aristasInicio) / 0.25);
+    if (FA.gas) {
+      brilloGas(ctx, x, y, 120 * s * (1 + 0.6 * k), fantasma * vaSe * Math.min(1, enciende));
+    } else {
+      const nodos = FA.proyectar(giroEn(mundo0 + t), x, y, s);
+      dibujarFig(ctx, FA, nodos, colA, fantasma * vaSe * Math.min(1.6, enciende), (1 - k) * Math.min(1.6, enciende), s);
+      if (t < T.vuela[0]) chispa(ctx, x, y, 40 * s / ESCALA_PIEZA, colA, 0.25 * (enciende - 1));
+    }
+  }
+
+  // 3) La figura vieja: adelgaza, borra sus líneas una a una y suelta los puntos.
+  if (!FD.gas) {
+    const pts = []; for (let i = 0; i < nO; i++) pts.push(puntoViejo(i, t));
+    const fino = FD.nodo === "punto";
+    FD.aristas.forEach(([i, j], k) => {
+      const borra = T.desarma[0] + (k / FD.aristas.length) * 0.45;
+      const e = (1 - 0.45 * suave(t / T.elige)) * (1 - suave((t - borra) / 0.15));
+      if (e <= 0.003) return;
+      const p = pts[i], q = pts[j], prof = (p.p + q.p) / 2;
+      ctx.strokeStyle = rgba(colDe, (fino ? 0.08 + 0.4 * prof : 0.25 + 0.6 * prof) * e);
+      ctx.lineWidth = fino ? 0.5 + 0.5 * prof : 0.7 + 0.8 * prof;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    });
+    if (FD.extra) FD.extra(ctx, 1 - suave(t / 0.6), FD.proyectar(giroEn(mundo0 + t), cx, cy, 1), colDe, cx, cy, 1);
+    // Los puntos que aún no han salido (del todo: si se parte, hasta la última copia).
+    const brilla = 1 + 0.6 * suave(t / T.elige);
+    for (let i = 0; i < nO; i++) {
+      if (t >= ultimoSale[i]) continue;
+      const p = pts[i];
+      ctx.fillStyle = rgba(fino ? colDe : BLANCO, Math.min(1, (0.25 + 0.7 * p.p) * brilla));
+      ctx.beginPath(); ctx.arc(p.x, p.y, fino ? 0.8 + 1.1 * p.p : 1.4 + 0.9 * p.p, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // 4) El viaje: cada punto sale hacia su sitio nuevo; se parte o se funde.
+  const destinos = plan.destinoEn(t);
+  for (const v of viajes) {
+    const desde = puntoViejo(v.o, Math.min(t, v.ini));
+    if (FD.gas && t < v.ini) {
+      // Las chispas nacen dentro del gas mientras se apaga.
+      const nace = suave((t - T.desarma[0] - (v.o / nO) * 0.3) / 0.3);
+      if (nace > 0) chispa(ctx, desde.x, desde.y, 6, mezcla(GAS, BLANCO, 0.3), nace * 0.8 / salen[v.o]);
+      continue;
+    }
+    if (t < v.ini) continue;
+    const hasta = destinos[v.d];
+    const e = clamp((t - v.ini) / v.dur), k = salida(e);
+    const dx = hasta.x - desde.x, dy = hasta.y - desde.y;
+    const arco = Math.sin(Math.PI * k) * v.curva;
+    const x = desde.x + dx * k - dy * arco, y = desde.y + dy * k + dx * arco;
+    const color = mezcla(FD.gas ? GAS : colDe, colA, k);
+    if (e < 1) {
+      chispa(ctx, x, y, 7, color, v.brillo * 0.7);
+      polvo.fillStyle = rgba(color, 0.6 * v.brillo);
+      polvo.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
+      // Partirse: un destello al salir si comparte origen.
+      if (v.abre && t - v.ini < 0.15) chispa(ctx, desde.x, desde.y, 11, BLANCO, 0.4 * (1 - (t - v.ini) / 0.15));
+    } else if (!FA.gas) {
+      // Fundirse: un destello al llegar si comparte destino.
+      const tl = t - (v.ini + v.dur);
+      if (llegan[v.d] > 1 && v.ini + v.dur === ultimaLlegada[v.d] && tl < 0.15) chispa(ctx, x, y, 11, BLANCO, 0.4 * (1 - tl / 0.15));
+    } else if (t < T.condensa[0]) {
+      chispa(ctx, x, y, 5, color, 0.6);
+    }
+  }
+
+  // 5) Llegan: los puntos nuevos se encienden y las líneas se estiran.
+  if (!FA.gas) {
+    const fino = FA.nodo === "punto";
+    for (let j = 0; j < nD; j++) {
+      const tc = ultimaLlegada[j];
+      if (t < tc - 0.15) continue;
+      const e = clamp((t - tc + 0.15) / 0.2);
+      const n = destinos[j];
+      const pico = Math.max(0, 1 - Math.abs(t - tc) / 0.2);
+      if (fino) {
+        ctx.fillStyle = rgba(pico > 0.2 ? BLANCO : colA, (0.25 + 0.7 * n.p) * e + pico * 0.5);
+        ctx.beginPath(); ctx.arc(n.x, n.y, (0.8 + 1.1 * n.p) * e + pico * 1.4, 0, Math.PI * 2); ctx.fill();
+      } else {
+        const r = ((1.6 + 0.9 * n.p) * e + pico * 3) * 5;
+        const g = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, r);
+        g.addColorStop(0, rgba(BLANCO, 0.9 * e));
+        g.addColorStop(0.25, rgba(colA, 0.45 * e));
+        g.addColorStop(1, rgba(colA, 0));
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    const paso = FA.aristas.length ? T.aristasDur / FA.aristas.length : 0;
+    FA.aristas.forEach(([i, j], k) => {
+      const e = suave((t - T.aristasInicio - k * paso) / T.aristaDur);
+      if (e <= 0) return;
+      const p = destinos[i], q = destinos[j], prof = (p.p + q.p) / 2;
+      ctx.strokeStyle = rgba(colA, (fino ? 0.08 + 0.4 * prof : 0.25 + 0.6 * prof) * e);
+      ctx.lineWidth = fino ? 0.5 + 0.5 * prof : 0.7 + 0.8 * prof;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + (q.x - p.x) * e, p.y + (q.y - p.y) * e); ctx.stroke();
+    });
+    if (FA.extra) FA.extra(ctx, suave((t - 1.9) / 0.3), destinos, colA, cx, cy, 1);
+  } else if (t >= T.condensa[0]) {
+    // Entrar en la Nebulosa: los puntos se deshacen en polvo y el gas se forma.
+    const tau = t - T.condensa[0];
+    for (const pt of plan.polvoGas) {
+      const al = pt.b * (1 - suave(tau / 0.6));
+      if (al <= 0.003) continue;
+      const o = destinos[pt.o];
+      const f = (1 - Math.exp(-pt.k * tau)) / pt.k;
+      polvo.fillStyle = rgba(tau < 0.12 ? BLANCO : GAS, al);
+      polvo.fillRect(o.x + pt.vx * f, o.y + pt.vy * f, 1.3, 1.3);
+    }
+    if (tau < 0.2) chispa(ctx, cx, cy, 60 + 160 * tau / 0.2, GAS, 0.6 * (1 - tau / 0.2));
+  }
+
+  // 6) Destello de entrega.
+  const df = t - T.destello;
+  if (df >= 0 && df < 0.45) {
+    const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, Math.min(W, H) * 0.42);
+    g.addColorStop(0, rgba(BLANCO, 0.3 * (1 - df / 0.45)));
+    g.addColorStop(1, rgba(colA, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+  }
+  cabecera(a, t);
+}
+
+/* ---------- la cabecera: el nombre de la interfaz ---------- */
+const GLIFOS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>#+";
+function descifrar(texto, p, semilla) {
+  const r = azar(semilla + Math.floor(p * 30));
+  const fijas = Math.floor(clamp(p) * texto.length);
+  let s = texto.slice(0, fijas);
+  for (let i = fijas; i < texto.length; i++) s += " .●·".includes(texto[i]) ? texto[i] : GLIFOS[Math.floor(r() * GLIFOS.length)];
+  return s;
+}
+function cabecera(id, tt) {
+  const sub = document.getElementById("sub");
+  const color = tt >= 0 && tt < T.destello ? mezcla(COLORES[de], COLORES[a], suave((tt - 1) / 0.8)) : COLORES[id];
+  document.documentElement.style.setProperty("--color-ui", rgba(color, 1));
+  if (tt < 0) { sub.textContent = "● " + NOMBRES[id]; return; }
+  if (tt < T.elige) sub.textContent = "● " + NOMBRES[de];
+  else if (tt < T.destello) sub.textContent = descifrar("● TRANSFORMANDO", (tt - T.elige) / 0.3, 9);
+  else sub.textContent = descifrar("● " + NOMBRES[a], (tt - T.destello) / 0.4, 11);
+}
+
+/* ===================================================================
+   Sonido
+   =================================================================== */
+function agendarSonido(desde, vel) {
+  if (!audio || !document.getElementById("sonido").checked) return;
+  const base = audio.ac.currentTime + 0.02;
+  const en = (s) => base + (s - desde) / vel;
+  const si = (s, fn) => { if (s >= desde) fn(en(s)); };
+  const d = (s) => s / vel;
+  // Elegir: un toque claro.
+  si(0, (tt) => { tono(tt, 880, 880, 0.05, d(0.18)); tono(tt + d(0.07), 1318.5, 1318.5, 0.035, d(0.25)); });
+  // Se desarma: un barrido que baja.
+  si(T.desarma[0], (tt) => { soplo(tt, 3200, 260, 0.14, d(0.65), 1.2); tono(tt, 330, 150, 0.08, d(0.7)); });
+  // El viaje: un siseo que sube.
+  si(T.viaje, (tt) => soplo(tt, 1100, 5200, 0.08, d(0.6), 1.6));
+  const FA = FIGURAS[a];
+  if (FA.gas) {
+    si(T.condensa[0], (tt) => { soplo(tt, 180, 1400, 0.1, d(T.condensa[1] - T.condensa[0] + 0.2), 0.7); tono(tt, 70, 30, 0.4, d(0.8)); });
+  } else {
+    // Un tono por cada sexto de los puntos que encajan.
+    const escala = [523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+    const ll = [...plan.ultimaLlegada].sort((x, y) => x - y);
+    for (let i = 0; i < 6; i++) si(ll[Math.floor((i * ll.length) / 6)], (tt) => tono(tt, escala[i], escala[i], 0.04, d(0.22)));
+    si(T.aristasInicio, (tt) => soplo(tt, 900, 4200, 0.05, d(0.5), 2));
+  }
+  // La entrega: el acorde breve.
+  si(T.destello, (tt) => { [293.66, 392, 587.33].forEach((f, i) => tono(tt + i * 0.03, f, f, 0.07, d(1.2))); tono(tt, 49, 49, 0.2, d(1.3)); });
+}
+
+/* ===================================================================
+   Reloj e interacción
+   =================================================================== */
+const barra = document.getElementById("tiempo");
+const velSel = document.getElementById("velocidad");
+const info = document.getElementById("info");
+const selDe = document.getElementById("de"), selA = document.getElementById("a");
+for (const sel of [selDe, selA]) IDS.forEach((id) => sel.add(new Option(NOMBRES[id].toLowerCase(), id)));
+selDe.value = de; selA.value = a;
+let ultimo = performance.now(), fpsMed = 60;
+
+function transformar() {
+  if (a === de) return;
+  iniciarAudio();
+  if (audio.ac.state === "suspended") audio.ac.resume();
+  mundo0 = mundo; giroAnillo0 = giroAnillo;
+  t = 0; corriendo = true; estado = "transformando";
+  polvo.clearRect(0, 0, W, H);
+  preparar();
+  agendarSonido(0, parseFloat(velSel.value));
+}
+function abrirCarrusel() {
+  if (estado === "listo") { de = a; selDe.value = de; a = IDS[(IDS.indexOf(de) + 1) % IDS.length]; selA.value = a; }
+  estado = "carrusel"; corriendo = false; t = 0; barra.value = 0;
+}
+
+function cuadro(ahora) {
+  const dt = Math.min(0.1, (ahora - ultimo) / 1000); ultimo = ahora;
+  if (dt > 0) fpsMed = fpsMed * 0.92 + (1 / dt) * 0.08;
+  const vel = parseFloat(velSel.value);
+  if (estado === "transformando") {
+    if (corriendo) {
+      t += dt * vel;
+      if (t >= T.fin) {
+        estado = "listo"; corriendo = false; mundo = mundo0 + t;
+        if (FIGURAS[a].gas) gas = { G: { silencioFin: T.condensa[0], condensaFin: T.condensa[1] }, off: -mundo0 };
+      }
+      barra.value = t;
+    }
+    mundo = mundo0 + t;
+  } else {
+    mundo += dt;
+  }
+  dibujar(dt);
+  info.textContent = `${estado} · t = ${t.toFixed(2)} s · ${Math.round(fpsMed)} fps`;
+  requestAnimationFrame(cuadro);
+}
+
+window.addEventListener("click", (e) => {
+  if (estado !== "carrusel" || e.target.closest("#controles")) return;
+  let mejor = null, dist = 70;
+  IDS.forEach((id, i) => {
+    const p = anillo(i, giroAnillo);
+    const d = Math.hypot(e.clientX - p.x, e.clientY - p.y);
+    if (d < dist && id !== de) { dist = d; mejor = id; }
+  });
+  if (mejor) { a = mejor; selA.value = a; transformar(); }
+});
+document.getElementById("transformar").addEventListener("click", () => {
+  if (estado === "listo") abrirCarrusel();
+  transformar();
+});
+document.getElementById("carrusel").addEventListener("click", abrirCarrusel);
+selDe.addEventListener("change", () => {
+  de = selDe.value; estado = "carrusel"; t = 0;
+  gas = { G: { silencioFin: -10, condensaFin: -9 }, off: 20 };
+});
+selA.addEventListener("change", () => { a = selA.value; if (estado !== "transformando") estado = "carrusel"; });
+barra.addEventListener("input", () => {
+  if (a === de) return;
+  if (estado !== "transformando") { mundo0 = mundo; giroAnillo0 = giroAnillo; preparar(); estado = "transformando"; }
+  corriendo = false; t = parseFloat(barra.value);
+});
+/* Como el carrusel real: flechas y rueda giran el anillo, Enter activa la del frente. */
+function rotar(dir) {
+  if (estado !== "carrusel") return;
+  let i = IDS.indexOf(a);
+  do { i = (i + dir + IDS.length) % IDS.length; } while (IDS[i] === de);
+  a = IDS[i]; selA.value = a;
+}
+window.addEventListener("keydown", (e) => {
+  if (e.target.closest && e.target.closest("select")) return;
+  if (e.key === "Escape") abrirCarrusel();
+  else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); rotar(1); }
+  else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); rotar(-1); }
+  else if (e.key === "Enter" && estado === "carrusel") { e.preventDefault(); transformar(); }
+});
+let ultimaRueda = -Infinity;
+window.addEventListener("wheel", (e) => {
+  const d = Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+  // Un gesto, un paso: cada evento alarga el gesto; solo tras una pausa vuelve a girar.
+  const ahora = performance.now();
+  const nuevoGesto = ahora - ultimaRueda >= 220;
+  ultimaRueda = ahora;
+  if (nuevoGesto && Math.abs(d) >= 4) rotar(d > 0 ? 1 : -1);
+}, { passive: true });
+window.addEventListener("resize", () => { if (estado === "transformando") preparar(); });
+requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>

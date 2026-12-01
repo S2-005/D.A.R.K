@@ -15,6 +15,7 @@ import test from "node:test";
 import {
   desplazamiento,
   indiceAlAbrir,
+  pasoDeRueda,
   rotaHacia,
   seResincroniza,
   veHacia,
@@ -106,4 +107,26 @@ test("el desplazamiento va por el camino corto de la circunferencia", () => {
 test("sin cartas no hay desplazamiento que pintar", () => {
   assert.equal(desplazamiento(0, 0, 0), 0);
   assert.equal(rotaHacia(0, [], 1), 0);
+});
+
+test("la rueda gira un paso hacia donde va, y no recorre el carrusel de un gesto", () => {
+  assert.equal(pasoDeRueda(0, 120, 1000, 0), 1, "abajo avanza");
+  assert.equal(pasoDeRueda(0, -120, 1000, 0), -1, "arriba retrocede");
+  assert.equal(pasoDeRueda(-60, 5, 1000, 0), -1, "manda el eje mayor: izquierda");
+  assert.equal(pasoDeRueda(0, 2, 1000, 0), 0, "un temblor no mueve");
+  assert.equal(pasoDeRueda(0, 120, 1100, 1000), 0, "demasiado pronto tras el anterior");
+});
+
+test("un scroll largo mueve una sola posición", () => {
+  // Treinta eventos cada 16 ms (un giro largo de la rueda), apuntando cada uno.
+  let ultimo = -Infinity;
+  let pasos = 0;
+  for (let i = 0; i < 30; i++) {
+    const ahora = 1000 + i * 16;
+    pasos += Math.abs(pasoDeRueda(0, 80, ahora, ultimo));
+    ultimo = ahora;
+  }
+  assert.equal(pasos, 1);
+  // Tras una pausa, el gesto siguiente sí da otro paso.
+  assert.equal(pasoDeRueda(0, 80, ultimo + 300, ultimo), 1);
 });

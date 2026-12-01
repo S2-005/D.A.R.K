@@ -1053,6 +1053,8 @@ class DarkNucleo:
         self._habla_epoca = 0
         self._turno_activo = threading.Event()
         self._cerrar_conversacion = threading.Event()
+        #: Pulsar el centinela despierta a D.A.R.K. como decir «Dark».
+        self._despertar_manual = threading.Event()
         self._pedir_drenaje = threading.Event()
         if VOZ_DISPONIBLE:
             self._iniciar_voz_wyoming()
@@ -6166,6 +6168,10 @@ class DarkNucleo:
                 if data.get("action") == "config":
                     self._accion_config(data, origen)
                     return
+                if data.get("action") == "despertar":
+                    # Pulsaron el centinela: lo mismo que decir «Dark».
+                    self._accion_ui(self._despertar_manual.set)
+                    return
                 if data.get("action") == "centinela_atender":
                     # El cursor se acercó al centinela con avisos pendientes.
                     self._accion_ui(self._decir_pendientes)
@@ -9819,7 +9825,9 @@ class DarkNucleo:
                 if not en_conversacion:
                     audio_np = np.frombuffer(pcm, dtype=np.int16)
                     t_ww0 = time.perf_counter()
-                    detectado = detector.feed(audio_np)
+                    manual = self._despertar_manual.is_set()
+                    self._despertar_manual.clear()
+                    detectado = manual or detector.feed(audio_np)
                     dur_ww_ms = (time.perf_counter() - t_ww0) * 1000
                     if not detectado:
                         continue
@@ -10011,7 +10019,9 @@ class DarkNucleo:
                 audio_np = np.frombuffer(chunk, dtype=np.int16)
 
                 t_ww0 = time.perf_counter()
-                detectado = detector.feed(audio_np)
+                manual = self._despertar_manual.is_set()
+                self._despertar_manual.clear()
+                detectado = manual or detector.feed(audio_np)
                 dur_ww_ms = (time.perf_counter() - t_ww0) * 1000
                 if not detectado:
                     continue

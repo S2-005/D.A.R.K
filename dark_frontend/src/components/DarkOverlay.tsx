@@ -21,8 +21,8 @@ import {
 import { usePresencia } from "@/hooks/usePresencia";
 import { useArranque } from "@/hooks/useArranque";
 import { SecuenciaArranque } from "@/components/SecuenciaArranque";
-import { Ignicion } from "@/components/Ignicion";
-import { useIgnicionArranque } from "@/hooks/useIgnicionArranque";
+import { Ignicion, Transformacion } from "@/components/Ignicion";
+import { useIgnicionArranque, useTransformacion } from "@/hooks/useIgnicionArranque";
 import type { PiezaArranque } from "@/lib/dark-state";
 import type { Earcon } from "@/lib/presencia/plan";
 import {
@@ -82,6 +82,7 @@ export function DarkOverlay({
   pulso = null,
   centinela = null,
   onAtenderCentinela,
+  onDespertar,
   arranque: piezasArranque = null,
   sonido = false,
   desktopShown = false,
@@ -131,6 +132,9 @@ export function DarkOverlay({
   centinela?: CentinelaPayload | null;
   /** Pide al Núcleo que diga los avisos (el cursor se acercó). */
   onAtenderCentinela?: (() => void) | undefined;
+  /** Pulsaron el centinela: despierta al Núcleo como decir «Dark». Devuelve
+   * false si no llegó (sin enlace) y entonces no hay animación. */
+  onDespertar?: (() => boolean) | undefined;
   /** Estado de la infraestructura para el log de la ignición. */
   arranque?: PiezaArranque[] | null;
   /** Esta ventana es la que suena (no la secundaria ni la tele). */
@@ -474,7 +478,7 @@ export function DarkOverlay({
   const sonarIgnicionRef = useRef<
     ReturnType<typeof usePresencia>["sonarIgnicion"]
   >(() => {});
-  const ignicion = useIgnicionArranque({
+  const { ignicion, despertar } = useIgnicionArranque({
     conectado: connected,
     state,
     entityId: (interfaceDefinition ?? getInterface(interfaceId)).entityId,
@@ -484,6 +488,32 @@ export function DarkOverlay({
     ),
   });
   const ignicionActiva = Boolean(ignicion?.activa);
+  // La transformación al cambiar de interfaz: la mostrada va por detrás de la
+  // pedida mientras la constelación se rearma. Su sonido, como el de la
+  // ignición, sale del motor de la presencia (de ahí la ref).
+  const sonarTransformacionRef = useRef<
+    ReturnType<typeof usePresencia>["sonarTransformacion"]
+  >(() => {});
+  const { mostrada: interfazMostrada, transformando } = useTransformacion({
+    interfaz: interfaceDefinition ?? getInterface(interfaceId),
+    sonar: useCallback((a) => sonarTransformacionRef.current(a), []),
+  });
+  // El despertar del centinela: la ignición corta, sobre el escritorio.
+  const despertando = ignicionActiva && ignicion?.origen != null;
+  // `?ignicion=despertar` anima el centinela sin despertar al Núcleo (para probarlo).
+  // Se lee tras montar: en el servidor no hay URL y la hidratación no casaría.
+  const [despertarDePrueba, setDespertarDePrueba] = useState(false);
+  useEffect(() => {
+    setDespertarDePrueba(
+      new URLSearchParams(window.location.search).get("ignicion") === "despertar",
+    );
+  }, []);
+  const despertarDesde = useCallback(
+    (origen: { x: number; y: number }) => {
+      if (despertarDePrueba || onDespertar?.()) despertar(origen);
+    },
+    [onDespertar, despertar, despertarDePrueba],
+  );
   const hayIgnicion = ignicion !== null;
   useEffect(() => {
     if (hayIgnicion) setPuertaPorIgnicion(true);
@@ -504,6 +534,9 @@ export function DarkOverlay({
   const hablaEsquina = hablaDesdeCentinela(state, centinela);
   const visible =
     ignicionActiva ||
+    transformando !== null ||
+    // El carrusel de interfaces gira alrededor del núcleo real.
+    interfacesActive ||
     arranque.activo ||
     (!teleApagada &&
       ((state !== "idle" && !hablaEsquina) ||
@@ -547,7 +580,7 @@ export function DarkOverlay({
     resultadosActivos && !locked ? "resultados" : "",
     specialistsHubActive ? "zona" : "",
   ].filter(Boolean);
-  const { linea, tocar, sonarIgnicion } = usePresencia({
+  const { linea, tocar, sonarIgnicion, sonarTransformacion } = usePresencia({
     // Desde la esquina no hay turno: ni earcons ni línea de intención.
     state: hablaEsquina ? "idle" : state,
     level,
@@ -559,6 +592,7 @@ export function DarkOverlay({
   });
   tocarRef.current = tocar;
   sonarIgnicionRef.current = sonarIgnicion;
+  sonarTransformacionRef.current = sonarTransformacion;
 
   const recentrar = gestos.recentrar;
   useEffect(() => {
@@ -568,7 +602,7 @@ export function DarkOverlay({
   // Clics solo sobre cards/menús/lightbox; el resto del overlay es click-through
   useOverlayClickThrough(true, locked);
 
-  const activeInterface = interfaceDefinition ?? getInterface(interfaceId);
+  const activeInterface = interfazMostrada;
   const entityId = activeInterface.entityId;
   const EntityComponent = activeInterface.component;
   // La piel de la variante viaja como atributo: la hoja base no la lee, y la
@@ -737,7 +771,13 @@ export function DarkOverlay({
             : ""
         } ${
           ignicionActiva && ignicion?.perfil === "nebulosa" ? "is-ignicion-gas" : ""
-        } ${ignicionActiva ? "is-ignicion" : ""
+        } ${ignicionActiva ? (despertando ? "is-despertar" : "is-ignicion") : ""
+        } ${
+          transformando && transformando.fase !== "entrega"
+            ? `is-transformando is-transformando-${transformando.fase}${
+                transformando.de === "nebulosa" ? " is-transformando-sale-gas" : ""
+              }${transformando.a === "nebulosa" ? " is-transformando-entra-gas" : ""}`
+            : ""
         }`}
         data-interfaz={skin}
         style={
@@ -789,12 +829,25 @@ export function DarkOverlay({
             inicio={ignicion.inicio}
             perfil={ignicion.perfil}
             piezas={
-              piezasArranque ?? [
+              despertando
+                ? []
+                : piezasArranque ?? [
                 { id: "nucleo", nombre: "Núcleo", estado: "en_linea" },
                 { id: "puente", nombre: "Puente de interfaz", estado: "en_linea" },
               ]
             }
             rojo={ignicion.rojo}
+            origen={ignicion.origen}
+          />
+        )}
+        {transformando && (
+          <Transformacion
+            key={transformando.inicio}
+            a={transformando.a}
+            caja={transformando.caja}
+            de={transformando.de}
+            inicio={transformando.inicio}
+            origen={transformando.origen}
           />
         )}
         {!locked && !centroActivo && !arranque.activo && !ignicionActiva && onAbrirCentro && (
@@ -866,7 +919,7 @@ export function DarkOverlay({
                                         : STATE_LABEL[state]
                                       : arranque.activo
                                         ? "ACCESO CONCEDIDO"
-                                        : ignicionActiva
+                                        : ignicionActiva && !despertando
                                           ? "EN LÍNEA"
                                           : linea.titulo
                       }
@@ -1090,6 +1143,8 @@ export function DarkOverlay({
         pulso={pulso}
         aviso={centinela}
         onAtender={onAtenderCentinela}
+        onDespertar={connected || despertarDePrueba ? despertarDesde : undefined}
+        despertando={despertando}
         Entidad={EntityComponent}
         skin={skin}
       />

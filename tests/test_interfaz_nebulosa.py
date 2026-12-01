@@ -168,19 +168,16 @@ class PruebaLenguajeBase(unittest.TestCase):
         self.assertIsNotNone(shell)
         self.assertIn("border-radius: 50%", shell.group(1))
 
-    def test_el_anillo_no_pisa_el_absolute_de_las_cartas(self):
-        """Guarda del centrado: la hoja base no puede declarar `position` en
-        `.dark-carrusel-card` sin capa, porque pisaría al utility `absolute` del
-        componente y volvería las cartas ítems flex en fila (solape + descentrado).
-        El componente es quien posiciona; la base solo aporta el aislamiento."""
+    def test_el_selector_es_un_anillo_sin_velo_propio(self):
+        """El selector de interfaces gira alrededor del núcleo real: no lleva
+        tarjetas ni un velo que lo tape, y el overlay se levanta mientras está
+        abierto."""
         estilos = (SRC / "styles.css").read_text(encoding="utf-8")
-        bloque = re.search(r"\.dark-carrusel-card\s*\{([^}]*)\}", estilos)
-        self.assertIsNotNone(bloque)
-        self.assertNotIn("position:", bloque.group(1))
-        componente = (
-            SRC / "components" / "InterfaceRingCarousel.tsx"
-        ).read_text(encoding="utf-8")
-        self.assertIn("absolute w-[280px]", componente)
+        self.assertNotIn(".dark-carrusel-card", estilos)
+        self.assertNotIn(".dark-carrusel-velo", estilos)
+        self.assertIn(".dark-anillo-lienzo", estilos)
+        overlay = (SRC / "components" / "DarkOverlay.tsx").read_text(encoding="utf-8")
+        self.assertIn("interfacesActive ||", overlay)
 
 
 if __name__ == "__main__":

@@ -13,6 +13,10 @@
  *  - Nebulosa: implosión que se comprime, explosión, un segundo de silencio y
  *    el gas real que se condensa desde los bordes (ver ignicion-gas.ts).
  *
+ * Un tercer guion, más corto: el DESPERTAR. Al pulsar el centinela, se encoge
+ * en una chispa que salta en arco hasta el centro y allí estalla en una
+ * ignición breve que arma la figura (ver `GUION_DESPERTAR_FIGURA`).
+ *
  * Las figuras usan la geometría de sus núcleos reales (el teseracto con su
  * proyección, el orbe y el reactor con constelaciones.ts) colocada sobre la
  * caja del núcleo en pantalla, para que al terminar el núcleo real aparezca
@@ -45,6 +49,19 @@ export type Guion = {
   acumulaFin: number;
   silencioFin: number;
   condensaFin: number;
+  // Opcionales (el despertar; la ignición del arranque usa los de la figura):
+  /** Reparto del llenado de todos los puntos (s); si no, el retardo de la figura. */
+  repartir?: number;
+  /** Tiempo en que se reparten las líneas (s); si no, el de la figura. */
+  aristasDur?: number;
+  /** Escala de la velocidad del polvo despedido. */
+  velocidadPolvo?: number;
+  /** Dispersión de la salida del polvo hacia su punto (s). */
+  holgura?: number;
+  /** Intensidad del destello de la ignición (0..1). */
+  destelloIgnicion?: number;
+  /** La chispa del centinela: se encoge hasta `comprime` y llega al centro en `viaje`. */
+  chispa?: { comprime: number; viaje: number };
 };
 
 export const GUION_FIGURA: Guion = {
@@ -84,6 +101,57 @@ export const GUION_NEBULOSA: Guion = {
   fin: 8.6,
   vueloFin: Infinity,
 };
+
+/**
+ * El despertar: pulsar el centinela. Hasta 0,22 s se encoge en una chispa,
+ * hasta 0,62 s la chispa salta en arco al centro y ahí estalla: polvo, puntos y
+ * líneas en poco más de un segundo. Sin latido previo, sin marca grande y sin
+ * puerta roja: eso es del arranque.
+ */
+export const GUION_DESPERTAR_FIGURA: Guion = {
+  latidoInicio: Infinity,
+  ignicion: 0.62,
+  ondas: [0, 0.12],
+  ondaDuracion: 0.9,
+  vueloFin: 0.85,
+  convergeDur: [0.35, 0.5],
+  aristasInicio: 1.25,
+  destello: 1.65,
+  marca: 1.65,
+  rojoInicio: Infinity,
+  rojoFin: Infinity,
+  entrega: 1.7,
+  fin: 2.0,
+  implosion: 0,
+  compresion: 0,
+  acumulaFin: 0,
+  silencioFin: 0,
+  condensaFin: 0,
+  repartir: 0.25,
+  aristasDur: 0.35,
+  velocidadPolvo: 0.7,
+  holgura: 0.05,
+  destelloIgnicion: 0.22,
+  chispa: { comprime: 0.22, viaje: 0.62 },
+};
+
+/** La Nebulosa: la chispa ya es la compresión; al llegar estalla y el gas se
+ * condensa enseguida, sin el segundo de silencio del arranque. */
+export const GUION_DESPERTAR_NEBULOSA: Guion = {
+  ...GUION_DESPERTAR_FIGURA,
+  vueloFin: Infinity,
+  silencioFin: 0.75,
+  condensaFin: 1.75,
+  destello: 1.75,
+  marca: 1.75,
+  entrega: 1.8,
+  fin: 2.2,
+  destelloIgnicion: 0.5,
+};
+
+export function guionDespertarDe(perfil: PerfilIgnicion): Guion {
+  return perfil === "nebulosa" ? GUION_DESPERTAR_NEBULOSA : GUION_DESPERTAR_FIGURA;
+}
 
 /* ===================================================================
    Utilidades
@@ -303,9 +371,35 @@ export function posicionesDeOrden(f: FiguraIgnicion): number[] {
   return pos;
 }
 
+/** El retardo entre punto y punto: el del guion si lo reparte, si no el de la figura. */
+export function retardoDe(f: FiguraIgnicion, g: Guion): number {
+  return g.repartir !== undefined ? g.repartir / f.n : f.retardo;
+}
+
 /** Cuándo queda lleno un punto: cuando llega su última partícula. */
 export function nodoCompleto(pos: number, f: FiguraIgnicion, g: Guion): number {
-  return g.vueloFin + pos * f.retardo + 0.25 + g.convergeDur[1];
+  return g.vueloFin + pos * retardoDe(f, g) + (g.holgura ?? 0.25) + g.convergeDur[1];
+}
+
+/* ===================================================================
+   La chispa del despertar
+   =================================================================== */
+export type Punto = { x: number; y: number };
+
+/** Avance del salto (0..1): arranca rápido y frena al llegar. */
+export function avanceChispa(t: number, g: Guion): number {
+  if (!g.chispa) return 1;
+  return salida((t - g.chispa.comprime) / (g.chispa.viaje - g.chispa.comprime));
+}
+
+/** El arco del salto: sube antes de caer al centro (se lee como un salto). */
+export function puntoArco(k: number, desde: Punto, hasta: Punto, alto: number): Punto {
+  const c = { x: desde.x - (desde.x - hasta.x) * 0.15, y: Math.min(desde.y, hasta.y) - alto * 0.18 };
+  const u = 1 - k;
+  return {
+    x: u * u * desde.x + 2 * u * k * c.x + k * k * hasta.x,
+    y: u * u * desde.y + 2 * u * k * c.y + k * k * hasta.y,
+  };
 }
 
 /* ===================================================================
@@ -330,14 +424,14 @@ export function crearPolvo(cantidad: number, f: FiguraIgnicion, g: Guion): Polvo
   const out: Polvo[] = [];
   for (let i = 0; i < cantidad; i++) {
     const ang = r() * Math.PI * 2;
-    const vel = 180 + Math.pow(r(), 0.6) * 820;
+    const vel = (180 + Math.pow(r(), 0.6) * 820) * (g.velocidadPolvo ?? 1);
     const nodo = i % f.n;
     out.push({
       vx: Math.cos(ang) * vel,
       vy: Math.sin(ang) * vel,
       arrastre: 1.6 + r() * 1.4,
       nodo,
-      ini: g.vueloFin + pos[nodo]! * f.retardo + r() * 0.25,
+      ini: g.vueloFin + pos[nodo]! * retardoDe(f, g) + r() * (g.holgura ?? 0.25),
       dur: g.convergeDur[0] + r() * (g.convergeDur[1] - g.convergeDur[0]),
       giro: (r() < 0.5 ? -1 : 1) * (2.2 + r() * 2.2),
       brillo: 0.35 + r() * 0.65,
@@ -493,4 +587,178 @@ export function agendaIgnicion(g: Guion): { en: number; fase: FaseIgnicion }[] {
     { en: g.entrega, fase: "entrega" },
     { en: g.fin, fase: "fin" },
   ];
+}
+
+/* ===================================================================
+   La transformación entre interfaces: la constelación que se rearma
+   (prototipos/transformacion). Segundos desde que se elige en el carrusel.
+   =================================================================== */
+export const T_TRANSFORMACION = {
+  /** La pieza elegida late donde estaba en el carrusel. */
+  elige: 0.4,
+  /** Vuela en arco al centro y queda de fantasma. */
+  vuela: [0.4, 1.1] as const,
+  /** La figura vieja borra sus líneas y suelta los puntos (o el gas se apaga). */
+  desarma: [0.4, 1.0] as const,
+  /** El núcleo real cambia de interfaz (escondido): la figura es del lienzo. */
+  cambio: 1.0,
+  /** Los puntos salen hacia su sitio nuevo, repartidos en `reparte`. */
+  viaje: 1.0,
+  reparte: 0.3,
+  viajeDur: [0.35, 0.5] as const,
+  /** Las líneas se estiran de punto a punto. */
+  aristasInicio: 1.6,
+  aristasDur: 0.35,
+  aristaDur: 0.2,
+  /** Destello y entrega al núcleo real. */
+  destello: 2.1,
+  fin: 2.5,
+  /** Entrar en la Nebulosa: el gas se condensa. */
+  condensa: [1.6, 2.4] as const,
+};
+
+/** El color de cada figura en la transformación (el acento de su interfaz). */
+export const COLOR_PERFIL: Record<PerfilIgnicion, RGB> = {
+  teseracto: [143, 220, 242],
+  jarvis: [120, 205, 255],
+  orbe: [80, 225, 255],
+  reactor: [0, 245, 212],
+  nebulosa: [128, 185, 255],
+};
+
+/** El giro de las figuras durante la transformación: girando desde el principio. */
+export const GUION_GIRO: Guion = { ...GUION_DESPERTAR_FIGURA, vueloFin: 0, destello: Infinity };
+
+/** Entrar en la Nebulosa: su gas se condensa como en la ignición, sin rojo. */
+export const GUION_GAS_TRANSFORMACION: Guion = {
+  ...GUION_DESPERTAR_NEBULOSA,
+  silencioFin: T_TRANSFORMACION.condensa[0],
+  condensaFin: T_TRANSFORMACION.condensa[1],
+  rojoInicio: Infinity,
+  rojoFin: Infinity,
+};
+
+export type Viaje = {
+  /** El punto viejo del que sale y el nuevo al que llega. */
+  o: number;
+  d: number;
+  ini: number;
+  dur: number;
+  /** Cuánto se curva el camino (fracción de la distancia, con signo). */
+  curva: number;
+  brillo: number;
+  /** Es la primera copia de un punto que se parte: lleva el destello. */
+  abre: boolean;
+};
+
+export type PlanTransformacion = {
+  viajes: Viaje[];
+  /** Cuántos salen de cada punto viejo y llegan a cada nuevo. */
+  salen: number[];
+  llegan: number[];
+  /** Hasta cuándo se ve un punto viejo y cuándo queda lleno uno nuevo. */
+  ultimoSale: number[];
+  ultimaLlegada: number[];
+};
+
+/**
+ * Qué punto viejo va a qué punto nuevo. Se emparejan por su ángulo alrededor
+ * del centro, así cada punto viaja hacia su lado. Si la figura nueva tiene más
+ * puntos, los viejos se parten; si tiene menos, se funden.
+ */
+export function planTransformacion(
+  origen: readonly Punto[],
+  destino: readonly Punto[],
+  centro: Punto,
+  semilla = 23,
+): PlanTransformacion {
+  const T = T_TRANSFORMACION;
+  const r = azar(semilla);
+  const ang = (p: Punto) => Math.atan2(p.y - centro.y, p.x - centro.x);
+  const nO = origen.length;
+  const nD = destino.length;
+  const ordO = [...origen.keys()].sort((i, j) => ang(origen[i]!) - ang(origen[j]!));
+  const ordD = [...destino.keys()].sort((i, j) => ang(destino[i]!) - ang(destino[j]!));
+  const viajes: Viaje[] = [];
+  const n = nO && nD ? Math.max(nO, nD) : 0;
+  for (let k = 0; k < n; k++) {
+    const rO = nD >= nO ? Math.floor((k * nO) / nD) : k;
+    const rD = nD >= nO ? k : Math.floor((k * nD) / nO);
+    viajes.push({
+      o: ordO[rO]!,
+      d: ordD[rD]!,
+      ini: T.viaje + (rD / nD) * T.reparte + r() * 0.05,
+      dur: T.viajeDur[0] + r() * (T.viajeDur[1] - T.viajeDur[0]),
+      curva: (r() - 0.5) * 0.5,
+      brillo: 0.6 + r() * 0.4,
+      abre: false,
+    });
+  }
+  const salen = new Array<number>(nO).fill(0);
+  const llegan = new Array<number>(nD).fill(0);
+  const ultimoSale = new Array<number>(nO).fill(0);
+  const ultimaLlegada = new Array<number>(nD).fill(0);
+  const primero = new Map<number, Viaje>();
+  for (const v of viajes) {
+    salen[v.o]!++;
+    llegan[v.d]!++;
+    ultimoSale[v.o] = Math.max(ultimoSale[v.o]!, v.ini);
+    ultimaLlegada[v.d] = Math.max(ultimaLlegada[v.d]!, v.ini + v.dur);
+    const p = primero.get(v.o);
+    if (!p || p.ini > v.ini) primero.set(v.o, v);
+  }
+  for (const v of viajes) v.abre = salen[v.o]! > 1 && primero.get(v.o) === v;
+  return { viajes, salen, llegan, ultimoSale, ultimaLlegada };
+}
+
+/* ===================================================================
+   Pintar (los lienzos de la ignición, la transformación y el carrusel)
+   =================================================================== */
+export const rgba = (c: RGB, a: number) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+
+/** Una figura entera (puntos y líneas) con la misma tinta que la ignición. */
+export function pintarFigura(
+  c: CanvasRenderingContext2D,
+  figura: FiguraIgnicion,
+  nodos: readonly PuntoIgnicion[],
+  color: RGB,
+  alfaNodos: number,
+  alfaLineas: number,
+  s: number,
+) {
+  const fino = figura.nodo === "punto";
+  if (alfaLineas > 0.003) {
+    for (const [i, j] of figura.aristas) {
+      const p = nodos[i]!;
+      const q = nodos[j]!;
+      const prof = (p.p + q.p) / 2;
+      c.strokeStyle = rgba(color, (fino ? 0.08 + 0.4 * prof : 0.25 + 0.6 * prof) * alfaLineas);
+      c.lineWidth = (fino ? 0.5 + 0.5 * prof : 0.7 + 0.8 * prof) * Math.max(0.5, s);
+      c.beginPath();
+      c.moveTo(p.x, p.y);
+      c.lineTo(q.x, q.y);
+      c.stroke();
+    }
+  }
+  if (alfaNodos > 0.003) {
+    for (const n of nodos) {
+      c.fillStyle = rgba(fino ? color : BLANCO, Math.min(1, (0.25 + 0.7 * n.p) * alfaNodos));
+      const r = (fino ? 0.8 + 1.1 * n.p : 1.4 + 0.9 * n.p) * Math.max(0.45, s);
+      c.beginPath();
+      c.arc(n.x, n.y, r, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+}
+
+/** El gas como pieza pequeña: un brillo azul (la Nebulosa en el carrusel). */
+export function brilloGas(c: CanvasRenderingContext2D, x: number, y: number, r: number, alfa: number) {
+  const g = c.createRadialGradient(x, y, 0, x, y, Math.max(1, r));
+  g.addColorStop(0, rgba(BLANCO, 0.55 * alfa));
+  g.addColorStop(0.35, rgba(COLOR_PERFIL.nebulosa, 0.45 * alfa));
+  g.addColorStop(1, rgba([76, 63, 168], 0));
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(x, y, Math.max(1, r), 0, Math.PI * 2);
+  c.fill();
 }

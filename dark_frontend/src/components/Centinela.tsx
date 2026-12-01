@@ -23,8 +23,10 @@ import type { CoreEntityProps } from "@/types/interfaces";
  * el cursor. Al acercarse, la telemetría se abre en una ventana con el mismo
  * marco chaflanado de los paneles.
  *
- * No captura clics: el overlay sigue siendo transparente al ratón, y el cursor
- * llega porque Electron reenvía el movimiento.
+ * Solo su entidad captura clics (pulsarla despierta a D.A.R.K.: la chispa
+ * salta al centro, ver `GUION_DESPERTAR_FIGURA`); el resto del overlay sigue
+ * transparente al ratón, y el cursor llega porque Electron reenvía el
+ * movimiento.
  *
  * Es también la voz de los avisos: con avisos pendientes respira más fuerte
  * (ámbar si alguno es urgente); al acercar el cursor le pide al Núcleo que los
@@ -37,6 +39,8 @@ export function Centinela({
   pulso,
   aviso = null,
   onAtender,
+  onDespertar,
+  despertando = false,
   Entidad,
   skin,
 }: {
@@ -46,6 +50,10 @@ export function Centinela({
   pulso: Pulso | null;
   aviso?: CentinelaPayload | null;
   onAtender?: (() => void) | undefined;
+  /** Pulsar la entidad: recibe su centro en pantalla (de ahí sale la chispa). */
+  onDespertar?: ((origen: { x: number; y: number }) => void) | undefined;
+  /** La chispa ya salió: el centinela se encoge en ella. */
+  despertando?: boolean;
   /** El componente de la entidad de la interfaz activa. */
   Entidad: ComponentType<CoreEntityProps>;
   /** La piel de la variante (nebulosa…): sus hojas se aplican por atributo. */
@@ -121,6 +129,8 @@ export function Centinela({
     aviso?.urgente && "is-urgente",
     aviso?.hablando && "is-hablando",
     diciendo && "is-diciendo",
+    despertando && "is-despertando",
+    visible && onDespertar && "is-pulsable",
   ]
     .filter(Boolean)
     .join(" ");
@@ -153,7 +163,18 @@ export function Centinela({
           ))
         )}
       </div>
-      <div className="dark-centinela-nucleo" ref={nucleoRef}>
+      <div
+        className="dark-centinela-nucleo"
+        ref={nucleoRef}
+        // `data-interactive`: Electron deja de pasar el ratón al escritorio aquí.
+        data-interactive={visible && onDespertar ? "" : undefined}
+        onClick={() => {
+          const el = nucleoRef.current;
+          if (!visible || !onDespertar || !el) return;
+          const r = el.getBoundingClientRect();
+          onDespertar({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+        }}
+      >
         {/* La entidad solo anima mientras se ve: escondida no gasta cuadros. */}
         <Entidad
           state={aviso?.hablando ? "speaking" : "idle"}

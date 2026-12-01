@@ -229,7 +229,6 @@
     .dark-files-content,
     .dark-sitios-card,
     .dark-result-card,
-    .dark-carrusel-card,
     .dark-lightbox-panel
   ) {
   border: 0;
@@ -263,7 +262,6 @@
     .dark-menu-panel,
     .dark-files-content,
     .dark-sitios-card,
-    .dark-carrusel-card,
     .dark-lightbox-panel
   )::before {
   content: "";
@@ -304,7 +302,6 @@
     .dark-files-content,
     .dark-files-dropzone,
     .dark-result-card,
-    .dark-carrusel-card,
     .dark-core-input
   )
   > .dark-marco-lleno {
@@ -544,24 +541,6 @@
 /* ---------------------------------------------------------------------------
    Carrusel de interfaces y teclas de navegación
    --------------------------------------------------------------------------- */
-
-[data-interfaz="nebulosa"] .dark-carrusel-velo {
-  background:
-    radial-gradient(
-      90% 70% at 50% 30%,
-      rgba(139, 61, 255, 0.12),
-      transparent 70%
-    ),
-    var(--velo-modal);
-}
-
-[data-interfaz="nebulosa"] .dark-carrusel-card.is-centro::before {
-  filter: brightness(1.35);
-}
-
-[data-interfaz="nebulosa"] .dark-carrusel-card.is-activa::before {
-  filter: brightness(1.65);
-}
 
 [data-interfaz="nebulosa"] .dark-nav-btn {
   border-radius: 50%;

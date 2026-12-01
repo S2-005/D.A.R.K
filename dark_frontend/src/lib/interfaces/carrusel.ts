@@ -59,3 +59,26 @@ export function desplazamiento(
   if (d < -total / 2) d += total;
   return d;
 }
+
+/** El silencio que cierra un gesto de rueda: mientras los eventos lleguen más
+ * seguidos que esto, siguen siendo el mismo gesto (un giro largo de la rueda o
+ * la inercia del panel táctil son decenas de eventos). */
+export const PAUSA_RUEDA_MS = 220;
+
+/**
+ * Cuánto gira el carrusel con un evento de la rueda: UN paso por gesto, el del
+ * primer evento, hacia donde va el mayor de los dos ejes (abajo o a la derecha
+ * es avanzar). Los que siguen sin una pausa de `PAUSA_RUEDA_MS` desde el evento
+ * anterior —no desde el último paso— no mueven nada: un scroll largo, una sola
+ * posición. Quien llama apunta `ultimoMs` en CADA evento.
+ */
+export function pasoDeRueda(
+  dx: number,
+  dy: number,
+  ahoraMs: number,
+  ultimoMs: number,
+): -1 | 0 | 1 {
+  const d = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+  if (ahoraMs - ultimoMs < PAUSA_RUEDA_MS || Math.abs(d) < 4) return 0;
+  return d > 0 ? 1 : -1;
+}

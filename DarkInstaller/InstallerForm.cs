@@ -13,10 +13,10 @@ namespace DarkInstaller;
 
 internal sealed class InstallerForm : Form
 {
-    private static readonly string TermsVersion = ReadTermsVersion();
-    private static readonly byte[] TermsBytes = ReadEmbeddedTermsBytes();
-    private static readonly string Terms = new UTF8Encoding(false, true).GetString(TermsBytes).TrimStart('\uFEFF');
-    private static readonly string TermsSha256 = Convert.ToHexString(SHA256.HashData(TermsBytes)).ToLowerInvariant();
+    internal static readonly string TermsVersion = ReadTermsVersion();
+    internal static readonly byte[] TermsBytes = ReadEmbeddedTermsBytes();
+    internal static readonly string Terms = new UTF8Encoding(false, true).GetString(TermsBytes).TrimStart('\uFEFF');
+    internal static readonly string TermsSha256 = Convert.ToHexString(SHA256.HashData(TermsBytes)).ToLowerInvariant();
     private readonly Letrero manifestState = new();
     private readonly ListView artifacts = new();
     private readonly TextBox installPath = new();
@@ -1230,7 +1230,7 @@ internal sealed class InstallerForm : Form
         ];
     }
 
-    private static long? GetAvailableBytes(string path)
+    internal static long? GetAvailableBytes(string path)
     {
         try
         {
@@ -1245,7 +1245,7 @@ internal sealed class InstallerForm : Form
         }
     }
 
-    private static string ReadEmbeddedPublicKey()
+    internal static string ReadEmbeddedPublicKey()
     {
         using var stream = typeof(InstallerForm).Assembly.GetManifestResourceStream("DarkInstaller.release-manifest-public.pem")
             ?? throw new FileNotFoundException("Este paquete no incluye la clave pública de confianza para el manifiesto de lanzamiento.");
@@ -1253,7 +1253,7 @@ internal sealed class InstallerForm : Form
         return reader.ReadToEnd();
     }
 
-    private static byte[] ReadReleaseManifestBytes()
+    internal static byte[] ReadReleaseManifestBytes()
     {
         var manifestPath = Path.Combine(AppContext.BaseDirectory, "release-manifest.signed.json");
         if (File.Exists(manifestPath))
@@ -1265,7 +1265,7 @@ internal sealed class InstallerForm : Form
         return buffer.ToArray();
     }
 
-    private static string[] ReadAllowedSourceHostsLines()
+    internal static string[] ReadAllowedSourceHostsLines()
     {
         var hostsPath = Path.Combine(AppContext.BaseDirectory, "release-source-hosts.txt");
         if (File.Exists(hostsPath))
@@ -1276,7 +1276,7 @@ internal sealed class InstallerForm : Form
         return reader.ReadToEnd().Split(["\r\n", "\n"], StringSplitOptions.None);
     }
 
-    private static byte[] ReadEmbeddedTermsBytes()
+    internal static byte[] ReadEmbeddedTermsBytes()
     {
         using var stream = typeof(InstallerForm).Assembly.GetManifestResourceStream("DarkInstaller.terms.md")
             ?? throw new FileNotFoundException("Este paquete no incluye el texto de condiciones que se debe mostrar antes de aceptar.");
@@ -1285,13 +1285,13 @@ internal sealed class InstallerForm : Form
         return buffer.ToArray();
     }
 
-    private static string ReadTermsVersion() => ReadAssemblyMetadata("InstallerTermsVersion") ?? "0.1-draft";
+    internal static string ReadTermsVersion() => ReadAssemblyMetadata("InstallerTermsVersion") ?? "0.1-draft";
 
     private static string? ReadAssemblyMetadata(string key) => typeof(InstallerForm).Assembly
         .GetCustomAttributes<AssemblyMetadataAttribute>()
         .SingleOrDefault(attribute => attribute.Key == key)?.Value;
 
-    private static string FormatBytes(long bytes) => bytes >= 1024L * 1024 * 1024
+    internal static string FormatBytes(long bytes) => bytes >= 1024L * 1024 * 1024
         ? $"{bytes / (1024d * 1024 * 1024):0.00} GB"
         : $"{bytes / (1024d * 1024):0.0} MB";
 
@@ -1301,7 +1301,7 @@ internal sealed class InstallerForm : Form
         .Where(artifact => selectedArtifactIds.Contains(artifact.Id))
         .ToArray();
 
-    private static IReadOnlyList<ManifestArtifact> OrderSelectedArtifacts(IEnumerable<ManifestArtifact> selected)
+    internal static IReadOnlyList<ManifestArtifact> OrderSelectedArtifacts(IEnumerable<ManifestArtifact> selected)
     {
         var byId = selected.ToDictionary(artifact => artifact.Id, StringComparer.Ordinal);
         var ordered = new List<ManifestArtifact>(byId.Count);
@@ -1321,10 +1321,10 @@ internal sealed class InstallerForm : Form
         return ordered;
     }
 
-    private static long RequiredStorageBytes(IEnumerable<ManifestArtifact> selected) => selected.Sum(artifact =>
+    internal static long RequiredStorageBytes(IEnumerable<ManifestArtifact> selected) => selected.Sum(artifact =>
         checked(artifact.SizeBytes + (artifact.EstimatedInstalledBytes ?? 0)));
 
-    private static string GetDownloadRoot(string manifestDigest)
+    internal static string GetDownloadRoot(string manifestDigest)
     {
         if (manifestDigest.Length != 64 || manifestDigest.Any(character => !Uri.IsHexDigit(character)))
             throw new InvalidDataException("El identificador de descargas del manifiesto no es un SHA-256 válido.");
@@ -1332,7 +1332,7 @@ internal sealed class InstallerForm : Form
             "DARK", "setup", "downloads", manifestDigest.ToLowerInvariant());
     }
 
-    private static bool CanFitSelected(IEnumerable<ManifestArtifact> selected, string target, string downloadRoot)
+    internal static bool CanFitSelected(IEnumerable<ManifestArtifact> selected, string target, string downloadRoot)
     {
         if (!IsSafeInstallTarget(target, out _)) return false;
         var artifacts = selected.ToArray();
@@ -1348,7 +1348,7 @@ internal sealed class InstallerForm : Form
             : targetFree >= installed && downloadsFree >= downloads;
     }
 
-    private static bool IsSafeInstallTarget(string target, out string reason)
+    internal static bool IsSafeInstallTarget(string target, out string reason)
     {
         try
         {
@@ -1466,7 +1466,7 @@ internal sealed class InstallerForm : Form
         }
     }
 
-    private static void CreateStartMenuShortcut(string executable)
+    internal static void CreateStartMenuShortcut(string executable)
     {
         if (!File.Exists(executable)) throw new FileNotFoundException("No se encontró DarkSupervisor.exe.", executable);
         var programs = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.StartMenu), "Programs");
@@ -1491,7 +1491,7 @@ internal sealed class InstallerForm : Form
         }
     }
 
-    private static string? ExtractAndInstallSafely(string archivePath, string destination, string installRoot,
+    internal static string? ExtractAndInstallSafely(string archivePath, string destination, string installRoot,
         long maximumExpandedBytes)
     {
         var fullDestination = Path.GetFullPath(destination);
@@ -1549,7 +1549,7 @@ internal sealed class InstallerForm : Form
     private static void EnsureInstalledAppIsStopped(string installRoot) =>
         InstalledProcesses.EnsureStopped(installRoot, "actualizar su carpeta de aplicación");
 
-    private static async Task SaveTermsAcceptanceAsync(IReadOnlyList<ManifestArtifact> selected, string manifestSha256,
+    internal static async Task SaveTermsAcceptanceAsync(IReadOnlyList<ManifestArtifact> selected, string manifestSha256,
         IReadOnlySet<string> reviewedLicenseArtifactIds)
     {
         var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DARK", "setup");
@@ -1575,20 +1575,20 @@ internal sealed class InstallerForm : Form
         File.Move(temporary, path, overwrite: true);
     }
 
-    private static string DescribeAction(string action) => action switch
+    internal static string DescribeAction(string action) => action switch
     {
         "extractZip" => "Extraer ZIP",
         "runInstaller" => "Ejecutar instalador",
         _ => "Guardar archivo",
     };
 
-    private static Process? StartExternalSetup(string path) => Process.Start(new ProcessStartInfo(path)
+    internal static Process? StartExternalSetup(string path) => Process.Start(new ProcessStartInfo(path)
     {
         UseShellExecute = true,
         WorkingDirectory = Path.GetDirectoryName(path)!,
     });
 
-    private static string ResolveContainedPath(string root, string relative)
+    internal static string ResolveContainedPath(string root, string relative)
     {
         if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative)
             || relative.Contains(':') || relative.Contains('\0'))

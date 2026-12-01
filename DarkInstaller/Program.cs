@@ -8,8 +8,12 @@ internal static class Program
     private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        // `--clasico` fuerza el instalador de siempre (Windows Forms); sin WebView2 también se usa él.
+        var clasico = args.Any(a => string.Equals(a, "--clasico", StringComparison.OrdinalIgnoreCase));
+        args = args.Where(a => !string.Equals(a, "--clasico", StringComparison.OrdinalIgnoreCase)).ToArray();
         if (args.Length == 1 && string.Equals(args[0], "--uninstall", StringComparison.OrdinalIgnoreCase))
         {
+            if (!clasico && TryRunWeb(ModoInstalador.Desinstalar, null)) return;
             Environment.ExitCode = UninstallManager.Run();
             return;
         }
@@ -37,7 +41,16 @@ internal static class Program
             SnapshotTool.Run(form, args[1]);
             return;
         }
+        if (!clasico && TryRunWeb(repairPath is null ? ModoInstalador.Instalar : ModoInstalador.Reparar, repairPath)) return;
         Application.Run(new InstallerForm(repairPath));
+    }
+
+    /// <summary>Abre la interfaz nueva. False si WebView2 no está disponible: entonces se usa el instalador clásico.</summary>
+    private static bool TryRunWeb(ModoInstalador modo, string? repairPath)
+    {
+        using var form = new InstaladorWebForm(modo, repairPath);
+        Application.Run(form);
+        return !form.UsarClasico;
     }
 
     private static string? ReadMetadata(string key) => typeof(Program).Assembly

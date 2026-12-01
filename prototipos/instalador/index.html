@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Instalador de D.A.R.K. — prototipo</title>
+<style>
+  :root { --cian: #8fdcf2; --texto: rgba(214, 226, 236, 0.88); --tenue: rgba(169, 190, 206, 0.6); --rojo: #ff6b6b; --ambar: #e0a458; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; color: var(--texto);
+    background: radial-gradient(ellipse at 50% 40%, #061019 0%, #020509 60%, #000 100%);
+    font: 14px/1.5 system-ui, "Segoe UI", sans-serif;
+  }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+  canvas#lienzo { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  #escena { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+
+  #subtitulo { position: fixed; z-index: 3; width: 28vw; min-width: 240px; translate: -50% 0; text-align: center; font-size: 15px; line-height: 1.55; color: rgba(225,236,245,.92);
+    transition: left 600ms cubic-bezier(.2,.8,.2,1), top 600ms cubic-bezier(.2,.8,.2,1), width 400ms, opacity 600ms; }
+  #subtitulo.ancho { width: min(34rem, 88vw); }
+  #subtitulo .quien { display: block; margin-bottom: 6px; font-size: 10px; letter-spacing: .28em; color: var(--cian); }
+  #acciones { margin-top: 16px; display: flex; gap: 10px; justify-content: center; }
+
+  /* El estado de la instalación: el porcentaje y lo que ocurre, en palabras simples. */
+  #progreso { position: fixed; z-index: 3; left: 50%; bottom: 6vh; translate: -50% 0; width: min(36rem, 90vw); text-align: center; opacity: 0; transition: opacity 400ms; pointer-events: none; }
+  #progreso.visible { opacity: 1; }
+  #pct { font: 200 56px/1 system-ui, sans-serif; letter-spacing: .04em; color: var(--cian); }
+  #pct small { font-size: 18px; color: var(--tenue); margin-left: 4px; }
+  #frase { margin-top: 8px; font-size: 14px; color: rgba(225,236,245,.9); min-height: 1.5em; }
+  #detalle { margin-top: 2px; font-size: 11px; letter-spacing: .12em; color: var(--tenue); }
+  #progreso.error #frase { color: var(--ambar); }
+
+  .menu { position: absolute; pointer-events: auto; box-sizing: border-box; padding: 30px 34px 24px; background: rgba(6,12,20,.74);
+    clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
+    display: flex; flex-direction: column; gap: 12px; opacity: 0; transition: opacity 300ms; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(131,182,202,.4) transparent; }
+  .menu.visible { opacity: 1; } .menu.sale { opacity: 0; transition: opacity 220ms; }
+  .marco { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+  .marco polygon { fill: none; stroke: var(--cian); stroke-width: 1.2; opacity: .8; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 700ms cubic-bezier(.6,0,.3,1); }
+  .etiqueta { font-size: 10px; letter-spacing: .3em; color: var(--cian); }
+  .menu h2 { margin: 0; font: 500 22px/1.2 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: rgba(232,242,250,.95); }
+  .pieza { opacity: 0; translate: 0 10px; transition: opacity 380ms, translate 420ms cubic-bezier(.2,.8,.2,1); }
+  .visible .pieza { opacity: 1; translate: 0 0; }
+  .fila { display: flex; justify-content: space-between; gap: 18px; padding: 9px 0; border-bottom: 1px solid rgba(143,220,242,.1); font-size: 13px; }
+  .fila b { font-weight: 500; color: rgba(232,242,250,.95); text-align: right; }
+  .tenue { color: var(--tenue); font-size: 12px; }
+  .barra { height: 4px; background: rgba(143,220,242,.12); margin-top: 7px; } .barra i { display: block; height: 100%; width: 0; background: var(--cian); transition: width 900ms cubic-bezier(.2,.8,.2,1); }
+  .barrido { position: absolute; left: 0; right: 0; height: 2px; top: 0; background: linear-gradient(90deg, transparent, var(--cian), transparent); box-shadow: 0 0 18px var(--cian); opacity: 0; }
+  .visible .barrido { animation: barrer 1.4s ease-in-out .5s both; }
+  @keyframes barrer { 0% { top: 0; opacity: 0 } 10% { opacity: 1 } 90% { opacity: 1 } 100% { top: 100%; opacity: 0 } }
+  .perfil { padding: 14px 16px; border: 1px solid rgba(143,220,242,.25); background: rgba(143,220,242,.05); transition: background 600ms, border-color 600ms; }
+  .perfil.encendido { background: rgba(143,220,242,.14); border-color: var(--cian); }
+  .acciones { margin-top: auto; display: flex; gap: 10px; justify-content: flex-end; align-items: center; padding-top: 8px; }
+  button.boton { font: 500 11px/1 system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--texto); background: rgba(143,220,242,.06);
+    border: 1px solid rgba(143,220,242,.28); padding: 11px 18px; cursor: pointer; clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+  button.boton:hover { background: rgba(143,220,242,.14); }
+  button.boton.principal { background: var(--cian); color: #021018; border-color: var(--cian); font-weight: 600; }
+  button.boton.grande { padding: 16px 34px; font-size: 13px; }
+  button.boton.peligro { background: rgba(255,107,107,.12); border-color: rgba(255,107,107,.55); color: #ffd0d0; }
+  button.boton.peligro:hover { background: rgba(255,107,107,.25); }
+  button.boton:disabled { opacity: .35; cursor: default; }
+  button.enlace { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--tenue); text-decoration: underline; cursor: pointer; }
+
+  .casilla { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid rgba(143,220,242,.18); cursor: pointer; }
+  .casilla:hover { border-color: rgba(143,220,242,.45); }
+  .casilla input { margin-top: 3px; accent-color: #8fdcf2; width: 16px; height: 16px; }
+  .casilla b { display: block; font-weight: 500; color: rgba(232,242,250,.95); }
+  .condiciones { max-height: 120px; overflow-y: auto; padding: 10px 12px; font-size: 12px; line-height: 1.55; color: var(--tenue); border: 1px solid rgba(143,220,242,.12); scrollbar-width: thin; }
+  table.comp { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.comp td { padding: 7px 6px; border-bottom: 1px solid rgba(143,220,242,.08); vertical-align: top; }
+  table.comp td:first-child { color: rgba(232,242,250,.95); }
+  .op { font-size: 9px; letter-spacing: .14em; color: var(--ambar); border: 1px solid rgba(224,164,88,.4); padding: 1px 5px; margin-left: 6px; }
+
+  #controles { position: fixed; top: 12px; right: 12px; z-index: 10; display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; background: rgba(20,24,30,.9);
+    border: 1px solid rgba(169,190,206,.18); font: 11px ui-monospace, Consolas, monospace; opacity: .35; transition: opacity 200ms; }
+  #controles:hover { opacity: 1; } #controles label { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  #controles button { font: inherit; color: inherit; cursor: pointer; background: rgba(143,220,242,.08); border: 1px solid rgba(143,220,242,.3); padding: 5px 8px; }
+</style>
+</head>
+<body>
+<canvas id="lienzo"></canvas>
+<div id="escena"></div>
+<div id="subtitulo"><span class="quien mono">D.A.R.K.</span><span id="dicho"></span><div id="acciones"></div></div>
+<div id="progreso"><div id="pct">0<small>%</small></div><div id="frase"></div><div id="detalle" class="mono"></div></div>
+
+<div id="controles">
+  <label>Modo <select id="modo"><option value="instalar">Instalar</option><option value="reparar">Reparar</option><option value="desinstalar">Desinstalar</option></select></label>
+  <label>Escena <select id="saltar"></select></label>
+  <label>Velocidad <select id="vel"><option value="1">1×</option><option value="2">2×</option><option value="0.5">0,5×</option></select></label>
+  <label>Simular fallo de red <input id="fallo" type="checkbox" /></label>
+  <button id="reiniciar">↺ Reiniciar</button>
+  <span id="info" style="color:rgba(169,190,206,.6)">—</span>
+</div>
+
+<script>
+"use strict";
+/* ===================================================================
+   Utilidades
+   =================================================================== */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const suave = (x) => { const c = clamp(x); return c * c * (3 - 2 * c); };
+const salida = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const CIAN = [143, 220, 242], BLANCO = [235, 248, 255], ROJO = [255, 107, 107], AMBAR = [224, 164, 88], GRIS = [90, 120, 140];
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const mezcla = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const espera = (ms) => new Promise((r) => setTimeout(r, ms / VEL()));
+const VEL = () => parseFloat(document.getElementById("vel").value);
+const $ = (s, r = document) => r.querySelector(s);
+const GLIFOS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>#+";
+function descifrar(texto, p) {
+  const f = Math.floor(clamp(p) * texto.length);
+  if (f >= texto.length) return texto;
+  let s = texto.slice(0, f);
+  for (let i = f; i < Math.min(texto.length, f + 6); i++) s += " .,;:¿?¡!«»—-()".includes(texto[i]) ? texto[i] : GLIFOS[Math.floor(Math.random() * GLIFOS.length)];
+  return s;
+}
+const gb = (mb) => (mb >= 1000 ? (mb / 1000).toFixed(1).replace(".", ",") + " GB" : Math.round(mb) + " MB");
+
+/* ===================================================================
+   Los componentes (simulados)
+   =================================================================== */
+const COMP = [
+  { id: "nucleo", corto: "Núcleo", nombre: "Núcleo de D.A.R.K.", mb: 120, lic: "Propia", origen: "github.com/s2/dark", op: false, frase: "Descargando mi núcleo" },
+  { id: "interfaz", corto: "Interfaz", nombre: "Interfaz y presencia", mb: 85, lic: "Propia", origen: "github.com/s2/dark", op: false, frase: "Descargando mi interfaz" },
+  { id: "manager", corto: "Gestor", nombre: "Gestor de procesos", mb: 30, lic: "Propia", origen: "github.com/s2/dark", op: false, frase: "Descargando el gestor de procesos" },
+  { id: "voz", corto: "Voz", nombre: "Voz · Davefx (Piper)", mb: 60, lic: "CC0", origen: "huggingface.co/rhasspy", op: false, frase: "Descargando mi voz" },
+  { id: "oido", corto: "Oído", nombre: "Oído · Whisper", mb: 480, lic: "MIT", origen: "huggingface.co/Systran", op: true, frase: "Descargando cómo escucharle" },
+  { id: "vision", corto: "Visión", nombre: "Visión (rostro y gestos)", mb: 120, lic: "Apache-2.0", origen: "pypi.org", op: true, frase: "Descargando mi visión" },
+  { id: "modelo", corto: "Modelo", nombre: "Pensar en su equipo · Qwen 2.5 7B", mb: 4700, lic: "Apache-2.0", origen: "ollama.com", op: true, frase: "Descargando el modelo con el que pienso" },
+  { id: "avisos", corto: "Avisos", nombre: "Avisos de terceros", mb: 2, lic: "Varias", origen: "incluido", op: false, frase: "Guardando los avisos de licencias" },
+];
+const elegidos = { nucleo: true, interfaz: true, manager: true, voz: true, oido: true, vision: false, modelo: true, avisos: true };
+const estadoDe = {};          // id → { est: pendiente|descargando|verificando|listo|error|danado|quitado, frac, linea }
+let modo = "instalar";
+
+/* ===================================================================
+   El lienzo: el núcleo, sus puntos y las partículas
+   =================================================================== */
+const lienzo = document.getElementById("lienzo");
+const ctx = lienzo.getContext("2d");
+let W = 0, H = 0;
+function medir() { const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; lienzo.width = W * d; lienzo.height = H * d; lienzo.style.width = W + "px"; lienzo.style.height = H + "px"; ctx.setTransform(d, 0, 0, d, 0, 0); }
+addEventListener("resize", () => { medir(); recolocar(); }); medir();
+
+const VERT = []; for (let i = 0; i < 16; i++) VERT.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
+const ARIST = []; for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) { const j = i ^ (1 << b); if (i < j) ARIST.push([i, j]); }
+function teseracto(giro, cx, cy, R) {
+  const a = giro, b = a * 0.62 + 0.4;
+  return VERT.map(([x, y, z, w]) => {
+    const x1 = x * Math.cos(a) - w * Math.sin(a), w1 = x * Math.sin(a) + w * Math.cos(a);
+    const y1 = y * Math.cos(b) - z * Math.sin(b), z1 = y * Math.sin(b) + z * Math.cos(b);
+    const k4 = 1 / (2.6 - w1), k3 = 1 / (3.2 - z1 * k4);
+    return { x: cx + x1 * k4 * k3 * R * 3.4, y: cy + y1 * k4 * k3 * R * 3.4, p: clamp((w1 + 1) / 2) };
+  });
+}
+const POSES = { centro: () => ({ x: W * .5, y: H * .37, s: 1 }), lado: () => ({ x: W * .2, y: H * .38, s: .62 }), chico: () => ({ x: W * .5, y: H * .22, s: .5 }) };
+let pose = { de: POSES.centro(), a: POSES.centro(), t0: 0, dur: 1, nombre: "centro" };
+const nucleoAhora = () => { const k = suave((performance.now() - pose.t0) / pose.dur); return { x: pose.de.x + (pose.a.x - pose.de.x) * k, y: pose.de.y + (pose.a.y - pose.de.y) * k, s: pose.de.s + (pose.a.s - pose.de.s) * k }; };
+function moverNucleo(nombre, dur = 650) { pose = { de: nucleoAhora(), a: POSES[nombre](), t0: performance.now(), dur, nombre }; recolocarSubtitulo(); return espera(dur); }
+const radio = (s) => Math.min(W, H) * 0.17 * s;
+function recolocar() { pose = { de: POSES[pose.nombre](), a: POSES[pose.nombre](), t0: 0, dur: 1, nombre: pose.nombre }; recolocarSubtitulo(); }
+
+let carga = 0;            // 0..1: cuánto núcleo hay (se construye al instalar, se deshace al quitar)
+let aristasVisibles = 1;  // 0..1: qué fracción de líneas se ve (para desarmarlo línea a línea)
+let latido = -10, ondas = [], particulas = [], destello = 0;
+let nodosVisibles = false;
+
+/* La energía de cada vértice del teseracto. Cada componente es dueño de unos
+   vértices (v % n); al quedar listo, su energía viaja por un haz desde su punto
+   hasta ellos y los enciende. Al quitarlo, la energía se drena de vuelta. */
+let usarEnergia = false;
+let presenciaNucleo = 1;
+const energia = new Array(16).fill(1), energiaObj = new Array(16).fill(1), vflash = new Array(16).fill(-10);
+let paquetes = [];
+const elegidosLista = () => COMP.filter((c) => elegidos[c.id]);
+const vertsDe = (i, n) => [...Array(16).keys()].filter((v) => v % n === i);
+function enviarEnergia(i, dir) {
+  const n = elegidosLista().length, vs = vertsDe(i, n), t = performance.now();
+  vs.forEach((v, k) => paquetes.push({ i, n, v, dir, t0: t + k * 150, dur: 700, ini: false }));
+  return vs.length * 150 + 700;
+}
+const ponerEnergia = (v) => { energia.fill(v); energiaObj.fill(v); };
+
+function posNodo(i, n) { const c = nucleoAhora(), ang = -Math.PI / 2 + (i * Math.PI * 2) / n; return { x: c.x + Math.cos(ang) * Math.min(W * 0.3, H * 0.5), y: c.y + Math.sin(ang) * H * 0.17, ang }; }
+
+function chispa(x, y, r, col, f) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, rgba(BLANCO, .95 * f)); g.addColorStop(.18, rgba(col, .6 * f)); g.addColorStop(1, rgba(col, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+
+function cuadro(ahora) {
+  requestAnimationFrame(cuadro);
+  ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = "lighter";
+  const n = nucleoAhora(), R = radio(n.s), giro = 0.35 + ahora / 1000 * 0.32;
+  const pulso = Math.max(0, 1 - (ahora - latido) / 500);
+  for (let v = 0; v < 16; v++) energia[v] += (energiaObj[v] - energia[v]) * 0.1;
+  const media = energia.reduce((a, b) => a + b, 0) / 16;
+  const nivel = usarEnergia ? media * presenciaNucleo : carga;
+  const flashDe = (v) => (vflash[v] <= ahora ? Math.max(0, 1 - (ahora - vflash[v]) / 700) : 0);
+  // halo
+  const halo = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, R * 2.2);
+  halo.addColorStop(0, rgba(CIAN, (0.04 + 0.2 * nivel) + 0.25 * pulso)); halo.addColorStop(1, rgba(CIAN, 0));
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(n.x, n.y, R * 2.2, 0, 7); ctx.fill();
+  const nodos = teseracto(giro, n.x, n.y, R * (1 + .06 * pulso));
+  const lista = elegidosLista();
+  const danado = (v) => usarEnergia && lista.length && estadoDe[lista[v % lista.length].id]?.est === "danado";
+  // el núcleo: cada vértice brilla con su energía y sus aristas con la de sus extremos
+  if ((usarEnergia ? presenciaNucleo : carga) > 0.01) {
+    const pres = usarEnergia ? presenciaNucleo : 1, vis = Math.floor(ARIST.length * aristasVisibles);
+    ARIST.forEach(([i, j], k) => {
+      if (!usarEnergia && k >= vis) return;
+      const a = nodos[i], b = nodos[j], prof = (a.p + b.p) / 2;
+      const e = usarEnergia ? (energia[i] + energia[j]) / 2 : carga, f = Math.max(flashDe(i), flashDe(j));
+      const col = danado(i) && danado(j) ? ROJO : f > 0.25 ? mezcla(CIAN, BLANCO, f) : CIAN;
+      ctx.strokeStyle = rgba(col, Math.min(1, (0.2 + 0.6 * prof) * (0.12 + 0.88 * e) * pres + f * 0.7)); ctx.lineWidth = (0.7 + 0.8 * prof + f * 1.4) * Math.max(.6, n.s);
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    });
+    nodos.forEach((p, i) => {
+      const e = usarEnergia ? energia[i] : clamp(carga * 16 - i * 0.6 + 0.3), f = flashDe(i);
+      if (!usarEnergia && i / 16 > aristasVisibles + 0.05) return;
+      if (e <= 0 && f <= 0) return;
+      const col = danado(i) ? ROJO : f > 0.3 ? BLANCO : CIAN;
+      chispa(p.x, p.y, (1.4 + .9 * p.p) * 4 * Math.max(.6, n.s) * (.5 + .5 * e) + f * 18, col, Math.min(1.4, (.3 + .7 * e) * pres + f));
+    });
+  }
+  // ondas de la ignición
+  ondas = ondas.filter((o) => {
+    const u = (ahora - o.t0) / o.dur; if (u < 0) return true; if (u >= 1) return false;
+    ctx.strokeStyle = rgba(o.col || CIAN, (o.r ? .8 : .5) * (1 - u)); ctx.lineWidth = 1.4 * (1 - u) + .4;
+    ctx.beginPath(); ctx.arc(o.x, o.y, salida(u) * (o.r || Math.min(W, H) * .6), 0, 7); ctx.stroke(); return true;
+  });
+  if (destello > 0.01) { ctx.fillStyle = rgba(BLANCO, destello * .22); ctx.fillRect(0, 0, W, H); destello *= 0.92; }
+  // los componentes: puntos alrededor del núcleo, con un haz hasta cada uno de sus vértices
+  if (nodosVisibles) {
+    lista.forEach((c, i) => {
+      const e = estadoDe[c.id]; if (!e || e.est === "quitado") return;
+      const p = posNodo(i, lista.length);
+      const col = e.est === "error" ? AMBAR : e.est === "danado" ? ROJO : e.est === "listo" ? CIAN : e.est === "verificando" ? BLANCO : e.est === "descargando" ? CIAN : GRIS;
+      // los haces: el cable por el que viaja la energía; se tienden al quedar listo
+      if (e.linea > 0.005 || e.est === "danado") {
+        ctx.save(); if (e.est === "danado") ctx.setLineDash([3, 7]);
+        vertsDe(i, lista.length).forEach((v) => {
+          const vt = nodos[v], l = e.est === "danado" ? 1 : e.linea;
+          ctx.strokeStyle = rgba(col, (e.est === "danado" ? .3 : .26 + .08 * Math.sin(ahora / 300 + v)) * l); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + (vt.x - p.x) * l, p.y + (vt.y - p.y) * l); ctx.stroke();
+        });
+        ctx.restore();
+      }
+      const vivo = e.est === "descargando" ? .6 + .4 * Math.sin(ahora / 160 + i) : e.est === "pendiente" ? .35 : 1;
+      chispa(p.x, p.y, e.est === "listo" ? 15 : 12, col, vivo * (e.est === "pendiente" ? .6 : 1));
+      if (e.est === "descargando" || e.est === "error") { ctx.strokeStyle = rgba(col, .9); ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(p.x, p.y, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * e.frac); ctx.stroke(); }
+      // etiqueta
+      ctx.globalCompositeOperation = "source-over";
+      ctx.font = "11px ui-monospace, Consolas, monospace"; ctx.textAlign = p.x < n.x - 4 ? "right" : p.x > n.x + 4 ? "left" : "center";
+      const dx = p.x < n.x - 4 ? -26 : p.x > n.x + 4 ? 26 : 0, dy = Math.abs(p.x - n.x) <= 4 ? (p.y < n.y ? -28 : 36) : 4;
+      ctx.fillStyle = rgba(e.est === "pendiente" ? GRIS : [225, 236, 245], e.est === "pendiente" ? .8 : .95); ctx.fillText(c.corto, p.x + dx, p.y + dy);
+      ctx.fillStyle = rgba(col, .85); ctx.fillText(e.est === "descargando" ? Math.round(e.frac * 100) + " %" : e.est === "listo" ? "listo" : e.est === "verificando" ? "verificando" : e.est === "error" ? "reintentando" : e.est === "danado" ? "dañado" : gb(c.mb), p.x + dx, p.y + dx * 0 + dy + 14);
+      ctx.globalCompositeOperation = "lighter";
+    });
+  }
+  // los paquetes de energía: del punto al vértice al instalar, del vértice al punto al quitar
+  paquetes = paquetes.filter((pk) => {
+    if (ahora < pk.t0) return true;
+    if (!pk.ini) { pk.ini = true; if (pk.dir < 0) { energiaObj[pk.v] = 0.05; vflash[pk.v] = ahora; } }
+    const u = (ahora - pk.t0) / pk.dur, p = posNodo(pk.i, pk.n), vt = nodos[pk.v];
+    const a = pk.dir > 0 ? p : vt, b = pk.dir > 0 ? vt : p;
+    if (u >= 1) {
+      latido = ahora;
+      if (pk.dir > 0) {
+        energiaObj[pk.v] = 1; vflash[pk.v] = ahora;
+        // la carga salta por las aristas a los vecinos, como una descarga
+        for (let bit = 0; bit < 4; bit++) { const nb = pk.v ^ (1 << bit); vflash[nb] = Math.max(vflash[nb], ahora + 100 + bit * 45); }
+        ondas.push({ x: vt.x, y: vt.y, t0: ahora, dur: 650, r: 46 });
+      } else {
+        for (let k = 0; k < 8; k++) particulas.push({ x: p.x, y: p.y, vx: (Math.random() - .5) * 60, vy: (Math.random() - .7) * 40, t0: ahora, dur: 600, b: .8, col: CIAN });
+      }
+      return false;
+    }
+    const k = suave(u);
+    for (let t = 0; t < 8; t++) {
+      const kk = Math.max(0, k - t * 0.03), x = a.x + (b.x - a.x) * kk, y = a.y + (b.y - a.y) * kk;
+      chispa(x, y, 12 - t * 1.2, pk.dir > 0 ? CIAN : mezcla(CIAN, ROJO, .35), (1 - t / 8) * .95);
+    }
+    return true;
+  });
+  // partículas (absorción, restos al quitar)
+  particulas = particulas.filter((pt) => {
+    const u = (ahora - pt.t0) / pt.dur; if (u < 0) return true; if (u >= 1) { if (pt.alNucleo) latido = ahora; return false; }
+    let x, y;
+    if (pt.alNucleo) { const k = salida(u), dx = n.x - pt.x, dy = n.y - pt.y, ar = Math.sin(Math.PI * k) * pt.curva; x = pt.x + dx * k - dy * ar; y = pt.y + dy * k + dx * ar; }
+    else { x = pt.x + pt.vx * u; y = pt.y + pt.vy * u + 60 * u * u; }
+    chispa(x, y, 6, pt.col || CIAN, pt.b * (pt.alNucleo ? 1 : 1 - u)); return true;
+  });
+}
+requestAnimationFrame(cuadro);
+
+function absorber(els) {
+  const ahora = performance.now();
+  for (const el of els) { const r = el.getBoundingClientRect(); if (!r.width) continue; const n = Math.min(36, Math.max(6, Math.round((r.width + r.height) / 40)));
+    for (let i = 0; i < n; i++) { const u = Math.random(), l = Math.floor(Math.random() * 4); particulas.push({ alNucleo: true, x: l === 1 ? r.right : l === 3 ? r.left : r.left + u * r.width, y: l === 0 ? r.top : l === 2 ? r.bottom : r.top + u * r.height, t0: ahora + Math.random() * 220, dur: 480 + Math.random() * 260, curva: (Math.random() - .5) * .4, b: .5 + Math.random() * .5 }); } }
+}
+function ignicion(fuerte = 1) { const n = nucleoAhora(), t = performance.now(); latido = t; destello = .9 * fuerte; ondas.push({ x: n.x, y: n.y, t0: t, dur: 900 }, { x: n.x, y: n.y, t0: t + 120, dur: 900 }); }
+
+/* ===================================================================
+   Lo que dice D.A.R.K., el menú, el director
+   =================================================================== */
+const sub = document.getElementById("subtitulo"), dicho = document.getElementById("dicho"), escena = document.getElementById("escena");
+let turno = 0;
+function recolocarSubtitulo() { const a = pose.a, R = radio(a.s); sub.style.left = a.x + "px"; sub.style.top = a.y + R * 1.25 + 26 + "px"; sub.classList.toggle("ancho", pose.nombre !== "lado"); }
+function decir(texto) { const mio = ++turno, dur = Math.max(1200, texto.length * 46), t0 = performance.now();
+  return new Promise((ok) => { const paso = () => { if (mio !== turno) return ok(); const p = (performance.now() - t0) / (dur / VEL()); dicho.textContent = descifrar(texto, p); if (p < 1) requestAnimationFrame(paso); else { dicho.textContent = texto; ok(); } }; paso(); }); }
+const caja = (x0, y0, x1, y1) => `left:${x0}vw;top:${y0}vh;width:${x1 - x0}vw;height:${y1 - y0}vh`;
+function crearMenu(estilo, html) { const m = document.createElement("div"); m.className = "menu"; m.setAttribute("style", estilo); m.innerHTML = html; escena.appendChild(m); return m; }
+async function construir(m) {
+  const r = m.getBoundingClientRect(), c = 16, w = r.width, h = r.height, NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "marco"); svg.setAttribute("width", w); svg.setAttribute("height", h);
+  const pol = document.createElementNS(NS, "polygon"); pol.setAttribute("pathLength", 1); pol.setAttribute("points", `${c},.6 ${w - c},.6 ${w - .6},${c} ${w - .6},${h - c} ${w - c},${h - .6} ${c},${h - .6} .6,${h - c} .6,${c}`);
+  svg.appendChild(pol); m.prepend(svg);
+  m.querySelectorAll(".pieza").forEach((p, i) => (p.style.transitionDelay = 250 + i * 90 + "ms"));
+  const tit = $("h2", m), tx = tit?.textContent ?? ""; if (tit) tit.textContent = "";
+  requestAnimationFrame(() => (pol.style.strokeDashoffset = 0)); await espera(320); m.classList.add("visible");
+  if (tit) { const t0 = performance.now(); const f = () => { const p = (performance.now() - t0) / 420; tit.textContent = descifrar(tx, p); if (p < 1) requestAnimationFrame(f); else tit.textContent = tx; }; f(); }
+}
+async function deshacer() { const ms = [...escena.querySelectorAll(".menu")]; if (!ms.length) return; absorber([...escena.querySelectorAll(".pieza"), ...ms]); ms.forEach((m) => m.classList.add("sale")); await espera(260); escena.innerHTML = ""; await espera(380); }
+const botones = (l) => `<div class="acciones pieza">${l.map(([t, a, c]) => `<button class="boton ${c || ""}" data-a="${a}">${t}</button>`).join("")}</div>`;
+function enlazar(raiz) { raiz.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); accion(b.dataset.a); })); }
+
+/* ===================================================================
+   Las escenas
+   =================================================================== */
+const TOTAL_MB = () => COMP.filter((c) => elegidos[c.id]).reduce((s, c) => s + c.mb, 0);
+let pausado = false, detallesAbiertos = false, acepta = false;
+const tablaComp = () => `<table class="comp">${COMP.map((c) => `<tr><td>${c.nombre}${c.op ? '<span class="op mono">OPCIONAL</span>' : ""}</td><td>${gb(c.mb)}</td><td>${c.lic}</td><td class="tenue">${c.origen}</td><td style="text-align:right"><input type="checkbox" data-c="${c.id}" ${elegidos[c.id] ? "checked" : ""} ${c.op ? "" : "disabled"} /></td></tr>`).join("")}</table>`;
+
+const ESCENAS = {
+  despertar: { pose: "centro", centro: true, guia: "Voy a instalarme en su equipo. Antes, déjeme mirar qué veo.", extra: [], ign: true },
+  equipo: {
+    pose: "lado", guia: "Esto es lo que veo de su equipo. Con ello le propongo lo que instalar: lo demás lo decide usted solo si quiere.",
+    menus: () => [crearMenu(caja(36, 8, 94, 90), `<div class="barrido"></div><span class="etiqueta mono pieza">SU EQUIPO</span><h2>Lectura del hardware</h2>
+      <div class="pieza"><div class="fila" style="border:0;padding-bottom:0"><span>Memoria</span><b>16 GB</b></div><div class="barra"><i data-v="62"></i></div></div>
+      <div class="pieza"><div class="fila" style="border:0;padding-bottom:0"><span>Gráfica · RTX 3060</span><b>6 GB</b></div><div class="barra"><i data-v="45"></i></div></div>
+      <div class="pieza"><div class="fila" style="border:0;padding-bottom:0"><span>Disco libre en C:</span><b>212 GB</b></div><div class="barra"><i data-v="78"></i></div></div>
+      <div class="perfil pieza"><b>Le propongo la instalación equilibrada</b><br><span class="tenue">Ocupa ${gb(TOTAL_MB())} e incluye la voz, el oído y un modelo para pensar en su equipo. Es una recomendación, no una garantía.</span></div>
+      ${botones([["Ver detalles", "detalles"], ["Continuar", "siguiente", "principal"]])}`)],
+    despues: (m) => { m.querySelectorAll(".barra i").forEach((b, i) => setTimeout(() => (b.style.width = b.dataset.v + "%"), 700 + i * 380)); setTimeout(() => $(".perfil", m)?.classList.add("encendido"), 2000); },
+  },
+  condiciones: {
+    pose: "lado", guia: "Antes de instalar, lo que debe saber. Todo queda en su equipo y puede quitarme cuando quiera.",
+    menus: () => [crearMenu(caja(36, 6, 94, 92), `<span class="etiqueta mono pieza">CONDICIONES</span><h2>Antes de instalar</h2>
+      <div class="condiciones pieza">D.A.R.K. se instala en su equipo y funciona sin conexión salvo lo que usted conecte (por ejemplo, Google). No envía su voz, su cámara ni sus archivos a ningún sitio sin que usted lo elija. Los componentes de terceros se descargan de sus orígenes oficiales y se verifican con su huella antes de instalarse; sus licencias se listan en «Ver detalles». Puede reparar o quitar D.A.R.K. cuando quiera desde este mismo instalador.</div>
+      <label class="casilla pieza"><input type="checkbox" id="acepto" ${acepta ? "checked" : ""} /><span><b>He leído y acepto las condiciones</b><span class="tenue">Versión Usuario v2 · huella 9F3A·C21E·77B0</span></span></label>
+      <div class="pieza"><button class="enlace" data-a="detalles">Ver detalles: componentes, orígenes y licencias</button></div>
+      ${botones([["Atrás", "atras"], ["Instalar", "siguiente", "principal grande"]])}`)],
+    despues: (m) => { const c = $("#acepto", m), b = $("[data-a=siguiente]", m); b.disabled = !acepta; c.addEventListener("change", () => { acepta = c.checked; b.disabled = !acepta; }); },
+  },
+  instalando: { pose: "centro", guia: "Empiezo. Cada pieza que llega se une a mí; cuando estén todas, estaré completo.", progreso: true, nodos: true },
+  listo: { pose: "centro", guia: "Ya estoy completo, señor. Abra D.A.R.K. cuando quiera: el primer arranque le guiará.", centro: [["Abrir D.A.R.K.", "abrir", "principal grande"]], ign: true },
+  reparar: { pose: "centro", guia: "Revisé mis piezas. Dos están dañadas: las vuelvo a descargar si me lo permite.", nodos: true, danados: ["voz", "interfaz"], centro: [["Reparar", "reparar", "principal grande"]] },
+  reparado: { pose: "centro", guia: "Reparado. Todas mis piezas están en orden.", centro: [["Abrir D.A.R.K.", "abrir", "principal grande"]], ign: true, nodos: true },
+  quitar: {
+    pose: "lado", guia: "Puedo quitarme de su equipo. Dígame qué conserva y me despido.",
+    menus: () => [crearMenu(caja(36, 8, 94, 90), `<span class="etiqueta mono pieza">DESINSTALAR</span><h2>¿Qué conservo?</h2>
+      <label class="casilla pieza"><input type="checkbox" checked /><span><b>Mi configuración y mis preferencias</b><span class="tenue">Trato, voz elegida, conexiones. Por si me vuelve a instalar.</span></span></label>
+      <label class="casilla pieza"><input type="checkbox" /><span><b>Las voces y los modelos descargados</b><span class="tenue">Ocupan 5,3 GB; son lo más pesado.</span></span></label>
+      <label class="casilla pieza"><input type="checkbox" /><span><b>Mi memoria y mis recuerdos</b><span class="tenue">Cifrados en su equipo. Si no los conserva, se borran.</span></span></label>
+      ${botones([["Cancelar", "atras"], ["Desinstalar", "desinstalar", "peligro grande"]])}`)],
+  },
+  quitando: { pose: "centro", guia: "Me despido de su equipo, pieza a pieza.", progreso: true, nodos: true },
+  adios: { pose: "centro", guia: "Hasta pronto, señor. Gracias por haberme tenido.", centro: [["Cerrar", "cerrar"]] },
+};
+
+const FLUJOS = { instalar: ["despertar", "equipo", "condiciones", "instalando", "listo"], reparar: ["reparar", "reparado"], desinstalar: ["quitar", "quitando", "adios"] };
+
+let actual = null, ocupado = false;
+async function ir(id) {
+  if (ocupado) return; ocupado = true;
+  document.getElementById("acciones").innerHTML = ""; dicho.textContent = ""; turno++; sub.style.opacity = 1;
+  document.getElementById("progreso").classList.remove("visible", "error");
+  await deshacer();
+  actual = id; const esc = ESCENAS[id];
+  document.getElementById("info").textContent = modo + " · " + id; document.getElementById("saltar").value = id;
+  if (!["instalando", "quitando", "reparar", "reparado", "listo"].includes(id)) { nodosVisibles = false; }
+  await moverNucleo(esc.pose);
+  if (esc.ign) { if (id === "despertar") carga = .35; ignicion(id === "listo" || id === "reparado" ? 1.2 : .7); }
+  // La energía de los vértices solo rige donde hay componentes; el resto usa la carga del núcleo.
+  usarEnergia = ["instalando", "quitar", "quitando", "reparar", "reparado", "listo"].includes(id);
+  if (usarEnergia && id !== "instalando" && id !== "reparar") { ponerEnergia(1); presenciaNucleo = 1; paquetes = []; }
+  if (id === "quitar") { carga = 1; aristasVisibles = 1; }   // D.A.R.K. está instalado: el núcleo está completo
+  if (id === "despertar") { carga = 0; aristasVisibles = 1; await espera(300); ignicion(.7); carga = .5; }
+  const menus = esc.menus ? esc.menus() : []; menus.forEach(enlazar);
+  const habla = decir(esc.guia);
+  for (const m of menus) { await construir(m); esc.despues?.(m); }
+  ocupado = false;
+  if (id === "instalando") { const c = document.getElementById("acciones"); c.innerHTML = `<button class="boton" data-a="pausa">Pausar</button>`; enlazar(c); instalar(); } else if (id === "quitando") quitar(); else if (id === "reparar") prepararReparar(); else if (id === "reparado") { estadoTodos("listo", 1); carga = 1; }
+  else if (id === "listo") { carga = 1; }
+  await habla;
+  // Con el progreso en marcha, el espacio es de las piezas y del porcentaje.
+  if (esc.progreso && actual === id) { await espera(1500); if (actual === id) sub.style.opacity = 0; }
+  if (esc.centro && esc.centro !== true && actual === id) { const c = document.getElementById("acciones"); c.innerHTML = esc.centro.map(([t, a, k]) => `<button class="boton ${k || ""}" data-a="${a}">${t}</button>`).join(""); enlazar(c); }
+  if (id === "despertar" && actual === id) { const c = document.getElementById("acciones"); c.innerHTML = `<button class="boton principal" data-a="siguiente">Continuar</button>`; enlazar(c); }
+}
+function estadoTodos(est, linea) { COMP.forEach((c) => { estadoDe[c.id] = { est, frac: est === "listo" ? 1 : 0, linea }; }); }
+
+function accion(a) {
+  const flujo = FLUJOS[modo], i = flujo.indexOf(actual);
+  if (a === "siguiente") ir(flujo[i + 1]);
+  else if (a === "atras") ir(flujo[Math.max(0, i - 1)]);
+  else if (a === "detalles") abrirDetalles();
+  else if (a === "pausa") { pausado = !pausado; $("[data-a=pausa]").textContent = pausado ? "Reanudar" : "Pausar"; }
+  else if (a === "desinstalar") ir("quitando");
+  else if (a === "reparar") repararAhora();
+  else if (a === "abrir") abrirDark();
+  else if (a === "cerrar") { document.getElementById("info").textContent = "(el instalador se cierra)"; }
+}
+
+/* Ver detalles: la lista técnica, a demanda. */
+async function abrirDetalles() {
+  const previo = [...escena.querySelectorAll(".menu")];
+  const m = crearMenu(caja(30, 6, 96, 94), `<span class="etiqueta mono pieza">DETALLES</span><h2>Qué se instala y de dónde</h2><div class="pieza">${tablaComp()}</div><p class="tenue pieza">Los opcionales se pueden quitar ahora. Cada descarga se verifica con su huella antes de instalarse.</p>${botones([["Cerrar", "cerrar-det", "principal"]])}`);
+  m.style.zIndex = 5; m.style.background = "rgba(4,9,15,.96)";
+  m.querySelectorAll("input[data-c]").forEach((c) => c.addEventListener("change", () => (elegidos[c.dataset.c] = c.checked)));
+  m.querySelector("[data-a]").addEventListener("click", async () => { m.classList.remove("visible"); m.classList.add("sale"); await espera(260); m.remove(); });
+  await construir(m);
+}
+
+/* La instalación: cada componente se descarga, se verifica y se une al núcleo. */
+async function instalar() {
+  const lista = COMP.filter((c) => elegidos[c.id]);
+  lista.forEach((c) => (estadoDe[c.id] = { est: "pendiente", frac: 0, linea: 0 }));
+  carga = .08; aristasVisibles = 1; nodosVisibles = true; paquetes = []; presenciaNucleo = 1; ponerEnergia(0.07);
+  const prog = document.getElementById("progreso"); prog.classList.add("visible");
+  const total = TOTAL_MB(); let hecho = 0, fallado = false;
+  const poner = (pct, frase, det) => { document.getElementById("pct").innerHTML = `${Math.round(pct)}<small>%</small>`; document.getElementById("frase").textContent = frase; document.getElementById("detalle").textContent = det; };
+  for (const c of lista) {
+    if (actual !== "instalando") return;
+    const e = estadoDe[c.id]; e.est = "descargando";
+    const dur = clamp(c.mb / 160, 0.9, 3.4) * 1000;
+    let t0 = performance.now(), consumido = 0;
+    while (e.frac < 1) {
+      if (actual !== "instalando") return;
+      await new Promise((r) => requestAnimationFrame(r));
+      const ahora = performance.now(), dt = ahora - t0; t0 = ahora;
+      if (pausado) { poner((hecho / total) * 100, "En pausa. Lo descargado se conserva.", "PULSE REANUDAR"); continue; }
+      consumido += dt * VEL(); e.frac = Math.min(1, consumido / dur);
+      if (document.getElementById("fallo").checked && !fallado && c.id === "voz" && e.frac > .5) {
+        fallado = true; e.est = "error"; prog.classList.add("error");
+        for (let s = 3; s > 0; s--) { poner(((hecho + c.mb * e.frac) / total) * 100, `No pude descargar «${c.nombre}»: se cortó la conexión. Reintento en ${s} s…`, "LO DESCARGADO SE CONSERVA"); await espera(1000); }
+        prog.classList.remove("error"); e.est = "descargando"; continue;
+      }
+      poner(((hecho + c.mb * e.frac) / total) * 100, c.frase + "…", `${gb(hecho + c.mb * e.frac)} DE ${gb(total)}`);
+    }
+    e.est = "verificando"; poner((hecho + c.mb) / total * 100, "Comprobando que «" + c.nombre + "» está intacto…", "HUELLA SHA-256"); await espera(650);
+    e.est = "listo"; hecho += c.mb; latido = performance.now();
+    const l0 = performance.now(); (function estira() { const u = (performance.now() - l0) / (600 / VEL()); e.linea = suave(u); if (u < 1) requestAnimationFrame(estira); })();
+    carga = .1 + .9 * (hecho / total);
+    // la energía del componente viaja por su haz hasta sus vértices y los enciende
+    await espera(enviarEnergia(lista.indexOf(c), +1) * 0.7);
+  }
+  energiaObj.fill(1); poner(100, "Todo está en su sitio.", `${gb(total)} INSTALADOS`); carga = 1; await espera(1200);
+  if (actual === "instalando") ir("listo");
+}
+
+/* Reparar: las piezas dañadas se vuelven a descargar. */
+function prepararReparar() {
+  const lista = elegidosLista(); paquetes = []; presenciaNucleo = 1;
+  lista.forEach((c) => (estadoDe[c.id] = { est: ESCENAS.reparar.danados.includes(c.id) ? "danado" : "listo", frac: 0, linea: 1 }));
+  // los vértices de las piezas dañadas se apagan; el resto del núcleo sigue encendido
+  for (let v = 0; v < 16; v++) { const dueno = lista[v % lista.length]; energia[v] = energiaObj[v] = estadoDe[dueno.id].est === "danado" ? 0.1 : 1; }
+  carga = .85; nodosVisibles = true; document.getElementById("progreso").classList.remove("visible");
+}
+async function repararAhora() {
+  document.getElementById("acciones").innerHTML = ""; const prog = document.getElementById("progreso"); prog.classList.add("visible");
+  const danadas = COMP.filter((c) => estadoDe[c.id]?.est === "danado"), total = danadas.reduce((s, c) => s + c.mb, 0); let hecho = 0;
+  for (const c of danadas) {
+    const e = estadoDe[c.id]; e.est = "descargando"; e.linea = 0.3; const dur = 1600 / VEL(); const t0 = performance.now();
+    while (e.frac < 1) { await new Promise((r) => requestAnimationFrame(r)); e.frac = clamp((performance.now() - t0) / dur);
+      document.getElementById("pct").innerHTML = `${Math.round(((hecho + c.mb * e.frac) / total) * 100)}<small>%</small>`; document.getElementById("frase").textContent = `Volviendo a descargar «${c.nombre}»…`; document.getElementById("detalle").textContent = "REPARANDO"; }
+    e.est = "verificando"; await espera(600); e.est = "listo"; e.linea = 1; hecho += c.mb; latido = performance.now(); carga = 1;
+    await espera(enviarEnergia(elegidosLista().indexOf(c), +1) * 0.7);
+  }
+  document.getElementById("frase").textContent = "Reparado."; await espera(700); if (actual === "reparar") ir("reparado");
+}
+
+/* Quitar: el núcleo se desarma, línea a línea, y sus puntos se apagan. */
+async function quitar() {
+  const lista = elegidosLista(); lista.forEach((c) => (estadoDe[c.id] = { est: "listo", frac: 1, linea: 1 }));
+  carga = 1; aristasVisibles = 1; nodosVisibles = true; paquetes = []; presenciaNucleo = 1; ponerEnergia(1);
+  const prog = document.getElementById("progreso"); prog.classList.add("visible");
+  for (let i = lista.length - 1; i >= 0; i--) {
+    if (actual !== "quitando") return;
+    const c = lista[i], e = estadoDe[c.id], p = posNodo(i, lista.length);
+    document.getElementById("pct").innerHTML = `${Math.round((i / lista.length) * 100)}<small>%</small>`; document.getElementById("frase").textContent = `Quitando «${c.nombre}»…`; document.getElementById("detalle").textContent = "DESINSTALANDO";
+    // la energía sale de sus vértices y vuelve al punto, que se apaga
+    const dur = enviarEnergia(i, -1);
+    await espera(dur * 0.85);
+    const t0 = performance.now(); (function retira() { const u = (performance.now() - t0) / (400 / VEL()); e.linea = 1 - suave(u); if (u < 1) requestAnimationFrame(retira); })();
+    await espera(420); e.est = "quitado";
+    for (let k = 0; k < 14; k++) particulas.push({ x: p.x, y: p.y, vx: (Math.random() - .5) * 80, vy: (Math.random() - .8) * 50, t0: performance.now() + Math.random() * 80, dur: 700, b: .8, col: CIAN });
+    await espera(300);
+  }
+  document.getElementById("frase").textContent = "Solo queda lo que usted quiso conservar."; await espera(900);
+  const n = nucleoAhora(); for (let k = 0; k < 40; k++) particulas.push({ x: n.x + (Math.random() - .5) * 120, y: n.y + (Math.random() - .5) * 120, vx: (Math.random() - .5) * 160, vy: (Math.random() - .8) * 90, t0: performance.now() + Math.random() * 300, dur: 1100, b: .9 });
+  // el núcleo, ya sin energía, se disuelve
+  const t1 = performance.now(); await new Promise((ok) => (function f() { const u = (performance.now() - t1) / (900 / VEL()); presenciaNucleo = 1 - suave(u); if (u < 1) requestAnimationFrame(f); else ok(); })());
+  carga = 0; nodosVisibles = false; prog.classList.remove("visible"); await espera(500);
+  if (actual === "quitando") ir("adios");
+}
+
+/* Abrir D.A.R.K.: el núcleo se funde en la ignición del arranque. */
+async function abrirDark() {
+  document.getElementById("acciones").innerHTML = ""; ignicion(2); await espera(500);
+  const v = document.createElement("div"); v.style.cssText = "position:fixed;inset:0;z-index:20;background:#fff;opacity:0;transition:opacity 900ms ease;display:flex;align-items:center;justify-content:center;color:#021018;font:300 14px ui-monospace,Consolas,monospace;letter-spacing:.3em";
+  v.textContent = "→ IGNICIÓN DEL ARRANQUE"; document.body.appendChild(v); requestAnimationFrame(() => (v.style.opacity = 1)); await espera(2200); v.style.opacity = 0; await espera(900); v.remove();
+}
+
+/* ===================================================================
+   Controles
+   =================================================================== */
+const sel = document.getElementById("saltar");
+const rellenar = () => { sel.innerHTML = ""; FLUJOS[modo].forEach((id) => sel.add(new Option(id, id))); };
+document.getElementById("modo").addEventListener("change", (e) => { modo = e.target.value; rellenar(); reiniciar(); });
+sel.addEventListener("change", () => { ocupado = false; ir(sel.value); });
+function reiniciar() { ocupado = false; pausado = false; acepta = false; carga = 0; aristasVisibles = 1; nodosVisibles = false; for (const k in estadoDe) delete estadoDe[k]; pose = { de: POSES.centro(), a: POSES.centro(), t0: 0, dur: 1, nombre: "centro" }; ir(FLUJOS[modo][0]); }
+document.getElementById("reiniciar").addEventListener("click", reiniciar);
+addEventListener("keydown", (e) => { if (e.key === " " && actual === "instalando") { e.preventDefault(); pausado = !pausado; } });
+rellenar(); pose = { de: POSES.centro(), a: POSES.centro(), t0: 0, dur: 1, nombre: "centro" }; recolocarSubtitulo(); ir("despertar");
+</script>
+</body>
+</html>

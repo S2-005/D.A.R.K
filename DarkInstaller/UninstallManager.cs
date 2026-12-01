@@ -57,19 +57,54 @@ internal static class UninstallManager
             : Path.GetFullPath(path);
     }
 
+    /// <summary>Lo que se va a quitar: la carpeta de la aplicación y las copias de versiones anteriores.</summary>
+    internal sealed record PlanDesinstalacion(string InstallRoot, IReadOnlyList<string> Anteriores);
+
+    /// <summary>Lee el registro y comprueba que lo registrado es una instalación de D.A.R.K.; no toca nada.</summary>
+    internal static PlanDesinstalacion Preparar()
+    {
+        using var entry = Registry.CurrentUser.OpenSubKey(RegistryPath, writable: false)
+            ?? throw new InvalidOperationException("No se encontró el registro de instalación de D.A.R.K.");
+        var rawPath = entry.GetValue("InstallLocation") as string;
+        if (string.IsNullOrWhiteSpace(rawPath))
+            throw new InvalidDataException("El registro de instalación no contiene una ruta válida.");
+        var installRoot = Path.GetFullPath(rawPath);
+        ValidateInstallRoot(installRoot);
+        return new PlanDesinstalacion(installRoot, FindPreviousInstallBackups(installRoot));
+    }
+
+    /// <summary>
+    /// Quita la aplicación. `paso(id, fase)` avisa de cada tramo («haciendo» y «listo»): cerrar, inicio, aplicacion,
+    /// anteriores y limpieza. Bloquea: llámalo desde un hilo de trabajo.
+    /// </summary>
+    internal static void Ejecutar(PlanDesinstalacion plan, Action<string, string> paso)
+    {
+        void Tramo(string id, Action accion) { paso(id, "haciendo"); accion(); paso(id, "listo"); }
+        var installRoot = plan.InstallRoot;
+        var previousInstallRoots = plan.Anteriores;
+        Tramo("cerrar", () =>
+        {
+            EnsureInstalledAppIsStopped(installRoot);
+            foreach (var previousInstallRoot in previousInstallRoots) EnsureInstalledAppIsStopped(previousInstallRoot);
+        });
+        // Que no intente abrirse al encender el equipo una aplicación que ya no existe.
+        Tramo("inicio", () => InicioConWindows.Fijar(null, activo: false));
+        foreach (var removalRoot in new[] { installRoot }.Concat(previousInstallRoots).Append(GetUninstallerDirectory()))
+            EnsureNoReparsePointsBelow(removalRoot);
+        // Primero se quita la aplicacion, con resultado visible. El desinstalador y la clave de
+        // "Aplicaciones instaladas" se conservan si algo falla, para poder reintentar.
+        Tramo("aplicacion", () => RemoveFolderWithRetries(installRoot));
+        Tramo("anteriores", () => { foreach (var folder in previousInstallRoots) RemoveFolderWithRetries(folder); });
+        Tramo("limpieza", () => ScheduleRemoval([], GetUninstallerDirectory()));
+    }
+
     public static int Run()
     {
         try
         {
-            using var entry = Registry.CurrentUser.OpenSubKey(RegistryPath, writable: false)
-                ?? throw new InvalidOperationException("No se encontró el registro de instalación de D.A.R.K.");
-            var rawPath = entry.GetValue("InstallLocation") as string;
-            if (string.IsNullOrWhiteSpace(rawPath))
-                throw new InvalidDataException("El registro de instalación no contiene una ruta válida.");
-
-            var installRoot = Path.GetFullPath(rawPath);
-            ValidateInstallRoot(installRoot);
-            var previousInstallRoots = FindPreviousInstallBackups(installRoot);
+            var plan = Preparar();
+            var installRoot = plan.InstallRoot;
+            var previousInstallRoots = plan.Anteriores;
             var message = "Se quitarán los archivos de la aplicación D.A.R.K. de esta carpeta:\n\n"
                 + installRoot
                 + (previousInstallRoots.Count == 0 ? "" : "\n\nTambién se quitarán estas copias de versiones anteriores:\n"
@@ -81,18 +116,7 @@ internal static class UninstallManager
                     MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 return 0;
 
-            EnsureInstalledAppIsStopped(installRoot);
-            // Que no intente abrirse al encender el equipo una aplicación que ya no existe.
-            InicioConWindows.Fijar(null, activo: false);
-            foreach (var previousInstallRoot in previousInstallRoots) EnsureInstalledAppIsStopped(previousInstallRoot);
-            foreach (var removalRoot in new[] { installRoot }.Concat(previousInstallRoots).Append(GetUninstallerDirectory()))
-                EnsureNoReparsePointsBelow(removalRoot);
-            // Primero se quita la aplicacion, aqui mismo y con resultado visible. El desinstalador y
-            // la clave de "Aplicaciones instaladas" se conservan si algo falla, para poder reintentar
-            // (antes se borraban a la vez y quedaba una entrada que apuntaba a un archivo inexistente).
-            foreach (var folder in new[] { installRoot }.Concat(previousInstallRoots))
-                RemoveFolderWithRetries(folder);
-            ScheduleRemoval([], GetUninstallerDirectory());
+            Ejecutar(plan, (_, _) => { });
             MessageBox.Show("D.A.R.K. se desinstaló.\n\nSe conservaron tu configuración, tareas, modelos y logs en %LOCALAPPDATA%\\DARK.",
                 "Desinstalar D.A.R.K.", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;

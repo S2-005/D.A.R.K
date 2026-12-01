@@ -4,6 +4,7 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);MSB3277</NoWarn>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>DarkInstaller</AssemblyName>
     <RootNamespace>DarkInstaller</RootNamespace>
@@ -25,6 +26,8 @@
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3719.77" />
+    <EmbeddedResource Include="ui\instalador.html" LogicalName="DarkInstaller.ui.html" />
     <ProjectReference Include="..\DarkSetup\DarkSetup.csproj" />
     <EmbeddedResource Include="$(InstallerManifestPublicKeyFile)" Condition="Exists('$(InstallerManifestPublicKeyFile)')" LogicalName="DarkInstaller.release-manifest-public.pem" />
     <EmbeddedResource Include="$(InstallerThirdPartyNotices)" Condition="'$(InstallerThirdPartyNotices)' != '' and Exists('$(InstallerThirdPartyNotices)')" LogicalName="DarkInstaller.third-party-notices.md" />

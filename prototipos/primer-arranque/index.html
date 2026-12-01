@@ -639,7 +639,7 @@ let muestra = null;
 function sonarMuestra(v, boton) {
   muestra?.pause();
   document.querySelectorAll(".voz .boton").forEach((b) => b.classList.remove("sonando"));
-  muestra = new Audio(`muestras/${v.id}.wav`);
+  muestra = new Audio(`../../dark_python/voz/muestras/${v.id}.wav`);
   boton.classList.add("sonando");
   const latir = setInterval(() => (latido = performance.now()), 380);
   const fin = () => { clearInterval(latir); boton.classList.remove("sonando"); };

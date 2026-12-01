@@ -141,3 +141,6 @@ config/conexiones.json
 aplicar_ronda2.py
 LIMPIEZA.md
 M0_INVENTORY.md
+
+# Capturas y registros de Playwright MCP
+.playwright-mcp/

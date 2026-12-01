@@ -9,7 +9,8 @@ import { SitiosMenu } from "@/components/SitiosMenu";
 import { RostroMenu } from "@/components/RostroMenu";
 import { CentroConfiguracion } from "@/components/CentroConfiguracion";
 import { CapacidadesInsignia } from "@/components/CapacidadesInsignia";
-import { GestosManos } from "@/components/GestosManos";
+import { EspejoGestos, GestosManos } from "@/components/GestosManos";
+import { modoEspejoDe, type ModoEspejo } from "@/lib/gestos/gestos-logica";
 import { LineaViva } from "@/components/LineaViva";
 import { Centinela } from "@/components/Centinela";
 import {
@@ -83,6 +84,7 @@ export function DarkOverlay({
   centinela = null,
   onAtenderCentinela,
   onDespertar,
+  espejoGestos: espejoDelCentro = "off",
   arranque: piezasArranque = null,
   sonido = false,
   desktopShown = false,
@@ -135,6 +137,8 @@ export function DarkOverlay({
   /** Pulsaron el centinela: despierta al Núcleo como decir «Dark». Devuelve
    * false si no llegó (sin enlace) y entonces no hay animación. */
   onDespertar?: (() => boolean) | undefined;
+  /** Cómo se muestra el espejo de gestos (Centro → Gestos). */
+  espejoGestos?: ModoEspejo;
   /** Estado de la infraestructura para el log de la ignición. */
   arranque?: PiezaArranque[] | null;
   /** Esta ventana es la que suena (no la secundaria ni la tele). */
@@ -203,13 +207,18 @@ export function DarkOverlay({
   // query mal escrita no saca los gestos de 127.0.0.1.
   const [mostrarManos, setMostrarManos] = useState(false);
   const [canal, setCanal] = useState(URL_GESTOS);
+  // `?espejo=auto|siempre` fuerza el espejo sin pasar por el Centro (pruebas).
+  const [espejoForzado, setEspejoForzado] = useState<ModoEspejo | null>(null);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setMostrarManos(params.get("gestos") === "manos");
+    const forzado = modoEspejoDe(params.get("espejo"));
+    setEspejoForzado(forzado === "off" ? null : forzado);
     const puerto = params.get("canal") ?? "";
     if (/^\d{2,5}$/.test(puerto)) setCanal(`ws://127.0.0.1:${puerto}`);
   }, []);
 
+  const espejoGestos = espejoForzado ?? espejoDelCentro;
   const locked = state === "lock";
   const showingResults = state === "showing_results";
 
@@ -304,7 +313,8 @@ export function DarkOverlay({
   // esconda tras el input. Que algo sea agarrable se decide solo por su
   // rectángulo: sin `data-agarrable` desaparece de `leerEntorno` y la mano no
   // lo encuentra, así que no hay que cancelar el agarre a mano.
-  const gestos = useGestos(canal, mostrarManos, !teleApagada, (e, entorno) => {
+  // El espejo pide el cuadro de la cámara al motor: lo mismo que el andamio.
+  const gestos = useGestos(canal, mostrarManos || espejoGestos !== "off", !teleApagada, (e, entorno) => {
     if (!specialistsHubActive || !hubArmado) return [];
     const ids = reclamoZona(e, entorno);
     if (ids.length > 0) zonaSujetaRef.current = true;
@@ -1120,6 +1130,9 @@ export function DarkOverlay({
           />
         )}
 
+        {!mostrarManos && espejoGestos !== "off" && (
+          <EspejoGestos modo={espejoGestos} estado={gestos.estado} cuadro={gestos.cuadro} />
+        )}
         {mostrarManos && (
           <GestosManos
             estado={gestos.estado}

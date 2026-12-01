@@ -46,6 +46,10 @@ _POR_DEFECTO: dict[str, Any] = {
         "accesoFacialActivo": False,
         "accesoFacial": {"umbral": 0.4, "ausenciaSeg": 7.0},
         "palabraActivacion": {"activa": True, "sensibilidad": 0.8},
+        # Cómo llama D.A.R.K. a la persona (ver nucleo/identidades/trato.py).
+        "trato": {"modo": "senor", "nombre": ""},
+        # El espejo del reconocimiento gestual: "off" | "auto" (al aparecer las manos) | "siempre".
+        "espejoGestos": "off",
         "vozEntrada": {"motor": None, "modeloWhisper": None},
     },
 }

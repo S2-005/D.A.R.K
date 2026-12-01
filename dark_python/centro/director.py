@@ -132,8 +132,9 @@ class DirectorCentro:
 
     # --------------------------------------------------------------- pantallas
     def _secciones_guiadas(self) -> list[str]:
-        """Las secciones que visita la ruta personalizada, en orden: claves, modelos, voces."""
-        orden = [SECCION_CLAVES, PREFIJO_BIBLIOTECA + "modelosPensamiento", PREFIJO_BIBLIOTECA + "voces"]
+        """Las secciones que visita la ruta personalizada, en orden: claves, modelos, voces, trato y gestos."""
+        orden = [SECCION_CLAVES, PREFIJO_BIBLIOTECA + "modelosPensamiento", PREFIJO_BIBLIOTECA + "voces",
+                 "trato", "gestos"]
         return [s for s in orden if self._seccion_valida(s)]
 
     def _pantallas(self) -> list[dict]:

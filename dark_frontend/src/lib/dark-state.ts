@@ -355,6 +355,8 @@ export type DarkPayload = {
   centinela?: CentinelaPayload | null;
   /** Estado de la infraestructura para el log de arranque de la ignición. */
   arranque?: PiezaArranque[] | null;
+  /** Cómo se muestra el espejo de gestos: "off" | "auto" | "siempre". */
+  espejoGestos?: string;
   /** ID de la interfaz visual activa (ej: 'tesseract', 'quantum-orb', etc.) */
   activeInterface?: string;
   /**

@@ -141,6 +141,11 @@ class PuertoOverlay(Protocol):
         cambio; `None` lo limpia."""
         ...
 
+    def set_espejo_gestos(self, modo: str) -> None:
+        """Publica cómo se muestra el espejo de los gestos: `"off"`, `"auto"` (al
+        aparecer las manos) o `"siempre"`. Con guarda de cambio."""
+        ...
+
     def iniciar_senal_tv(self, motivo: str = "") -> None:
         """Hay una orden dirigida al televisor; /tv puede reaccionar."""
         ...

@@ -148,6 +148,10 @@ class OverlayBridge:
             # interfaz. Como `desktopShown`, es del PC: la tele no tiene fondo
             # detrás de su ventana.
             "veilLowered": False,
+            # El espejo del reconocimiento gestual (Centro → Gestos): "off", "auto"
+            # (se ve al aparecer las manos) o "siempre". Es ajuste del PC: la tele
+            # no tiene cámara delante.
+            "espejoGestos": "off",
             # Cambio de contraseña por voz en curso: el bloqueo que viene es
             # la pantalla de CREAR contraseña, no la de verificarla.
             "passwordChange": False,
@@ -426,6 +430,15 @@ class OverlayBridge:
         self._state["arranque"] = piezas
         self._broadcast()
 
+    def set_espejo_gestos(self, modo: str) -> None:
+        """Publica cómo se muestra el espejo de los gestos. Con guarda de cambio;
+        un valor desconocido se queda en apagado."""
+        modo = modo if modo in ("off", "auto", "siempre") else "off"
+        if self._state.get("espejoGestos") == modo:
+            return
+        self._state["espejoGestos"] = modo
+        self._broadcast()
+
     def set_pantalla_completa(self, activa: bool) -> None:
         """Publica si hay una app a pantalla completa. Con guarda de cambio."""
         activa = bool(activa)
@@ -646,6 +659,7 @@ class OverlayBridge:
         base.pop("veilLowered", None)
         base.pop("fullscreenApp", None)
         base.pop("arranque", None)
+        base.pop("espejoGestos", None)
         base.pop("centinela", None)
         base.pop("pulso", None)
         activa = self.senal_tv_activa()

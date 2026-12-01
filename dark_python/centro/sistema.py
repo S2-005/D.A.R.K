@@ -90,7 +90,7 @@ class SeccionSistema:
         libre = self._libre()
         filas_info = [
             ["Versión de D.A.R.K.", leer_version(app)],
-            ["Canal", "Tester (versión de prueba, sin firma de publicación)"],
+            ["Canal", "Usuario"],
             ["Condiciones aceptadas",
              (f"versión {aceptacion.get('version')}" + (f", el {str(aceptacion.get('aceptadasEn'))[:10]}"
                                                          if aceptacion.get("aceptadasEn") else ""))

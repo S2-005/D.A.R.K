@@ -615,6 +615,7 @@ function Index() {
         centinela={bridge.centinela}
         onAtenderCentinela={bridge.sendCentinelaAtender}
         onDespertar={isSecondary ? undefined : bridge.sendDespertar}
+        espejoGestos={isSecondary ? "off" : bridge.espejoGestos}
         arranque={bridge.arranque}
         sonido={!isSecondary && esPuestoLocal()}
         desktopShown={bridge.desktopShown}

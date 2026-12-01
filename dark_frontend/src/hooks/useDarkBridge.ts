@@ -14,6 +14,7 @@ import {
 } from "@/lib/dark-state";
 import { sitioWebMensaje } from "@/lib/sitios-web";
 import type { CentinelaPayload, Pulso } from "@/lib/presencia/centinela";
+import { modoEspejoDe, type ModoEspejo } from "@/lib/gestos/gestos-logica";
 
 type ImageActionMode = "download" | "wallpaper" | "similar";
 
@@ -39,6 +40,8 @@ type Bridge = {
   sendCentinelaAtender: () => boolean;
   /** Pulsaron el centinela: lo mismo que decir «Dark». */
   sendDespertar: () => boolean;
+  /** Cómo se muestra el espejo de gestos (lo decide el Centro): off, auto o siempre. */
+  espejoGestos: ModoEspejo;
   /** Estado de la infraestructura para el log de arranque de la ignición. */
   arranque: PiezaArranque[] | null;
   /** ID de la interfaz visual activa transmitida por el puente */
@@ -358,6 +361,7 @@ export function useDarkBridge(url: string = resolveBridgeUrl()): Bridge {
       return true;
     },
     arranque: payload.arranque ?? null,
+    espejoGestos: modoEspejoDe(payload.espejoGestos),
     activeInterface: payload.activeInterface,
     desktopShown: payload.desktopShown ?? false,
     veilLowered: payload.veilLowered ?? false,

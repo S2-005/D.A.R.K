@@ -1131,3 +1131,81 @@ export function lecturaDeEstado(
   }
   return salida;
 }
+
+/* ===================================================================
+   El espejo de gestos (Centro → Gestos): la cámara tenue y la mano marcada
+   =================================================================== */
+
+/** Cómo se muestra el espejo: apagado, al aparecer las manos, o siempre. */
+export type ModoEspejo = "off" | "auto" | "siempre";
+
+/** Lo que tarda en irse el espejo cuando las manos dejan de verse (modo «auto»). */
+export const ESPEJO_GRACIA_MS = 1200;
+
+export function modoEspejoDe(valor: unknown): ModoEspejo {
+  return valor === "auto" || valor === "siempre" ? valor : "off";
+}
+
+/**
+ * ¿Se ve el espejo ahora? «Siempre» mientras los gestos estén armados; «auto»
+ * mientras haya manos y `ESPEJO_GRACIA_MS` después de la última; «off» nunca.
+ * `ultimaManoMs` es el instante en que se vio una mano por última vez (o
+ * `-Infinity` si no se vio ninguna).
+ */
+export function espejoVisible(
+  modo: ModoEspejo,
+  gestosActivos: boolean,
+  hayManos: boolean,
+  ultimaManoMs: number,
+  ahoraMs: number,
+): boolean {
+  if (modo === "off") return false;
+  if (modo === "siempre") return gestosActivos;
+  return hayManos || ahoraMs - ultimaManoMs < ESPEJO_GRACIA_MS;
+}
+
+export type PuntoMano = { x: number; y: number };
+
+/**
+ * La mano del espejo: una palma y cinco dedos de tres falanges (22 puntos, en
+ * píxeles). El motor da el centro de cada mano y si está cerrada; esto la
+ * dibuja de forma que se vea dónde está la palma respecto al objeto. Cerrada,
+ * los dedos se pliegan sobre la palma.
+ */
+export function puntosDeMano(
+  x: number,
+  y: number,
+  cerrada: boolean,
+  escala = 1,
+): { palma: PuntoMano[]; dedos: PuntoMano[][] } {
+  const palma = [
+    [-22, 14],
+    [22, 14],
+    [26, -8],
+    [-26, -8],
+    [0, 34],
+  ].map(([px, py]) => ({ x: x + px! * escala, y: y + py! * escala }));
+  const curl = cerrada ? 1 : 0;
+  const largos = [
+    [-62, 30],
+    [-24, 38],
+    [0, 42],
+    [22, 38],
+    [44, 31],
+  ] as const;
+  const dedos = largos.map(([grados, largo], i) => {
+    let px = x + (i - 2) * 11 * escala;
+    let py = y - 8 * escala;
+    let a = ((grados * Math.PI) / 180) * (1 - 0.6 * curl);
+    const falanges: PuntoMano[] = [{ x: px, y: py }];
+    for (let f = 0; f < 3; f++) {
+      const l = (largo / 3) * (1 - (0.35 * curl * (f + 1)) / 3) * escala;
+      a += curl * 0.9;
+      px += Math.sin(a) * l;
+      py -= Math.cos(a) * l;
+      falanges.push({ x: px, y: py });
+    }
+    return falanges;
+  });
+  return { palma, dedos };
+}

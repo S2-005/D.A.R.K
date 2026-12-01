@@ -1,0 +1,882 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Primer arranque — prototipo</title>
+<style>
+  :root {
+    --cian: #8fdcf2;
+    --cian-suave: rgba(143, 220, 242, 0.35);
+    --texto: rgba(214, 226, 236, 0.88);
+    --tenue: rgba(169, 190, 206, 0.6);
+    --relleno: rgba(6, 12, 20, 0.72);
+  }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 40%, #061019 0%, #020509 60%, #000 100%);
+    color: var(--texto);
+    font: 14px/1.5 system-ui, "Segoe UI", sans-serif;
+  }
+  canvas#nucleo { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+  /* Lo que dice D.A.R.K.: se descifra al ritmo de la voz. */
+  #subtitulo {
+    position: fixed; z-index: 3; width: 26vw; min-width: 220px;
+    translate: -50% 0; text-align: center;
+    font-size: 15px; line-height: 1.55; color: rgba(225, 236, 245, 0.92);
+    transition: left 600ms cubic-bezier(.2,.8,.2,1), top 600ms cubic-bezier(.2,.8,.2,1), opacity 250ms;
+  }
+  #subtitulo .quien { display: block; margin-bottom: 6px; font-size: 10px; letter-spacing: .28em; color: var(--cian); }
+  #oido { display: block; margin-top: 8px; font-size: 11px; color: var(--tenue); min-height: 1em; }
+  #accionesCentro { margin-top: 16px; display: flex; gap: 10px; justify-content: center; }
+
+  /* Las escenas: menús que se construyen ocupando la pantalla. */
+  #escena { position: fixed; inset: 0; z-index: 1; pointer-events: none; }
+  .menu {
+    position: absolute; pointer-events: auto; box-sizing: border-box;
+    padding: 34px 38px 28px;
+    background: var(--relleno);
+    clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px),
+                       calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
+    display: flex; flex-direction: column; gap: 14px;
+    opacity: 0; transition: opacity 300ms ease, background 300ms;
+  }
+  .menu.visible { opacity: 1; }
+  .menu.sale { opacity: 0; transition: opacity 220ms ease; }
+  .marco { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .marco polygon { fill: none; stroke: var(--cian); stroke-width: 1.2; opacity: .8; transition: stroke-dashoffset 700ms cubic-bezier(.6,0,.3,1); }
+  .etiqueta { font-size: 10px; letter-spacing: .3em; color: var(--cian); }
+  .menu h2 { margin: 0; font: 500 22px/1.2 system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: rgba(232, 242, 250, .95); }
+  .pieza { opacity: 0; translate: 0 10px; transition: opacity 380ms ease, translate 420ms cubic-bezier(.2,.8,.2,1); }
+  .visible .pieza { opacity: 1; translate: 0 0; }
+  .fila { display: flex; justify-content: space-between; gap: 18px; padding: 10px 0; border-bottom: 1px solid rgba(143, 220, 242, .1); }
+  .fila b { font-weight: 500; color: rgba(232, 242, 250, .95); }
+  .tenue { color: var(--tenue); font-size: 12px; }
+  .acciones { margin-top: auto; display: flex; gap: 10px; justify-content: flex-end; }
+  button.boton {
+    font: 500 11px/1 system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase;
+    color: var(--texto); background: rgba(143, 220, 242, .06);
+    border: 1px solid rgba(143, 220, 242, .28); padding: 11px 18px; cursor: pointer;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  }
+  button.boton:hover { background: rgba(143, 220, 242, .14); }
+  button.boton.principal { background: var(--cian); color: #021018; border-color: var(--cian); font-weight: 600; }
+
+  /* Tu equipo: el barrido que lee el hardware. */
+  .barrido { position: absolute; left: 0; right: 0; height: 2px; top: 0; background: linear-gradient(90deg, transparent, var(--cian), transparent); box-shadow: 0 0 18px var(--cian); opacity: 0; }
+  .visible .barrido { animation: barrer 1.4s ease-in-out 0.5s both; }
+  @keyframes barrer { 0% { top: 0; opacity: 0 } 10% { opacity: 1 } 90% { opacity: 1 } 100% { top: 100%; opacity: 0 } }
+  .barra { height: 4px; background: rgba(143, 220, 242, .12); margin-top: 8px; }
+  .barra i { display: block; height: 100%; width: 0; background: var(--cian); transition: width 900ms cubic-bezier(.2,.8,.2,1); }
+  .perfil { padding: 14px 16px; border: 1px solid rgba(143, 220, 242, .25); background: rgba(143, 220, 242, .05); transition: background 600ms, border-color 600ms; }
+  .perfil.encendido { background: rgba(143, 220, 242, .14); border-color: var(--cian); }
+
+  /* Ruta: dos mitades; la elegida se queda, la otra se disuelve. */
+  .mitad { cursor: pointer; }
+  .mitad:hover { background: rgba(10, 22, 34, .85); }
+  .mitad p { margin: 0; }
+  .grande { font: 300 40px/1 system-ui, sans-serif; color: var(--cian); }
+
+  .opcion { padding: 12px 14px; border: 1px solid rgba(143, 220, 242, .15); cursor: pointer; transition: background 200ms, border-color 200ms; }
+  .opcion:hover { border-color: rgba(143, 220, 242, .45); }
+  .opcion.elegida { border-color: var(--cian); background: rgba(143, 220, 242, .1); }
+  .opcion b { display: block; color: rgba(232, 242, 250, .95); font-weight: 500; }
+
+  /* Conexiones: los servicios cuelgan de Google como nodos. */
+  .grafo { position: relative; height: 230px; }
+  .grafo svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .grafo line { stroke: var(--cian); stroke-width: 1; opacity: .5; transition: stroke-dashoffset 600ms ease, opacity 300ms; }
+  .grafo line.apagada { opacity: .12; }
+  .nodo {
+    position: absolute; translate: -50% -50%; width: 96px; padding: 10px 6px; text-align: center; cursor: pointer;
+    border: 1px solid rgba(143, 220, 242, .3); background: rgba(4, 10, 16, .9); font-size: 12px; transition: border-color 200ms, background 200ms, opacity 300ms;
+  }
+  .nodo.apagado { opacity: .4; }
+  .nodo.centro { width: 110px; border-color: var(--cian); color: var(--cian); cursor: default; letter-spacing: .16em; font-size: 11px; }
+
+  .menu.compacto { gap: 7px; padding: 24px 30px 18px; }
+  .compacto .opcion { padding: 8px 12px; }
+  .compacto h2 { font-size: 19px; }
+  /* Voz de salida: una galería con muestra. */
+  .voz { display: flex; align-items: center; gap: 14px; }
+  .voz > div:first-child { flex: 1; }
+  .voz .etiq { font-size: 10px; letter-spacing: .14em; color: var(--cian); border: 1px solid rgba(143,220,242,.35); padding: 2px 6px; margin-left: 8px; vertical-align: middle; }
+  .voz button.boton { padding: 8px 12px; }
+  .voz button.boton.sonando { background: var(--cian); color: #021018; }
+  .aviso { margin: 0; min-height: 2.6em; font-size: 12px; color: rgba(224, 164, 88, .95); }
+
+  /* Trato: lo que se oirá. */
+  .previa { padding: 14px 16px; border: 1px dashed rgba(143, 220, 242, .3); font-size: 15px; color: rgba(232, 242, 250, .95); }
+  .previa .t { color: var(--cian); }
+  input.texto { font: inherit; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 12px; color: var(--texto); background: rgba(143, 220, 242, .05); border: 1px solid rgba(143, 220, 242, .3); outline: none; }
+  input.texto:focus { border-color: var(--cian); }
+
+  /* Espejo: la cámara de fondo, muy tenue y en espejo. */
+  #espejo { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0; z-index: 0; pointer-events: none; transition: opacity 500ms; filter: grayscale(.6) contrast(1.1); }
+  #espejoSim { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 500ms;
+    background: radial-gradient(ellipse at 50% 55%, rgba(143,220,242,.10), transparent 60%), repeating-linear-gradient(0deg, rgba(143,220,242,.05) 0 1px, transparent 1px 4px); }
+  .modo-espejo { display: flex; gap: 8px; }
+  .modo-espejo .opcion { flex: 1; }
+
+  /* Progreso: una fila discreta de puntos. */
+  #progreso { position: fixed; left: 50%; bottom: 4vh; translate: -50% 0; display: flex; gap: 14px; z-index: 3; }
+  #progreso span { width: 6px; height: 6px; background: rgba(143, 220, 242, .2); transition: background 300ms, box-shadow 300ms; }
+  #progreso span.hecho { background: rgba(143, 220, 242, .55); }
+  #progreso span.actual { background: var(--cian); box-shadow: 0 0 10px var(--cian); }
+
+  /* Controles del prototipo (no forman parte del diseño) */
+  #controles {
+    position: fixed; top: 12px; right: 12px; z-index: 10;
+    display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+    background: rgba(20, 24, 30, .9); border: 1px solid rgba(169, 190, 206, .18);
+    font: 11px ui-monospace, Consolas, monospace; opacity: .35; transition: opacity 200ms;
+  }
+  #controles:hover { opacity: 1; }
+  #controles label { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  #controles button { font: inherit; color: inherit; cursor: pointer; background: rgba(143,220,242,.08); border: 1px solid rgba(143,220,242,.3); padding: 5px 8px; }
+</style>
+</head>
+<body>
+<video id="espejo" autoplay muted playsinline></video>
+<div id="espejoSim"></div>
+<div id="escena"></div>
+<canvas id="nucleo"></canvas>
+<div id="subtitulo"><span class="quien mono">D.A.R.K.</span><span id="dicho"></span><span id="oido" class="mono"></span><div id="accionesCentro"></div></div>
+<div id="progreso"></div>
+
+<div id="controles">
+  <label>Escena <select id="saltar"></select></label>
+  <label>Voz (síntesis del navegador) <input id="voz" type="checkbox" checked /></label>
+  <label>Micrófono (órdenes por voz) <input id="micro" type="checkbox" /></label>
+  <button id="reiniciar">↺ Desde el principio</button>
+  <span id="info" style="color:rgba(169,190,206,.6)">—</span>
+</div>
+
+<script>
+"use strict";
+/* ===================================================================
+   Utilidades
+   =================================================================== */
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const suave = (x) => { const c = clamp(x); return c * c * (3 - 2 * c); };
+const salida = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const CIAN = [143, 220, 242], BLANCO = [235, 248, 255];
+const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+const $ = (sel, raiz = document) => raiz.querySelector(sel);
+const GLIFOS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>#+";
+function descifrar(texto, p) {
+  const fijas = Math.floor(clamp(p) * texto.length);
+  let s = texto.slice(0, fijas);
+  for (let i = fijas; i < Math.min(texto.length, fijas + 6); i++) s += " .,¿?¡!«»".includes(texto[i]) ? texto[i] : GLIFOS[Math.floor(Math.random() * GLIFOS.length)];
+  return s;
+}
+
+/* ===================================================================
+   El núcleo: el teseracto, que se aparta, vuelve y recoge los menús
+   =================================================================== */
+const lienzo = document.getElementById("nucleo");
+const ctx = lienzo.getContext("2d");
+let W = 0, H = 0;
+function medir() {
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  lienzo.width = W * dpr; lienzo.height = H * dpr;
+  lienzo.style.width = W + "px"; lienzo.style.height = H + "px";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", () => { medir(); recolocar(); });
+medir();
+
+const VERT = [];
+for (let i = 0; i < 16; i++) VERT.push([i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
+const ARIST = [];
+for (let i = 0; i < 16; i++) for (let b = 0; b < 4; b++) { const j = i ^ (1 << b); if (i < j) ARIST.push([i, j]); }
+function teseracto(giro, cx, cy, R) {
+  const a = giro, b = a * 0.62 + 0.4;
+  return VERT.map(([x, y, z, w]) => {
+    const x1 = x * Math.cos(a) - w * Math.sin(a), w1 = x * Math.sin(a) + w * Math.cos(a);
+    const y1 = y * Math.cos(b) - z * Math.sin(b), z1 = y * Math.sin(b) + z * Math.cos(b);
+    const k4 = 1 / (2.6 - w1), X = x1 * k4, Y = y1 * k4, Z = z1 * k4;
+    const k3 = 1 / (3.2 - Z);
+    return { x: cx + X * k3 * R * 3.4, y: cy + Y * k3 * R * 3.4, p: clamp((w1 + 1) / 2) };
+  });
+}
+
+/* Dónde está el núcleo: interpolado entre dos poses. */
+const POSES = {
+  centro: () => ({ x: W * 0.5, y: H * 0.4, s: 1 }),
+  lado: () => ({ x: W * 0.19, y: H * 0.38, s: 0.62 }),
+  arriba: () => ({ x: W * 0.5, y: H * 0.24, s: 0.5 }),
+  esquina: () => ({ x: W - 54, y: H - 88, s: 0.1 }),
+};
+let pose = { de: POSES.centro(), a: POSES.centro(), t0: 0, dur: 1, nombre: "centro" };
+function moverNucleo(nombre, dur = 650) {
+  pose = { de: nucleoAhora(), a: POSES[nombre](), t0: performance.now(), dur, nombre };
+  recolocarSubtitulo();
+  return espera(dur);
+}
+function nucleoAhora() {
+  if (agarre.activo) return { x: agarre.x, y: agarre.y, s: pose.a.s };
+  const k = suave((performance.now() - pose.t0) / pose.dur);
+  return { x: pose.de.x + (pose.a.x - pose.de.x) * k, y: pose.de.y + (pose.a.y - pose.de.y) * k, s: pose.de.s + (pose.a.s - pose.de.s) * k };
+}
+const radioNucleo = (s) => Math.min(W, H) * 0.17 * s;
+
+/* Partículas: los menús se deshacen en puntos que vuelven al núcleo. */
+let particulas = [];
+let latido = -10;       // performance.now() del último latido del núcleo
+let escuchaNivel = 0, escuchando = false;
+
+function absorber(elementos) {
+  const ahora = performance.now();
+  for (const el of elementos) {
+    const r = el.getBoundingClientRect();
+    if (!r.width) continue;
+    const n = Math.min(40, Math.max(6, Math.round((r.width + r.height) / 40)));
+    for (let i = 0; i < n; i++) {
+      const u = Math.random(), lado = Math.floor(Math.random() * 4);
+      const x = lado === 0 ? r.left + u * r.width : lado === 1 ? r.right : lado === 2 ? r.left + u * r.width : r.left;
+      const y = lado === 0 ? r.top : lado === 1 ? r.top + u * r.height : lado === 2 ? r.bottom : r.top + u * r.height;
+      particulas.push({ x, y, t0: ahora + Math.random() * 220, dur: 480 + Math.random() * 260, curva: (Math.random() - 0.5) * 0.4, b: 0.5 + Math.random() * 0.5 });
+    }
+  }
+}
+
+/* Una mano de puntos y líneas: palma, cinco dedos de tres falanges. */
+function dibujarMano(x, y, cerrada, alfa, cerca) {
+  const dedos = [[-62, 30], [-24, 38], [0, 42], [22, 38], [44, 31]];   // ángulo (grados desde arriba) y largo
+  const curl = cerrada ? 1 : 0;
+  const puntos = [];
+  const palma = [[-22, 14], [22, 14], [26, -8], [-26, -8], [0, 34]];
+  ctx.strokeStyle = rgba(CIAN, 0.55 * alfa); ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  palma.forEach(([px, py], i) => (i ? ctx.lineTo(x + px, y + py) : ctx.moveTo(x + px, y + py)));
+  ctx.closePath(); ctx.stroke();
+  puntos.push(...palma.map(([px, py]) => [x + px, y + py]));
+  dedos.forEach(([ang, largo], i) => {
+    let px = x + (i - 2) * 11, py = y - 8, a = (ang * Math.PI) / 180 * (1 - 0.6 * curl);
+    ctx.beginPath(); ctx.moveTo(px, py);
+    for (let f = 0; f < 3; f++) {
+      const l = (largo / 3) * (1 - 0.35 * curl * (f + 1) / 3);
+      a += curl * 0.9;
+      px += Math.sin(a) * l; py -= Math.cos(a) * l;
+      ctx.lineTo(px, py); puntos.push([px, py]);
+    }
+    ctx.stroke();
+  });
+  for (const [px, py] of puntos) {
+    const g = ctx.createRadialGradient(px, py, 0, px, py, 7);
+    g.addColorStop(0, rgba(BLANCO, 0.9 * alfa)); g.addColorStop(0.4, rgba(CIAN, 0.4 * alfa)); g.addColorStop(1, rgba(CIAN, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+  }
+  if (cerca) { ctx.strokeStyle = rgba(CIAN, 0.35 * alfa); ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, 30, 0, Math.PI * 2); ctx.stroke(); }
+}
+
+function cuadro(ahora) {
+  requestAnimationFrame(cuadro);
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "lighter";
+  const n = nucleoAhora();
+  const R = radioNucleo(n.s);
+  const giro = 0.35 + ahora / 1000 * 0.32;
+  // El latido: un pulso cuando le llegan las partículas o cambia de escena.
+  const pulso = Math.max(0, 1 - (ahora - latido) / 500);
+  const halo = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, R * 2.2);
+  halo.addColorStop(0, rgba(CIAN, 0.1 + 0.25 * pulso));
+  halo.addColorStop(1, rgba(CIAN, 0));
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(n.x, n.y, R * 2.2, 0, Math.PI * 2); ctx.fill();
+  const nodos = teseracto(giro, n.x, n.y, R * (1 + 0.06 * pulso));
+  for (const [i, j] of ARIST) {
+    const a = nodos[i], b = nodos[j], prof = (a.p + b.p) / 2;
+    ctx.strokeStyle = rgba(CIAN, 0.25 + 0.6 * prof);
+    ctx.lineWidth = (0.7 + 0.8 * prof) * Math.max(0.6, n.s);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  for (const p of nodos) {
+    const r = (1.4 + 0.9 * p.p) * Math.max(0.6, n.s) * 4;
+    const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+    g.addColorStop(0, rgba(BLANCO, 0.8)); g.addColorStop(0.3, rgba(CIAN, 0.35)); g.addColorStop(1, rgba(CIAN, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  // El espejo: la cámara tenue y la mano marcada; el puño agarra al núcleo.
+  const vis = espejoVisible();
+  document.getElementById("espejo").style.opacity = document.getElementById("espejo").srcObject ? 0.22 * vis : 0;
+  document.getElementById("espejoSim").style.opacity = document.getElementById("espejo").srcObject ? 0 : vis;
+  if (vis > 0.01) {
+    const cerca = Math.hypot(mano.x - n.x, mano.y - n.y) < R * 1.6;
+    if (mano.abajo && cerca && !agarre.activo) {
+      agarre.progreso = Math.min(1, agarre.progreso + 1 / 27);
+      if (agarre.progreso >= 1) { agarre.activo = true; agarre.x = n.x; agarre.y = n.y; latido = ahora; }
+    } else if (!mano.abajo) agarre.progreso = 0;
+    if (agarre.activo) { agarre.x = mano.x; agarre.y = mano.y; }
+    dibujarMano(mano.x, mano.y, mano.abajo, vis, cerca);
+    if (!agarre.activo && agarre.progreso > 0) {
+      ctx.strokeStyle = rgba(BLANCO, 0.9 * vis); ctx.lineWidth = 3; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.arc(mano.x, mano.y, 38, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * agarre.progreso); ctx.stroke();
+    }
+    if (agarre.activo) {
+      ctx.strokeStyle = rgba(CIAN, 0.9 * vis); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(n.x, n.y, R * 1.5, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+  // Escuchando (prueba): un anillo que sigue el nivel del micrófono.
+  if (escuchando) {
+    const nivel = escuchaNivel;
+    ctx.strokeStyle = rgba(CIAN, 0.35 + 0.5 * nivel);
+    ctx.lineWidth = 1.2 + 2 * nivel;
+    ctx.beginPath(); ctx.arc(n.x, n.y, R * 1.55 + nivel * 26, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = rgba(CIAN, 0.15);
+    ctx.beginPath(); ctx.arc(n.x, n.y, R * 1.55 + 10 + nivel * 40, 0, Math.PI * 2); ctx.stroke();
+  }
+  // Las partículas vuelan al núcleo y lo hacen latir al llegar.
+  particulas = particulas.filter((pt) => {
+    const e = (ahora - pt.t0) / pt.dur;
+    if (e < 0) return true;
+    if (e >= 1) { latido = ahora; return false; }
+    const k = salida(e), dx = n.x - pt.x, dy = n.y - pt.y, arco = Math.sin(Math.PI * k) * pt.curva;
+    const x = pt.x + dx * k - dy * arco, y = pt.y + dy * k + dx * arco;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 6);
+    g.addColorStop(0, rgba(BLANCO, 0.9 * pt.b)); g.addColorStop(0.3, rgba(CIAN, 0.5 * pt.b)); g.addColorStop(1, rgba(CIAN, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI * 2); ctx.fill();
+    return true;
+  });
+}
+requestAnimationFrame(cuadro);
+
+/* ===================================================================
+   Lo que dice D.A.R.K.: voz si la hay, texto siempre
+   =================================================================== */
+const sub = document.getElementById("subtitulo");
+const dicho = document.getElementById("dicho");
+let turnoHabla = 0;
+function recolocarSubtitulo() {
+  const a = pose.a, R = radioNucleo(a.s);
+  sub.style.left = a.x + "px";
+  sub.style.top = a.y + R * 1.25 + 26 + "px";
+  sub.style.opacity = pose.nombre === "esquina" ? 0 : 1;
+}
+function decir(texto) {
+  texto = conTrato(texto);
+  const mio = ++turnoHabla;
+  speechSynthesis?.cancel();
+  const dur = Math.max(1200, texto.length * 48);
+  if (document.getElementById("voz").checked && window.speechSynthesis) {
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = "es-ES";
+    const voz = speechSynthesis.getVoices().find((v) => v.lang.startsWith("es"));
+    if (voz) u.voice = voz;
+    speechSynthesis.speak(u);
+  }
+  const t0 = performance.now();
+  return new Promise((listo) => {
+    const paso = () => {
+      if (mio !== turnoHabla) return listo();
+      const p = (performance.now() - t0) / dur;
+      dicho.textContent = descifrar(texto, p);
+      if (p < 1) requestAnimationFrame(paso); else { dicho.textContent = texto; listo(); }
+    };
+    paso();
+  });
+}
+
+/* ===================================================================
+   Construir un menú: marco línea a línea, título, piezas una a una
+   =================================================================== */
+const escena = document.getElementById("escena");
+function caja(x0, y0, x1, y1) {
+  return `left:${x0}vw;top:${y0}vh;width:${x1 - x0}vw;height:${y1 - y0}vh`;
+}
+function crearMenu(estilo, html, clase = "") {
+  const m = document.createElement("div");
+  m.className = "menu " + clase;
+  m.setAttribute("style", estilo);
+  m.innerHTML = html;
+  escena.appendChild(m);
+  return m;
+}
+async function construir(menus) {
+  for (const m of menus) {
+    // El marco: un polígono chaflanado que se dibuja como las aristas de la ignición.
+    const r = m.getBoundingClientRect(), c = 16, w = r.width, h = r.height;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "marco"); svg.setAttribute("width", w); svg.setAttribute("height", h);
+    const pol = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+    pol.setAttribute("points", `${c},0.6 ${w - c},0.6 ${w - 0.6},${c} ${w - 0.6},${h - c} ${w - c},${h - 0.6} ${c},${h - 0.6} 0.6,${h - c} 0.6,${c}`);
+    svg.appendChild(pol); m.prepend(svg);
+    const largo = pol.getTotalLength();
+    pol.style.strokeDasharray = largo; pol.style.strokeDashoffset = largo;
+    m.querySelectorAll(".pieza").forEach((p, i) => (p.style.transitionDelay = 250 + i * 90 + "ms"));
+    const tit = m.querySelector("h2"), texto = tit?.textContent ?? "";
+    if (tit) tit.textContent = "";
+    requestAnimationFrame(() => { pol.style.strokeDashoffset = 0; });
+    await espera(320);
+    m.classList.add("visible");
+    if (tit) { const t0 = performance.now(); const f = () => { const p = (performance.now() - t0) / 420; tit.textContent = descifrar(texto, p); if (p < 1) requestAnimationFrame(f); else tit.textContent = texto; }; f(); }
+  }
+}
+async function deshacer() {
+  const menus = [...escena.querySelectorAll(".menu")];
+  if (!menus.length) return;
+  absorber([...escena.querySelectorAll(".pieza, .menu")]);
+  menus.forEach((m) => m.classList.add("sale"));
+  await espera(260);
+  escena.innerHTML = "";
+  await espera(420);
+}
+
+/* ===================================================================
+   Las escenas
+   =================================================================== */
+const datos = {
+  ruta: null, preset: "hibrido-local", conexiones: { Gmail: true, Calendar: true, Drive: true, Contactos: false },
+  trato: { modo: "senor", nombre: "" },       // cómo le llama D.A.R.K.
+  voz: "es_ES-davefx-medium",                 // la voz de Piper elegida
+  espejo: "auto",                             // off | auto | siempre
+};
+const PRINCIPALES = ["despertar", "bienvenida", "trato", "equipo", "ruta", "conexiones", "prueba", "resumen"];
+
+/* El trato: «señor» en las frases se cambia por lo que la persona eligió, al
+   hablar y al mostrar. Igual que hará el Núcleo con cada frase. */
+function vocativo() {
+  const { modo, nombre } = datos.trato;
+  if (modo === "senora") return "señora";
+  if (modo === "nombre" && nombre.trim()) return nombre.trim();
+  if (modo === "ninguno") return "";
+  return "señor";
+}
+function conTrato(texto) {
+  const v = vocativo();
+  if (v === "señor") return texto;
+  if (v) return texto.replace(/\bseñor\b/gi, (m) => (m[0] === "S" ? v[0].toUpperCase() + v.slice(1) : v));
+  return texto
+    .replace(/,\s*señor\b(?=\s*[.,;:?!¿¡]|$)/gi, "")
+    .replace(/\s+señor\b(?=\s*[,.;:?!]|$)/gi, "")
+    .replace(/\bseñor,\s*/gi, "")
+    .replace(/\bseñor\b\s*/gi, "")
+    .replace(/\s+([,.;:?!])/g, "$1")
+    .replace(/(^|[.!?¿¡]\s+)([a-záéíóúñ])/g, (_, a, l) => a + l.toUpperCase());
+}
+const SECCIONES = [
+  { id: "inteligencia", titulo: "Inteligencia", guia: "Con qué pienso. Puedo pensar en su equipo, en la nube, o en los dos con uno de respaldo.",
+    opciones: [["Local con Ollama", "Qwen 2.5 7B · cabe en su equipo"], ["En la nube", "Groq · rápido, necesita clave"], ["Híbrido", "Local primero, nube de respaldo"]] },
+  { id: "voz-salida", titulo: "Voz de salida", guia: "Cómo hablo. Pulse Escuchar en cada voz y elija la que prefiera; las de Piper suenan sin conexión.", opciones: [] },
+  { id: "voz-entrada", titulo: "Voz de entrada", guia: "Cómo le escucho. La palabra «Dark» me despierta; luego transcribo lo que diga.",
+    opciones: [["Whisper local", "Privado, usa su procesador"], ["Reconocimiento de Windows", "Ligero, ya incluido"]] },
+  { id: "camara", titulo: "Cámara y biometría", guia: "Si me deja verle, reconozco su rostro para desbloquearme y entiendo sus gestos. Es opcional.",
+    opciones: [["Activar cámara y rostro", "Se queda en su equipo"], ["Sin cámara", "Puede activarla después"]] },
+  { id: "gestos", titulo: "Gestos", guia: "Si quiere moverme con la mano, puedo mostrarle en pantalla lo que ve mi cámara, para que coordine mejor su mano con lo que quiere agarrar. Pruebe: mueva el ratón como si fuera su mano y mantenga pulsado sobre mí para agarrarme.", opciones: [] },
+  { id: "memoria", titulo: "Memoria", guia: "Lo que recuerdo de usted: preferencias, personas y lo que me pide a menudo. Usted decide cuánto.",
+    opciones: [["Memoria completa", "Aprendo de nuestras conversaciones"], ["Solo lo que me diga", "«Recuerda que…»"], ["Sin memoria", "Cada día empezamos de cero"]] },
+  { id: "privacidad", titulo: "Privacidad", guia: "Qué sale de su equipo y qué no. Nada se envía sin que usted lo haya elegido aquí.",
+    opciones: [["Equilibrada", "La nube solo para lo que elija"], ["Estricta", "Nada sale de este equipo"]] },
+];
+const PRESETS = [
+  ["Todo en mi equipo", "Pienso y hablo sin conexión"], ["Todo en la nube", "Más capaz, necesita claves"],
+  ["Híbrido: local primero", "Recomendado para su equipo"], ["Híbrido: nube primero", "La nube y local de respaldo"], ["Solo texto por ahora", "Sin IA ni voz"],
+];
+
+function opcionesHtml(lista, elegida = 0) {
+  return lista.map(([t, d], i) => `<div class="opcion pieza${i === elegida ? " elegida" : ""}" data-i="${i}"><b>${t}</b><span class="tenue">${d}</span></div>`).join("");
+}
+function enlazarOpciones(m) {
+  m.querySelectorAll(".opcion").forEach((o) => o.addEventListener("click", () => {
+    m.querySelectorAll(".opcion").forEach((x) => x.classList.remove("elegida"));
+    o.classList.add("elegida");
+  }));
+}
+const botones = (lista) => `<div class="acciones pieza">${lista.map(([t, accion, principal]) => `<button class="boton${principal ? " principal" : ""}" data-accion="${accion}">${t}</button>`).join("")}</div>`;
+
+/* Cada escena: dónde va el núcleo, qué dice y qué menús arma. */
+const ESCENAS = {
+  despertar: {
+    pose: "centro",
+    guia: "Bienvenido, señor. Soy D.A.R.K. Voy a dejarme listo con usted, paso a paso. Puede responderme con un clic o con la voz.",
+    centro: [["Comenzar", "siguiente", true]],
+  },
+  bienvenida: {
+    pose: "lado",
+    guia: "Primero, lo que firmó al instalarme. Si algo cambia en una versión nueva, se lo volveré a pedir.",
+    menus: () => [crearMenu(caja(36, 14, 92, 80), `
+      <span class="etiqueta mono pieza">BIENVENIDA</span><h2>D.A.R.K. 0.24</h2>
+      <div class="fila pieza"><span>Canal</span><b>Usuario</b></div>
+      <div class="fila pieza"><span>Condiciones aceptadas</span><b>Usuario v2</b></div>
+      <div class="fila pieza"><span>Huella</span><b class="mono">9F3A·C21E·77B0</b></div>
+      <p class="tenue pieza">Todo lo de este recorrido se puede cambiar después diciendo «centro de configuración».</p>
+      ${botones([["Atrás", "atras"], ["Comenzar", "siguiente", true]])}`)],
+  },
+  trato: {
+    pose: "lado",
+    guia: "Una cosa antes de seguir: ¿cómo prefiere que le llame? Puedo decirle señor, señora, o por su nombre.",
+    menus: () => [crearMenu(caja(36, 5, 94, 95), `
+      <span class="etiqueta mono pieza">TRATO</span><h2>¿Cómo le llamo?</h2>
+      <div class="opcion pieza${datos.trato.modo === "senor" ? " elegida" : ""}" data-m="senor"><b>Señor</b><span class="tenue">Como hasta ahora</span></div>
+      <div class="opcion pieza${datos.trato.modo === "senora" ? " elegida" : ""}" data-m="senora"><b>Señora</b></div>
+      <div class="opcion pieza${datos.trato.modo === "nombre" ? " elegida" : ""}" data-m="nombre"><b>Por su nombre</b><span class="tenue">Siguiendo de usted, con su nombre en lugar de «señor»</span>
+        <input class="texto" id="nombreTrato" maxlength="24" placeholder="Por ejemplo: Andy" value="${datos.trato.nombre}" /></div>
+      <div class="opcion pieza${datos.trato.modo === "ninguno" ? " elegida" : ""}" data-m="ninguno"><b>Sin trato</b><span class="tenue">Sin llamarle de ninguna manera</span></div>
+      <div class="previa pieza" id="previa"></div>
+      ${botones([["Atrás", "atras"], ["Siguiente", "siguiente", true]])}`)],
+    despues: async (m) => {
+      const previa = m.querySelector("#previa"), campo = m.querySelector("#nombreTrato");
+      const pintar = () => {
+        const v = vocativo();
+        previa.innerHTML = `Así sonará: «<span class="t">${conTrato("Listo, señor. ¿Necesita algo más, señor?").replace(/</g, "&lt;")}</span>»`;
+      };
+      m.querySelectorAll(".opcion[data-m]").forEach((o) => o.addEventListener("click", () => {
+        m.querySelectorAll(".opcion").forEach((x) => x.classList.remove("elegida"));
+        o.classList.add("elegida"); datos.trato.modo = o.dataset.m;
+        if (datos.trato.modo === "nombre") campo.focus();
+        pintar();
+      }));
+      campo.addEventListener("input", () => { datos.trato.nombre = campo.value; datos.trato.modo = "nombre"; m.querySelectorAll(".opcion").forEach((x) => x.classList.toggle("elegida", x.dataset.m === "nombre")); pintar(); });
+      campo.addEventListener("keydown", (e) => e.stopPropagation());
+      pintar();
+    },
+  },
+  equipo: {
+    pose: "lado",
+    guia: "Esto es lo que veo de su equipo. Con ello le sugiero con qué puedo pensar sin cargar su máquina.",
+    menus: () => [crearMenu(caja(36, 14, 92, 80), `
+      <div class="barrido"></div>
+      <span class="etiqueta mono pieza">TU EQUIPO</span><h2>Lectura del hardware</h2>
+      <div class="pieza"><div class="fila" style="border:0;padding-bottom:0"><span>Memoria</span><b>16 GB</b></div><div class="barra"><i data-v="62"></i></div></div>
+      <div class="pieza"><div class="fila" style="border:0;padding-bottom:0"><span>Gráfica · RTX 3060</span><b>6 GB</b></div><div class="barra"><i data-v="45"></i></div></div>
+      <div class="pieza"><div class="fila" style="border:0;padding-bottom:0"><span>Disco libre</span><b>212 GB</b></div><div class="barra"><i data-v="78"></i></div></div>
+      <div class="perfil pieza"><b>Perfil recomendado: Equilibrado</b><br><span class="tenue">Modelos de 7 a 8 B en local. Es una recomendación, no una garantía.</span></div>
+      ${botones([["Atrás", "atras"], ["Siguiente", "siguiente", true]])}`)],
+    despues: async (m) => {
+      m.querySelectorAll(".barra i").forEach((b, i) => setTimeout(() => (b.style.width = b.dataset.v + "%"), 700 + i * 380));
+      setTimeout(() => m.querySelector(".perfil")?.classList.add("encendido"), 2000);
+    },
+  },
+  ruta: {
+    pose: "arriba",
+    guia: "¿Cómo prefiere dejarme? La rápida me deja listo de una vez; la personalizada la recorremos sección por sección.",
+    menus: () => [
+      crearMenu(caja(6, 52, 47, 88), `<span class="etiqueta mono pieza">RUTA RÁPIDA</span><p class="grande pieza">Un paso</p><p class="tenue pieza">Elige un preset y quedo listo. Se refina después.</p>`, "mitad"),
+      crearMenu(caja(53, 52, 94, 88), `<span class="etiqueta mono pieza">RUTA PERSONALIZADA</span><p class="grande pieza">Seis secciones</p><p class="tenue pieza">Inteligencia, voces, cámara, memoria y privacidad.</p>`, "mitad"),
+    ],
+    despues: async (ms) => {
+      ms.forEach((m, i) => m.addEventListener("click", () => elegirRuta(i === 0 ? "rapida" : "personalizada")));
+    },
+  },
+  rapida: {
+    pose: "lado",
+    guia: "Elija cómo quiere que funcione. Para su equipo le recomiendo el híbrido, local primero.",
+    menus: () => [crearMenu(caja(36, 12, 92, 84), `<span class="etiqueta mono pieza">RUTA RÁPIDA</span><h2>Presets</h2>${opcionesHtml(PRESETS, 2)}${botones([["Atrás", "atras"], ["Aplicar", "siguiente", true]])}`)],
+    despues: async (m) => enlazarOpciones(m),
+  },
+  conexiones: {
+    pose: "lado",
+    guia: "Si me conecta con Google, leo su correo, su agenda, su Drive y sus contactos. Usted elige cada servicio, y siempre le confirmo antes de enviar algo.",
+    menus: () => [crearMenu(caja(36, 12, 92, 84), `
+      <span class="etiqueta mono pieza">CONEXIONES</span><h2>Google</h2>
+      <div class="grafo pieza"><svg></svg>
+        <div class="nodo centro mono" style="left:50%;top:50%">GOOGLE</div>
+        ${Object.keys(datos.conexiones).map((s, i) => { const ang = -Math.PI / 2 + i * Math.PI / 2 + Math.PI / 4; return `<div class="nodo${datos.conexiones[s] ? "" : " apagado"}" data-s="${s}" style="left:${50 + Math.cos(ang) * 36}%;top:${50 + Math.sin(ang) * 40}%">${s}</div>`; }).join("")}
+      </div>
+      <p class="tenue pieza">Pulse un servicio para activarlo o dejarlo fuera. El permiso se pide por separado para cada uno.</p>
+      ${botones([["Más tarde", "omitir"], ["Conectar con Google", "siguiente", true]])}`)],
+    despues: async (m) => {
+      const grafo = m.querySelector(".grafo"), svg = grafo.querySelector("svg");
+      const lineas = () => {
+        const g = grafo.getBoundingClientRect(), cen = grafo.querySelector(".centro").getBoundingClientRect();
+        svg.innerHTML = [...grafo.querySelectorAll(".nodo[data-s]")].map((n) => {
+          const r = n.getBoundingClientRect();
+          return `<line class="${n.classList.contains("apagado") ? "apagada" : ""}" x1="${cen.left + cen.width / 2 - g.left}" y1="${cen.top + cen.height / 2 - g.top}" x2="${r.left + r.width / 2 - g.left}" y2="${r.top + r.height / 2 - g.top}"/>`;
+        }).join("");
+      };
+      await espera(600); lineas();
+      svg.querySelectorAll("line").forEach((l, i) => { const L = l.getTotalLength(); l.style.strokeDasharray = L; l.style.strokeDashoffset = L; setTimeout(() => (l.style.strokeDashoffset = 0), 80 + i * 120); });
+      grafo.querySelectorAll(".nodo[data-s]").forEach((n) => n.addEventListener("click", () => {
+        datos.conexiones[n.dataset.s] = !datos.conexiones[n.dataset.s];
+        n.classList.toggle("apagado"); lineas();
+      }));
+    },
+  },
+  prueba: {
+    pose: "centro",
+    guia: "Antes de terminar, comprobemos que me oye y que yo le escucho. Diga algo, lo que quiera.",
+    centro: [["Le oí bien", "siguiente", true], ["Repetir", "repetir"]],
+    despues: async () => { escuchando = true; },
+    alSalir: () => { escuchando = false; },
+  },
+  resumen: {
+    pose: "lado",
+    guia: "Listo, señor. Esto es lo que puedo hacer ahora y lo que me falta. Cuando quiera volver aquí, dígame «centro de configuración».",
+    menus: () => [crearMenu(caja(36, 12, 92, 84), `
+      <span class="etiqueta mono pieza">RESUMEN</span><h2>Quedo así</h2>
+      <div class="fila pieza"><span>Pensar</span><b>Local · Qwen 2.5 7B, nube de respaldo</b></div>
+      <div class="fila pieza"><span>Hablar</span><b>${NOMBRE_VOZ()}</b></div>
+      <div class="fila pieza"><span>Le llamo</span><b>${vocativo() || "sin trato"}</b></div>
+      <div class="fila pieza"><span>Espejo de gestos</span><b>${{ off: "Apagado", auto: "Al aparecer las manos", siempre: "Siempre" }[datos.espejo]}</b></div>
+      <div class="fila pieza"><span>Escuchar</span><b>Whisper local · «Dark»</b></div>
+      <div class="fila pieza"><span>Google</span><b>${Object.entries(datos.conexiones).filter(([, v]) => v).map(([k]) => k).join(", ") || "Más tarde"}</b></div>
+      <div class="fila pieza"><span>Me falta</span><b style="color:#e0a458">Clave de Groq para la nube</b></div>
+      ${botones([["Atrás", "atras"], ["Terminar", "siguiente", true]])}`)],
+  },
+};
+SECCIONES.forEach((s, i) => {
+  ESCENAS[s.id] = {
+    pose: "lado",
+    guia: s.guia,
+    menus: () => [crearMenu(caja(36, 12, 92, 84), `<span class="etiqueta mono pieza">SECCIÓN ${i + 1} DE ${SECCIONES.length}</span><h2>${s.titulo}</h2>${opcionesHtml(s.opciones)}${botones([["Atrás", "atras"], ["Más tarde", "omitir"], ["Siguiente", "siguiente", true]])}`)],
+    despues: async (m) => enlazarOpciones(m),
+  };
+});
+
+/* Voz de salida: las tres voces de Piper del catálogo, con su muestra. */
+const VOCES_PIPER = [
+  { id: "es_ES-davefx-medium", nombre: "Davefx (España)", mb: 60, licencia: "CC0 (dominio público)", recomendada: true, det: "Voz masculina serena y clara. La más natural de las tres." },
+  { id: "es_ES-sharvard-medium", nombre: "Sharvard (España)", mb: 73, licencia: "CC BY 3.0: exige atribución", det: "Voz de calidad media con otro carácter." },
+  { id: "es_ES-carlfm-x_low", nombre: "Carlfm (España)", mb: 27, licencia: "Dominio público", det: "Ligera y rápida; suena más robótica. Para equipos modestos." },
+];
+let muestra = null;
+function sonarMuestra(v, boton) {
+  muestra?.pause();
+  document.querySelectorAll(".voz .boton").forEach((b) => b.classList.remove("sonando"));
+  muestra = new Audio(`muestras/${v.id}.wav`);
+  boton.classList.add("sonando");
+  const latir = setInterval(() => (latido = performance.now()), 380);
+  const fin = () => { clearInterval(latir); boton.classList.remove("sonando"); };
+  muestra.addEventListener("ended", fin); muestra.addEventListener("pause", fin);
+  muestra.play().catch(fin);
+}
+ESCENAS["voz-salida"] = {
+  pose: "lado",
+  guia: SECCIONES.find((x) => x.id === "voz-salida").guia,
+  menus: () => [crearMenu(caja(36, 3, 94, 97), `
+    <span class="etiqueta mono pieza">SECCIÓN 2 DE ${SECCIONES.length}</span><h2>Voz de salida</h2>
+    ${VOCES_PIPER.map((v) => `<div class="opcion voz pieza${datos.voz === v.id ? " elegida" : ""}" data-v="${v.id}">
+      <div><b>${v.nombre}${v.recomendada ? '<span class="etiq">RECOMENDADA</span>' : ""}</b><span class="tenue">${v.det}</span><span class="tenue" style="display:block">Local · ≈ ${v.mb} MB · ${v.licencia}</span></div>
+      <button class="boton" data-oir="${v.id}">▶ Escuchar</button></div>`).join("")}
+    <div class="opcion voz pieza${datos.voz === "windows" ? " elegida" : ""}" data-v="windows"><div><b>Voz de Windows</b><span class="tenue">Sin descarga; calidad básica</span></div><button class="boton" data-oir="windows">▶ Escuchar</button></div>
+    <div class="opcion voz pieza${datos.voz === "texto" ? " elegida" : ""}" data-v="texto"><div><b>Solo texto</b><span class="tenue">No hablo por ahora</span></div></div>
+    <p class="aviso pieza" id="avisoVoz"></p>
+    ${botones([["Atrás", "atras"], ["Más tarde", "omitir"], ["Siguiente", "siguiente", true]])}`, "compacto")],
+  despues: async (m) => {
+    const aviso = m.querySelector("#avisoVoz");
+    const avisar = () => {
+      const v = VOCES_PIPER.find((x) => x.id === datos.voz);
+      aviso.textContent = v ? `Se descargará la voz «${v.nombre}» (≈ ${v.mb} MB) desde Hugging Face, con su permiso; esos servidores ven su dirección IP. Después suena sin internet.` : "";
+    };
+    m.querySelectorAll(".opcion[data-v]").forEach((o) => o.addEventListener("click", () => {
+      m.querySelectorAll(".opcion").forEach((x) => x.classList.remove("elegida"));
+      o.classList.add("elegida"); datos.voz = o.dataset.v; avisar();
+    }));
+    m.querySelectorAll("[data-oir]").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const v = VOCES_PIPER.find((x) => x.id === b.dataset.oir);
+      if (v) return sonarMuestra(v, b);
+      speechSynthesis?.cancel();
+      const u = new SpeechSynthesisUtterance(conTrato("Lo escucho, señor. Un segundo, lo reviso… Listo, señor: ya está hecho."));
+      u.lang = "es-ES"; speechSynthesis?.speak(u);
+    }));
+    avisar();
+  },
+  alSalir: () => { muestra?.pause(); },
+};
+
+/* Gestos: el espejo de la cámara. El ratón hace de mano (mantener = puño). */
+const mano = { x: -200, y: -200, abajo: false, t: 0, visible: false };
+const agarre = { activo: false, progreso: 0, dx: 0, dy: 0, x: 0, y: 0 };
+let escenaGestos = false;
+function espejoVisible() {
+  if (!escenaGestos || datos.espejo === "off") return 0;
+  if (datos.espejo === "siempre") return 1;
+  return clamp(1 - (performance.now() - mano.t - 1200) / 500);   // se va solo si no hay mano
+}
+ESCENAS.gestos = {
+  pose: "lado",
+  guia: SECCIONES.find((x) => x.id === "gestos").guia,
+  menus: () => [crearMenu(caja(46, 10, 94, 88), `
+    <span class="etiqueta mono pieza">SECCIÓN 5 DE ${SECCIONES.length}</span><h2>Espejo de gestos</h2>
+    <p class="tenue pieza">Muestra lo que ve la cámara detrás de la interfaz, con su mano marcada, para coordinar mejor la mano con el objeto.</p>
+    <div class="modo-espejo pieza">
+      <div class="opcion${datos.espejo === "off" ? " elegida" : ""}" data-e="off"><b>Apagado</b><span class="tenue">Sin espejo</span></div>
+      <div class="opcion${datos.espejo === "auto" ? " elegida" : ""}" data-e="auto"><b>Al aparecer las manos</b><span class="tenue">Se ve y se va solo</span></div>
+      <div class="opcion${datos.espejo === "siempre" ? " elegida" : ""}" data-e="siempre"><b>Siempre</b><span class="tenue">Fijo en pantalla</span></div>
+    </div>
+    <button class="boton pieza" id="camReal" style="align-self:flex-start">Usar mi cámara para la prueba</button>
+    <p class="tenue pieza">También puede decir «muestra el espejo» o «oculta el espejo». La imagen no sale de su equipo.</p>
+    ${botones([["Atrás", "atras"], ["Más tarde", "omitir"], ["Siguiente", "siguiente", true]])}`)],
+  despues: async (m) => {
+    escenaGestos = true;
+    m.querySelectorAll(".opcion[data-e]").forEach((o) => o.addEventListener("click", () => {
+      m.querySelectorAll(".opcion").forEach((x) => x.classList.remove("elegida"));
+      o.classList.add("elegida"); datos.espejo = o.dataset.e;
+    }));
+    m.querySelector("#camReal").addEventListener("click", async (e) => {
+      try {
+        const v = document.getElementById("espejo");
+        v.srcObject = await navigator.mediaDevices.getUserMedia({ video: true });
+        e.target.textContent = "Cámara activa";
+      } catch { e.target.textContent = "Sin permiso de cámara: se usa una imagen de muestra"; }
+    });
+  },
+  alSalir: () => { escenaGestos = false; agarre.activo = false; document.getElementById("espejo").style.opacity = 0; document.getElementById("espejoSim").style.opacity = 0; },
+};
+
+addEventListener("pointermove", (e) => { mano.x = e.clientX; mano.y = e.clientY; mano.t = performance.now(); });
+addEventListener("pointerdown", () => { mano.abajo = true; });
+addEventListener("pointerup", () => {
+  mano.abajo = false;
+  if (agarre.activo) { agarre.activo = false; pose = { de: { x: agarre.x, y: agarre.y, s: pose.a.s }, a: POSES[pose.nombre](), t0: performance.now(), dur: 700, nombre: pose.nombre }; }
+  agarre.progreso = 0;
+});
+
+/* El orden depende de la ruta elegida. */
+function recorrido() {
+  const medio = datos.ruta === "rapida" ? ["rapida"] : datos.ruta === "personalizada" ? SECCIONES.map((s) => s.id) : [];
+  return ["despertar", "bienvenida", "trato", "equipo", "ruta", ...medio, "conexiones", "prueba", "resumen"];
+}
+const principalDe = (id) => (PRINCIPALES.includes(id) ? id : "ruta");
+const NOMBRE_VOZ = () => (VOCES_PIPER.find((v) => v.id === datos.voz)?.nombre ?? (datos.voz === "windows" ? "Voz de Windows" : "Solo texto"));
+
+/* ===================================================================
+   El director: entrar, salir, avanzar
+   =================================================================== */
+let actual = null, ocupado = false;
+async function ir(id) {
+  if (ocupado) return;
+  ocupado = true;
+  const anterior = ESCENAS[actual];
+  anterior?.alSalir?.();
+  document.getElementById("accionesCentro").innerHTML = "";
+  dicho.textContent = "";
+  await deshacer();
+  actual = id;
+  const esc = ESCENAS[id];
+  pintarProgreso();
+  latido = performance.now();
+  await moverNucleo(esc.pose);
+  const menus = esc.menus ? esc.menus() : [];
+  enlazarBotones(menus);
+  const habla = decir(esc.guia);
+  await construir(menus);
+  if (esc.despues) await esc.despues(menus.length === 1 ? menus[0] : menus);
+  ocupado = false;
+  await habla;
+  if (esc.centro && actual === id) {
+    const cont = document.getElementById("accionesCentro");
+    cont.innerHTML = esc.centro.map(([t, a, p]) => `<button class="boton${p ? " principal" : ""}" data-accion="${a}">${t}</button>`).join("");
+    enlazarBotones([cont]);
+  }
+  document.getElementById("info").textContent = id;
+  document.getElementById("saltar").value = id;
+}
+function enlazarBotones(raices) {
+  for (const r of raices) r.querySelectorAll("[data-accion]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); accion(b.dataset.accion); }));
+}
+function accion(a) {
+  const orden = recorrido(), i = orden.indexOf(actual);
+  if (a === "siguiente" || a === "omitir") {
+    if (actual === "ruta") return; // en la ruta se elige una mitad
+    if (actual === "resumen") return terminar();
+    ir(orden[i + 1]);
+  } else if (a === "atras") {
+    if (i > 0) ir(orden[i - 1]);
+  } else if (a === "repetir") {
+    decir(ESCENAS[actual].guia);
+  }
+}
+async function elegirRuta(ruta) {
+  if (ocupado) return;
+  datos.ruta = ruta;
+  // La mitad elegida se queda un instante encendida; la otra se disuelve.
+  const ms = [...escena.querySelectorAll(".mitad")];
+  const otra = ms[ruta === "rapida" ? 1 : 0];
+  absorber([otra, ...otra.querySelectorAll(".pieza")]);
+  otra.classList.add("sale");
+  ms[ruta === "rapida" ? 0 : 1].style.background = "rgba(143,220,242,.12)";
+  await espera(500);
+  ir(recorrido()[recorrido().indexOf("ruta") + 1]);
+}
+async function terminar() {
+  ocupado = true;
+  document.getElementById("accionesCentro").innerHTML = "";
+  const habla = decir("Quedo a su disposición, señor.");
+  await deshacer();
+  await habla;
+  await moverNucleo("esquina", 1300);
+  actual = "fin";
+  pintarProgreso();
+  document.getElementById("info").textContent = "fin: el núcleo queda de centinela";
+  ocupado = false;
+}
+
+function pintarProgreso() {
+  const p = document.getElementById("progreso");
+  const yo = actual === "fin" ? PRINCIPALES.length : PRINCIPALES.indexOf(principalDe(actual));
+  p.innerHTML = PRINCIPALES.map((_, i) => `<span class="${i < yo ? "hecho" : i === yo ? "actual" : ""}"></span>`).join("");
+  p.style.opacity = actual === "fin" ? 0 : 1;
+}
+function recolocar() {
+  pose = { de: POSES[pose.nombre](), a: POSES[pose.nombre](), t0: 0, dur: 1, nombre: pose.nombre };
+  recolocarSubtitulo();
+}
+
+/* ===================================================================
+   Órdenes por voz (Web Speech del navegador, si lo hay) y teclado
+   =================================================================== */
+const oido = document.getElementById("oido");
+let reconocedor = null, micro = null;
+function normal(t) { return t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
+function orden(t) {
+  const n = normal(t);
+  oido.textContent = "«" + t.trim() + "»";
+  if (actual === "ruta") {
+    if (/rapid/.test(n)) return elegirRuta("rapida");
+    if (/personaliz/.test(n)) return elegirRuta("personalizada");
+  }
+  if (/siguiente|continua|comenzar|empez|adelante|listo|termina|te oigo|le oi/.test(n)) return accion("siguiente");
+  if (/atras|volver|anterior/.test(n)) return accion("atras");
+  if (/omit|mas tarde|salta/.test(n)) return accion("omitir");
+  if (/repite|repetir/.test(n)) return accion("repetir");
+}
+async function activarMicro(si) {
+  if (!si) { reconocedor?.stop(); reconocedor = null; micro?.getTracks().forEach((t) => t.stop()); micro = null; return; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) {
+    reconocedor = new SR();
+    reconocedor.lang = "es-ES"; reconocedor.continuous = true; reconocedor.interimResults = false;
+    reconocedor.onresult = (e) => orden(e.results[e.results.length - 1][0].transcript);
+    reconocedor.onend = () => reconocedor && reconocedor.start();
+    reconocedor.start();
+  } else oido.textContent = "(este navegador no reconoce voz)";
+  try {
+    micro = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const ac = new AudioContext(), an = ac.createAnalyser();
+    ac.createMediaStreamSource(micro).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    const leer = () => { if (!micro) return; an.getByteTimeDomainData(buf); let s = 0; for (const v of buf) s += ((v - 128) / 128) ** 2; escuchaNivel = escuchaNivel * 0.8 + Math.min(1, Math.sqrt(s / buf.length) * 6) * 0.2; requestAnimationFrame(leer); };
+    leer();
+  } catch { /* sin micrófono: el anillo respira solo */ }
+}
+document.getElementById("micro").addEventListener("change", (e) => activarMicro(e.target.checked));
+// Sin micrófono, el anillo de la prueba respira solo para verlo.
+setInterval(() => { if (!micro) escuchaNivel = 0.25 + 0.25 * Math.sin(performance.now() / 300); }, 50);
+
+addEventListener("keydown", (e) => {
+  if (e.target.closest("#controles")) return;
+  if (e.key === "Enter" || e.key === "ArrowRight") { e.preventDefault(); actual === "ruta" ? null : accion("siguiente"); }
+  if (e.key === "ArrowLeft" || e.key === "Backspace") accion("atras");
+});
+
+const saltar = document.getElementById("saltar");
+Object.keys(ESCENAS).forEach((id) => saltar.add(new Option(id, id)));
+saltar.addEventListener("change", () => { ocupado = false; if (SECCIONES.some((s) => s.id === saltar.value)) datos.ruta = "personalizada"; if (saltar.value === "rapida") datos.ruta = "rapida"; ir(saltar.value); });
+document.getElementById("reiniciar").addEventListener("click", () => { ocupado = false; datos.ruta = null; pose = { de: POSES.centro(), a: POSES.centro(), t0: 0, dur: 1, nombre: "centro" }; ir("despertar"); });
+document.getElementById("voz").addEventListener("change", (e) => { if (!e.target.checked) speechSynthesis?.cancel(); });
+
+if (location.search.includes("mudo")) document.getElementById("voz").checked = false;
+pose = { de: POSES.centro(), a: POSES.centro(), t0: 0, dur: 1, nombre: "centro" };
+recolocarSubtitulo();
+ir("despertar");
+</script>
+</body>
+</html>

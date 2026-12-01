@@ -78,6 +78,8 @@ from modulos.hive.servidor import ModuloHub, local_ip
 from nucleo.identidades.cerebro import Cerebro
 from nucleo.identidades.guardia import GuardiaHabla
 from nucleo.identidades.frases import donde_esta, frases_cacheables
+from nucleo.identidades.trato import aplicar_trato, trato_de_preferencias
+from centro.personalizacion import SeccionGestos, SeccionTrato, modo_espejo
 from herramientas.internas import presupuesto
 from utils.rutas_estado import resolver_ruta_estado
 from utils.rutas_usuario import mapa_patrones_destino, resolver_ruta_usuario
@@ -2338,6 +2340,7 @@ class DarkNucleo:
                 al_cambiar_asignaciones=self._al_cambiar_voces,
                 capacidades=self._datos_capacidades,
                 claves=SeccionClaves(credenciales.obtener, ruta_online_coder))
+            self._publicar_espejo()
             # Preguntar a Windows por sus voces lanza un proceso: se hace aparte para no retrasar el arranque.
             threading.Thread(target=self._asegurar_voz_inicial, args=(voces.adaptador,), daemon=True,
                              name="voz-inicial").start()
@@ -2357,6 +2360,8 @@ class DarkNucleo:
             SeccionCamara(
                 self._preferencias, _biometria_acceso(), sondas.modulo, camara=lambda: getattr(self, "_camara", None),
                 al_cambiar=self._tras_cambio_camara, al_borrar_todo=self._borrar_rostro_ui),
+            SeccionTrato(self._preferencias, al_cambiar=self._refrescar_centro),
+            SeccionGestos(self._preferencias, al_cambiar=self._tras_cambio_espejo),
             SeccionMemoria(self._preferencias),
             SeccionPrivacidad(self._preferencias, credenciales.obtener, self._datos_capacidades),
             SeccionSistema(
@@ -2450,6 +2455,17 @@ class DarkNucleo:
                 print("[voz] sin voz elegida: vuelve la de siempre")
         except Exception as error:  # nunca debe impedir hablar
             print(f"[voz] no se pudo ajustar la voz elegida: {type(error).__name__}: {error}")
+
+    def _publicar_espejo(self):
+        """Le dice al overlay cómo se muestra el espejo de los gestos (Centro → Gestos)."""
+        try:
+            self.overlay.set_espejo_gestos(modo_espejo(self._preferencias))
+        except Exception as error:
+            print(f"[gestos] no se pudo publicar el espejo: {type(error).__name__}: {error}")
+
+    def _tras_cambio_espejo(self):
+        self._publicar_espejo()
+        self._refrescar_centro()
 
     def _refrescar_centro(self):
         """Repinta el Centro si está abierto (cambió algo que muestra)."""
@@ -5583,8 +5599,18 @@ class DarkNucleo:
     #  El stream habla por frases, asi que se guarda cada pieza: si no, el
     #  modulo recibe solo la ultima y la respuesta llega cortada.
     # ------------------------------------------------------------------
+    def _con_trato(self, text):
+        """El «señor» de la frase, cambiado por el trato que la persona eligió en el Centro."""
+        if not text or "señor" not in text.lower():
+            return text
+        try:
+            return aplicar_trato(text, trato_de_preferencias(self._preferencias))
+        except Exception:
+            return text
+
     def speak(self, text):
         """Registra la respuesta y la entrega al trabajador de voz."""
+        text = self._con_trato(text)
         lock_prompt = getattr(self._lock_prompt_local, "activo", False)
         if self._modo_bloqueado:
             if not lock_prompt:
@@ -5652,6 +5678,7 @@ class DarkNucleo:
 
     def _speak_sync(self, text):
         """Sintetiza y reproduce una respuesta en el hilo dedicado."""
+        text = self._con_trato(text)
         lock_prompt = getattr(self._lock_prompt_local, "activo", False)
         if (
             (self._modo_bloqueado and not lock_prompt)
@@ -6011,7 +6038,7 @@ class DarkNucleo:
         """Camino normal de pintado. La política (guardas, estado oculto y
         temporales) vive en overlay/fachada.py; aquí solo se presta el nombre."""
         self.overlay.pintar(
-            state, text=text, menu_data=menu_data, results_data=results_data
+            state, text=self._con_trato(text), menu_data=menu_data, results_data=results_data
         )
 
     def _overlay_puede_pintar(self, state):

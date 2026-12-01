@@ -1,9 +1,13 @@
+import { useEffect, useRef, useState } from "react";
 import {
   CONFIG,
+  espejoVisible,
   geometriaVideo,
   lecturaDeEstado,
+  puntosDeMano,
   type Estado,
   type EventoCuadro,
+  type ModoEspejo,
 } from "@/lib/gestos/gestos-logica";
 
 /**
@@ -87,6 +91,89 @@ export function GestosManos({
       <pre className="dark-gestos-lectura">
         {lecturaDeEstado(estado, CONFIG, conectado).join("\n")}
       </pre>
+    </div>
+  );
+}
+
+/**
+ * El espejo de gestos (Centro → Gestos): lo que ve la cámara, muy tenue y en
+ * espejo, detrás de la interfaz, y encima cada mano marcada con puntos y líneas
+ * cian. Sirve para coordinar la mano con el objeto que se quiere agarrar. Usa la
+ * misma geometría que el andamio de calibración, así que la mano cae donde está
+ * la mano; lo que cambia es la tinta y que NO lleva panel de números.
+ *
+ * Modo «siempre»: a la vista mientras los gestos estén armados. Modo «auto»:
+ * aparece cuando la cámara ve una mano y se va solo poco después. El anillo
+ * completo es el agarre vigente; el arco, la mano quieta que va a coger.
+ */
+export function EspejoGestos({
+  modo,
+  estado,
+  cuadro,
+}: {
+  modo: ModoEspejo;
+  estado: Estado;
+  cuadro: EventoCuadro | null;
+}) {
+  const [visible, setVisible] = useState(false);
+  const ultimaMano = useRef(-Infinity);
+  const hayManos = estado.manos.length > 0;
+  const hayManosRef = useRef(hayManos);
+  hayManosRef.current = hayManos;
+
+  useEffect(() => {
+    if (hayManos) ultimaMano.current = performance.now();
+  }, [hayManos, estado.manos]);
+
+  useEffect(() => {
+    const evaluar = () =>
+      setVisible(
+        espejoVisible(modo, estado.activo, hayManosRef.current, ultimaMano.current, performance.now()),
+      );
+    evaluar();
+    const id = window.setInterval(evaluar, 200);
+    return () => window.clearInterval(id);
+  }, [modo, estado.activo, hayManos]);
+
+  return (
+    <div className={`dark-espejo${visible ? " is-visible" : ""}`} aria-hidden="true">
+      {cuadro && (
+        <img className="dark-espejo-video" src={cuadro.imagen} alt="" style={geometriaVideo()} />
+      )}
+      <svg className="dark-espejo-manos">
+        {estado.manos.map((mano) => {
+          const { palma, dedos } = puntosDeMano(mano.x, mano.y, mano.cerrada);
+          const agarra = estado.grupoManos.includes(mano.id) && estado.agarrado !== null;
+          const progreso =
+            !mano.cerrada && !agarra && mano.quietud > 0
+              ? Math.min(1, mano.quietud / CONFIG.permanencia)
+              : 0;
+          const todos = [...palma, ...dedos.flat()];
+          return (
+            <g key={mano.id} className={mano.cerrada ? "is-cerrada" : undefined}>
+              <polygon points={palma.map((p) => `${p.x},${p.y}`).join(" ")} />
+              {dedos.map((d, i) => (
+                <polyline key={i} points={d.map((p) => `${p.x},${p.y}`).join(" ")} />
+              ))}
+              {todos.map((p, i) => (
+                <circle key={i} cx={p.x} cy={p.y} r={2.2} />
+              ))}
+              {agarra && <circle className="dark-espejo-agarre" cx={mano.x} cy={mano.y} r={RADIO_ANILLO} />}
+              {progreso > 0 && (
+                <circle
+                  className="dark-espejo-progreso"
+                  cx={mano.x}
+                  cy={mano.y}
+                  r={RADIO_ANILLO}
+                  strokeDasharray={CIRCUNFERENCIA}
+                  strokeDashoffset={CIRCUNFERENCIA * (1 - progreso)}
+                  transform={`rotate(-90 ${mano.x} ${mano.y})`}
+                />
+              )}
+            </g>
+          );
+        })}
+      </svg>
     </div>
   );
 }

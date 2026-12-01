@@ -632,6 +632,71 @@ vive por encima de todo el overlay. */
   user-select: none;
 }
 
+/* El espejo de gestos: por debajo de la interfaz y sin tocar el ratón. La
+   imagen, en gris, muy tenue y volteada como un espejo; la mano, en cian. */
+.dark-espejo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 450ms ease;
+}
+
+.dark-espejo.is-visible {
+  opacity: 1;
+}
+
+.dark-espejo-video {
+  position: absolute;
+  opacity: 0.2;
+  max-width: none;
+  object-fit: fill;
+  filter: grayscale(0.7) contrast(1.1);
+  pointer-events: none;
+  user-select: none;
+}
+
+.dark-espejo-manos {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.dark-espejo-manos polygon,
+.dark-espejo-manos polyline {
+  fill: none;
+  stroke: rgba(143, 220, 242, 0.55);
+  stroke-width: 1.2;
+}
+
+.dark-espejo-manos circle {
+  fill: rgba(235, 248, 255, 0.85);
+  filter: drop-shadow(0 0 4px rgba(143, 220, 242, 0.8));
+}
+
+.dark-espejo-manos g.is-cerrada polygon,
+.dark-espejo-manos g.is-cerrada polyline {
+  stroke: rgba(235, 248, 255, 0.8);
+}
+
+.dark-espejo-manos circle.dark-espejo-agarre {
+  fill: none;
+  stroke: rgba(143, 220, 242, 0.9);
+  stroke-width: 1.5;
+  filter: none;
+}
+
+.dark-espejo-manos circle.dark-espejo-progreso {
+  fill: none;
+  stroke: rgba(235, 248, 255, 0.9);
+  stroke-width: 3;
+  stroke-linecap: round;
+  filter: none;
+}
+
 .dark-gesto-mano {
   position: fixed;
   width: 28px;

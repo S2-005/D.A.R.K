@@ -2140,3 +2140,32 @@ test("un objeto que sí se traslada (no fijo) no se suelta al moverse", () => {
   const e = reducir(sujeto, trans(1, { dy: SPAN / 4 }), ENTORNO_GRANDE);
   assert.equal(e.agarrado, "teseracto");
 });
+
+test("el espejo: apagado nunca, siempre mientras haya gestos, y «auto» con gracia", async () => {
+  const { ESPEJO_GRACIA_MS, espejoVisible, modoEspejoDe } = await import("./gestos-logica.ts");
+  assert.equal(espejoVisible("off", true, true, 0, 0), false);
+  assert.equal(espejoVisible("siempre", true, false, -Infinity, 0), true);
+  assert.equal(espejoVisible("siempre", false, true, 0, 0), false, "sin gestos armados no hay espejo");
+  assert.equal(espejoVisible("auto", true, true, 0, 5000), true, "con manos, se ve");
+  assert.equal(espejoVisible("auto", true, false, 1000, 1000 + ESPEJO_GRACIA_MS - 1), true, "aguanta un momento");
+  assert.equal(espejoVisible("auto", true, false, 1000, 1000 + ESPEJO_GRACIA_MS), false, "y luego se va solo");
+  assert.equal(espejoVisible("auto", true, false, -Infinity, 0), false, "sin haber visto manos, nada");
+  assert.equal(modoEspejoDe("auto"), "auto");
+  assert.equal(modoEspejoDe("siempre"), "siempre");
+  assert.equal(modoEspejoDe("raro"), "off");
+  assert.equal(modoEspejoDe(undefined), "off");
+});
+
+test("la mano del espejo: cinco dedos de tres falanges y se pliega al cerrar", async () => {
+  const { puntosDeMano } = await import("./gestos-logica.ts");
+  const abierta = puntosDeMano(100, 100, false);
+  const cerrada = puntosDeMano(100, 100, true);
+  assert.equal(abierta.palma.length, 5);
+  assert.equal(abierta.dedos.length, 5);
+  assert.ok(abierta.dedos.every((d) => d.length === 4), "arranque más tres falanges");
+  const punta = (m, i) => m.dedos[i][3];
+  const alcance = (m) => Math.max(...m.dedos.map((d, i) => Math.hypot(punta(m, i).x - 100, punta(m, i).y - 100)));
+  assert.ok(alcance(cerrada) < alcance(abierta), "el puño es más corto que la mano abierta");
+  const grande = puntosDeMano(100, 100, false, 2);
+  assert.ok(Math.abs(grande.palma[1].x - 100) > Math.abs(abierta.palma[1].x - 100), "la escala agranda");
+});

@@ -158,6 +158,16 @@ VERBOS_CAPACIDAD = {
     "estado_conexiones": "decir las conexiones",
     "consultar_agenda": "revisar la agenda",
     "crear_evento": "agendar el evento",
+    "crear_recordatorio": "crear el recordatorio",
+    "revisar_correo": "revisar el correo",
+    "leer_correo": "leer el correo",
+    "responder_correo": "responder el correo",
+    "redactar_correo": "escribir el correo",
+    "consultar_contacto": "buscar el contacto",
+    "guardar_contacto": "guardar el contacto",
+    "abrir_drive": "abrir el documento",
+    "subir_drive": "subir a Drive",
+    "resumir_drive": "resumir el documento",
     "cambiar_nombre_archivo": "cambiar el nombre",
     "poner_wallpaper": "poner de fondo",
     "ajustar_volumen_musica": "ajustar el volumen",
@@ -185,6 +195,16 @@ TIPOS_CAPACIDAD = {
     "estado_conexiones": "sistema",
     "consultar_agenda": "calendario",
     "crear_evento": "calendario",
+    "crear_recordatorio": "calendario",
+    "revisar_correo": "correo",
+    "leer_correo": "correo",
+    "responder_correo": "correo",
+    "redactar_correo": "correo",
+    "consultar_contacto": "sistema",
+    "guardar_contacto": "sistema",
+    "abrir_drive": "archivo",
+    "subir_drive": "archivo",
+    "resumir_drive": "archivo",
     "cambiar_nombre_archivo": "archivo",
     "traducir_archivo": "archivo",
     "escribir_documento": "archivo",
@@ -1615,7 +1635,6 @@ _RE_CONECTAR_SERVICIO = re.compile(
     # «dale acceso a…»: el normalizador se come el «dale» y deja «acceso a…».
     r"|(?:^|d(?:a|ale|arle|ar|ame|e)\s+)acceso\s+a"
     # El normalizador pasa el subjuntivo a infinitivo: «que leas» → «que leer».
-    r"|(?:quiero|puedes|podr[ií]as)\s+(?:que\s+)?(?:le(?:as|er)|revis(?:es|ar)|vigil(?:es|ar)|mir(?:es|ar)|us(?:es|ar)|ve(?:as|r))"
     r")\s+" + _RELLENO_CONEXION + _OBJETO_CONEXION + r"\b",
     re.IGNORECASE,
 )
@@ -1724,6 +1743,261 @@ CAP_CREAR_EVENTO = Capacidad(
     lugar="nucleo",
     resolver=lambda m, texto: {"evento": texto},
 )
+
+# Recordatorios: «recuérdame llamar a mamá dentro de 5 horas», «ponme un
+# recordatorio para mañana a las 8», «avísame en 20 minutos que saque la
+# ropa». Van al calendario (sin confirmación) y D.A.R.K. los dice a su hora.
+# «Recuérdame la tarea…» es del menú de tareas; «avísame» solo es recordatorio
+# si dice cuándo («avísame si me escribe Ana» no lo es).
+_CUANDO_RECORDATORIO = (
+    r"(?=.*\b(?:a\s+las?\s+\d|a\s+la\s+una|en\s+(?:\d+|un[ao]?|media|diez|cinco|quince|veinte)|"
+    r"dentro\s+de|ma[nñ]ana|hoy|pasado|esta\s+(?:tarde|noche)|lunes|martes|mi[eé]rcoles|"
+    r"jueves|viernes|s[aá]bado|domingo|minutos?|horas?)\b)"
+)
+_RE_CREAR_RECORDATORIO = re.compile(
+    r"^\W*(?:(?:quiero|necesito|puedes|podr[ií]as)\s+(?:que\s+)?)?(?:me\s+)?"
+    r"(?:"
+    r"(?:recu[eé]rd(?:a|ame|amelo|ales|es|e)|record(?:ar|a)me|record(?:ar|a)rme)\b(?!.*\btareas?\b)"
+    r"|(?:pon|poner|cr[eé]a|crear|agrega|a[nñ]ade|programa)(?:me)?\s+(?:un\s+|una\s+)?"
+    r"(?:recordatorio|alarma)\b"
+    r"|av[ií]s(?:a|ame|arme|e)\b" + _CUANDO_RECORDATORIO +
+    r").*$",
+    re.IGNORECASE,
+)
+
+CAP_CREAR_RECORDATORIO = Capacidad(
+    nombre="crear_recordatorio",
+    descripcion="Crea un recordatorio en el calendario del usuario; D.A.R.K. lo dice a su hora.",
+    patrones=[_RE_CREAR_RECORDATORIO],
+    requeridos=["recordatorio"],
+    preguntas={"recordatorio": "¿Qué le recuerdo y cuándo?"},
+    lugar="nucleo",
+    resolver=lambda m, texto: {"recordatorio": texto},
+)
+
+
+# Gmail por voz. Revisar/buscar: «¿tengo correos nuevos?», «revisa mi correo»,
+# «busca el correo de la universidad», «¿Ana me mandó un correo?». Leer:
+# «léeme el último correo», «léeme el correo de Ana», «qué dice el correo de
+# la universidad». Responder: «contéstale a Ana que sí voy», «responde al
+# correo que mañana lo envío» (se lee la respuesta y se envía con un «sí»).
+_CORREOS = r"(?:correos?(?:\s+electr[oó]nicos?)?|e-?mails?|mails?|gmail|bandeja(?:\s+de\s+entrada)?)"
+_RE_REVISAR_CORREO = re.compile(
+    r"\b(?:"
+    r"(?:tengo|hay|me\s+lleg[oó]|me\s+llegaron)\s+(?:alg[uú]n\s+|nuevos?\s+|un\s+)?" + _CORREOS +
+    r"|qu[eé]\s+(?:correos?|e-?mails?|mails?)\s+(?:tengo|hay|me\s+llegaron|nuevos)"
+    r"|(?:revisa(?:r)?|mira(?:r)?|chequea(?:r)?|checa(?:r)?)\s+(?:mi|el|los|mis)\s+" + _CORREOS +
+    r"|(?:quiero|puedes|podr[ií]as)\s+(?:que\s+)?(?:revis(?:es|ar)|mir(?:es|ar)|le(?:as|er))\s+"
+    r"(?:mi|mis|el|los)\s+" + _CORREOS +
+    r"|l[eé]e(?:me|r)?\s+(?:mis|los)\s+(?:correos|e-?mails|mails)"
+    r"|busca(?:r|me)?\s+(?:(?:el|los|un|alg[uú]n|mis|mi|ese|esos)\s+)?(?:correos?|e-?mails?|mails?)"
+    r"|(?:escribi[oó]|mand[oó]|envi[oó])\s+(?:alg[uú]n\s+|un\s+)?(?:correo|e-?mail|mail)"
+    r")\b",
+    re.IGNORECASE,
+)
+_RE_LEER_CORREO = re.compile(
+    # «ya no leas mi correo» es desconectar, no leer.
+    r"(?<!\bno\s)\b(?:l[eé]e(?:me|r)?|qu[eé]\s+dice)\s+(?:el|ese|este|mi|un)?\s*"
+    r"(?:(?:[uú]ltimo|primer(?:o)?|segundo|tercer(?:o)?|nuevo)\s+)?(?:correo|e-?mail|mail)\b"
+    # «busca mi último correo con Andrés»: buscar uno solo es leerlo.
+    r"|\b(?:busca(?:r|me)?|encuentra(?:me)?|encontrar)\s+(?:(?:el|mi|ese)\s+)?"
+    r"(?:[uú]ltimo|m[aá]s\s+reciente)\s+(?:correo|e-?mail|mail)\b"
+    # «… y dime de qué trataba», «de qué fue», «qué decía» con un correo en la frase.
+    r"|(?=.*\b(?:correo|e-?mail|mail)\b).*(?:\bde\s+qu[eé]\s+(?:se\s+)?(?:trat\w*|iba|va|fue|era|es|habl\w*)"
+    r"|\bqu[eé]\s+(?:dec[ií]a|dijo|me\s+(?:escribi[oó]|dijo|mand[oó]|envi[oó])))\b"
+    # «mi último correo con Andrés», como sea que lo pregunte.
+    r"|\b(?:mi|el|su|ese)\s+[uú]ltimo\s+(?:correo|e-?mail|mail)\b",
+    re.IGNORECASE,
+)
+_RE_RESPONDER_CORREO = re.compile(
+    r"^\W*(?:(?:quiero|puedes|podr[ií]as)\s+(?:que\s+)?)?"
+    r"(?:resp[oó]nd|cont[eé]st)[a-záéíóú]*\b(?=.*\b(?:correo|e-?mail|mail|que)\b).*$",
+    re.IGNORECASE,
+)
+
+# Google Drive: abrir o buscar un documento («abre mi presentación del
+# proyecto», «busca la tesis en Drive») y resumirlo («¿de qué trata mi informe
+# de física?», «resúmeme el acta de la reunión»). Un nombre con extensión
+# («config.py») es un archivo del equipo, no de Drive.
+_DOC_DRIVE = (r"(?:documento|doc|informe|presentaci[oó]n|diapositivas|hoja(?:\s+de\s+c[aá]lculo)?|"
+              r"excel|planilla|pdf|tesis|ensayo|trabajo|acta|reporte)")
+_EN_DRIVE = r"(?:\b(?:en|de|del)\s+(?:mi\s+)?(?:google\s+)?drive\b|\ben\s+la\s+nube\b)"
+_NO_ES_DRIVE = (r"(?!.*\.\w{2,4}\b)(?!.*\b(?:correo|e-?mail|mail|imagen|im[aá]genes|foto|fotos|"
+                r"wallpaper|m[uú]sica|canci[oó]n|internet|web|google\s+(?!drive))\b)")
+_RE_ABRIR_DRIVE = re.compile(
+    r"^\W*(?:(?:quiero|puedes|podr[ií]as)\s+(?:que\s+)?)?"
+    r"(?:[aá]br|b[uú]sc|encu[eé]ntr|mu[eé]str|ens[eé][nñ])[a-záéíóú]*\b" + _NO_ES_DRIVE +
+    r"(?=\s+(?:(?:mi|el|la|los|las|un|una|mis|ese|esa)\s+)?" + _DOC_DRIVE + r"\b|.*" + _EN_DRIVE + r").*$",
+    re.IGNORECASE,
+)
+_RE_RESUMIR_DRIVE = re.compile(
+    r"^" + _NO_ES_DRIVE +
+    r"(?=.*\b(?:res[uú]m[ea](?:me|lo|la)?|res[uú]meme|resumir|de\s+qu[eé]\s+(?:se\s+)?(?:trata|va|habla)|"
+    r"qu[eé]\s+dice|l[eé]eme)\b)"
+    r"(?=.*\b" + _DOC_DRIVE + r"\b|.*" + _EN_DRIVE + r").*$",
+    re.IGNORECASE,
+)
+
+# Subir a Drive: «súbelo a Drive» (con los archivos del menú de archivos, que
+# llegan como «… el archivo C:\…\foto.jpg»), «guarda en mi Drive C:\…».
+_RE_SUBIR_DRIVE = re.compile(
+    r"^\W*(?:(?:quiero|puedes|podr[ií]as)\s+(?:que\s+)?)?"
+    r"(?:s[uú]b|gu[aá]rd|c[oó]pi|p[aá]s|m[aá]nd|env[ií]|respald|almacen)[a-záéíóú]*\b"
+    r"(?=.*\b(?:a|al|en)\s+(?:mi\s+)?(?:google\s+)?drive\b|.*\b(?:a|en)\s+la\s+nube\b).*$",
+    re.IGNORECASE,
+)
+
+CAP_SUBIR_DRIVE = Capacidad(
+    nombre="subir_drive",
+    descripcion="Sube archivos del equipo a la carpeta de D.A.R.K. en el Google Drive del usuario.",
+    patrones=[_RE_SUBIR_DRIVE],
+    requeridos=["pedido"],
+    preguntas={"pedido": "¿Qué archivo subo?"},
+    lugar="nucleo",
+    resolver=lambda m, texto: {"pedido": texto},
+)
+
+CAP_RESUMIR_DRIVE = Capacidad(
+    nombre="resumir_drive",
+    descripcion="Lee y resume (o responde sobre) un documento de Google Drive del usuario.",
+    patrones=[_RE_RESUMIR_DRIVE],
+    requeridos=["pedido"],
+    preguntas={"pedido": "¿Qué documento?"},
+    lugar="nucleo",
+    resolver=lambda m, texto: {"pedido": texto},
+)
+
+CAP_ABRIR_DRIVE = Capacidad(
+    nombre="abrir_drive",
+    descripcion="Busca un documento en Google Drive del usuario y lo abre.",
+    patrones=[_RE_ABRIR_DRIVE],
+    requeridos=["pedido"],
+    preguntas={"pedido": "¿Qué documento abro?"},
+    lugar="nucleo",
+    resolver=lambda m, texto: {"pedido": texto},
+)
+
+# Guardar un contacto: «guarda a Pedro Gómez, su número es 300…», «agrega a
+# Ana a mis contactos con el correo…», «guarda este número 300… como Juan».
+# («Añade mis contactos de Google» es conectar el servicio, no esto.)
+_RE_GUARDAR_CONTACTO = re.compile(
+    r"^\W*(?:(?:quiero|puedes|podr[ií]as|necesito)\s+(?:que\s+)?)?"
+    r"(?:guard|agr[eé]g|a[nñ]ad|cr[eé]|registr|anot|apunt|agend)[a-záéíóú]*\b"
+    r"(?!.*\bde\s+google\b)(?!.*\b(?:drive|nube)\b)(?!.*[A-Za-z]:\\)"
+    r"(?=.*(?:\d{3}|@|\barroba\b|\ba\s+(?:mis|los)\s+contactos\b|"
+    r"\bcontacto\s+(?:de|nuevo|para|a)\b|\bnuevo\s+contacto\b|\bcomo\s+contacto\b|"
+    r"\b(?:su|el|este|ese)\s+(?:n[uú]mero|tel[eé]fono|celular|whatsapp)\b)).*$",
+    re.IGNORECASE,
+)
+
+CAP_GUARDAR_CONTACTO = Capacidad(
+    nombre="guardar_contacto",
+    descripcion="Guarda un contacto nuevo en los contactos de Google del usuario (con confirmación).",
+    patrones=[_RE_GUARDAR_CONTACTO],
+    requeridos=["contacto"],
+    preguntas={"contacto": "¿A quién guardo y con qué número o correo?"},
+    lugar="nucleo",
+    resolver=lambda m, texto: {"contacto": texto},
+)
+
+# Contactos: «¿cuál es el correo de Ana?», «dame el número de mi mamá»,
+# «tienes el teléfono de Pedro». («Busca el correo de…» es buscar correos.)
+_RE_CONSULTAR_CONTACTO = re.compile(
+    r"\b(?:(?:cu[aá]l|qu[eé])\s+es\s+(?:el|su)\s+|"
+    r"(?:dime|dame|d[aá]me|p[aá]same|tienes|necesito|s[aá]bes)\s+(?:el|su)\s+)"
+    r"(?:correo(?:\s+electr[oó]nico)?|e-?mail|mail|n[uú]mero(?:\s+de\s+(?:tel[eé]fono|celular))?|"
+    r"tel[eé]fono|celular|whatsapp|contacto|datos)\s+(?:de|del)\s+\S+",
+    re.IGNORECASE,
+)
+
+CAP_CONSULTAR_CONTACTO = Capacidad(
+    nombre="consultar_contacto",
+    descripcion="Dice el correo o el número de alguien de los contactos de Google del usuario.",
+    patrones=[_RE_CONSULTAR_CONTACTO],
+    requeridos=["pregunta"],
+    preguntas={"pregunta": "¿De quién?"},
+    lugar="nucleo",
+    resolver=lambda m, texto: {"pregunta": texto},
+)
+
+# Correo nuevo: «redáctale un correo a Andrés Buriticá agradeciéndole…»,
+# «escríbele un correo a Ana diciéndole que llego tarde», «mándale un mail a
+# Pedro». La dirección sale de los correos del usuario; el borrador se lee y
+# solo se envía con un «sí».
+#: A quién no se le escribe un correo: «pregúntale a Google…» es otra cosa.
+_NO_DESTINATARIO = (
+    r"(?!(?:(?:la|el|mi|tu)\s+)?(?:google|alexa|siri|chat\s?gpt|gemini|dark|ti|m[ií]|todos|nadie|"
+    r"tv|tele|televisor|televisi[oó]n|celular|tel[eé]fono|m[oó]vil|m[oó]dulo|pantalla|"
+    r"computador(?:a)?|pc|port[aá]til)\b)"
+)
+_RE_REDACTAR_CORREO = re.compile(
+    r"^\W*(?:(?:quiero|necesito|puedes|podr[ií]as|ay[uú]dame\s+a)\s+(?:que\s+)?)?"
+    r"(?:"
+    # «redáctale un correo a…», «mándale un mail a…».
+    r"(?:red[aá]ct|escr[ií]b|m[aá]nd|env[ií]|prep[aá]r)[a-záéíóú]*\b"
+    r"(?=.*\b(?:correo|e-?mail|mail)\b)"
+    # Con una dirección, escrita o dictada: «escríbele a ana@x.com que…».
+    r"|(?:red[aá]ct|escr[ií]b|m[aá]nd|env[ií]|d[ií]|preg[uú]nt|cu[eé]nt|av[ií]s|agrad[eé]c|felicit)"
+    r"[a-záéíóú]*\b(?=.*(?:[\w.+-]+@[\w-]+\.|\barroba\b))"
+    # «escribe un mensaje de agradecimiento a Andrés…», «manda una nota a Ana…»:
+    # «a» alguien (con «para» sería un documento: «una carta para un trabajo»).
+    r"|(?:red[aá]ct|escr[ií]b|m[aá]nd|env[ií]|prep[aá]r)[a-záéíóú]*\s+(?:un|una|el|este)\s+"
+    r"(?:mensaje|nota|mensajito|saludo|correo|mail)\b(?:\s+\S+){0,4}?\s+a\s+" + _NO_DESTINATARIO +
+    # «Envíale el informe de física a Andrés», «pásale a Ana la presentación»,
+    # «compártele el acta a juan@…»: un documento de Drive adjunto a alguien.
+    r"|(?:m[aá]nd|env[ií]|p[aá]s|compart|adj[uú]nt)[a-záéíóú]*\b"
+    r"(?=.*\b" + _DOC_DRIVE + r"\b)(?=.*\b(?:a|para|con)\s+" + _NO_DESTINATARIO + r"\S)"
+    r"(?!.*\b(?:imprimir|la\s+tele|el\s+televisor|drive|la\s+nube)\b)"
+    # «dale las gracias a Pedro por…» (el normalizador se come el «dale»).
+    r"|(?:dale\s+)?las\s+gracias\s+a\s+" + _NO_DESTINATARIO +
+    # «escríbele a Ana que…», «dile a…», «felicita a…»: lo único que D.A.R.K.
+    # puede enviar es un correo; si la persona no está en sus correos, lo dice.
+    r"|(?:escr[ií]bele|escribirle|d[ií]le|agrad[eé]ce(?:le)?|felicita(?:le)?|cu[eé]ntale|"
+    r"preg[uú]ntale|av[ií]sale|m[aá]ndale|env[ií]ale)\s+a\s+" + _NO_DESTINATARIO +
+    r").*$",
+    re.IGNORECASE,
+)
+
+CAP_REDACTAR_CORREO = Capacidad(
+    nombre="redactar_correo",
+    descripcion="Redacta un correo nuevo a alguien de los contactos de correo del usuario y lo envía con confirmación.",
+    patrones=[_RE_REDACTAR_CORREO],
+    requeridos=["pedido"],
+    preguntas={"pedido": "¿A quién le escribo y qué le digo?"},
+    lugar="nucleo",
+    resolver=lambda m, texto: {"pedido": texto},
+)
+
+CAP_RESPONDER_CORREO = Capacidad(
+    nombre="responder_correo",
+    descripcion="Redacta y envía (con confirmación) la respuesta a un correo del usuario.",
+    patrones=[_RE_RESPONDER_CORREO],
+    requeridos=["pedido"],
+    preguntas={"pedido": "¿Qué le respondo?"},
+    lugar="nucleo",
+    resolver=lambda m, texto: {"pedido": texto},
+)
+
+CAP_LEER_CORREO = Capacidad(
+    nombre="leer_correo",
+    descripcion="Lee (o resume, si es largo) un correo del usuario.",
+    patrones=[_RE_LEER_CORREO],
+    requeridos=[],
+    opcionales=["cual"],
+    lugar="nucleo",
+    resolver=lambda m, texto: {"cual": texto},
+)
+
+CAP_REVISAR_CORREO = Capacidad(
+    nombre="revisar_correo",
+    descripcion="Dice los correos nuevos del usuario o los que busca.",
+    patrones=[_RE_REVISAR_CORREO],
+    requeridos=[],
+    opcionales=["busqueda"],
+    lugar="nucleo",
+    resolver=lambda m, texto: {"busqueda": texto},
+)
+
 
 CAP_CONSULTAR_AGENDA = Capacidad(
     nombre="consultar_agenda",
@@ -2561,6 +2835,16 @@ CAPACIDADES_NUCLEO: List[Capacidad] = [
     CAP_INVESTIGAR,
     CAP_GUARDAR_SITIO_WEB,
     CAP_ABRIR_PAGINA_SITIOS,
+    CAP_CONSULTAR_CONTACTO,
+    CAP_REDACTAR_CORREO,
+    CAP_RESPONDER_CORREO,
+    CAP_LEER_CORREO,
+    CAP_REVISAR_CORREO,
+    CAP_SUBIR_DRIVE,
+    CAP_RESUMIR_DRIVE,
+    CAP_ABRIR_DRIVE,
+    CAP_GUARDAR_CONTACTO,
+    CAP_CREAR_RECORDATORIO,
     CAP_CREAR_EVENTO,
     CAP_CONSULTAR_AGENDA,
     CAP_DESCONECTAR_SERVICIO,
@@ -2630,8 +2914,21 @@ _VOCABULARIO_AJUSTES = {
     "conectar_servicio": ({"conectar", "vincular", "enlazar", "agregar", "añadir", "sincronizar", "autorizar", "configurar"}, {"correo", "gmail", "email", "mail", "bandeja", "calendario", "agenda", "drive", "contactos", "google"}, set(), set()),
     "desconectar_servicio": ({"desconectar", "desvincular", "revocar", "quitar", "retirar"}, {"correo", "gmail", "email", "calendario", "agenda", "drive", "contactos", "google", "acceso", "permiso"}, set(), set()),
     "estado_conexiones": ({"decir", "mostrar"}, {"conexiones", "conectado", "conectados", "cuentas", "servicios"}, set(), set()),
-    "consultar_agenda": ({"decir", "mostrar", "revisar", "mirar"}, {"agenda", "calendario", "evento", "eventos", "cita", "citas", "reunión", "hoy", "mañana"}, set(), {"conectar", "desconectar"}),
-    "crear_evento": ({"agendar", "anotar", "apuntar", "programar", "poner", "crear", "añadir", "agregar", "reservar"}, {"calendario", "agenda", "cita", "reunión", "evento", "clase", "examen"}, set(), set()),
+    "consultar_agenda": ({"decir", "mostrar", "revisar", "mirar"}, {"agenda", "calendario", "evento", "eventos", "cita", "citas", "reunión", "hoy", "mañana"}, set(),
+                         # Los verbos de crear son de `crear_evento`.
+                         {"conectar", "desconectar", "agendar", "anotar", "apuntar", "poner",
+                          "crear", "añadir", "agregar", "reservar", "programar"}),
+    "crear_evento": ({"agendar", "anotar", "apuntar", "programar", "poner", "crear", "añadir", "agregar", "reservar"}, {"calendario", "agenda", "cita", "reunión", "evento", "clase", "examen"}, set(), {"recordatorio", "recuérdame", "recuerdame", "alarma"}),
+    "revisar_correo": ({"revisar", "mirar", "buscar", "chequear", "tener", "leer"}, {"correo", "correos", "email", "mail", "bandeja", "gmail", "nuevos"}, set(), {"conectar", "desconectar", "responder", "contestar", "vincular", "no"}),
+    "leer_correo": ({"leer", "léeme", "leeme", "decir", "dime", "buscar", "encontrar"}, {"correo", "email", "mail", "último", "ultimo", "primero", "segundo", "trataba", "trata"}, set(), {"conectar", "desconectar", "responder", "contestar", "no"}),
+    "subir_drive": ({"subir", "sube", "súbelo", "subelo", "guardar", "copiar", "respaldar", "pasar"}, {"drive", "nube", "archivo", "archivos", "foto", "fotos", "imagen"}, set(), {"correo", "mail", "contacto"}),
+    "abrir_drive": ({"abrir", "abre", "ábreme", "buscar", "busca", "encontrar", "mostrar"}, {"documento", "informe", "presentación", "hoja", "excel", "pdf", "drive", "tesis", "trabajo", "acta", "planilla", "reporte", "ensayo"}, set(), {"correo", "imagen", "foto", "música", "internet"}),
+    "resumir_drive": ({"resumir", "resúmeme", "resumeme", "resume", "leer", "léeme", "decir"}, {"documento", "informe", "presentación", "hoja", "excel", "pdf", "drive", "tesis", "trabajo", "acta", "planilla", "reporte", "ensayo", "trata"}, set(), {"correo", "mail"}),
+    "guardar_contacto": ({"guardar", "agregar", "añadir", "crear", "registrar", "anotar", "apuntar"}, {"contacto", "contactos", "número", "numero", "teléfono", "telefono", "celular", "whatsapp", "correo"}, set(), {"google", "conectar", "calendario", "recordatorio", "sitio", "web"}),
+    "consultar_contacto": ({"decir", "dame", "pasar", "tener", "saber", "necesitar"}, {"correo", "número", "numero", "teléfono", "telefono", "celular", "contacto", "whatsapp", "datos"}, set(), {"escribir", "redactar", "responder", "enviar", "mandar"}),
+    "redactar_correo": ({"redactar", "redáctale", "redactale", "escribir", "escríbele", "escribele", "mandar", "mándale", "mandale", "enviar", "envíale", "enviale", "preparar", "dile", "felicita", "agradécele", "agradecele", "pregúntale", "cuéntale", "avísale", "pásale", "pasale", "compártele", "compartele", "adjunta", "adjúntale"}, {"correo", "email", "mail", "gracias", "arroba", "mensaje", "agradecimiento", "saludo"}, set(), {"responder", "contestar", "tv", "tele", "televisor", "canal", "celular", "teléfono", "linterna"}),
+    "responder_correo": ({"responder", "responde", "respóndele", "contestar", "contesta", "contéstale"}, {"correo", "email", "mail"}, set(), set()),
+    "crear_recordatorio": ({"recordar", "recuérdame", "recuerdame", "recuerdes", "avisar", "avísame", "avisame"}, {"recordatorio", "alarma", "minutos", "horas", "hora", "mañana", "hoy", "dentro"}, set(), {"tarea", "tareas"}),
     "cambiar_nombre_archivo": ({"cambiar", "renombrar"}, {"nombre", "archivo"}, set(), set()),
     "poner_wallpaper": ({"poner", "colocar", "aplicar", "establecer", "usar", "cambiar", "quiero",
                          "usa", "coloca", "aplica", "establece"}, {"fondo", "pantalla", "wallpaper", "imagen"}, {"primera", "segunda", "tercera"}, set()),
@@ -2677,6 +2974,26 @@ def _vocabulario_desde_patron(cap: Capacidad) -> VocabularioCapacidad:
 
 for _capacidad in CAPACIDADES_NUCLEO:
     _capacidad.vocabulario = _vocabulario_desde_patron(_capacidad)
+
+# «Dile a Ana que llego tarde» no nombra el correo, y «tarde» suma para la
+# agenda y los recordatorios: las formas de dirigirse a alguien («dile»,
+# «escríbele», «felicita»…) pesan doble. Los verbos generales («envía»,
+# «manda») no, porque otras capacidades también los usan.
+CAP_REDACTAR_CORREO.vocabulario.modificadores |= {
+    "dile", "escríbele", "escribele", "felicita", "felicítale", "agradécele", "agradecele",
+    "cuéntale", "cuentale", "pregúntale", "preguntale", "avísale", "avisale", "gracias",
+    "mensaje", "diciendo", "diciéndole", "diciendole",
+    "mándale", "mandale", "envíale", "enviale", "pásale", "pasale", "compártele", "compartele",
+}
+CAP_REDACTAR_CORREO.vocabulario.pesos["modificadores"] = 2.0
+# Los nombres de documento del patrón de adjuntos («informe», «documento»…)
+# no deben sumar para el correo: «guarda estas notas en un documento» es
+# escribir un documento. Al correo lo distinguen sus verbos («mándale»…).
+CAP_REDACTAR_CORREO.vocabulario.objetos -= {
+    "documento", "doc", "informe", "presentación", "presentacion", "diapositivas", "hoja",
+    "excel", "planilla", "pdf", "tesis", "ensayo", "trabajo", "acta", "reporte", "cálculo",
+    "calculo", "nota", "notas", "drive", "nube", "imprimir", "televisor",
+}
 
 # V4.1 — cada capacidad declara reversibilidad para las correcciones.
 _ACCIONES_REVERSIBLES_AUTO = {"abrir_aplicacion", "cerrar_aplicacion", "abrir_archivo"}

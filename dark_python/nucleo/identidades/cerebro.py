@@ -634,7 +634,9 @@ class Cerebro:
             self.modo_forzado = "serio"
         elif re.search(r"\bmodo (normal|relajado)\b", t):
             self.modo_forzado = None
-        elif re.search(r"\b(cállate|callate|no hables|silencio un rato)\b", t):
+        # «No hables como yo, habla como Dark» (al pedir un correo) no es «cállate».
+        elif re.search(r"\b(?:cállate|callate|silencio un rato|"
+                       r"no hables\b(?!\s+(?:como|de|del|sobre|as[ií]|en|con|por|tan|mal)\b))", t):
             self._silencio_hasta = time.time() + 1800
         elif re.search(r"\bmenos (ironía|ironia|sarcasmo)\b", t):
             self.neuronas["sarcasmo"].ajustar_sesgo(-0.5)

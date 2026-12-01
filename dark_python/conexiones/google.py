@@ -134,6 +134,42 @@ def _esperar_codigo(servidor: http.server.HTTPServer, estado: str, limite_seg: f
     raise ErrorGoogle("Se acabó el tiempo para autorizar en Google.")
 
 
+#: Cómo se llama cada API al decirla, por su servicio de Google.
+NOMBRES_API = {
+    "people.googleapis.com": "People, la de Contactos,",
+    "gmail.googleapis.com": "Gmail",
+    "calendar-json.googleapis.com": "Google Calendar",
+    "drive.googleapis.com": "Google Drive",
+}
+
+
+def motivo_403(respuesta) -> str:
+    """Qué falta, dicho claro: una API sin habilitar (y cuál) o un permiso."""
+    try:
+        error = respuesta.json().get("error", {})
+    except Exception:
+        error = {}
+    detalles = error.get("details") or []
+    razones = {d.get("reason") for d in detalles if isinstance(d, dict)}
+    # El formato antiguo (Drive) trae las razones en «errors».
+    razones |= {e.get("reason") for e in error.get("errors") or [] if isinstance(e, dict)}
+    if "storageQuotaExceeded" in razones or "quotaExceeded" in razones:
+        return ("Su almacenamiento de Google está lleno: libere espacio en Drive, Gmail o "
+                "Fotos para poder subir archivos.")
+    servicio = next((d.get("metadata", {}).get("service") for d in detalles
+                     if isinstance(d, dict) and d.get("metadata", {}).get("service")), "")
+    if "SERVICE_DISABLED" in razones or "accessNotConfigured" in str(error):
+        nombre = NOMBRES_API.get(servicio, servicio or "que hace falta")
+        if servicio:
+            print(f"[Google] habilite la API en "
+                  f"https://console.cloud.google.com/apis/library/{servicio}")
+        return (f"La API de {nombre} no está habilitada en su proyecto de Google Cloud. "
+                "Habilítela y vuelva a intentarlo.")
+    if razones & {"ACCESS_TOKEN_SCOPE_INSUFFICIENT"} or "insufficient" in str(error).lower():
+        return "A D.A.R.K. le falta un permiso para eso; vuelva a conectar ese servicio."
+    return "Google rechazó la petición: falta un permiso o la API no está habilitada."
+
+
 class EstadoGoogle:
     """Lo no secreto de la conexión, en `config/conexiones.json`."""
 
@@ -163,6 +199,9 @@ class EstadoGoogle:
                 data = {}
             actual = self.leer()
             actual.update(cambios)
+            extra = (data.get("google") or {}).get("extra")
+            if isinstance(extra, dict):
+                actual["extra"] = extra          # lo que guardan los conectores
             data["google"] = actual
             os.makedirs(os.path.dirname(self._ruta) or ".", exist_ok=True)
             tmp = self._ruta + ".tmp"
@@ -170,6 +209,34 @@ class EstadoGoogle:
                 json.dump(data, f, ensure_ascii=False, indent=2)
             os.replace(tmp, self._ruta)
             return actual
+
+
+    def leer_extra(self, clave: str) -> str:
+        """Un dato no secreto de un conector (p. ej. la carpeta de Drive de D.A.R.K.)."""
+        try:
+            with open(self._ruta, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            return ""
+        extra = (data.get("google") or {}).get("extra") or {}
+        return str(extra.get(clave) or "") if isinstance(extra, dict) else ""
+
+    def guardar_extra(self, clave: str, valor: str) -> None:
+        with self._lock:
+            try:
+                with open(self._ruta, encoding="utf-8") as f:
+                    data = json.load(f)
+            except (OSError, json.JSONDecodeError):
+                data = {}
+            google = data.setdefault("google", {})
+            extra = google.get("extra") if isinstance(google.get("extra"), dict) else {}
+            extra[clave] = valor
+            google["extra"] = extra
+            os.makedirs(os.path.dirname(self._ruta) or ".", exist_ok=True)
+            tmp = self._ruta + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, self._ruta)
 
 
 class CuentaGoogle:
@@ -214,6 +281,11 @@ class CuentaGoogle:
 
     def estado(self) -> dict:
         return self._estado.leer()
+
+    @property
+    def almacen(self) -> EstadoGoogle:
+        """Donde los conectores guardan sus datos no secretos (`leer_extra`)."""
+        return self._estado
 
     def tiene(self, alcances: Iterable[str]) -> bool:
         concedidos = set(self.estado()["alcances"])
@@ -305,17 +377,29 @@ class CuentaGoogle:
             self._expira = time.monotonic() + float(data.get("expires_in", 3600)) - 60
             return self._token
 
-    def pedir(self, metodo: str, url: str, **kwargs):
-        """Una llamada a una API de Google con el token (reintenta un 401)."""
+    def pedir(self, metodo: str, url: str, como_texto: bool = False, como_bytes: bool = False,
+              cabeceras: dict | None = None, como_respuesta: bool = False,
+              espera: float | None = None, **kwargs):
+        """Una llamada a una API de Google con el token (reintenta un 401).
+        Con `como_texto` (o `como_bytes`) devuelve el cuerpo tal cual (p. ej. un
+        Doc exportado o un archivo para adjuntar)."""
         for intento in (0, 1):
-            r = self._http.request(metodo, url, timeout=20, headers={
-                "Authorization": f"Bearer {self.token()}"}, **kwargs)
+            limite = espera or (60 if como_bytes else 20)
+            r = self._http.request(metodo, url, timeout=limite, headers={
+                "Authorization": f"Bearer {self.token()}", **(cabeceras or {})}, **kwargs)
             if r.status_code == 401 and intento == 0:
                 with self._lock:
                     self._token = None
                 continue
             if r.status_code == 403:
-                raise ErrorGoogle("Google rechazó la petición: falta un permiso o la API no está habilitada.")
+                raise ErrorGoogle(motivo_403(r))
             r.raise_for_status()
+            if como_respuesta:
+                return r          # p. ej. para leer la cabecera Location de una subida
+            if como_bytes:
+                return r.content
+            if como_texto:
+                r.encoding = r.encoding or "utf-8"
+                return r.text
             return r.json() if r.content else {}
-        return {}
+        return "" if como_texto else {}

@@ -5,11 +5,17 @@ Todo va contra el calendario principal del usuario y en la hora local del
 equipo. Lo que se dice está pensado para el oído: «el jueves a las 4 de la
 tarde», no «2026-12-03T16:00:00-05:00».
 
+* Un recordatorio es un evento corto marcado como de D.A.R.K.
+  (`extendedProperties.private.dark = "recordatorio"`): Google lo avisa en el
+  móvil a la hora exacta y D.A.R.K. lo dice por el centinela en ese momento
+  (no 10 minutos antes, como los eventos).
 * Qué día pregunta el usuario («hoy», «mañana», «el jueves», «esta semana»)
   se decide aquí, sin red.
-* La fecha de un evento nuevo («el dentista el jueves a las 4») la interpreta
-  el modelo de nube (Groq), que entiende mejor las mil formas de decirla; la
-  respuesta se valida antes de pedir confirmación.
+* Un evento nuevo («el dentista el jueves a las 4») lo descompone el modelo de
+  nube (Groq), que entiende mejor las mil formas de decirlo: qué es, qué día
+  dijo («mañana», «jueves», «15 de diciembre»), a qué hora, o «dentro de 5
+  horas». La fecha exacta la calcula este módulo con el reloj del equipo: un
+  modelo que se equivoca de año o de día no puede agendar en el pasado.
 """
 from __future__ import annotations
 
@@ -17,8 +23,8 @@ import json
 import re
 import threading
 import unicodedata
-from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from dataclasses import dataclass, replace
+from datetime import date, datetime, time, timedelta
 from typing import Callable
 
 from conexiones.google import ErrorGoogle
@@ -29,6 +35,11 @@ MESES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
          "septiembre", "octubre", "noviembre", "diciembre")
 #: Cuántos minutos antes de un evento avisa el centinela.
 AVISO_MIN = 10
+#: Un recordatorio dura esto en el calendario (Google exige un final).
+RECORDATORIO_MIN = 15
+#: Hora de un recordatorio que solo dice el día («mañana pagar la luz»).
+HORA_RECORDATORIO = 9
+MARCA = "dark"
 
 
 def _plano(texto: str) -> str:
@@ -47,6 +58,7 @@ class Evento:
     titulo: str
     inicio: datetime | date      # date = todo el día
     lugar: str = ""
+    recordatorio: bool = False
 
     @property
     def todo_el_dia(self) -> bool:
@@ -70,7 +82,9 @@ def evento_de(item: dict) -> Evento | None:
         return None
     titulo = " ".join(str(item.get("summary") or "").split()) or "un evento sin título"
     lugar = " ".join(str(item.get("location") or "").split())
-    return Evento(str(item.get("id") or ""), titulo, cuando, lugar)
+    privadas = (item.get("extendedProperties") or {}).get("private") or {}
+    return Evento(str(item.get("id") or ""), titulo, cuando, lugar,
+                  privadas.get(MARCA) == "recordatorio")
 
 
 def listar(cuenta, desde: datetime, hasta: datetime, maximo: int = 20) -> list[Evento]:
@@ -94,6 +108,11 @@ def crear(cuenta, nuevo: "EventoNuevo") -> dict:
     cuerpo["summary"] = nuevo.titulo
     if nuevo.lugar:
         cuerpo["location"] = nuevo.lugar
+    if nuevo.recordatorio:
+        cuerpo["extendedProperties"] = {"private": {MARCA: "recordatorio"}}
+        # El móvil también avisa, justo a la hora.
+        cuerpo["reminders"] = {"useDefault": False,
+                               "overrides": [{"method": "popup", "minutes": 0}]}
     return cuenta.pedir("POST", URL_EVENTOS, json=cuerpo)
 
 
@@ -197,6 +216,7 @@ class EventoNuevo:
     fin: datetime
     todo_el_dia: bool = False
     lugar: str = ""
+    recordatorio: bool = False
 
     def pregunta(self, hoy: date) -> str:
         cuando = (f"{dia_hablado(self.inicio.date(), hoy)}"
@@ -204,31 +224,179 @@ class EventoNuevo:
         lugar = f", en {self.lugar}" if self.lugar else ""
         return f"¿Agendo «{self.titulo}» {cuando}{lugar}?"
 
+    def con_titulo(self, titulo: str) -> "EventoNuevo":
+        return replace(self, titulo=titulo)
+
+    def cuando(self, hoy: date) -> str:
+        """«el jueves a las 2 y media de la tarde» (o «mañana», si es todo el día)."""
+        return (f"{dia_hablado(self.inicio.date(), hoy)}"
+                + ("" if self.todo_el_dia else f" {hora_hablada(self.inicio)}"))
+
     def hecho(self, hoy: date) -> str:
         cuando = (f"{dia_hablado(self.inicio.date(), hoy)}"
                   + ("" if self.todo_el_dia else f" {hora_hablada(self.inicio)}"))
+        if self.recordatorio:
+            que = _en_frase(self.titulo)
+            if que.split(" ", 1)[0] in _CONJUGADOS:
+                que = "que " + que    # «Le recordaré que tiene que estudiar…»
+            return f"Listo, señor. Le recordaré {que} {cuando}."
         return f"Listo, señor. «{self.titulo}» quedó en su calendario {cuando}."
 
 
-INSTRUCCIONES_EVENTO = """Extraes un evento de calendario de una orden en español.
+#: El usuario lo dice en primera persona («acostarme», «mi mamá», «tengo
+#: que…»); D.A.R.K. se lo devuelve de usted. Solo para decirlo: el título en
+#: el calendario queda como lo dijo.
+_A_USTED = {
+    "mi": "su", "mis": "sus", "mío": "suyo", "mía": "suya", "míos": "suyos",
+    "mías": "suyas", "conmigo": "con usted", "yo": "usted",
+    "tengo": "tiene", "debo": "debe", "voy": "va", "estoy": "está",
+    "necesito": "necesita", "quiero": "quiere", "puedo": "puede", "soy": "es",
+}
+_CONJUGADOS = {v for k, v in _A_USTED.items() if k in {
+    "tengo", "debo", "voy", "estoy", "necesito", "quiero", "puedo", "soy"}}
+_RE_INFINITIVO_ME = re.compile(r"\b(\w*?(?:ar|er|ir|ár|ér|ír))me\b", re.IGNORECASE)
+_NO_SON_INFINITIVO = {"firme", "afirme", "confirme", "enferme", "duerme"}
+
+
+def a_usted(texto: str) -> str:
+    """«acostarme a dormir» → «acostarse a dormir»; «llamar a mi mamá» →
+    «llamar a su mamá»; «tengo que estudiar» → «tiene que estudiar»."""
+    def infinitivo(m):
+        return m.group(0) if m.group(0).lower() in _NO_SON_INFINITIVO else m.group(1) + "se"
+
+    texto = _RE_INFINITIVO_ME.sub(infinitivo, texto)
+
+    def palabra(m):
+        original = m.group(0)
+        nuevo = _A_USTED.get(original.lower())
+        if nuevo is None:
+            return original
+        return nuevo[:1].upper() + nuevo[1:] if original[:1].isupper() else nuevo
+
+    return re.sub(r"\b\w+\b", palabra, texto)
+
+
+def _en_frase(titulo: str) -> str:
+    """«Acostarme a dormir» → «acostarse a dormir»: de usted y en minúscula,
+    para decirlo a mitad de frase."""
+    titulo = a_usted(titulo)
+    if len(titulo) > 1 and titulo[1:2].islower():
+        return titulo[:1].lower() + titulo[1:]
+    return titulo
+
+
+INSTRUCCIONES_EVENTO = """Descompones una orden en español para agendar un evento.
 Ahora es: {ahora}.
 Responde SOLO con JSON:
-{{"titulo": str, "inicio": "AAAA-MM-DDTHH:MM" o "AAAA-MM-DD" si es todo el día,
+{{"titulo": str, "dia": str, "hora": "HH:MM" o "", "en_minutos": int,
   "duracion_min": int, "lugar": str}}
 - "titulo": corto y con mayúscula inicial («Dentista», «Reunión con Ana»), sin la fecha.
-- Días de la semana: el próximo (si es hoy y la hora aún no pasó, hoy).
-- «a las 4» sin franja: la hora más razonable para ese evento (una cita a las 4 es de la tarde).
-- Sin hora: todo el día. Sin duración: 60. Sin lugar: "".
-- Si la orden no dice ninguna fecha: {{"titulo": ..., "inicio": ""}}.
+  Si la orden no dice qué es («un evento», «algo»): "".
+- "dia": "hoy", "mañana", "pasado mañana", un día de la semana («jueves»), o
+  "AAAA-MM-DD" si dice el número del día («15 de diciembre»). "" si no dice día.
+- "hora": en 24 h. «a las 4» sin franja: la más razonable para ese evento (una
+  cita a las 4 es 16:00). "" si no dice hora.
+- "en_minutos": solo si dice «en» o «dentro de» X minutos u horas (en 5 horas =
+  300); si no, 0.
+- Sin duración: 60. Sin lugar: "".
 """
+
+INSTRUCCIONES_RECORDATORIO = INSTRUCCIONES_EVENTO.replace(
+    "para agendar un evento", "para crear un recordatorio").replace(
+    """- "titulo": corto y con mayúscula inicial («Dentista», «Reunión con Ana»), sin la fecha.
+  Si la orden no dice qué es («un evento», «algo»): "".""",
+    """- "titulo": lo que hay que recordar, en infinitivo, corto, con mayúscula inicial y sin la fecha
+  («Llamar a mamá», «Pagar la luz», «Sacar la ropa»). Si no lo dice: "".""")
 
 
 class ErrorEvento(ValueError):
     """La frase no se pudo convertir en un evento; el mensaje se dice tal cual."""
 
 
-def interpretar_evento(respuesta: str, ahora: datetime) -> EventoNuevo:
-    """El JSON del modelo como evento validado."""
+class FaltaDato(ErrorEvento):
+    """Se entendió parte del evento y falta un dato: el Núcleo pregunta y toma
+    la siguiente frase como respuesta. `falta` es «nombre», «fecha» o «todo»;
+    `evento` es lo ya entendido cuando solo falta el nombre."""
+
+    def __init__(self, mensaje: str, falta: str, evento: "EventoNuevo | None" = None,
+                 titulo: str = ""):
+        super().__init__(mensaje)
+        self.falta = falta
+        self.evento = evento
+        self.titulo = titulo
+
+
+def _de_dia(cuando: str) -> str:
+    """«el jueves a las…» → «del jueves a las…»; «mañana…» → «de mañana…»."""
+    return "del " + cuando[3:] if cuando.startswith("el ") else "de " + cuando
+
+
+_TITULOS_GENERICOS = {"", "evento", "un evento", "algo", "cita", "una cita",
+                      "evento nuevo", "nuevo evento", "sin titulo", "sin nombre"}
+
+
+def _hora(texto: str) -> time | None:
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", texto.strip())
+    if not m:
+        return None
+    h, mi = int(m.group(1)), int(m.group(2))
+    return time(h, mi) if h < 24 and mi < 60 else None
+
+
+def resolver_inicio(dia_txt: str, hora_txt: str, en_minutos: int,
+                    ahora: datetime) -> tuple[datetime | None, bool]:
+    """(inicio, todo_el_dia) con el reloj del equipo; (None, False) si la
+    orden no dice cuándo. Lanza ErrorEvento si la hora o el día no se entienden."""
+    if en_minutos > 0:
+        inicio = (ahora + timedelta(minutes=en_minutos)).replace(second=0, microsecond=0)
+        return inicio, False
+    hora = None
+    if hora_txt.strip():
+        hora = _hora(hora_txt)
+        if hora is None:
+            raise ErrorEvento("No entendí la hora del evento; dígamela de otra forma.")
+    dia = _plano(dia_txt).strip()
+    hoy = ahora.date()
+
+    def a_las(d: date) -> datetime:
+        return datetime.combine(d, hora or time(0), tzinfo=ahora.tzinfo)
+
+    if not dia:
+        if hora is None:
+            return None, False
+        # Solo la hora: hoy si aún no pasó, si no mañana.
+        d = hoy if a_las(hoy) >= ahora else hoy + timedelta(days=1)
+    elif dia == "hoy":
+        d = hoy
+    elif dia == "manana":
+        d = hoy + timedelta(days=1)
+    elif dia == "pasado manana":
+        d = hoy + timedelta(days=2)
+    elif dia in [_plano(n) for n in DIAS]:
+        n = ([_plano(x) for x in DIAS].index(dia) - hoy.weekday()) % 7
+        d = hoy + timedelta(days=n)
+        if n == 0 and (hora is None or a_las(hoy) < ahora):
+            d += timedelta(days=7)   # «el lunes» dicho un lunes: el siguiente
+    else:
+        try:
+            d = date.fromisoformat(dia)
+        except ValueError as e:
+            raise ErrorEvento("No entendí el día del evento; dígamelo de otra forma.") from e
+        # Un modelo que se equivoca de año no agenda en el pasado.
+        if d < hoy:
+            try:
+                d = d.replace(year=hoy.year)
+                if d < hoy:
+                    d = d.replace(year=hoy.year + 1)
+            except ValueError:
+                pass
+    return a_las(d), hora is None
+
+
+def interpretar_evento(respuesta: str, ahora: datetime,
+                       recordatorio: bool = False) -> EventoNuevo:
+    """El JSON del modelo como evento (o recordatorio) validado, con la fecha
+    calculada aquí."""
     texto = respuesta.strip()
     i, f = texto.find("{"), texto.rfind("}")
     if i < 0 or f <= i:
@@ -238,33 +406,54 @@ def interpretar_evento(respuesta: str, ahora: datetime) -> EventoNuevo:
     except json.JSONDecodeError as e:
         raise ErrorEvento("No entendí el evento; dígamelo de otra forma.") from e
     titulo = " ".join(str(data.get("titulo") or "").split())
-    inicio_txt = str(data.get("inicio") or "").strip()
-    if not titulo:
-        raise ErrorEvento("¿Qué evento quiere que agende?")
-    if not inicio_txt:
-        raise ErrorEvento(f"¿Para cuándo agendo «{titulo}»?")
+    sin_nombre = _plano(titulo) in _TITULOS_GENERICOS
     try:
-        todo_el_dia = "T" not in inicio_txt
-        inicio = datetime.fromisoformat(inicio_txt)
-    except ValueError as e:
-        raise ErrorEvento("No entendí la fecha del evento; dígamela de otra forma.") from e
-    if inicio.tzinfo is None:
-        inicio = inicio.replace(tzinfo=ahora.tzinfo)
+        en_minutos = max(int(data.get("en_minutos") or 0), 0)
+    except (TypeError, ValueError):
+        en_minutos = 0
+    inicio, todo_el_dia = resolver_inicio(str(data.get("dia") or ""),
+                                          str(data.get("hora") or ""), en_minutos, ahora)
+    if inicio is None:
+        if recordatorio:
+            if sin_nombre:
+                raise FaltaDato("¿Qué le recuerdo y cuándo?", "todo")
+            raise FaltaDato(f"¿Cuándo le recuerdo {_en_frase(titulo)}?", "fecha", titulo=titulo)
+        if sin_nombre:
+            raise FaltaDato("¿Qué evento agendo y para cuándo?", "todo")
+        raise FaltaDato(f"¿Para cuándo agendo «{titulo}»?", "fecha", titulo=titulo)
+    if recordatorio and todo_el_dia:
+        # Un recordatorio suena a una hora: «mañana» es mañana a las 9.
+        inicio, todo_el_dia = inicio.replace(hour=HORA_RECORDATORIO), False
     try:
         duracion = int(data.get("duracion_min") or 60)
     except (TypeError, ValueError):
         duracion = 60
     duracion = min(max(duracion, 5), 24 * 60)
-    limite = ahora.replace(hour=0, minute=0, second=0, microsecond=0) if todo_el_dia else ahora
-    if inicio < limite - timedelta(minutes=1):
-        raise ErrorEvento("Esa fecha ya pasó; dígame otra.")
+    if recordatorio:
+        duracion = RECORDATORIO_MIN
     lugar = " ".join(str(data.get("lugar") or "").split())
-    return EventoNuevo(titulo, inicio, inicio + timedelta(minutes=duracion),
-                       todo_el_dia, lugar)
+    nuevo = EventoNuevo("" if sin_nombre else titulo, inicio,
+                        inicio + timedelta(minutes=duracion), todo_el_dia, lugar,
+                        recordatorio)
+    if not todo_el_dia and inicio < ahora - timedelta(minutes=1):
+        # «Hoy a las 3» dicho a las 8 de la noche: se dice qué se entendió.
+        cuando = nuevo.cuando(ahora.date())
+        otra = "¿Cuándo se lo recuerdo?" if recordatorio else "¿Para cuándo lo agendo?"
+        raise FaltaDato(f"{cuando[:1].upper()}{cuando[1:]} ya pasó. {otra}",
+                        "fecha", titulo=titulo)
+    if sin_nombre:
+        cuando = nuevo.cuando(ahora.date())
+        if recordatorio:
+            raise FaltaDato(f"¿Qué le recuerdo {cuando}?", "nombre", evento=nuevo)
+        # «Agéndame un evento el jueves a las 2:30»: la fecha está, falta el nombre.
+        raise FaltaDato(f"¿Cómo llamo al evento {_de_dia(cuando)}?", "nombre", evento=nuevo)
+    return nuevo
 
 
-def entender_evento(proveedor, frase: str, ahora: datetime | None = None) -> EventoNuevo:
-    """Pide al modelo que convierta la frase en evento. Lanza ErrorEvento."""
+def entender_evento(proveedor, frase: str, ahora: datetime | None = None,
+                    recordatorio: bool = False) -> EventoNuevo:
+    """Pide al modelo que convierta la frase en evento (o recordatorio).
+    Lanza ErrorEvento."""
     from proveedores.llm.contrato import ChatRequest
 
     ahora = ahora or ahora_local()
@@ -273,20 +462,59 @@ def entender_evento(proveedor, frase: str, ahora: datetime | None = None) -> Eve
     solicitud = ChatRequest(
         model="",
         messages=[
-            {"role": "system", "content": INSTRUCCIONES_EVENTO.format(ahora=marca)},
+            {"role": "system", "content": (
+                INSTRUCCIONES_RECORDATORIO if recordatorio else INSTRUCCIONES_EVENTO
+            ).format(ahora=marca)},
             {"role": "user", "content": frase[:400]},
         ],
         response_format="json",
         options={"temperature": 0},
     )
-    try:
-        resultado = proveedor.complete(solicitud, timeout=20)
-    except Exception as e:
-        raise ErrorEvento("No pude interpretar la fecha ahora mismo; inténtelo en un momento.") from e
-    return interpretar_evento(resultado.content, ahora)
+    # Dos intentos: si el modelo de nube agotó su cupo, el proveedor lo enfría
+    # y el segundo intento va al siguiente de la lista.
+    for intento in range(2):
+        try:
+            resultado = proveedor.complete(solicitud, timeout=20)
+            break
+        except Exception as e:
+            if intento == 1:
+                raise ErrorEvento(
+                    "No pude interpretar la fecha ahora mismo; inténtelo en un momento.") from e
+    return interpretar_evento(resultado.content, ahora, recordatorio)
+
+
+_RE_CANCELAR = re.compile(
+    r"^\W*(?:no|nada|cancela\w*|olv[ií]dalo|d[eé]jalo|mejor\s+no|no\s+importa|ninguno)\b",
+    re.IGNORECASE)
+_RE_SIN_NOMBRE = re.compile(
+    r"^\W*(?:sin\s+(?:nombre|t[ií]tulo)|as[ií]\s+(?:est[aá]\s+)?bien|da\s+igual|"
+    r"como\s+quieras|evento)\W*$", re.IGNORECASE)
+_RE_PREFIJO_NOMBRE = re.compile(
+    r"^\W*(?:(?:se\s+)?ll[aá]ma(?:lo|le)?(?:\s+se)?|ll[aá]malo|p[oó]nle(?:\s+de\s+nombre)?|"
+    r"(?:el\s+)?nombre\s+(?:es|ser[aá])|es|ser[aá])\s+", re.IGNORECASE)
+
+
+def respuesta_de_nombre(texto: str) -> str | None:
+    """El nombre que da el usuario al preguntarle cómo llamar al evento.
+    None = cancela; "" = que se quede sin nombre («Evento»)."""
+    if _RE_CANCELAR.search(texto):
+        return None
+    if _RE_SIN_NOMBRE.search(texto):
+        return ""
+    nombre = _RE_PREFIJO_NOMBRE.sub("", texto.strip(), count=1)
+    nombre = nombre.strip(" «»\"'.,;:!?¡¿")
+    return nombre[:1].upper() + nombre[1:] if nombre else ""
+
+
+def es_cancelacion(texto: str) -> bool:
+    return bool(_RE_CANCELAR.search(texto))
 
 
 # ---------------------------------------------------------------- vigilar
+def frase_recordatorio(e: Evento) -> str:
+    return f"Le recuerdo: {_en_frase(e.titulo)}."
+
+
 def frase_aviso(e: Evento, minutos: int) -> str:
     cuando = "En un minuto" if minutos <= 1 else f"En {minutos} minutos"
     lugar = f", en {e.lugar}" if e.lugar else ""
@@ -294,7 +522,8 @@ def frase_aviso(e: Evento, minutos: int) -> str:
 
 
 class VigilanteCalendario:
-    """Cada minuto mira lo que empieza pronto y avisa `AVISO_MIN` antes."""
+    """Cada minuto mira lo que empieza pronto: avisa los eventos `AVISO_MIN`
+    antes y los recordatorios a su hora."""
 
     def __init__(self, cuenta, avisar: Callable[[str, str, str], None], *,
                  activo: Callable[[], bool], cada_seg: float = 60.0,
@@ -327,15 +556,24 @@ class VigilanteCalendario:
         """Una pasada: avisa lo que empieza en los próximos minutos."""
         ahora = self._reloj()
         dichos = []
+        # timeMin filtra por el final: un recordatorio (15 min) sigue en la
+        # lista unos minutos después de su hora, por si el minuto se escapó.
         for e in listar(self._cuenta, ahora, ahora + timedelta(minutes=AVISO_MIN + 1)):
             if e.todo_el_dia:
                 continue
             clave = f"evento:{e.id}:{e.inicio.isoformat()}"
             minutos = round((e.inicio - ahora).total_seconds() / 60)
-            if clave in self._avisados or minutos < 0:
+            if clave in self._avisados:
                 continue
+            if e.recordatorio:
+                if minutos > 0 or minutos < -RECORDATORIO_MIN:
+                    continue
+                texto = frase_recordatorio(e)
+            else:
+                if minutos < 0:
+                    continue
+                texto = frase_aviso(e, minutos)
             self._avisados.add(clave)
-            texto = frase_aviso(e, minutos)
             self._avisar(texto, clave, e.id)
             dichos.append(texto)
         return dichos

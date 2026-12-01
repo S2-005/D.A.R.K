@@ -1388,27 +1388,723 @@ class DarkNucleo:
 
     # ------------------------------------------------------------ Calendar
     def _calendario_listo(self):
-        """None si Calendar está conectado; si no, lo que hay que decir (con
-        la oferta de conectarlo, que se confirma con un «sí»)."""
+        return self._servicio_listo("calendar", "Su calendario", "calendario")
+
+    def _servicio_listo(self, servicio, nombre, palabra):
+        """None si el servicio está conectado; si no, lo que hay que decir
+        (con la oferta de conectarlo, que se confirma con un «sí")."""
         registro = getattr(self, "_conexiones", None)
         if registro is None:
             return "Las conexiones no están disponibles."
-        estado = registro.estado("calendar")
+        estado = registro.estado(servicio)
         if estado == "conectado":
             return None
+        # «Sus contactos» va en plural; «su correo», «su calendario», en singular.
+        plural = nombre.lower().startswith("sus ")
+        esta, lo = ("están conectados", "los") if plural else ("está conectado", "lo")
         if estado == "sin_cliente":
-            return "Su calendario no está conectado: falta el cliente de Google en la carpeta config."
-        pregunta = ("Su calendario necesita que lo vuelva a conectar. ¿Lo hago?"
+            return f"{nombre} no {esta}: falta el cliente de Google en la carpeta config."
+        pregunta = (f"{nombre} {'necesitan' if plural else 'necesita'} que {lo} vuelva a "
+                    f"conectar. ¿Lo hago?"
                     if estado == "falta_permiso"
-                    else "Su calendario no está conectado. ¿Lo conecto?")
+                    else f"{nombre} no {esta}. ¿{lo.capitalize()} conecto?")
         return self.confirmaciones.solicitar(
-            ejecutar=lambda: self._pedir_conexion("calendario"),
+            ejecutar=lambda: self._pedir_conexion(palabra),
             rechazar=lambda: "De acuerdo.",
             pregunta=pregunta,
             origen="intencion",
             accion="conectar_servicio",
-            argumentos={"servicio": "calendar"},
+            argumentos={"servicio": servicio},
         )
+
+    # ------------------------------------------------------------ Gmail
+    #: Cuánto vale la última lista de correos para «léeme el segundo».
+    _CORREOS_LISTA_SEG = 180
+    #: Cuánto vale el último correo leído para «contéstale que…».
+    _CORREO_ACTUAL_SEG = 600
+
+    def _gmail_listo(self):
+        return self._servicio_listo("gmail", "Su correo", "correo")
+
+    def _correos_recientes(self):
+        lista, ts = getattr(self, "_correos_lista", ([], 0.0))
+        return lista if time.time() - ts < self._CORREOS_LISTA_SEG else []
+
+    def _correo_reciente(self):
+        correo, ts = getattr(self, "_correo_actual", (None, 0.0))
+        return correo if time.time() - ts < self._CORREO_ACTUAL_SEG else None
+
+    def _revisar_correo(self, texto):
+        import avisos.gmail as gm
+        from conexiones.google import ErrorGoogle
+        from proveedores.llm.remoto import RemotoChatProvider
+
+        aviso = self._gmail_listo()
+        if aviso is not None:
+            return aviso
+        try:
+            consulta, general = gm.consulta_de(texto, RemotoChatProvider())
+            correos = gm.buscar(self._conexiones.cuenta, consulta, maximo=5)
+        except ErrorGoogle as e:
+            return str(e)
+        except Exception as e:
+            print(f"[Gmail] no se pudo revisar: {type(e).__name__}")
+            return "No pude revisar su correo ahora mismo."
+        self._correos_lista = (correos, time.time())
+        vacio = ("No tiene correos nuevos importantes, señor." if general
+                 else "No encontré correos así.")
+        return gm.frase_lista(correos, vacio)
+
+    def _leer_correo(self, texto):
+        import avisos.gmail as gm
+        from conexiones.google import ErrorGoogle
+        from proveedores.llm.remoto import RemotoChatProvider
+
+        aviso = self._gmail_listo()
+        if aviso is not None:
+            return aviso
+        cuenta = self._conexiones.cuenta
+        proveedor = RemotoChatProvider()
+        try:
+            consulta, general = gm.consulta_de(texto, proveedor)
+            # La última lista dicha solo vale si la frase no busca a alguien:
+            # «busca mi último correo con Andrés» no es «el último de la lista».
+            elegido = gm.elegido_de(texto, self._correos_recientes()) if general else None
+            if elegido is None:
+                if general:
+                    consulta = "in:inbox"          # «léeme el último correo»
+                encontrados = gm.buscar(cuenta, consulta, maximo=1)
+                if not encontrados:
+                    return "No encontré ese correo."
+                elegido = encontrados[0]
+            correo = gm.leer(cuenta, elegido.id)
+        except ErrorGoogle as e:
+            return str(e)
+        except Exception as e:
+            print(f"[Gmail] no se pudo leer: {type(e).__name__}")
+            return "No pude leer ese correo ahora mismo."
+        self._correo_actual = (correo, time.time())
+        return gm.frase_lectura(correo, proveedor, resumir=gm.pide_resumen(texto))
+
+    def _responder_seleccion_correo(self, texto):
+        """Tras decir una lista de correos, «léeme el segundo», «el de Ana» o
+        «sí» (si era uno) lo lee. True si la frase era eso."""
+        correos = self._correos_recientes()
+        if not correos or len(texto.split()) > 8:
+            return False
+        if not re.match(r"^\W*(?:l[eé]e(?:me|lo|melo)?|el|la|s[ií]|y|ese|este|[aá]brelo)\b",
+                        texto, re.IGNORECASE):
+            return False
+        import avisos.gmail as gm
+
+        if gm.elegido_de(texto, correos) is None:
+            return False
+        self.speak(self._leer_correo(texto))
+        self._correos_lista = ([], 0.0)
+        return True
+
+    # ------------------------------------------------------------ Contactos
+    def _agenda_activa(self):
+        """La agenda de Contactos si el conector está conectado; si no, None."""
+        registro = getattr(self, "_conexiones", None)
+        activo = getattr(registro, "activo", None)
+        if not callable(activo) or not activo("contactos"):
+            return None
+        agenda = getattr(self, "_agenda", None)
+        if agenda is None:
+            from conexiones.contactos import Agenda
+
+            agenda = self._agenda = Agenda(registro.cuenta)
+        return agenda
+
+    _RE_NOMBRE_CONTACTO = re.compile(
+        r"(?:correo|e-?mail|mail|n[uú]mero|tel[eé]fono|celular|whatsapp|contacto|datos)"
+        r"(?:\s+(?:electr[oó]nico|de\s+tel[eé]fono|de\s+celular|de\s+whatsapp))?"
+        r"\s+(?:de|del)\s+(?:mi\s+|la\s+|el\s+)?(.+?)[\s?¿!.,]*$", re.IGNORECASE)
+
+    # ------------------------------------------------------------ Drive
+    #: Cuánto vale «ese documento» para seguir hablando del último abierto.
+    _DRIVE_ULTIMO_SEG = 600
+
+    def _drive_reciente(self):
+        archivo, ts = getattr(self, "_drive_ultimo", (None, 0.0))
+        return archivo if time.time() - ts < self._DRIVE_ULTIMO_SEG else None
+
+    def _abrir_drive(self, texto):
+        """«Abre mi presentación del proyecto», «busca la tesis en Drive»."""
+        from conexiones import drive as dr
+        from conexiones.google import ErrorGoogle
+
+        aviso = self._servicio_listo("drive", "Su Drive", "drive")
+        if aviso is not None:
+            return aviso
+        try:
+            encontrados = dr.buscar(self._conexiones.cuenta, texto)
+        except ErrorGoogle as e:
+            return str(e)
+        except Exception as e:
+            print(f"[Drive] no se pudo buscar: {type(e).__name__}")
+            return "No pude revisar su Drive ahora mismo."
+        if encontrados:
+            self._drive_ultimo = (encontrados[0], time.time())
+            try:
+                webbrowser.open(encontrados[0].enlace)
+            except Exception as e:
+                print(f"[Drive] no se pudo abrir el navegador: {e}")
+                return f"Encontré «{encontrados[0].nombre}», pero no pude abrir el navegador."
+        return dr.frase_abrir(encontrados, texto)
+
+    def _resumir_drive(self, texto):
+        """«¿De qué trata mi informe de física?», «resúmeme el acta de la reunión»."""
+        from conexiones import drive as dr
+        from conexiones.google import ErrorGoogle
+        from proveedores.llm.remoto import RemotoChatProvider
+
+        aviso = self._servicio_listo("drive", "Su Drive", "drive")
+        if aviso is not None:
+            return aviso
+        cuenta = self._conexiones.cuenta
+        try:
+            palabras, _ = dr.terminos(texto)
+            archivo = None if palabras else self._drive_reciente()   # «resúmeme ese documento»
+            if archivo is None:
+                encontrados = dr.buscar(cuenta, texto, maximo=1)
+                if not encontrados:
+                    return dr.frase_abrir([], texto)
+                archivo = encontrados[0]
+            self._drive_ultimo = (archivo, time.time())
+            contenido = dr.texto_de(cuenta, archivo)
+            if not contenido.strip():
+                return f"«{archivo.nombre}» está vacío."
+            resumen = dr.resumir(RemotoChatProvider(), archivo, contenido, texto)
+        except dr.NoLegible as e:
+            return (f"«{archivo.nombre}» es un {e}; todavía no puedo leer ese tipo de archivo, "
+                    "pero puedo abrirlo.")
+        except ErrorGoogle as e:
+            return str(e)
+        except Exception as e:
+            print(f"[Drive] no se pudo resumir: {type(e).__name__}")
+            return "No pude leer ese documento ahora mismo."
+        return f"«{archivo.nombre}»: {resumen}"
+
+    def _consultar_contacto(self, texto):
+        """«¿Cuál es el correo de Ana?», «dame el número de mi mamá»."""
+        from conexiones import contactos as ct
+        from conexiones.google import ErrorGoogle
+
+        aviso = self._servicio_listo("contactos", "Sus contactos", "contactos")
+        if aviso is not None:
+            return aviso
+        m = self._RE_NOMBRE_CONTACTO.search(texto)
+        if not m:
+            return "¿De quién?"
+        nombre = m.group(1).strip()
+        try:
+            encontrados = self._agenda_activa().buscar(nombre, maximo=3)
+        except ErrorGoogle as e:
+            return str(e)
+        except Exception as e:
+            print(f"[Contactos] no se pudo buscar: {type(e).__name__}")
+            return "No pude revisar sus contactos ahora mismo."
+        return ct.frase_contacto(encontrados, nombre, ct.que_pide(texto))
+
+    #: Cuánto vive un contacto a medias (falta un dato, o espera el «sí»).
+    _CONTACTO_EN_CURSO_SEG = 120
+
+    def _guardar_contacto(self, texto, desde_modulo=False):
+        """«Guarda a Pedro Gómez, su número es…»: se lee antes de guardarlo (un
+        número mal oído es fácil) y solo se guarda con un «sí»."""
+        if desde_modulo:
+            return "Eso solo se puede hacer desde el equipo."
+        from conexiones import contactos as ct
+        from conexiones.google import ErrorGoogle
+        from proveedores.llm.remoto import RemotoChatProvider
+
+        aviso = self._servicio_listo("contactos", "Sus contactos", "contactos")
+        if aviso is not None:
+            return aviso
+        cuenta = self._conexiones.cuenta
+        if not cuenta.tiene([ct.ALCANCE_ESCRIBIR]):
+            return self._pedir_permiso_contactos(texto)
+        self._contacto_en_curso = None
+        try:
+            contacto = ct.entender_contacto(RemotoChatProvider(), texto)
+        except ct.FaltaDatoContacto as e:
+            # Lo ya entendido (p. ej. el número) se guarda: la respuesta solo
+            # completa lo que falta, sin volver a pasar por el modelo.
+            self._contacto_en_curso = {"frase": texto, "ts": time.time(), "confirmando": False,
+                                       "falta": e.falta, "parcial": e.parcial}
+            return str(e)
+        except ErrorGoogle as e:
+            return str(e)
+        except Exception as e:
+            print(f"[Contactos] no se pudo entender el contacto: {type(e).__name__}")
+            return "No pude entender el contacto; dígamelo de otra forma."
+        return self._confirmar_contacto(contacto, texto)
+
+    def _confirmar_contacto(self, contacto, frase):
+        """Lee el contacto y espera el «sí» para guardarlo."""
+        from conexiones import contactos as ct
+        from conexiones.google import ErrorGoogle
+
+        cuenta = self._conexiones.cuenta
+        try:
+            existentes = self._agenda_activa().buscar(contacto.nombre, maximo=5)
+        except Exception:
+            existentes = []
+        if ct.ya_guardado(existentes, contacto):
+            self._contacto_en_curso = None
+            return f"Ya tiene a {contacto.nombre} guardado con esos datos."
+        self._contacto_en_curso = {"frase": frase, "ts": time.time(), "confirmando": True}
+
+        def guardar():
+            self._contacto_en_curso = None
+            try:
+                ct.crear(cuenta, contacto)
+            except ErrorGoogle as e:
+                return str(e)
+            except Exception as e:
+                print(f"[Contactos] no se pudo guardar: {type(e).__name__}")
+                return "No pude guardar el contacto."
+            return f"Listo, señor. Guardé a {contacto.nombre} en sus contactos."
+
+        def descartar():
+            self._contacto_en_curso = None
+            return "No lo guardo."
+
+        return self.confirmaciones.solicitar(
+            ejecutar=guardar, rechazar=descartar, pregunta=ct.frase_guardar(contacto),
+            origen="intencion", accion="guardar_contacto",
+            argumentos={"nombre": contacto.nombre},
+        )
+
+    def _pedir_permiso_contactos(self, texto):
+        """Leer contactos no basta para guardarlos: se pide ese permiso aparte
+        y, con él, se sigue con lo que se había pedido."""
+        from conexiones import contactos as ct
+
+        return self._pedir_permiso_extra(ct.ALCANCE_ESCRIBIR, "guardar contactos",
+                                         lambda: self._guardar_contacto(texto), "contactos")
+
+    def _pedir_permiso_extra(self, alcance, para, reintentar, servicio):
+        """Un permiso que el servicio conectado no tenía (guardar contactos,
+        subir a Drive): se pide con un «sí» y, concedido, se sigue con lo que se
+        había pedido (`reintentar`)."""
+        def autorizar():
+            def en_fondo():
+                try:
+                    self._conexiones.cuenta.autorizar([alcance])
+                except Exception as e:
+                    print(f"[Conexiones] permiso para {para} no concedido: {e}")
+                    self.speak(f"No se concedió el permiso, así que no puedo {para}.")
+                    return
+                self.speak(reintentar())
+
+            threading.Thread(target=en_fondo, daemon=True, name="permiso-extra").start()
+            return f"Le abro el navegador para que me deje {para}."
+
+        return self.confirmaciones.solicitar(
+            ejecutar=autorizar, rechazar=lambda: "De acuerdo.",
+            pregunta=f"Para {para} necesito un permiso más en su cuenta de Google. ¿Se lo pido?",
+            origen="intencion", accion="conectar_servicio",
+            argumentos={"servicio": servicio, "permiso": para},
+        )
+
+    def _subir_drive(self, texto, desde_modulo=False):
+        """«Súbelo a Drive» (con los archivos del menú de archivos) o «sube a
+        Drive C:\\…\\foto.jpg»: se confirma y se sube a la carpeta «D.A.R.K.»."""
+        if desde_modulo:
+            return "Eso solo se puede hacer desde el equipo."
+        import os
+
+        from conexiones import drive as dr
+        from conexiones.google import ErrorGoogle
+
+        aviso = self._servicio_listo("drive", "Su Drive", "drive")
+        if aviso is not None:
+            return aviso
+        rutas = dr.rutas_en(texto)
+        if not rutas:
+            return ("¿Qué archivo subo? Arrástrelo al menú de archivos y dígame "
+                    "«súbelo a Drive».")
+        faltan = [r for r in rutas if not os.path.isfile(r)]
+        if faltan:
+            return f"No encuentro el archivo «{os.path.basename(faltan[0])}» en el equipo."
+        # El texto llega en minúsculas: el nombre real (con sus mayúsculas) lo
+        # da el disco, y así queda en su Drive.
+        rutas = [os.path.realpath(r) for r in rutas]
+        total = sum(os.path.getsize(r) for r in rutas)
+        if total > dr.MAX_SUBIDA:
+            return "Es demasiado grande para subirlo desde aquí."
+        cuenta = self._conexiones.cuenta
+        if not cuenta.tiene([dr.ALCANCE_SUBIR]):
+            return self._pedir_permiso_extra(dr.ALCANCE_SUBIR, "subir archivos a su Drive",
+                                             lambda: self._subir_drive(texto), "drive")
+        espacio = dr.espacio_libre(cuenta)
+        if espacio is not None and espacio[0] < total:
+            libre, limite = espacio
+            return (f"Su almacenamiento de Google está lleno: le quedan "
+                    f"{dr.tamano_legible(libre) if libre else 'cero bytes'} de "
+                    f"{dr.tamano_legible(limite)}, y el archivo ocupa {dr.tamano_legible(total)}. "
+                    "Libere espacio en Drive, Gmail o Fotos y vuelva a intentarlo.")
+        nombres = [os.path.basename(r) for r in rutas]
+        if len(nombres) == 1:
+            que = f"«{nombres[0]}» ({dr.tamano_legible(total)})"
+        else:
+            lista = ", ".join(nombres[:-1]) + " y " + nombres[-1]
+            que = f"{len(nombres)} archivos ({lista}, {dr.tamano_legible(total)} en total)"
+
+        def subir():
+            def en_fondo():
+                try:
+                    carpeta = dr.carpeta_propia(cuenta, getattr(cuenta, "almacen", None))
+                    subidos = [dr.subir(cuenta, r, carpeta) for r in rutas]
+                except ErrorGoogle as e:
+                    self.speak(f"No pude subirlo. {e}")      # p. ej. el espacio lleno
+                    return
+                except Exception as e:
+                    print(f"[Drive] no se pudo subir: {type(e).__name__}: {e}")
+                    self.speak("No pude subir el archivo a su Drive.")
+                    return
+                self._drive_ultimo = (subidos[-1], time.time())
+                hecho = (f"«{subidos[0].nombre}» ya está" if len(subidos) == 1
+                         else f"Los {len(subidos)} archivos ya están")
+                # «D.A.R.K.» ya termina en punto: no se le añade otro.
+                self.speak(f"Listo, señor. {hecho} en su Drive, en la carpeta {dr.CARPETA}")
+
+            threading.Thread(target=en_fondo, daemon=True, name="subir-drive").start()
+            return "Subiendo a su Drive."
+
+        return self.confirmaciones.solicitar(
+            ejecutar=subir, rechazar=lambda: "No lo subo.",
+            pregunta=f"¿Subo {que} a su Drive, en la carpeta {dr.CARPETA}?",
+            origen="intencion", accion="subir_drive",
+            argumentos={"archivos": nombres},
+        )
+
+    _RE_CORRIGE_CONTACTO = re.compile(
+        r"\d{3}|@|\barroba\b|^\W*(?:no\b[\s,]+\S+\s+\S+|el\s+(?:n[uú]mero|correo|tel[eé]fono)\s+es|"
+        r"se\s+llama|c[aá]mbia(?:le|lo)?|ponle|agr[eé]gale|a[nñ][aá]dele|es\s+\S+)",
+        re.IGNORECASE)
+
+    def _responder_contacto_en_curso(self, texto):
+        """La respuesta a «¿qué número le guardo?» o una corrección mientras
+        espera el «sí» («no, el número es 301…»). True si la usó."""
+        en_curso = getattr(self, "_contacto_en_curso", None)
+        if not en_curso or time.time() - en_curso["ts"] > self._CONTACTO_EN_CURSO_SEG:
+            return False
+        from conexiones.calendario import es_cancelacion
+
+        if en_curso["confirmando"]:
+            if not self._RE_CORRIGE_CONTACTO.search(texto):
+                return False      # el «sí» o el «no» los resuelve la confirmación
+            if self.confirmaciones.hay_pendiente(origen="intencion"):
+                self.confirmaciones.resolver("neutro")
+            self.speak(self._guardar_contacto(f"{en_curso['frase']}. Corrección: {texto}"))
+            return True
+        self._contacto_en_curso = None
+        if es_cancelacion(texto):
+            self.speak("De acuerdo, no lo guardo.")
+            return True
+        from dataclasses import replace
+
+        from conexiones import contactos as ct
+
+        parcial = en_curso.get("parcial")
+        if parcial is not None and en_curso.get("falta") == "nombre":
+            # «Pedro», «guárdalo como Pedro», «se llama Pedro»: es el nombre.
+            nombre = ct.nombre_de_respuesta(texto)
+            if nombre:
+                self.speak(self._confirmar_contacto(replace(parcial, nombre=nombre),
+                                                    f"{en_curso['frase']}. Se llama {nombre}"))
+                return True
+        if parcial is not None and en_curso.get("falta") == "dato":
+            telefonos, correos = ct.datos_de_respuesta(texto)
+            if telefonos or correos:
+                self.speak(self._confirmar_contacto(
+                    replace(parcial, telefonos=telefonos, correos=correos),
+                    f"{en_curso['frase']}. {texto}"))
+                return True
+        # Dicho en palabras («trescientos uno…»): que lo entienda el modelo.
+        self.speak(self._guardar_contacto(f"{en_curso['frase']}. {texto}"))
+        return True
+
+    def _redactar_correo(self, texto, desde_modulo=False):
+        """Un correo nuevo: el destinatario se busca entre los correos del
+        usuario (no se adivina una dirección), el modelo redacta y el
+        borrador se lee antes de enviarlo."""
+        if desde_modulo:
+            return "Eso solo se puede hacer desde el equipo."
+        import avisos.gmail as gm
+        from conexiones.google import ErrorGoogle
+        from proveedores.llm.remoto import RemotoChatProvider
+
+        aviso = self._gmail_listo()
+        if aviso is not None:
+            return aviso
+        cuenta = self._conexiones.cuenta
+        try:
+            firma = getattr(self, "_firma_correo", None)
+            if firma is None:
+                firma = self._firma_correo = gm.nombre_usuario(cuenta)
+            # «ana arroba gmail punto com» → «ana@gmail.com» antes de redactar.
+            texto = gm.direccion_hablada(texto)
+            borrador = gm.redactar_nuevo(RemotoChatProvider(), texto, firma)
+            borrador["pedido"] = texto   # para reescribirlo si cambia quién habla
+            # La dirección que dijo el usuario manda: el modelo puede copiarla mal
+            # («trodeleje» → «trodleje») y un correo a otra dirección no se deshace.
+            if gm.direccion_en(texto):
+                borrador["para"] = gm.direccion_en(texto)
+            destino = gm.direccion_de(cuenta, borrador["para"], agenda=self._agenda_activa())
+        except ErrorGoogle as e:
+            return str(e)
+        except Exception as e:
+            print(f"[Gmail] no se pudo redactar el correo: {type(e).__name__}")
+            return "No pude redactar el correo ahora mismo."
+        if destino is None:
+            # La siguiente frase puede ser su dirección (ver `_responder_direccion_correo`).
+            self._correo_sin_direccion = (borrador, time.time())
+            donde = ("sus contactos ni sus correos" if self._agenda_activa() is not None
+                     else "sus correos")
+            return (f"No encontré a {borrador['para']} entre {donde}. Si me dice su "
+                    "dirección, se lo escribo.")
+        if borrador.get("adjunto"):
+            # «Mándale a Andrés el informe de física»: el archivo sale de su Drive.
+            archivo, aviso = self._archivo_para_adjuntar(borrador["adjunto"])
+            if archivo is None:
+                return aviso
+            borrador["adjuntos"] = [archivo]
+        return self._confirmar_correo_nuevo(destino, borrador)
+
+    def _archivo_para_adjuntar(self, pedido):
+        """(archivo de Drive, None) o (None, lo que hay que decir)."""
+        from conexiones import drive as dr
+        from conexiones.google import ErrorGoogle
+
+        aviso = self._servicio_listo("drive", "Su Drive", "drive")
+        if aviso is not None:
+            return None, aviso
+        try:
+            encontrados = dr.buscar(self._conexiones.cuenta, pedido, maximo=1)
+        except ErrorGoogle as e:
+            return None, str(e)
+        except Exception as e:
+            print(f"[Drive] no se pudo buscar el adjunto: {type(e).__name__}")
+            return None, "No pude revisar su Drive ahora mismo."
+        if not encontrados:
+            return None, dr.frase_abrir([], pedido)
+        return encontrados[0], None
+
+    #: Cuánto espera D.A.R.K. la dirección de alguien que no está en los correos.
+    _CORREO_SIN_DIRECCION_SEG = 90
+
+    def _responder_direccion_correo(self, texto):
+        """Tras «no encontré a X», la frase con su dirección (escrita o dictada)
+        completa el correo. True si la usó."""
+        pendiente = getattr(self, "_correo_sin_direccion", None)
+        if not pendiente:
+            return False
+        import avisos.gmail as gm
+
+        borrador, ts = pendiente
+        if time.time() - ts > self._CORREO_SIN_DIRECCION_SEG:
+            self._correo_sin_direccion = None
+            return False
+        direccion = gm.direccion_en(texto)
+        if not direccion:
+            if re.match(r"^\W*(?:no|nada|olv[ií]dalo|d[eé]jalo|cancela\w*)\b", texto, re.IGNORECASE):
+                self._correo_sin_direccion = None
+                self.speak("De acuerdo, no lo envío.")
+                return True
+            return False
+        self._correo_sin_direccion = None
+        self.speak(self._confirmar_correo_nuevo((borrador["para"], direccion), borrador))
+        return True
+
+    def _confirmar_correo_nuevo(self, destino, borrador):
+        import avisos.gmail as gm
+
+        nombre, direccion = destino
+        return self._pedir_envio({
+            "tipo": "nuevo", "nombre": nombre, "direccion": direccion,
+            "pedido": borrador.get("pedido", ""),
+            "adjuntos": list(borrador.get("adjuntos") or []),
+            "asunto": gm.con_nombre_real(borrador["asunto"], nombre),
+            "cuerpo": gm.con_nombre_real(borrador["cuerpo"], nombre),
+        })
+
+    # ------------------------------------------------- borrador de correo
+    #: Cuánto vive un borrador leído para corregirlo («quita…») o aprobarlo con
+    #: un «sí» tardío (la confirmación caduca a los 30 s y leer un correo largo
+    #: se come buena parte de ese tiempo).
+    _BORRADOR_SEG = 180
+
+    def _pedir_envio(self, borrador, editado=False):
+        """Lee el borrador y espera el «sí». El borrador queda a mano para
+        corregirlo de palabra (ver `_responder_edicion_correo`)."""
+        borrador = dict(borrador, ts=time.time())
+        self._borrador_correo = borrador
+        cuerpo = " ".join(borrador["cuerpo"].split())   # dicho, sin saltos de línea
+        nombres = [f"«{a.nombre}»" for a in borrador.get("adjuntos") or []]
+        adjunto = ""
+        if nombres:
+            adjunto = (f" y «{nombres[0][1:-1]}» adjunto" if len(nombres) == 1
+                       else f" y {', '.join(nombres[:-1])} y {nombres[-1]} adjuntos")
+        if editado:
+            pregunta = (f"Así queda, con asunto «{borrador['asunto']}»{adjunto}: «{cuerpo}». "
+                        "¿Lo envío?")
+        elif borrador["tipo"] == "respuesta":
+            con = adjunto.replace(" y ", ", con ", 1) if adjunto else ""
+            pregunta = f"Le respondería a {borrador['nombre']}{con}: «{cuerpo}». ¿Lo envío?"
+        else:
+            pregunta = (f"Le escribiría por correo a {borrador['nombre']}, con asunto "
+                        f"«{borrador['asunto']}»{adjunto}: «{cuerpo}». ¿Lo envío?")
+        return self.confirmaciones.solicitar(
+            ejecutar=lambda: self._enviar_borrador(borrador),
+            rechazar=lambda: self._descartar_borrador(borrador),
+            pregunta=pregunta,
+            origen="intencion",
+            accion="responder_correo" if borrador["tipo"] == "respuesta" else "redactar_correo",
+            argumentos={"para": borrador["direccion"], "asunto": borrador["asunto"]},
+        )
+
+    def _enviar_borrador(self, borrador):
+        import avisos.gmail as gm
+
+        if getattr(self, "_borrador_correo", None) is borrador:
+            self._borrador_correo = None
+        cuenta = self._conexiones.cuenta
+        try:
+            adjuntos = []
+            if borrador.get("adjuntos"):
+                from conexiones import drive as dr
+
+                adjuntos = [dr.para_adjuntar(cuenta, a) for a in borrador["adjuntos"]]
+            if borrador["tipo"] == "respuesta":
+                gm.enviar_respuesta(cuenta, borrador["correo"], borrador["cuerpo"], adjuntos)
+            else:
+                gm.enviar_nuevo(cuenta, borrador["direccion"], borrador["asunto"],
+                                borrador["cuerpo"], adjuntos)
+        except ValueError as e:      # NoAdjuntable: carpeta, demasiado grande…
+            return f"No lo envié: {e}"
+        except Exception as e:
+            print(f"[Gmail] no se pudo enviar: {type(e).__name__}")
+            return "No pude enviar el correo."
+        verbo = "respondí" if borrador["tipo"] == "respuesta" else "escribí"
+        return f"Enviado, señor. Le {verbo} a {borrador['nombre']}."
+
+    def _descartar_borrador(self, borrador):
+        if getattr(self, "_borrador_correo", None) is borrador:
+            self._borrador_correo = None
+        return "No lo envío."
+
+    def _responder_edicion_correo(self, texto):
+        """Con un borrador recién leído: «quita lo del libro», «cámbiale el
+        asunto a…», «hazlo más corto» lo corrigen y se vuelve a leer; un «sí»
+        o un «no» que llega cuando la confirmación ya caducó, lo envía o lo
+        descarta. True si la frase era para el borrador."""
+        borrador = getattr(self, "_borrador_correo", None)
+        if not borrador or time.time() - borrador["ts"] > self._BORRADOR_SEG:
+            return False
+        import avisos.gmail as gm
+        from nucleo.confirmacion import interpretar_respuesta
+        from proveedores.llm.remoto import RemotoChatProvider
+
+        if gm.pide_quitar_adjunto(texto) and borrador.get("adjuntos"):
+            if self.confirmaciones.hay_pendiente(origen="intencion"):
+                self.confirmaciones.resolver("neutro")
+            self.speak(self._pedir_envio(dict(borrador, adjuntos=[]), editado=True))
+            return True
+        if gm.pide_adjunto(texto):
+            # «Adjúntale el acta de la reunión»: el archivo sale de su Drive.
+            archivo, aviso = self._archivo_para_adjuntar(texto)
+            if archivo is None:
+                self.speak(aviso)
+                return True
+            if self.confirmaciones.hay_pendiente(origen="intencion"):
+                self.confirmaciones.resolver("neutro")
+            adjuntos = [a for a in borrador.get("adjuntos") or [] if a.id != archivo.id]
+            self.speak(self._pedir_envio(dict(borrador, adjuntos=adjuntos + [archivo]),
+                                         editado=True))
+            return True
+        if gm.es_correccion_de_borrador(texto):
+            cambios = {}
+            try:
+                if (borrador["tipo"] == "nuevo" and borrador.get("pedido")
+                        and gm.pide_voz_dark(texto)):
+                    # Cambiar quién habla no es retocar: se reescribe desde el
+                    # pedido original, ahora con la voz de D.A.R.K.
+                    # Si la corrección solo pide la voz («yo no, tú, habla como
+                    # Dark»), no se le pasa al modelo: la copiaría en el correo.
+                    resto = gm._RE_VOZ_DARK.sub(" ", texto)
+                    resto = re.sub(r"\b(?:no|yo|t[uú]|habla|como|dark|pero|s[ií]|mejor|por|m[ií]|"
+                                   r"hables|escribe|escr[ií]belo)\b", " ", resto, flags=re.IGNORECASE)
+                    pedido = (f"{borrador['pedido']}. {texto}"
+                              if len(re.findall(r"\w{3,}", resto)) >= 2 else borrador["pedido"])
+                    nuevo = gm.redactar_nuevo(RemotoChatProvider(), pedido,
+                                              getattr(self, "_firma_correo", "") or "",
+                                              voz_dark=True)
+                    asunto = gm.con_nombre_real(nuevo["asunto"], borrador["nombre"])
+                    cuerpo = gm.con_nombre_real(nuevo["cuerpo"], borrador["nombre"])
+                    cambios["pedido"] = pedido
+                else:
+                    asunto, cuerpo = gm.editar_borrador(RemotoChatProvider(), borrador["asunto"],
+                                                        borrador["cuerpo"], texto)
+            except Exception as e:
+                print(f"[Gmail] no se pudo corregir el borrador: {type(e).__name__}")
+                self.speak("No pude hacer ese cambio. ¿Lo envío como estaba?")
+                return True
+            if self.confirmaciones.hay_pendiente(origen="intencion"):
+                self.confirmaciones.resolver("neutro")   # se reemplaza sin avisar
+            self.speak(self._pedir_envio(dict(borrador, asunto=asunto, cuerpo=cuerpo, **cambios),
+                                         editado=True))
+            return True
+        if self.confirmaciones.hay_pendiente():
+            return False          # el «sí» o el «no» los resuelve la confirmación
+        respuesta = interpretar_respuesta(texto)
+        if respuesta == "neutro" or len(texto.split()) > 5:
+            return False
+        self.speak(self._enviar_borrador(borrador) if respuesta == "afirmativo"
+                   else self._descartar_borrador(borrador))
+        return True
+
+    def _responder_correo(self, texto, desde_modulo=False):
+        if desde_modulo:
+            return "Eso solo se puede hacer desde el equipo."
+        import avisos.gmail as gm
+        from conexiones.google import ErrorGoogle
+        from proveedores.llm.remoto import RemotoChatProvider
+
+        aviso = self._gmail_listo()
+        if aviso is not None:
+            return aviso
+        cuenta = self._conexiones.cuenta
+        proveedor = RemotoChatProvider()
+        try:
+            correo = gm.elegido_de(texto, self._correos_recientes())
+            if correo is None:
+                m = re.search(r"\b(?:a|de)\s+([A-ZÁÉÍÓÚÑa-záéíóúñ][\wáéíóúñ.@-]+)\s+que\b", texto)
+                if m and m.group(1).lower() not in {"todos", "ella", "él", "el", "ese", "este"}:
+                    encontrados = gm.buscar(cuenta, f"from:({m.group(1)})", maximo=1)
+                    correo = encontrados[0] if encontrados else None
+                    if correo is None:
+                        return f"No encontré un correo de {m.group(1)}."
+                else:
+                    correo = self._correo_reciente()
+            if correo is None:
+                return "¿A qué correo respondo? Dígame de quién es."
+            if not correo.cuerpo:
+                correo = gm.leer(cuenta, correo.id)
+            cuerpo = gm.redactar_respuesta(proveedor, correo, texto)
+        except ErrorGoogle as e:
+            return str(e)
+        except Exception as e:
+            print(f"[Gmail] no se pudo redactar la respuesta: {type(e).__name__}")
+            return "No pude redactar la respuesta ahora mismo."
+        return self._pedir_envio({
+            "tipo": "respuesta", "correo": correo, "nombre": correo.remitente,
+            "direccion": correo.direccion, "asunto": correo.asunto, "cuerpo": cuerpo,
+        })
 
     def _decir_agenda(self, texto):
         from conexiones import calendario as cal
@@ -1432,8 +2128,10 @@ class DarkNucleo:
             print(f"[Calendar] no se pudo leer la agenda: {type(e).__name__}")
             return "No pude leer su calendario ahora mismo."
 
-    def _pedir_crear_evento(self, texto, desde_modulo=False):
-        if desde_modulo:
+    def _pedir_crear_evento(self, texto, desde_modulo=False, recordatorio=False):
+        """Un evento (se confirma antes de crearlo) o un recordatorio (se crea
+        directamente: es rápido de decir y de borrar)."""
+        if desde_modulo and not recordatorio:
             return "Eso solo se puede hacer desde el equipo."
         from conexiones import calendario as cal
         from proveedores.llm.remoto import RemotoChatProvider
@@ -1441,10 +2139,36 @@ class DarkNucleo:
         aviso = self._calendario_listo()
         if aviso is not None:
             return aviso
+        self._evento_en_curso = None
         try:
-            nuevo = cal.entender_evento(RemotoChatProvider(), texto)
+            nuevo = cal.entender_evento(RemotoChatProvider(), texto,
+                                        recordatorio=recordatorio)
+        except cal.FaltaDato as e:
+            # Se pregunta lo que falta y la siguiente frase es la respuesta
+            # (ver `_responder_evento_en_curso`).
+            self._evento_en_curso = {"falta": e.falta, "evento": e.evento,
+                                     "frase": texto, "ts": time.time(),
+                                     "recordatorio": recordatorio}
+            return str(e)
         except cal.ErrorEvento as e:
             return str(e)
+        if recordatorio:
+            return self._guardar_recordatorio(nuevo)
+        return self._confirmar_evento(nuevo)
+
+    def _guardar_recordatorio(self, nuevo):
+        from conexiones import calendario as cal
+
+        try:
+            cal.crear(self._conexiones.cuenta, nuevo)
+        except Exception as e:
+            print(f"[Calendar] no se pudo crear el recordatorio: {type(e).__name__}")
+            return "No pude guardar el recordatorio en su calendario."
+        return nuevo.hecho(cal.ahora_local().date())
+
+    def _confirmar_evento(self, nuevo):
+        from conexiones import calendario as cal
+
         hoy = cal.ahora_local().date()
 
         def crear():
@@ -1464,8 +2188,48 @@ class DarkNucleo:
             argumentos={"titulo": nuevo.titulo, "inicio": nuevo.inicio.isoformat()},
         )
 
+    #: Cuánto espera D.A.R.K. la respuesta a «¿Cómo lo llamo?» o «¿Para cuándo?».
+    _EVENTO_EN_CURSO_SEG = 90
+
+    def _responder_evento_en_curso(self, texto):
+        """La frase que sigue a una pregunta sobre un evento a medias es su
+        respuesta: el nombre, o la fecha. True si la usó."""
+        en_curso = getattr(self, "_evento_en_curso", None)
+        if not en_curso:
+            return False
+        self._evento_en_curso = None
+        if time.time() - en_curso["ts"] > self._EVENTO_EN_CURSO_SEG:
+            return False
+        from conexiones import calendario as cal
+
+        if cal.es_cancelacion(texto):
+            self.speak("De acuerdo, no lo agendo.")
+            return True
+        recordatorio = en_curso.get("recordatorio", False)
+        if en_curso["falta"] == "nombre":
+            nombre = cal.respuesta_de_nombre(texto)
+            if nombre is None:
+                self.speak("De acuerdo, no lo agendo.")
+                return True
+            if recordatorio:
+                if not nombre:
+                    self.speak("¿Qué le recuerdo?")
+                    en_curso["ts"] = time.time()
+                    self._evento_en_curso = en_curso
+                    return True
+                self.speak(self._guardar_recordatorio(en_curso["evento"].con_titulo(nombre)))
+                return True
+            self.speak(self._confirmar_evento(en_curso["evento"].con_titulo(nombre or "Evento")))
+            return True
+        # Falta la fecha (o todo): la respuesta completa la orden original.
+        self.speak(self._pedir_crear_evento(f"{en_curso['frase']}. {texto}",
+                                            recordatorio=recordatorio))
+        return True
+
     def _avisar_evento(self, texto, clave, _id):
-        """Un evento que empieza en minutos: aviso urgente por el centinela."""
+        """Un evento que empieza en minutos, o un recordatorio a su hora: aviso
+        urgente por el centinela. Con el equipo bloqueado espera en el buzón y
+        se dice en el saludo de regreso."""
         self._avisar("calendario", texto, urgente=True, clave=clave)
 
     def _pedir_desconexion(self, texto):
@@ -3944,6 +4708,37 @@ class DarkNucleo:
         if action == "consultar_agenda":
             intencion._resultado_narrado = True
             return self._decir_agenda(params.get("cuando", ""))
+        if action == "revisar_correo":
+            intencion._resultado_narrado = True
+            return self._revisar_correo(params.get("busqueda", ""))
+        if action == "leer_correo":
+            intencion._resultado_narrado = True
+            return self._leer_correo(params.get("cual", ""))
+        if action == "subir_drive":
+            intencion._resultado_narrado = True
+            return self._subir_drive(params.get("pedido", ""), desde_modulo=desde_modulo)
+        if action == "abrir_drive":
+            intencion._resultado_narrado = True
+            return self._abrir_drive(params.get("pedido", ""))
+        if action == "resumir_drive":
+            intencion._resultado_narrado = True
+            return self._resumir_drive(params.get("pedido", ""))
+        if action == "guardar_contacto":
+            intencion._resultado_narrado = True
+            return self._guardar_contacto(params.get("contacto", ""), desde_modulo=desde_modulo)
+        if action == "consultar_contacto":
+            intencion._resultado_narrado = True
+            return self._consultar_contacto(params.get("pregunta", ""))
+        if action == "redactar_correo":
+            intencion._resultado_narrado = True
+            return self._redactar_correo(params.get("pedido", ""), desde_modulo=desde_modulo)
+        if action == "responder_correo":
+            intencion._resultado_narrado = True
+            return self._responder_correo(params.get("pedido", ""), desde_modulo=desde_modulo)
+        if action == "crear_recordatorio":
+            intencion._resultado_narrado = True
+            return self._pedir_crear_evento(params.get("recordatorio", ""),
+                                            desde_modulo=desde_modulo, recordatorio=True)
         if action == "crear_evento":
             intencion._resultado_narrado = True
             return self._pedir_crear_evento(params.get("evento", ""),
@@ -8178,6 +8973,20 @@ class DarkNucleo:
         self.speak(mensaje or "No pude completar el diagnóstico del sistema.")
         return True
 
+    @staticmethod
+    def _es_orden_de_capacidad(texto):
+        """Si algún patrón de las capacidades del Núcleo reconoce la frase. Solo
+        mira los patrones (no interpreta ni guarda nada)."""
+        try:
+            from nucleo.intenciones.gestor import CAPACIDADES_NUCLEO
+            from nucleo.intenciones.normalizador import normalizar
+
+            normal = normalizar(texto or "")
+            return any(p.search(normal) for c in CAPACIDADES_NUCLEO
+                       if c.nombre != "orden_modulo" for p in c.patrones)
+        except Exception:
+            return False
+
     def handle_command(self, text, desde_modulo=False):
         # Antes: 180s esperando el lock para un modulo. Como la ventana de
         # respuesta del modulo es menor, el turno quedaba vivo despues de
@@ -8191,7 +9000,12 @@ class DarkNucleo:
         self._traza_intencion_actual = None
         marca_temas = None   # V6.2: turno de dark_temas al empezar a resolver la orden
         try:
-            if not desde_modulo and self._responder_avisos(text):
+            if not desde_modulo and (self._responder_edicion_correo(text)
+                                     or self._responder_contacto_en_curso(text)
+                                     or self._responder_evento_en_curso(text)
+                                     or self._responder_seleccion_correo(text)
+                                     or self._responder_direccion_correo(text)
+                                     or self._responder_avisos(text)):
                 return True
             if self._es_comando_terminal_destructivo(text):
                 self.speak(self._frase_comando_bloqueado())
@@ -8251,7 +9065,10 @@ class DarkNucleo:
                 self._pedir_confirmacion_cambio_contrasena()
                 return True
             self._actualizar_perfil_conductual(text)
-            aviso_estilo = self.cerebro.procesar_texto_usuario(text)
+            # Una orden que D.A.R.K. sabe hacer no es una orden de estilo aunque
+            # diga «no hables como yo» o «más corto» (p. ej. al pedir un correo).
+            aviso_estilo = (None if self._es_orden_de_capacidad(text)
+                            else self.cerebro.procesar_texto_usuario(text))
             if aviso_estilo:
                 self.speak(aviso_estilo)
                 return True
@@ -8299,7 +9116,10 @@ class DarkNucleo:
             # Una respuesta social breve (por ejemplo, "gracias") no debe
             # saltarse el cierre de su ventana ni dejar la acción en espera
             # hasta el siguiente comando.
-            rapida = self._respuesta_casual_rapida(text)
+            # «Escribe un correo… explica qué eres» es una orden, no la pregunta
+            # casual «¿qué eres?»: lo que D.A.R.K. sabe hacer va primero.
+            rapida = (None if self._es_orden_de_capacidad(text)
+                      else self._respuesta_casual_rapida(text))
             if rapida is not None:
                 self.speak(rapida)
                 print(f"DEBUG - tiempo total: {time.time()-t0:.1f}s")

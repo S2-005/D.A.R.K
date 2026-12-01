@@ -15,6 +15,9 @@ _AFIRMATIVAS = frozenset({
     "ejecútalas", "ejecutalas", "ejecútalos", "ejecutalos",
     "adelante", "ok", "vale", "confirmo", "confirmar",
     "autoriza", "autorizo", "yes", "yep",
+    # Para un correo leído: «envíalo», «mándalo».
+    "envíalo", "envialo", "envíala", "enviala", "envíalos", "envialos",
+    "mándalo", "mandalo", "mándala", "mandala", "perfecto",
 })
 _NEGATIVAS = frozenset({
     "no", "cancela", "cancelar", "cancélalo", "cancelalo",

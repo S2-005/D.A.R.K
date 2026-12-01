@@ -60,9 +60,9 @@ class PruebasNombreNuevo(unittest.TestCase):
         # `abrir_en_navegador`, con capacidad y herramienta propias. El 21 -> 22
         # lo produce K.3.5b (`guardar_sitio_web`), tampoco un rename. El 22 -> 23
         # lo añade la puerta de texto a la página de sitios (`abrir_pagina_sitios`):
-        # es una capacidad nueva, no un rename. El 23 -> 28 son las conexiones y Calendar
+        # es una capacidad nueva, no un rename. El 23 -> 38 son las conexiones, Calendar y Gmail
         # (conectar, desconectar y estado), también nuevas.
-        self.assertEqual(len(CAPACIDADES_NUCLEO), 28)
+        self.assertEqual(len(CAPACIDADES_NUCLEO), 38)
 
 
 class EjecutorFalso:

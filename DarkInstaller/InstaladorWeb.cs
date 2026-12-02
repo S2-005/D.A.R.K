@@ -477,8 +477,33 @@ internal sealed class InstaladorWebForm : Form
                 if (artefacto.InstallAction == "extractZip")
                 {
                     var destinoZip = InstallerForm.ResolveContainedPath(destino, artefacto.InstallTargetPath!);
+                    // La aplicación se extrae por partes (núcleo, interfaz, gestor, voz, motor, avisos): cada una
+                    // avisa de su avance y la página las enciende una a una.
+                    var esLaApp = string.Equals(Path.GetFullPath(destinoZip), destino, StringComparison.OrdinalIgnoreCase);
+                    Func<string, int>? orden = null;
+                    Action<string, long>? alExtraer = null;
+                    if (esLaApp)
+                    {
+                        var totales = PartesApp.Totales(paquete);
+                        var hechas = new long[PartesApp.Todas.Count];
+                        var ultimoAviso = new long[PartesApp.Todas.Count];
+                        Enviar(new { tipo = "partes", partes = PartesApp.Todas.Select((p, i) => new { id = p.Id, bytes = totales[i] }).ToArray() });
+                        orden = PartesApp.IndiceDe;
+                        alExtraer = (ruta, tamano) =>
+                        {
+                            var i = PartesApp.IndiceDe(ruta);
+                            hechas[i] += tamano;
+                            var completa = hechas[i] >= totales[i];
+                            // Unos pocos avisos por parte bastan; el último (completa) siempre pasa.
+                            if (!completa && hechas[i] - ultimoAviso[i] < Math.Max(1, totales[i] / 40)) return;
+                            ultimoAviso[i] = hechas[i];
+                            var avance = new { tipo = "parte", id = PartesApp.Todas[i].Id, frac = totales[i] <= 0 ? 1d : Math.Min(1d, (double)hechas[i] / totales[i]), hecho = hechas.Sum(), total = totales.Sum() };
+                            // Esto corre en el hilo de la extracción: el mensaje sale por el hilo de la interfaz, en orden.
+                            BeginInvoke(() => Enviar(avance));
+                        };
+                    }
                     var previa = await Task.Run(() => InstallerForm.ExtractAndInstallSafely(paquete, destinoZip, destino,
-                        artefacto.EstimatedInstalledBytes!.Value));
+                        artefacto.EstimatedInstalledBytes!.Value, orden, alExtraer));
                     if (string.Equals(Path.GetFullPath(destinoZip), destino, StringComparison.OrdinalIgnoreCase))
                     {
                         appInstalada = destinoZip;
@@ -572,5 +597,44 @@ internal sealed class InstaladorWebForm : Form
             else Enviar(new { tipo = "error", mensaje = "No se pudo desinstalar D.A.R.K.: " + errorPaso.Message, recuperable = true });
         }
         finally { trabajando = false; }
+    }
+}
+
+/// <summary>
+/// Cómo se reparte la aplicación en partes que la página dibuja como nodos. Es solo una agrupación por carpeta del
+/// mismo ZIP firmado: no cambia lo que se descarga ni lo que se verifica.
+/// </summary>
+internal static class PartesApp
+{
+    internal sealed record Parte(string Id);
+
+    /// <summary>En el orden en que se extraen y se encienden.</summary>
+    internal static readonly IReadOnlyList<Parte> Todas =
+        [new("nucleo"), new("interfaz"), new("gestor"), new("voz"), new("motor"), new("avisos")];
+
+    internal static int IndiceDe(string ruta)
+    {
+        var r = ruta.Replace("\\", "/");
+        string id;
+        if (r.StartsWith("ui/") || r.StartsWith("electron/")) id = "interfaz";
+        else if (r.StartsWith("services/")) id = "gestor";
+        else if (r.StartsWith("dark_python/plugins/")) id = "voz";
+        else if (r.StartsWith("python/") || r.StartsWith("node/")) id = "motor";
+        else if (r.StartsWith("third-party-notices/")
+                 || (!r.Contains('/') && (r.EndsWith(".md", StringComparison.OrdinalIgnoreCase)
+                                          || r.EndsWith(".txt", StringComparison.OrdinalIgnoreCase)))) id = "avisos";
+        else id = "nucleo";
+        for (var i = 0; i < Todas.Count; i++) if (Todas[i].Id == id) return i;
+        return 0;
+    }
+
+    /// <summary>Bytes que ocupa cada parte una vez expandida, leídos del directorio central del ZIP.</summary>
+    internal static long[] Totales(string zip)
+    {
+        var totales = new long[Todas.Count];
+        using var archivo = System.IO.Compression.ZipFile.OpenRead(zip);
+        foreach (var entrada in archivo.Entries)
+            if (!entrada.FullName.EndsWith('/')) totales[IndiceDe(entrada.FullName)] += entrada.Length;
+        return totales;
     }
 }

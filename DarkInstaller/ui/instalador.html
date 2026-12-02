@@ -179,7 +179,18 @@ let usarEnergia = false;
 let presenciaNucleo = 1;
 const energia = new Array(16).fill(1), energiaObj = new Array(16).fill(1), vflash = new Array(16).fill(-10);
 let paquetes = [];
-const elegidosLista = () => COMP.filter((c) => elegidos[c.id]);
+/* La aplicación llega en un solo paquete firmado, pero se coloca por partes: en la instalación real el nodo
+   «aplicación» se reparte en seis, que se encienden una a una según se extraen de verdad. */
+const PARTES_APP = [
+  { id: "app:nucleo", clave: "nucleo", corto: "Núcleo", nombre: "el núcleo", parte: true },
+  { id: "app:interfaz", clave: "interfaz", corto: "Interfaz", nombre: "la interfaz y su presencia", parte: true },
+  { id: "app:gestor", clave: "gestor", corto: "Gestor", nombre: "el gestor de procesos", parte: true },
+  { id: "app:voz", clave: "voz", corto: "Voz", nombre: "la voz", parte: true },
+  { id: "app:motor", clave: "motor", corto: "Motor", nombre: "el motor que me hace funcionar", parte: true },
+  { id: "app:avisos", clave: "avisos", corto: "Avisos", nombre: "los avisos de licencias", parte: true },
+].map((p) => ({ ...p, mb: 0 }));
+const nodosDe = (c) => (REAL && modo !== "desinstalar" && c.id === "dark-app" ? PARTES_APP : [c]);
+const elegidosLista = () => COMP.filter((c) => elegidos[c.id]).flatMap(nodosDe);
 const vertsDe = (i, n) => [...Array(16).keys()].filter((v) => v % n === i);
 function enviarEnergia(i, dir) {
   const n = elegidosLista().length, vs = vertsDe(i, n), t = performance.now();
@@ -608,6 +619,7 @@ function arrancarReal() {
 function preparaInstalacionReal() {
   FIN = null; RI = null; paquetes = [];
   COMP.filter((c) => elegidos[c.id]).forEach((c) => (estadoDe[c.id] = { est: "pendiente", frac: 0, linea: 0 }));
+  PARTES_APP.forEach((p) => { p.mb = 0; estadoDe[p.id] = { est: "pendiente", frac: 0, linea: 0 }; });
   carga = .08; aristasVisibles = 1; nodosVisibles = true; presenciaNucleo = 1; ponerEnergia(0.07);
   document.getElementById("progreso").classList.add("visible");
   ponerProgreso(0, "Comprobando su carpeta y el espacio libre…", "UN MOMENTO");
@@ -619,7 +631,7 @@ function tiendeLinea(e) { const l0 = performance.now(); (function f() { const u 
 
 /* Los avisos de progreso pueden llegar antes de que la escena esté lista (la transición tarda): se guardan y se
    reproducen en orden en cuanto lo está. */
-const TIPOS_PROGRESO = ["inicio", "progreso", "descargado", "instalando", "externo", "instalado", "cancelado", "error", "paso", "fin"];
+const TIPOS_PROGRESO = ["inicio", "progreso", "descargado", "partes", "parte", "instalando", "externo", "instalado", "cancelado", "error", "paso", "fin"];
 let progresoListo = false; const colaProgreso = [];
 /* Los mensajes se procesan de uno en uno: un «fin» no puede adelantarse a un paso que aún se está animando. */
 let cadena = Promise.resolve();
@@ -637,12 +649,14 @@ async function alMensaje(m) {
       // El instalador pudo añadir dependencias: lo que se instala es lo que él dice.
       for (const c of COMP) elegidos[c.id] = m.orden.includes(c.id);
       COMP.filter((c) => elegidos[c.id]).forEach((c) => (estadoDe[c.id] = { est: "pendiente", frac: 0, linea: 0 }));
+      PARTES_APP.forEach((p) => { p.mb = 0; estadoDe[p.id] = { est: "pendiente", frac: 0, linea: 0 }; });
       document.getElementById("progreso").classList.remove("error");
       break;
     }
     case "progreso": {
       const c = COMP.find((x) => x.id === m.id), e = estadoDe[m.id]; if (!c || !e) break;
       e.est = "descargando"; e.frac = m.frac;
+      if (m.id === "dark-app" && REAL) PARTES_APP.forEach((p) => { const ep = estadoDe[p.id]; if (ep) { ep.est = "descargando"; ep.frac = m.frac; } });
       const hechoOk = Math.min(m.hecho, m.total);  // nunca más de lo que hay que descargar
       ponerProgreso((hechoOk / m.total) * 90, c.frase + "…", `${gb(hechoOk / 1048576)} DE ${gb(m.total / 1048576)}`);
       break;
@@ -650,9 +664,24 @@ async function alMensaje(m) {
     case "descargado": {
       const c = COMP.find((x) => x.id === m.id), e = estadoDe[m.id]; if (!c || !e) break;
       // Ya comprobó la huella: el componente está intacto, se une al núcleo y lo energiza.
-      e.est = "listo"; e.frac = 1; latido = performance.now(); tiendeLinea(e); enviarEnergia(idx(m.id), +1);
+      if (m.id === "dark-app" && REAL) {
+        // Un solo paquete firmado: se comprueba entero y luego se coloca por partes, que se encienden una a una.
+        e.est = "verificando"; e.frac = 1; latido = performance.now();
+        PARTES_APP.forEach((p) => { const ep = estadoDe[p.id]; if (ep) { ep.est = "pendiente"; ep.frac = 0; } });
+      } else { e.est = "listo"; e.frac = 1; latido = performance.now(); tiendeLinea(e); enviarEnergia(idx(m.id), +1); }
       ponerProgreso((m.hecho / m.total) * 90, `«${c.nombre}» está intacto.`, "HUELLA SHA-256 COMPROBADA");
       carga = .1 + .9 * (m.hecho / m.total);
+      break;
+    }
+    case "partes": {
+      for (const x of m.partes) { const p = PARTES_APP.find((q) => q.clave === x.id); if (p) p.mb = x.bytes / 1048576; }
+      break;
+    }
+    case "parte": {
+      const p = PARTES_APP.find((q) => q.clave === m.id), e = p && estadoDe[p.id]; if (!p || !e || e.est === "listo") break;
+      e.est = "descargando"; e.frac = m.frac;   // el arco del nodo muestra lo que lleva colocado
+      ponerProgreso(90 + 10 * (m.hecho / m.total), `Colocando ${p.nombre}…`, "EXTRAYENDO");
+      if (m.frac >= 1) { e.est = "listo"; e.frac = 1; latido = performance.now(); tiendeLinea(e); enviarEnergia(idx(p.id), +1); }
       break;
     }
     case "instalando": {
@@ -661,7 +690,11 @@ async function alMensaje(m) {
       break;
     }
     case "externo": ponerProgreso(95, `Se abrió el instalador de «${COMP.find((x) => x.id === m.id)?.nombre ?? m.id}» en otra ventana: complete sus pasos.`, "ESPERANDO"); break;
-    case "instalado": if (RI) RI.inst++; break;
+    case "instalado":
+      if (RI) RI.inst++;
+      // Por si algún aviso de parte no llegó: al terminar la aplicación, todas sus partes quedan unidas.
+      if (m.id === "dark-app" && REAL) PARTES_APP.forEach((p) => { const ep = estadoDe[p.id]; if (ep && ep.est !== "listo") { ep.est = "listo"; ep.frac = 1; tiendeLinea(ep); enviarEnergia(idx(p.id), +1); } });
+      break;
     case "fin": {
       if (actual === "instalando") { FIN = m; energiaObj.fill(1); carga = 1; ponerProgreso(100, "Todo está en su sitio.", ""); await espera(1200); if (actual === "instalando") ir("listo"); }
       else if (actual === "quitando") await terminarQuitarReal();

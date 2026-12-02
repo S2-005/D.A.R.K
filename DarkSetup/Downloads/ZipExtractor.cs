@@ -4,7 +4,10 @@ namespace DarkSetup.Downloads;
 
 public static class ZipExtractor
 {
-    public static void ExtractSafely(string archivePath, string destinationRoot, long maximumExpandedBytes)
+    /// <param name="ordenDeEntrada">Si se da, las entradas se extraen por esa clave (estable): sirve para extraer por partes.</param>
+    /// <param name="alExtraer">Se llama tras cada archivo con su ruta relativa y su tamaño, para mostrar el avance.</param>
+    public static void ExtractSafely(string archivePath, string destinationRoot, long maximumExpandedBytes,
+        Func<string, int>? ordenDeEntrada = null, Action<string, long>? alExtraer = null)
     {
         var destination = Path.GetFullPath(destinationRoot);
         var parent = Path.GetDirectoryName(destination) ?? throw new InvalidDataException("Destino ZIP inválido.");
@@ -17,7 +20,10 @@ public static class ZipExtractor
             if (archive.Entries.Count > 100_000) throw new InvalidDataException("El ZIP supera el límite de archivos admitido.");
             Directory.CreateDirectory(temporary);
             long copied = 0;
-            foreach (var entry in archive.Entries)
+            var entradas = ordenDeEntrada is null
+                ? archive.Entries.AsEnumerable()
+                : archive.Entries.OrderBy(e => ordenDeEntrada(e.FullName.Replace("\\", "/")));
+            foreach (var entry in entradas)
             {
                 var normalized = entry.FullName.Replace('\\', '/');
                 if (normalized.StartsWith('/') || normalized.Contains(':')
@@ -35,6 +41,7 @@ public static class ZipExtractor
                 using var input = entry.Open();
                 using var output = new FileStream(outputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
                 CopyBounded(input, output, maximumExpandedBytes, ref copied);
+                alExtraer?.Invoke(relative, entry.Length);
             }
             if (Directory.Exists(destination) || File.Exists(destination))
                 throw new IOException("La carpeta de extracción ya existe.");

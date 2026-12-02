@@ -1492,7 +1492,7 @@ internal sealed class InstallerForm : Form
     }
 
     internal static string? ExtractAndInstallSafely(string archivePath, string destination, string installRoot,
-        long maximumExpandedBytes)
+        long maximumExpandedBytes, Func<string, int>? ordenDeEntrada = null, Action<string, long>? alExtraer = null)
     {
         var fullDestination = Path.GetFullPath(destination);
         var fullRoot = Path.GetFullPath(installRoot);
@@ -1507,7 +1507,7 @@ internal sealed class InstallerForm : Form
         if (Directory.Exists(fullDestination) && (File.GetAttributes(fullDestination) & FileAttributes.ReparsePoint) != 0)
             throw new InvalidDataException("La carpeta de instalación es un punto de reanálisis.");
 
-        ZipExtractor.ExtractSafely(archivePath, staging, maximumExpandedBytes);
+        ZipExtractor.ExtractSafely(archivePath, staging, maximumExpandedBytes, ordenDeEntrada, alExtraer);
         var extractedRoot = staging;
         if (isAppRoot && (!File.Exists(Path.Combine(extractedRoot, "DarkSupervisor.exe"))
             || !File.Exists(Path.Combine(extractedRoot, "config", "runtime.json"))))

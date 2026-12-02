@@ -444,16 +444,23 @@ internal sealed class InstaladorWebForm : Form
             {
                 var ultimaFrac = -1d;
                 var ultimoEnvio = Stopwatch.StartNew();
+                // Progress<T> entrega los avisos en el hilo de la interfaz, algunos después de que este bucle
+                // sume el artefacto a `baseBytes`: cada artefacto lleva su propia copia de la base, o esos
+                // avisos tardíos contarían lo descargado dos veces (el 180 %).
+                var baseDeEste = baseBytes;
+                var informeCerrado = false;
                 var informe = new Progress<DownloadProgress>(p =>
                 {
+                    if (informeCerrado) return;
                     var frac = p.TotalBytes <= 0 ? 0 : Math.Clamp((double)p.BytesDownloaded / p.TotalBytes, 0, 1);
                     // Unos diez avisos por segundo bastan para pintar; el último (100 %) siempre pasa.
                     if (frac < 1 && frac - ultimaFrac < 0.005 && ultimoEnvio.ElapsedMilliseconds < 100) return;
                     ultimaFrac = frac;
                     ultimoEnvio.Restart();
-                    Enviar(new { tipo = "progreso", id = artefacto.Id, fase = "descargando", frac, hecho = baseBytes + p.BytesDownloaded, total = totalBytes });
+                    Enviar(new { tipo = "progreso", id = artefacto.Id, fase = "descargando", frac, hecho = baseDeEste + p.BytesDownloaded, total = totalBytes });
                 });
                 await descargador.DownloadAsync(manifest, artefacto.Id, raizDescargas, informe, token);
+                informeCerrado = true;  // los avisos que aún no llegaron a la interfaz ya no cuentan
                 baseBytes += artefacto.SizeBytes;
                 // El descargador ya comprobó la huella antes de devolver: el componente está intacto.
                 Enviar(new { tipo = "descargado", id = artefacto.Id, hecho = baseBytes, total = totalBytes });

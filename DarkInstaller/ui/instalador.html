@@ -643,7 +643,8 @@ async function alMensaje(m) {
     case "progreso": {
       const c = COMP.find((x) => x.id === m.id), e = estadoDe[m.id]; if (!c || !e) break;
       e.est = "descargando"; e.frac = m.frac;
-      ponerProgreso((m.hecho / m.total) * 90, c.frase + "…", `${gb(m.hecho / 1048576)} DE ${gb(m.total / 1048576)}`);
+      const hechoOk = Math.min(m.hecho, m.total);  // nunca más de lo que hay que descargar
+      ponerProgreso((hechoOk / m.total) * 90, c.frase + "…", `${gb(hechoOk / 1048576)} DE ${gb(m.total / 1048576)}`);
       break;
     }
     case "descargado": {

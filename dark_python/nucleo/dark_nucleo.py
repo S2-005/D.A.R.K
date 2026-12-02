@@ -6197,7 +6197,7 @@ class DarkNucleo:
                     return
                 if data.get("action") == "despertar":
                     # Pulsaron el centinela: lo mismo que decir «Dark».
-                    self._accion_ui(self._despertar_manual.set)
+                    self._accion_ui(self._despertar_desde_centinela)
                     return
                 if data.get("action") == "centinela_atender":
                     # El cursor se acercó al centinela con avisos pendientes.
@@ -6377,6 +6377,48 @@ class DarkNucleo:
             return
         self._avisar_rostro(
             "Registro facial borrado." if borrados else "No había registro que borrar.")
+
+    #: Cuánto espera el centinela a que el bucle de escucha atienda su pulsación.
+    DESPERTAR_ESPERA_ESCUCHA_S = 1.5
+
+    def _despertar_desde_centinela(self):
+        """Pulsar el centinela: lo mismo que decir «Dark».
+
+        Si no hay un bucle de escucha leyendo (el micrófono no abre o no entrega
+        audio), nadie recoge la señal: pasado un momento D.A.R.K. se despierta
+        igual, saluda y queda atento al overlay de texto.
+        """
+        self._despertar_manual.set()
+        temporizador = threading.Timer(self.DESPERTAR_ESPERA_ESCUCHA_S, self._despertar_sin_escucha)
+        temporizador.daemon = True
+        temporizador.start()
+
+    def _despertar_sin_escucha(self):
+        if not self._despertar_manual.is_set():
+            return  # el bucle de escucha ya lo atendió
+        self._despertar_manual.clear()
+        print("[voz] el centinela despierta a D.A.R.K. sin micrófono: saludo y sigo por el overlay de texto.")
+        try:
+            self._set_overlay("listening")
+            self.cerebro.ctx.registrar_pedido("saludo")
+            try:
+                self.esp_conversacion.marcar_inicio_sesion()
+            except Exception as e:
+                print(f"[Núcleo] error marcando inicio de sesión: {e}")
+            threading.Thread(target=self.speak, args=(self.cerebro.saludar(),),
+                             daemon=True, name="saludo-centinela").start()
+            self._ocultar_listening_tras_silencio()
+        except Exception as e:
+            print(f"[Núcleo] no pude despertar desde el centinela: {type(e).__name__}: {e}")
+
+    def _ocultar_listening_tras_silencio(self):
+        """Sin micrófono nadie cierra la ventana de escucha: se vuelve a reposo si no hubo nada más."""
+        def _volver():
+            if self.overlay.estado() == "listening" and not self.overlay.tiene_resultados():
+                self._set_overlay("idle")
+        temporizador = threading.Timer(OVERLAY_SILENCE_HIDE_SEGUNDOS + 10.0, _volver)
+        temporizador.daemon = True
+        temporizador.start()
 
     def _accion_ui(self, accion, *args):
         """Ejecuta acciones del overlay solo cuando el equipo está desbloqueado.

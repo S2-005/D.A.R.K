@@ -112,6 +112,7 @@ class PruebasAccionesUI(unittest.TestCase):
 
         nucleo = self.nuevo_nucleo()
         nucleo._despertar_manual = threading.Event()
+        nucleo.DESPERTAR_ESPERA_ESCUCHA_S = 60  # que el respaldo sin micrófono no dispare en la prueba
         DarkNucleo._encolar_texto_manual(nucleo, '{"action":"despertar"}')
         self.assertTrue(nucleo._despertar_manual.is_set())
         nucleo._text_queue.put.assert_not_called()
@@ -120,6 +121,29 @@ class PruebasAccionesUI(unittest.TestCase):
         bloqueado._despertar_manual = threading.Event()
         DarkNucleo._encolar_texto_manual(bloqueado, '{"action":"despertar"}')
         self.assertFalse(bloqueado._despertar_manual.is_set())
+
+    def test_el_centinela_despierta_aunque_nadie_escuche(self):
+        """Sin micrófono ningún bucle recoge la señal: D.A.R.K. saluda igual."""
+        import threading
+
+        nucleo = self.nuevo_nucleo()
+        nucleo._despertar_manual = threading.Event()
+        nucleo._despertar_manual.set()
+        nucleo._set_overlay = Mock()
+        nucleo.cerebro = SimpleNamespace(
+            ctx=SimpleNamespace(registrar_pedido=Mock()),
+            saludar=Mock(return_value="Buenas tardes, señor."))
+        nucleo.esp_conversacion = SimpleNamespace(marcar_inicio_sesion=Mock())
+        nucleo._ocultar_listening_tras_silencio = Mock()
+        DarkNucleo._despertar_sin_escucha(nucleo)
+        nucleo._set_overlay.assert_called_with("listening")
+        self.assertFalse(nucleo._despertar_manual.is_set())
+        nucleo.cerebro.saludar.assert_called_once()
+
+        # Si el bucle de escucha ya recogió la señal, no se saluda dos veces.
+        nucleo.cerebro.saludar.reset_mock()
+        DarkNucleo._despertar_sin_escucha(nucleo)
+        nucleo.cerebro.saludar.assert_not_called()
 
     def test_select_result_instala_wallpaper_por_el_despachador(self):
         nucleo = self.nuevo_nucleo()

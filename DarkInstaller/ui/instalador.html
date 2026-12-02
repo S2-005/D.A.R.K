@@ -316,10 +316,15 @@ function decir(texto) { const mio = ++turno, dur = Math.max(1200, texto.length *
 const caja = (x0, y0, x1, y1) => `left:${x0}vw;top:${y0}vh;width:${x1 - x0}vw;height:${y1 - y0}vh`;
 function crearMenu(estilo, html) { const m = document.createElement("div"); m.className = "menu"; m.setAttribute("style", estilo); m.innerHTML = html; escena.appendChild(m); return m; }
 async function construir(m) {
-  const r = m.getBoundingClientRect(), c = 16, w = r.width, h = r.height, NS = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "marco"); svg.setAttribute("width", w); svg.setAttribute("height", h);
-  const pol = document.createElementNS(NS, "polygon"); pol.setAttribute("pathLength", 1); pol.setAttribute("points", `${c},.6 ${w - c},.6 ${w - .6},${c} ${w - .6},${h - c} ${w - c},${h - .6} ${c},${h - .6} .6,${h - c} .6,${c}`);
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg"); svg.setAttribute("class", "marco");
+  const pol = document.createElementNS(NS, "polygon"); pol.setAttribute("pathLength", 1);
   svg.appendChild(pol); m.prepend(svg);
+  /* El marco sigue al menú: al maximizar o cambiar el tamaño de la ventana se vuelve a trazar. */
+  const trazar = () => { const c = 16, w = m.clientWidth, h = m.clientHeight; if (!w || !h) return;
+    svg.setAttribute("width", w); svg.setAttribute("height", h);
+    pol.setAttribute("points", `${c},.6 ${w - c},.6 ${w - .6},${c} ${w - .6},${h - c} ${w - c},${h - .6} ${c},${h - .6} .6,${h - c} .6,${c}`); };
+  trazar(); new ResizeObserver(trazar).observe(m);
   m.querySelectorAll(".pieza").forEach((p, i) => (p.style.transitionDelay = 250 + i * 90 + "ms"));
   const tit = $("h2", m), tx = tit?.textContent ?? ""; if (tit) tit.textContent = "";
   requestAnimationFrame(() => (pol.style.strokeDashoffset = 0)); await espera(320); m.classList.add("visible");

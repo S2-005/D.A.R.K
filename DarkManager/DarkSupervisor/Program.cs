@@ -393,29 +393,44 @@ static string ResolvePython(string root)
     {
         try
         {
-            using var check = new Process
+            // Justo tras instalar, el antivirus analiza miles de archivos nuevos y el primer
+            // arranque de Python puede tardar mucho más que los siguientes (0,3 s): se da
+            // margen y se reintenta antes de dar el runtime por inservible.
+            string? detail = null;
+            var agotado = false;
+            for (var intento = 1; intento <= 3; intento++)
             {
-                StartInfo = new ProcessStartInfo(candidate)
+                using var check = new Process
                 {
-                    WorkingDirectory = Path.Combine(root, "dark_python"),
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                },
-            };
-            check.StartInfo.ArgumentList.Add("-c");
-            check.StartInfo.ArgumentList.Add("import requests, websockets");
-            if (!check.Start()) continue;
-            if (!check.WaitForExit(10_000))
-            {
-                check.Kill(entireProcessTree: true);
-                failures.Add($"{candidate}: comprobación agotó el tiempo límite");
-                continue;
+                    StartInfo = new ProcessStartInfo(candidate)
+                    {
+                        WorkingDirectory = Path.Combine(root, "dark_python"),
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true,
+                    },
+                };
+                check.StartInfo.ArgumentList.Add("-c");
+                check.StartInfo.ArgumentList.Add("import requests, websockets");
+                if (!check.Start()) break;
+                // Se vacían las salidas en paralelo para que un volcado grande no bloquee el proceso.
+                var errorLeido = check.StandardError.ReadToEndAsync();
+                _ = check.StandardOutput.ReadToEndAsync();
+                if (!check.WaitForExit(45_000))
+                {
+                    check.Kill(entireProcessTree: true);
+                    agotado = true;
+                    continue;
+                }
+                agotado = false;
+                if (check.ExitCode == 0) return candidate;
+                detail = errorLeido.GetAwaiter().GetResult().Trim();
+                break;
             }
-            if (check.ExitCode == 0) return candidate;
-            var detail = check.StandardError.ReadToEnd().Trim();
-            failures.Add($"{candidate}: {(string.IsNullOrWhiteSpace(detail) ? "faltan dependencias" : detail)}");
+            failures.Add(agotado
+                ? $"{candidate}: comprobación agotó el tiempo límite"
+                : $"{candidate}: {(string.IsNullOrWhiteSpace(detail) ? "faltan dependencias" : detail)}");
         }
         catch (Exception error) when (error is InvalidOperationException or System.ComponentModel.Win32Exception)
         {

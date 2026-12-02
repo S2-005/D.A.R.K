@@ -18,7 +18,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / ".output" / "release" / "dark-app-payload-candidate-20261201-v33"
+OUTPUT = ROOT / ".output" / "release" / "dark-app-payload-candidate-20261201-v34"
 DOTNET_RELEASE = ROOT / ".output" / "release" / "rebuild-20261126"
 PYTHON = ROOT / ".output" / "release" / "piper-runtime-prototype" / "python"
 NODE = ROOT / ".output" / "private-node" / "node.exe"

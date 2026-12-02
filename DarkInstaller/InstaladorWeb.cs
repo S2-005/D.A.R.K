@@ -73,6 +73,33 @@ internal sealed class InstaladorWebForm : Form
         Shown += async (_, _) => await IniciarAsync();
     }
 
+    // ------------------------------------------------------------------ barra de título
+    [DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr ventana, int atributo, ref int valor, int tamano);
+
+    /// <summary>
+    /// La barra de título blanca de Windows rompe la escena negra: se tiñe de negro (con el texto y los
+    /// botones en claro) y se quita el borde. Es un adorno: en un Windows sin esos atributos se queda como estaba.
+    /// </summary>
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        try
+        {
+            var oscuro = 1;
+            DwmSetWindowAttribute(Handle, 20, ref oscuro, sizeof(int));            // DWMWA_USE_IMMERSIVE_DARK_MODE
+            var negro = 0x000000;                                                   // COLORREF 0x00BBGGRR
+            DwmSetWindowAttribute(Handle, 35, ref negro, sizeof(int));             // DWMWA_CAPTION_COLOR
+            DwmSetWindowAttribute(Handle, 34, ref negro, sizeof(int));             // DWMWA_BORDER_COLOR
+            var texto = 0xC8C8C8;
+            DwmSetWindowAttribute(Handle, 36, ref texto, sizeof(int));             // DWMWA_TEXT_COLOR
+        }
+        catch (Exception error) when (error is DllNotFoundException or EntryPointNotFoundException)
+        {
+            // Sin DWM no hay nada que teñir.
+        }
+    }
+
     // ------------------------------------------------------------------ arranque
     private async Task IniciarAsync()
     {

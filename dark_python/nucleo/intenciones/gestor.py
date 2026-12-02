@@ -1441,6 +1441,18 @@ _RE_ABRIR_SITIO_DESCRITO = re.compile(
 )
 
 
+# «abre el repo»: el repositorio de D.A.R.K en GitHub. Va como patrón de
+# abrir_en_navegador (que ya valida y abre URLs) y no como aplicación.
+URL_REPO_DARK = "https://github.com/unnuevoestudiante/D.A.R.K"
+_RE_ABRIR_REPO = re.compile(
+    r"^(?:dark[ ,]+)?(?:abre|[aá]breme|abr[eé]me|abrir)\s+"
+    r"(?:(?:el|mi|tu)\s+)?(?:repo|repositorio)"
+    r"(?:\s+de(?:\s+(?:dark|d\.?a\.?r\.?k\.?))?)?"  # el normalizador puede dejar «de» suelto
+    r"(?:\s+(?:en|de)\s+github)?[.!?]*$",
+    re.IGNORECASE,
+)
+
+
 def _nombre_del_destino(m, texto):
     """La consulta limpia, o None si la frase no trae nada útil."""
     consulta = _limpiar_param(m.group(1))
@@ -1459,6 +1471,8 @@ def _nombre_del_destino(m, texto):
 
 def _resolver_abrir_en_navegador(m, texto):
     """El destino, tal como lo dijo el usuario: sin recortes ni parafraseo."""
+    if m.re is _RE_ABRIR_REPO:
+        return {"consulta": URL_REPO_DARK}
     consulta = _nombre_del_destino(m, texto)
     if consulta is None:
         return None
@@ -1469,6 +1483,7 @@ CAP_ABRIR_EN_NAVEGADOR = Capacidad(
     nombre="abrir_en_navegador",
     descripcion="Abre una página, un sitio o una búsqueda en el navegador.",
     patrones=[
+        _RE_ABRIR_REPO,
         _RE_BUSCAR_EN_NAVEGADOR,
         _RE_ABRIR_PAGINA_WEB,
         _RE_ABRIR_SITIO_DESCRITO,

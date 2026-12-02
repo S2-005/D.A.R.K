@@ -56,7 +56,7 @@ from nucleo import sesion_resultados
 # lo consumen por import las compuertas. Duplicar la alternación aquí significa
 # que una palabra nueva deja de reconocerse justo en el dueño que va a ejecutar
 # la frase. `gestor` no tira de `dark_nucleo` (medido), así que no hay ciclo.
-from nucleo.intenciones.gestor import PALABRAS_DE_TELE
+from nucleo.intenciones.gestor import PALABRAS_DE_TELE, URL_REPO_DARK
 
 # `ToolResult` se importa de `contratos`, igual que el núcleo. Definido una vez
 # por módulo, el `isinstance` de la normalización reconoce el crudo del dueño:
@@ -1009,6 +1009,8 @@ class EjecutorHerramientas:
             return f"No pude abrir {destino} en el navegador."
         if not abierto:
             return f"No pude abrir {destino} en el navegador."
+        if destino == URL_REPO_DARK:
+            return "He abierto el repo en el navegador, señor."
         return f"Abriendo {destino} en el navegador."
 
     def guardar_sitio_web(self, nombre, url):

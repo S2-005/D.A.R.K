@@ -37,6 +37,15 @@ def _intencion(texto):
 class PruebasCapacidad(unittest.TestCase):
     """Qué capacidad resuelve cada frase, y con qué parámetro."""
 
+    def test_abre_el_repo_de_dark(self):
+        for frase in ("abre el repo", "Dark, abre el repositorio",
+                      "ábreme el repo de dark", "abre el repo en GitHub"):
+            intencion = _intencion(frase)
+            self.assertEqual(intencion.action, "abrir_en_navegador", frase)
+            self.assertEqual(
+                intencion.params_planos()["consulta"],
+                "https://github.com/unnuevoestudiante/D.A.R.K", frase)
+
     def test_abre_la_pagina_de_python(self):
         intencion = _intencion("abre la página de Python")
         self.assertEqual(intencion.action, "abrir_en_navegador")

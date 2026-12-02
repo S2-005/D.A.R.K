@@ -122,6 +122,26 @@ class PruebasAccionesUI(unittest.TestCase):
         DarkNucleo._encolar_texto_manual(bloqueado, '{"action":"despertar"}')
         self.assertFalse(bloqueado._despertar_manual.is_set())
 
+    def test_el_primer_arranque_se_programa_aunque_falle_la_voz(self):
+        """Un servicio de voz roto (p. ej. el reconocimiento no instalado) no se lleva el recorrido."""
+        from unittest.mock import patch
+
+        nucleo = self.nuevo_nucleo(bloqueado=True)
+        nucleo._modo_limitado_sin_voz = False
+        nucleo._cambio_contrasena_pendiente = False
+        nucleo.overlay = Mock()
+        nucleo._iniciar_voz_wyoming = Mock(side_effect=RuntimeError("sin reconocimiento"))
+        nucleo._emitir_bienvenida_acceso = Mock()
+        nucleo._programar_retomar_tareas = Mock()
+        nucleo._abrir_primer_arranque = Mock()
+        nucleo._director_centro = SimpleNamespace(debe_ofrecer_primer_arranque=lambda: True)
+        with patch("nucleo.dark_nucleo.threading.Timer") as temporizador:
+            DarkNucleo._activar_acceso_concedido(nucleo)
+        temporizador.assert_called_once_with(2.0, nucleo._abrir_primer_arranque)
+        temporizador.return_value.start.assert_called_once()
+        nucleo._emitir_bienvenida_acceso.assert_called_once()  # lo demás sigue su curso
+        nucleo._programar_retomar_tareas.assert_called_once()
+
     def test_el_centinela_despierta_aunque_nadie_escuche(self):
         """Sin micrófono ningún bucle recoge la señal: D.A.R.K. saluda igual."""
         import threading

@@ -9678,18 +9678,29 @@ class DarkNucleo:
         self.overlay.set_cambio_contrasena(False)
         self.overlay.set_error_contrasena(None)
         self.overlay.set("idle")
-        self._iniciar_voz_wyoming()
-        regreso = getattr(self, "_bienvenida_acceso_emitida", False)  # ya hubo bienvenida: es una vuelta
-        self._emitir_bienvenida_acceso()
-        if regreso:
-            self._saludar_al_volver()
-        self._programar_retomar_tareas()
+        # El recorrido del primer arranque no depende de la voz: se programa primero, y cada paso siguiente va
+        # protegido, para que un servicio de voz que falla (p. ej. el reconocimiento no instalado) no se lo lleve por delante.
         director = getattr(self, "_director_centro", None)
-        if director is not None and director.debe_ofrecer_primer_arranque():
-            # Un momento después, para que la bienvenida hablada no pise al panel.
-            temporizador = threading.Timer(2.0, self._abrir_primer_arranque)
-            temporizador.daemon = True
-            temporizador.start()
+        try:
+            if director is not None and director.debe_ofrecer_primer_arranque():
+                # Un momento después, para que la bienvenida hablada no pise al panel.
+                temporizador = threading.Timer(2.0, self._abrir_primer_arranque)
+                temporizador.daemon = True
+                temporizador.start()
+                print("[Centro] primer arranque programado.")
+        except Exception as error:
+            print(f"[Centro] no pude programar el primer arranque: {type(error).__name__}: {error}")
+        regreso = getattr(self, "_bienvenida_acceso_emitida", False)  # ya hubo bienvenida: es una vuelta
+        for etapa, accion in (
+            ("voz", self._iniciar_voz_wyoming),
+            ("bienvenida", self._emitir_bienvenida_acceso),
+            ("saludo de regreso", lambda: self._saludar_al_volver() if regreso else None),
+            ("tareas pendientes", self._programar_retomar_tareas),
+        ):
+            try:
+                accion()
+            except Exception as error:
+                print(f"[acceso] {etapa}: {type(error).__name__}: {error}")
 
     def _desactivar_acceso(self, motivo):
         """Inverso de _activar_acceso_concedido: idempotente, puede
@@ -10138,6 +10149,19 @@ if __name__ == "__main__":
     # envuelto en un except que "no afecta la respuesta", el error se tragaba
     # cada turno y el modelo nunca veia los temas. Se arregla en la consola, no
     # a machacazos en cada print.
+    # En modo instalado el Supervisor lo arranca sin ventana de consola: lo que el Núcleo imprime (y los
+    # errores de sus hilos) se perdía y no había forma de saber por qué algo no ocurría. Se guarda en
+    # `nucleo.log`, junto a los registros del Supervisor.
+    try:
+        _dir_logs = os.environ.get("DARK_USER_LOG_DIR")
+        if _dir_logs and not (sys.stdout and sys.stdout.isatty()):
+            os.makedirs(_dir_logs, exist_ok=True)
+            _registro = open(os.path.join(_dir_logs, "nucleo.log"), "a", encoding="utf-8",
+                             errors="replace", buffering=1)
+            sys.stdout = sys.stderr = _registro
+            print(f"\n===== Núcleo iniciado {datetime.datetime.now():%Y-%m-%d %H:%M:%S} =====")
+    except Exception:
+        pass
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
         sys.stderr.reconfigure(encoding="utf-8", errors="replace")

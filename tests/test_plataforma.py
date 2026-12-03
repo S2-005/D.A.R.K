@@ -115,6 +115,68 @@ class TestLinuxEscritorio(unittest.TestCase):
             self.assertGreater(memoria, 0)
 
 
+class SensorFalso:
+    def __init__(self, funciona=True, segundos=7.0):
+        self.funciona, self._segundos, self.iniciado = funciona, segundos, 0
+
+    def iniciar(self):
+        self.iniciado += 1
+        return self.funciona
+
+    def segundos(self):
+        return self._segundos if self.funciona else None
+
+
+class TestInactividadWayland(unittest.TestCase):
+    """ext-idle-notify-v1 avisa en vez de responder: el sensor lo vuelve un contador."""
+
+    def test_el_contador_sigue_a_los_avisos(self):
+        from plataforma.linux import SensorInactividadWayland
+        reloj = [100.0]
+        s = SensorInactividadWayland(reloj=lambda: reloj[0])
+        self.assertIsNone(s.segundos())  # sin escuchar no se sabe
+        s._activo = True
+        s.al_activo()
+        self.assertEqual(s.segundos(), 0.0)
+        s.al_inactivo()  # llega 1 s después de la última entrada
+        reloj[0] = 103.0
+        self.assertAlmostEqual(s.segundos(), 4.0)
+        s.al_activo()
+        self.assertEqual(s.segundos(), 0.0)
+
+    def test_en_wayland_manda_el_sensor_y_no_xprintidle(self):
+        # Con Xwayland hay DISPLAY, pero xprintidle solo vería las apps X.
+        ejecutar = EjecutarFalso({"xprintidle": "99000\n"})
+        sensor = SensorFalso(segundos=7.0)
+        p = PlataformaLinux(ejecutar, {"WAYLAND_DISPLAY": "wayland-1", "DISPLAY": ":0"}, sensor_wayland=sensor)
+        self.assertEqual(p.segundos_sin_entrada(), 7.0)
+        self.assertNotIn(["xprintidle"], ejecutar.llamadas)
+
+    def test_gnome_responde_por_dbus(self):
+        ejecutar = EjecutarFalso({"gdbus call": "(uint64 4200,)\n"})
+        p = PlataformaLinux(ejecutar, {"WAYLAND_DISPLAY": "wayland-0", "XDG_CURRENT_DESKTOP": "ubuntu:GNOME"},
+                            sensor_wayland=SensorFalso(funciona=False))
+        self.assertEqual(p.segundos_sin_entrada(), 4.2)
+        self.assertIn("org.gnome.Mutter.IdleMonitor.GetIdletime", ejecutar.llamadas[0])
+
+    def test_wayland_sin_protocolo_ni_gnome_no_sabe(self):
+        ejecutar = EjecutarFalso({"xprintidle": "99000\n", "gdbus call": "(uint64 1,)"})
+        p = PlataformaLinux(ejecutar, {"WAYLAND_DISPLAY": "wayland-0", "DISPLAY": ":0"},
+                            sensor_wayland=SensorFalso(funciona=False))
+        self.assertIsNone(p.segundos_sin_entrada())
+        self.assertEqual(ejecutar.llamadas, [])
+
+    def test_sin_compositor_dice_por_que_y_no_insiste(self):
+        from plataforma.linux import SensorInactividadWayland
+        s = SensorInactividadWayland("dark-no-existe-0")
+        self.assertFalse(s.iniciar(espera=5))
+        self.assertTrue(s.motivo)
+        hilo = s._hilo
+        self.assertFalse(s.iniciar())  # dentro de REINTENTO_S no se lanza otro hilo
+        self.assertIs(s._hilo, hilo)
+        self.assertIsNone(s.segundos())
+
+
 class TestLinuxFondo(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

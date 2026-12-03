@@ -6,11 +6,12 @@ programas del sistema (`hyprctl`, `xdotool`, `xprintidle`, `xdg-open`, `swww`,
 `gsettings`) por una sola puerta, `ejecutar`, que las pruebas sustituyen. Si un
 programa no está instalado la respuesta es la del contrato: None o False.
 
-Lo que todavía no se sabe responder en Wayland:
-  * La inactividad: Hyprland la publica por el protocolo `ext-idle-notify`, que
-    pide un cliente Wayland propio. Llegará con el «implante» (servicio de
-    sentidos); mientras, sin X11 se devuelve None y el Núcleo usa su valor por
-    defecto, como ya hacía fuera de Windows.
+La inactividad en Wayland sale del protocolo `ext-idle-notify-v1` (Hyprland, KDE,
+sway, niri): `SensorInactividadWayland` es un cliente Wayland mínimo (pywayland)
+en un hilo, que pide «avísame tras 1 s sin entrada» y cuenta desde ahí. En GNOME,
+que no publica ese protocolo, responde Mutter por D-Bus (`GetIdletime`). X11
+(`xprintidle`) solo cuenta si no hay sesión Wayland: con Xwayland solo vería la
+actividad de las apps X.
 
 Los secretos (registro facial) se cifran con Fernet y una clave local del usuario
 (`~/.local/share/dark/clave_local`, permisos 600): el equivalente de DPAPI para un
@@ -24,7 +25,10 @@ import posixpath
 import shutil
 import subprocess
 from pathlib import Path
+import re
 import shlex
+import threading
+import time
 from typing import Any, Callable, Mapping
 
 from contratos.plataforma import ErrorPlataforma
@@ -58,6 +62,129 @@ _CODIGOS_EXEC = {"%f", "%F", "%u", "%U", "%d", "%D", "%n", "%N", "%i", "%k", "%v
 # Para Terminal=true: el primer emulador que haya, con la opción que ejecuta una orden.
 _TERMINALES = (("kitty", "-e"), ("foot",), ("alacritty", "-e"), ("konsole", "-e"),
                ("gnome-terminal", "--"), ("xterm", "-e"))
+
+
+class SensorInactividadWayland:
+    """Cuánto lleva el usuario sin tocar teclado ni ratón, según el compositor Wayland.
+
+    El protocolo no se consulta: avisa. Se pide un aviso con plazo corto
+    (`UMBRAL_MS`); al llegar `idled` se apunta cuándo empezó la quietud (la hora
+    menos el plazo) y `resumed` la borra. Así `segundos()` es un contador continuo,
+    como GetLastInputInfo en Windows. Con la versión 2 se usa
+    `get_input_idle_notification`, que mide solo entrada real (un vídeo que
+    mantiene la pantalla encendida no cuenta como actividad), igual que Windows.
+
+    Arranca perezoso en `iniciar()`; si no hay compositor, pywayland o protocolo,
+    `segundos()` es None y no se vuelve a intentar hasta `REINTENTO_S` después.
+    """
+
+    UMBRAL_MS = 1000
+    REINTENTO_S = 30.0
+
+    def __init__(self, pantalla: str | None = None, reloj: Callable[[], float] = time.monotonic) -> None:
+        self._pantalla = pantalla
+        self._reloj = reloj
+        self._lock = threading.Lock()
+        self._desde: float | None = None
+        self._activo = False
+        self._listo = threading.Event()
+        self._hilo: threading.Thread | None = None
+        self._ultimo_intento: float | None = None
+        #: Por qué no funciona (vacío si funciona): para el registro.
+        self.motivo = ""
+        self.version = 0
+
+    # Lo que el hilo llama al recibir los eventos (y las pruebas, directamente).
+    def al_inactivo(self) -> None:
+        with self._lock:
+            self._desde = self._reloj() - self.UMBRAL_MS / 1000.0
+
+    def al_activo(self) -> None:
+        with self._lock:
+            self._desde = None
+
+    @property
+    def activo(self) -> bool:
+        return self._activo
+
+    def segundos(self) -> float | None:
+        if not self._activo:
+            return None
+        with self._lock:
+            desde = self._desde
+        return 0.0 if desde is None else max(0.0, self._reloj() - desde)
+
+    def iniciar(self, espera: float = 2.0) -> bool:
+        """Arranca el hilo una vez (o reintenta tras `REINTENTO_S`); True si escucha."""
+        if self._activo:
+            return True
+        ahora = time.monotonic()
+        if self._hilo is not None and self._hilo.is_alive():
+            self._listo.wait(espera)
+            return self._activo
+        if self._ultimo_intento is not None and ahora - self._ultimo_intento < self.REINTENTO_S:
+            return False
+        self._ultimo_intento = ahora
+        self._listo.clear()
+        self._hilo = threading.Thread(target=self._escuchar, name="dark-inactividad-wayland", daemon=True)
+        self._hilo.start()
+        self._listo.wait(espera)
+        return self._activo
+
+    def _escuchar(self) -> None:
+        try:
+            from pywayland.client import Display
+            from pywayland.protocol.ext_idle_notify_v1 import ExtIdleNotifierV1
+            from pywayland.protocol.wayland import WlSeat
+        except ImportError:
+            self.motivo = "pywayland no está instalado"
+            self._listo.set()
+            return
+        display = None
+        try:
+            display = Display(self._pantalla)
+            display.connect()
+            globales: dict[str, tuple[int, int]] = {}
+            registro = display.get_registry()
+            def al_global(_registro, nombre, interfaz, version) -> None:  # pywayland exige None
+                globales.setdefault(interfaz, (nombre, version))
+
+            registro.dispatcher["global"] = al_global
+            display.roundtrip()
+            if "ext_idle_notifier_v1" not in globales or "wl_seat" not in globales:
+                self.motivo = "el compositor no publica ext-idle-notify-v1"
+                return
+            nombre, version = globales["ext_idle_notifier_v1"]
+            self.version = min(version, ExtIdleNotifierV1.version)
+            notificador = registro.bind(nombre, ExtIdleNotifierV1, self.version)
+            nombre_asiento, version_asiento = globales["wl_seat"]
+            asiento = registro.bind(nombre_asiento, WlSeat, min(version_asiento, WlSeat.version))
+            if self.version >= 2:
+                aviso = notificador.get_input_idle_notification(self.UMBRAL_MS, asiento)
+            else:
+                aviso = notificador.get_idle_notification(self.UMBRAL_MS, asiento)
+            aviso.dispatcher["idled"] = lambda _a: self.al_inactivo()
+            aviso.dispatcher["resumed"] = lambda _a: self.al_activo()
+            display.roundtrip()
+            self.al_activo()
+            self._activo, self.motivo = True, ""
+            self._listo.set()
+            while display.dispatch(block=True) != -1:
+                pass
+            self.motivo = "se cerró la conexión con el compositor"
+        except Exception as error:  # sin compositor, socket caído…
+            self.motivo = f"no pude hablar con el compositor ({type(error).__name__})"
+        finally:
+            self._activo = False
+            self._listo.set()
+            if display is not None:
+                try:
+                    display.disconnect()
+                except Exception:
+                    pass
+
+
+_RE_IDLETIME = re.compile(r"uint64\s+(\d+)")
 
 
 def leer_desktop(ruta: str | Path) -> dict[str, str]:
@@ -111,9 +238,11 @@ class PlataformaLinux:
     def __init__(self, ejecutar: Ejecutar | None = None, entorno: Mapping[str, str] | None = None,
                  datos: str | Path | None = None,
                  proceso: Callable[[int], str | None] = nombre_de_proceso,
-                 lanzar: Callable[..., Any] | None = None) -> None:
+                 lanzar: Callable[..., Any] | None = None,
+                 sensor_wayland: SensorInactividadWayland | None = None) -> None:
         self._ejecutar = ejecutar or ejecutar_comando
         self._lanzar = lanzar or subprocess.Popen
+        self._sensor_wayland = sensor_wayland
         self._entorno = os.environ if entorno is None else entorno
         self._datos = Path(datos) if datos else _carpeta_de_datos(self._entorno)
         self._proceso = proceso
@@ -141,7 +270,29 @@ class PlataformaLinux:
         return salida.strip() if salida and salida.strip() else None
 
     # ------------------------------------------------------------- presencia
+    @property
+    def _wayland(self) -> bool:
+        return bool(self._entorno.get("WAYLAND_DISPLAY"))
+
+    @property
+    def _gnome(self) -> bool:
+        return "gnome" in (self._entorno.get("XDG_CURRENT_DESKTOP") or "").lower()
+
+    def _inactividad_gnome(self) -> float | None:
+        salida = self._ejecutar(["gdbus", "call", "--session", "--dest", "org.gnome.Mutter.IdleMonitor",
+                                 "--object-path", "/org/gnome/Mutter/IdleMonitor/Core",
+                                 "--method", "org.gnome.Mutter.IdleMonitor.GetIdletime"])
+        coincide = _RE_IDLETIME.search(salida or "")
+        return int(coincide.group(1)) / 1000.0 if coincide else None
+
     def segundos_sin_entrada(self) -> float | None:
+        """Wayland (ext-idle-notify), luego GNOME por D-Bus; X11 solo sin Wayland."""
+        if self._wayland:
+            if self._sensor_wayland is None:
+                self._sensor_wayland = SensorInactividadWayland(self._entorno.get("WAYLAND_DISPLAY"))
+            if self._sensor_wayland.iniciar():
+                return self._sensor_wayland.segundos()
+            return self._inactividad_gnome() if self._gnome else None
         if not self._x11:
             return None
         salida = self._ejecutar(["xprintidle"])

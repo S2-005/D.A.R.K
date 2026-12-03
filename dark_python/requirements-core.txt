@@ -21,3 +21,6 @@ sqlcipher3==0.6.5
 # (AES-256-GCM + scrypt). Ya estaba en el venv como dependencia transitiva;
 # el Núcleo ahora la usa directamente.
 cryptography==50.0.1
+# Linux (D.A.R.K OS): la inactividad en Wayland se escucha con el protocolo
+# ext-idle-notify-v1 (`plataforma/linux.py`); pywayland ya trae su versión 2.
+pywayland==0.4.19; sys_platform == "linux"

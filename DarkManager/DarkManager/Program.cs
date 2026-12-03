@@ -63,77 +63,17 @@ var OLLAMA_URL = ollamaUrl.TrimEnd('/');
 // === Presupuesto dinámico ===
 // 55% de la RAM total para Ollama, el resto para el SO, Python,
 // Whisper, Piper, Electron, Vite, etc.
-var memStatus = new MEMORYSTATUSEX();
-memStatus.dwLength = (uint)Marshal.SizeOf(memStatus);
-GlobalMemoryStatusEx(ref memStatus);
-long totalRamMB = (long)(memStatus.ullTotalPhys / (1024 * 1024));
+// Windows lee la memoria, el CPU y la temperatura con kernel32 y LibreHardwareMonitor
+// (que solo se publica para Windows); Linux, con /proc y /sys. Ver MonitorEquipo.
+var equipo = MonitorEquipo.Crear(Log);
+long totalRamMB = equipo.RamTotalMB();
 const double FRACCION_OLLAMA = 0.55;
 long PRESUPUESTO_TOTAL_MB = (long)(totalRamMB * FRACCION_OLLAMA);
 Log($"PRESUPUESTO_TOTAL_MB calculado dinámicamente: {PRESUPUESTO_TOTAL_MB}MB (RAM total {totalRamMB}MB)");
 
 var recursoLock = new SemaphoreSlim(1, 1);
 
-var cpuCounter = new CpuUsageCounter();
-cpuCounter.NextValue();
-
-Computer? hardwareComputer = null;
-var hardwareLock = new object();
-var hardwareListo = false;
-
-void InicializarHardwareMonitor()
-{
-    try
-    {
-        var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true };
-        computer.Open();
-        lock (hardwareLock)
-        {
-            hardwareComputer = computer;
-            hardwareListo = true;
-        }
-        Log("Monitor de hardware inicializado correctamente (temperatura disponible)");
-    }
-    catch (Exception ex)
-    {
-        Log($"WARN: No se pudo inicializar el monitor de hardware: {ex.GetType().Name} - {ex.Message}");
-    }
-}
-
-float? ObtenerTemperaturaCpuC()
-{
-    lock (hardwareLock)
-    {
-        if (!hardwareListo || hardwareComputer is null) return null;
-    }
-
-    float? maxTemp = null;
-    var cpusEncontrados = 0;
-    var sensoresTempEncontrados = 0;
-
-    foreach (var hardware in hardwareComputer.Hardware)
-    {
-        if (hardware.HardwareType != HardwareType.Cpu) continue;
-        cpusEncontrados++;
-        hardware.Update();
-        foreach (var sensor in hardware.Sensors)
-        {
-            if (sensor.SensorType == SensorType.Temperature)
-            {
-                sensoresTempEncontrados++;
-                Log($"DEBUG sensor temp: '{sensor.Name}' valor={(sensor.Value.HasValue ? sensor.Value.Value.ToString("F1") : "null")}");
-                if (sensor.Value.HasValue && (maxTemp is null || sensor.Value > maxTemp))
-                    maxTemp = sensor.Value;
-            }
-        }
-    }
-
-    if (cpusEncontrados == 0)
-        Log("DEBUG: no se encontró ningún hardware de tipo Cpu en hardwareComputer.Hardware");
-    else if (sensoresTempEncontrados == 0)
-        Log($"DEBUG: se encontraron {cpusEncontrados} CPU(s) pero ningún sensor de tipo Temperature");
-
-    return maxTemp;
-}
+equipo.UsoCpuPct();
 
 void Log(string mensaje)
 {
@@ -146,7 +86,7 @@ var httpClient = new HttpClient();
 
 app.MapGet("/status", async () =>
 {
-    var ramDisponibleMB = ObtenerRamDisponibleMB();
+    var ramDisponibleMB = equipo.RamDisponibleMB();
 
     List<OllamaModel> modelosActivos;
     bool ollamaDisponible;
@@ -170,8 +110,8 @@ app.MapGet("/status", async () =>
     var ramUsadaPorModelos = SumarRamEstimada(modelosActivos);
     Log($"DEBUG: RAM usada por modelos calculada: {ramUsadaPorModelos}MB");
 
-    var cpuUsoPct = cpuCounter.NextValue();
-    var cpuTempC = ObtenerTemperaturaCpuC();
+    var cpuUsoPct = equipo.UsoCpuPct();
+    var cpuTempC = equipo.TemperaturaCpuC();
 
     return Results.Ok(new
     {
@@ -253,29 +193,15 @@ app.MapPost("/unload/{modelo}", async (string modelo) =>
 
 app.Lifetime.ApplicationStarted.Register(() =>
 {
-    Task.Run(InicializarHardwareMonitor);
+    Task.Run(equipo.IniciarSensores);
 });
 
-app.Lifetime.ApplicationStopping.Register(() =>
-{
-    lock (hardwareLock)
-    {
-        hardwareComputer?.Close();
-    }
-});
+app.Lifetime.ApplicationStopping.Register(equipo.Cerrar);
 
 app.Run(managerUrl);
 
 
 // ---- Funciones auxiliares ----
-
-static long ObtenerRamDisponibleMB()
-{
-    var status = new MEMORYSTATUSEX();
-    status.dwLength = (uint)Marshal.SizeOf(status);
-    GlobalMemoryStatusEx(ref status);
-    return (long)(status.ullAvailPhys / (1024 * 1024));
-}
 
 async Task<List<OllamaModel>> ObtenerModelosActivosDeOllama()
 {
@@ -504,32 +430,137 @@ async Task DescargarDeOllama(string modelo)
     }
 }
 
-[DllImport("kernel32.dll")]
-static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
+// ---- Equipo: memoria, CPU y temperatura según el sistema ----
 
-[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
-struct MEMORYSTATUSEX
+/// <summary>Lo que el Manager necesita saber del equipo. Crear() elige la variante:
+/// Windows (kernel32 + LibreHardwareMonitor) o Linux (/proc y /sys/class/hwmon).</summary>
+abstract class MonitorEquipo
 {
-    public uint dwLength;
-    public uint dwMemoryLoad;
-    public ulong ullTotalPhys;
-    public ulong ullAvailPhys;
-    public ulong ullTotalPageFile;
-    public ulong ullAvailPageFile;
-    public ulong ullTotalVirtual;
-    public ulong ullAvailVirtual;
-    public ulong ullAvailExtendedVirtual;
+    protected readonly Action<string> Log;
+
+    protected MonitorEquipo(Action<string> log) => Log = log;
+
+    public static MonitorEquipo Crear(Action<string> log) =>
+        OperatingSystem.IsWindows() ? CrearWindows(log) : new MonitorEquipoLinux(log);
+
+    // Aparte y sin inline: así el JIT no toca LibreHardwareMonitor fuera de Windows.
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    static MonitorEquipo CrearWindows(Action<string> log) => new MonitorEquipoWindows(log);
+
+    public abstract long RamTotalMB();
+    public abstract long RamDisponibleMB();
+    /// <summary>Uso del CPU desde la llamada anterior (la primera solo fija la base).</summary>
+    public abstract double UsoCpuPct();
+    public virtual void IniciarSensores() { }
+    public abstract float? TemperaturaCpuC();
+    public virtual void Cerrar() { }
 }
 
-class CpuUsageCounter
+/// <summary>Linux lee todo del kernel: /proc/meminfo, la línea «cpu» de /proc/stat y
+/// los sensores hwmon del procesador (coretemp en Intel, k10temp/zenpower en AMD).</summary>
+sealed class MonitorEquipoLinux : MonitorEquipo
+{
+    static readonly string[] SensoresCpu = { "coretemp", "k10temp", "zenpower", "cpu_thermal" };
+    private ulong _lastIdle;
+    private ulong _lastTotal;
+
+    public MonitorEquipoLinux(Action<string> log) : base(log) { }
+
+    static long CampoMeminfoKB(string campo)
+    {
+        foreach (var linea in File.ReadLines("/proc/meminfo"))
+        {
+            if (!linea.StartsWith(campo + ":")) continue;
+            var partes = linea.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            return partes.Length > 1 && long.TryParse(partes[1], out var kb) ? kb : 0;
+        }
+        return 0;
+    }
+
+    public override long RamTotalMB() => CampoMeminfoKB("MemTotal") / 1024;
+    public override long RamDisponibleMB() => CampoMeminfoKB("MemAvailable") / 1024;
+
+    public override double UsoCpuPct()
+    {
+        // cpu  user nice system idle iowait irq softirq steal ...
+        var linea = File.ReadLines("/proc/stat").FirstOrDefault(l => l.StartsWith("cpu "));
+        if (linea is null) return 0.0;
+        var valores = linea.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1)
+            .Take(8).Select(v => ulong.TryParse(v, out var n) ? n : 0).ToArray();
+        if (valores.Length < 5) return 0.0;
+
+        ulong idleNow = valores[3] + valores[4];  // idle + iowait
+        ulong totalNow = 0;
+        foreach (var v in valores) totalNow += v;
+
+        ulong idleDelta = idleNow - _lastIdle;
+        ulong totalDelta = totalNow - _lastTotal;
+        _lastIdle = idleNow;
+        _lastTotal = totalNow;
+
+        if (totalDelta == 0) return 0.0;
+        return 100.0 * (totalDelta - idleDelta) / totalDelta;
+    }
+
+    public override float? TemperaturaCpuC()
+    {
+        const string hwmon = "/sys/class/hwmon";
+        if (!Directory.Exists(hwmon)) return null;
+
+        float? maxTemp = null;
+        foreach (var dir in Directory.GetDirectories(hwmon))
+        {
+            try
+            {
+                var nombre = File.ReadAllText(Path.Combine(dir, "name")).Trim();
+                if (!SensoresCpu.Contains(nombre)) continue;
+                foreach (var archivo in Directory.GetFiles(dir, "temp*_input"))
+                {
+                    // Milésimas de grado.
+                    if (long.TryParse(File.ReadAllText(archivo).Trim(), out var mili))
+                    {
+                        var grados = mili / 1000f;
+                        if (maxTemp is null || grados > maxTemp) maxTemp = grados;
+                    }
+                }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        return maxTemp;
+    }
+}
+
+sealed class MonitorEquipoWindows : MonitorEquipo
 {
     private ulong _lastIdle;
     private ulong _lastKernel;
     private ulong _lastUser;
+    private Computer? _computer;
+    private readonly object _hardwareLock = new();
+
+    public MonitorEquipoWindows(Action<string> log) : base(log) { }
+
+    [DllImport("kernel32.dll")]
+    static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
 
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetSystemTimes(out FILETIME lpIdleTime, out FILETIME lpKernelTime, out FILETIME lpUserTime);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    struct MEMORYSTATUSEX
+    {
+        public uint dwLength;
+        public uint dwMemoryLoad;
+        public ulong ullTotalPhys;
+        public ulong ullAvailPhys;
+        public ulong ullTotalPageFile;
+        public ulong ullAvailPageFile;
+        public ulong ullTotalVirtual;
+        public ulong ullAvailVirtual;
+        public ulong ullAvailExtendedVirtual;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct FILETIME
@@ -539,17 +570,73 @@ class CpuUsageCounter
         public ulong ToULong() => ((ulong)dwHighDateTime << 32) | dwLowDateTime;
     }
 
-    public CpuUsageCounter()
+    static MEMORYSTATUSEX Memoria()
     {
-        if (GetSystemTimes(out var idle, out var kernel, out var user))
+        var status = new MEMORYSTATUSEX();
+        status.dwLength = (uint)Marshal.SizeOf(status);
+        GlobalMemoryStatusEx(ref status);
+        return status;
+    }
+
+    public override long RamTotalMB() => (long)(Memoria().ullTotalPhys / (1024 * 1024));
+    public override long RamDisponibleMB() => (long)(Memoria().ullAvailPhys / (1024 * 1024));
+
+    public override void IniciarSensores()
+    {
+        try
         {
-            _lastIdle = idle.ToULong();
-            _lastKernel = kernel.ToULong();
-            _lastUser = user.ToULong();
+            var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true };
+            computer.Open();
+            lock (_hardwareLock) _computer = computer;
+            Log("Monitor de hardware inicializado correctamente (temperatura disponible)");
+        }
+        catch (Exception ex)
+        {
+            Log($"WARN: No se pudo inicializar el monitor de hardware: {ex.GetType().Name} - {ex.Message}");
         }
     }
 
-    public double NextValue()
+    public override float? TemperaturaCpuC()
+    {
+        Computer? computer;
+        lock (_hardwareLock) computer = _computer;
+        if (computer is null) return null;
+
+        float? maxTemp = null;
+        var cpusEncontrados = 0;
+        var sensoresTempEncontrados = 0;
+
+        foreach (var hardware in computer.Hardware)
+        {
+            if (hardware.HardwareType != HardwareType.Cpu) continue;
+            cpusEncontrados++;
+            hardware.Update();
+            foreach (var sensor in hardware.Sensors)
+            {
+                if (sensor.SensorType == SensorType.Temperature)
+                {
+                    sensoresTempEncontrados++;
+                    Log($"DEBUG sensor temp: '{sensor.Name}' valor={(sensor.Value.HasValue ? sensor.Value.Value.ToString("F1") : "null")}");
+                    if (sensor.Value.HasValue && (maxTemp is null || sensor.Value > maxTemp))
+                        maxTemp = sensor.Value;
+                }
+            }
+        }
+
+        if (cpusEncontrados == 0)
+            Log("DEBUG: no se encontró ningún hardware de tipo Cpu en hardwareComputer.Hardware");
+        else if (sensoresTempEncontrados == 0)
+            Log($"DEBUG: se encontraron {cpusEncontrados} CPU(s) pero ningún sensor de tipo Temperature");
+
+        return maxTemp;
+    }
+
+    public override void Cerrar()
+    {
+        lock (_hardwareLock) _computer?.Close();
+    }
+
+    public override double UsoCpuPct()
     {
         if (!GetSystemTimes(out var idle, out var kernel, out var user))
             return 0.0;

@@ -71,6 +71,7 @@ class TestSeccionVozEntrada(Base):
         faltan = next(x for x in b if x["tipo"] == "tabla" and x["titulo"].startswith("Qué falta"))
         self.assertEqual([f[0] for f in faltan["filas"]], ["micrófono"])
 
+    @unittest.skipUnless(sys.platform == "win32", "el reconocedor de Windows solo existe en Windows")
     def test_arranca_con_windows_y_no_ofrece_whisper_si_no_esta_incluido(self):
         b = self.seccion().bloques()
         tabla = next(x for x in b if x["tipo"] == "tabla" and x["titulo"] == "Reconocimiento de voz")

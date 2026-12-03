@@ -46,7 +46,7 @@ class TestBiometriaPersonas(ConDatosTemporales):
     def test_los_metadatos_van_cifrados_y_sin_el_nombre_en_claro(self):
         self.registrar("Ana Gómez", 1)
         contenido = biometria.ruta_personas().read_bytes()
-        self.assertTrue(contenido.startswith(b"DPA1"))
+        self.assertIn(contenido[:4], (b"DPA1", b"FRN1"))  # DPAPI en Windows, clave local en Linux
         self.assertNotIn("Ana".encode(), contenido)
         self.assertEqual([p["nombre"] for p in biometria.leer_personas()], ["Ana Gómez"])
 

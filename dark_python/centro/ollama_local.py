@@ -74,23 +74,10 @@ def tamano_legible(bytes_: int) -> str:
 
 
 def memoria_total_bytes() -> int | None:
-    """RAM física del equipo (Windows), o None si no se puede saber."""
-    try:
-        import ctypes
+    """RAM física del equipo, o None si no se puede saber."""
+    import plataforma
 
-        class Estado(ctypes.Structure):
-            _fields_ = [("largo", ctypes.c_ulong), ("carga", ctypes.c_ulong),
-                        ("total", ctypes.c_ulonglong), ("libre", ctypes.c_ulonglong),
-                        ("totalPag", ctypes.c_ulonglong), ("libPag", ctypes.c_ulonglong),
-                        ("totalVirt", ctypes.c_ulonglong), ("libVirt", ctypes.c_ulonglong),
-                        ("extra", ctypes.c_ulonglong)]
-        e = Estado()
-        e.largo = ctypes.sizeof(Estado)
-        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(e)):  # type: ignore[attr-defined]
-            return int(e.total)
-    except Exception:
-        pass
-    return None
+    return plataforma.actual().memoria_total_bytes()
 
 
 def perfil_recomendado(ram_bytes: int | None) -> str:

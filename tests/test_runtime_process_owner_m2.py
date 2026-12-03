@@ -34,12 +34,31 @@ class RuntimeProcessOwnerM2Tests(unittest.TestCase):
                 exe = Path(temp_dir) / "DarkManager.exe"
                 exe.write_bytes(b"")
                 with patch.object(process_owner, "MANAGER_EXE", exe), \
-                     patch.object(process_owner, "MANAGER_DIR", Path(temp_dir)):
+                     patch.object(process_owner, "MANAGER_DIR", Path(temp_dir)), \
+                     patch.object(process_owner.os, "name", "nt"):
                     owner.start_manager(manager)
                 popen.assert_called_once_with(
                     [str(exe)], cwd=temp_dir,
                     creationflags=getattr(process_owner.subprocess, "CREATE_NO_WINDOW", 0),
                 )
+
+    def test_linux_lanza_el_manager_con_dotnet_y_la_dll(self):
+        owner = process_owner.DevelopmentProcessOwner()
+        manager = Mock()
+        manager.esta_vivo.return_value = False
+        with tempfile.TemporaryDirectory() as temp_dir:
+            exe = Path(temp_dir) / "DarkManager.exe"
+            dll = exe.with_suffix(".dll")
+            with patch.object(process_owner, "MANAGER_EXE", exe), \
+                 patch.object(process_owner, "MANAGER_DIR", Path(temp_dir)), \
+                 patch.object(process_owner.os, "name", "posix"), \
+                 patch.object(process_owner.shutil, "which", return_value="/usr/bin/dotnet"), \
+                 patch.object(process_owner.subprocess, "Popen") as popen:
+                owner.start_manager(manager)  # sin la dll no se lanza nada
+                popen.assert_not_called()
+                dll.write_bytes(b"")
+                owner.start_manager(manager)
+            popen.assert_called_once_with(["/usr/bin/dotnet", str(dll)], cwd=temp_dir, creationflags=0)
 
     def test_local_arranca_la_ui_electron_y_delega_voz(self):
         owner = process_owner.DevelopmentProcessOwner()
@@ -53,13 +72,13 @@ class RuntimeProcessOwnerM2Tests(unittest.TestCase):
             owner.start_desktop("http://localhost:8080/?lock=1", env_extra, probe)
         self.assertEqual(popen.call_count, 2)
         self.assertEqual(popen.call_args_list[0], call(
-            ["npm", "run", "dev"], cwd=str(process_owner.FRONTEND_DIR), shell=True,
+            ["npm", "run", "dev"], cwd=str(process_owner.FRONTEND_DIR), shell=os.name == "nt",
         ))
         probe.assert_called_once_with("http://localhost:8080/?lock=1", 60)
         electron_call = popen.call_args_list[1]
         self.assertEqual(electron_call.args[0], ["npx", "electron", "main.cjs"])
         self.assertEqual(electron_call.kwargs["cwd"], str(process_owner.ELECTRON_DIR))
-        self.assertTrue(electron_call.kwargs["shell"])
+        self.assertEqual(electron_call.kwargs["shell"], os.name == "nt")
         self.assertEqual(electron_call.kwargs["env"]["DARK_UI_URL"], "http://localhost:8080/?lock=1")
         self.assertEqual(electron_call.kwargs["env"]["DARK_LOCK_READY_TOKEN"], "ready-token")
         self.assertEqual(electron_call.kwargs["env"]["DARK_LOCK_UNLOCK_TOKEN"], "unlock-token")

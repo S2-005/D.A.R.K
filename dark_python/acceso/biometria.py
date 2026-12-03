@@ -120,44 +120,25 @@ def facial_habilitado() -> bool:
 
 
 # --------------------------------------------------------------- base facial
-def _dpapi(datos: bytes, proteger: bool) -> bytes:
-    """CryptProtectData / CryptUnprotectData de Windows con ctypes (sin pywin32).
-
-    Los datos quedan ligados al usuario de Windows que los protege.
-    """
-    import ctypes
-    from ctypes import wintypes
-
-    class Blob(ctypes.Structure):
-        _fields_ = [("cbData", wintypes.DWORD), ("pbData", ctypes.POINTER(ctypes.c_char))]
-
-    entrada_buffer = ctypes.create_string_buffer(datos, len(datos))
-    entrada = Blob(len(datos), ctypes.cast(entrada_buffer, ctypes.POINTER(ctypes.c_char)))
-    salida = Blob()
-    funcion = ctypes.windll.crypt32.CryptProtectData if proteger else ctypes.windll.crypt32.CryptUnprotectData
-    if proteger:
-        ok = funcion(ctypes.byref(entrada), "D.A.R.K registro facial", None, None, None, 0, ctypes.byref(salida))
-    else:
-        ok = funcion(ctypes.byref(entrada), None, None, None, None, 0, ctypes.byref(salida))
-    if not ok:
-        raise ErrorBiometria("Windows no pudo proteger o abrir el registro facial (DPAPI).")
-    try:
-        return ctypes.string_at(salida.pbData, salida.cbData)
-    finally:
-        ctypes.windll.kernel32.LocalFree(salida.pbData)
-
-
 def _proteger(datos: bytes) -> bytes:
-    if sys.platform != "win32":
-        raise ErrorBiometria("El registro facial solo se guarda protegido en Windows.")
-    return b"DPA1" + _dpapi(datos, True)
+    """Ligado al usuario del sistema: DPAPI en Windows, clave local en Linux."""
+    import plataforma
+    from contratos.plataforma import ErrorPlataforma
+
+    try:
+        return plataforma.actual().proteger(datos)
+    except ErrorPlataforma as error:
+        raise ErrorBiometria(f"No pude proteger el registro facial: {error}") from error
 
 
 def _desproteger(datos: bytes) -> bytes:
-    marca, cuerpo = datos[:4], datos[4:]
-    if marca == b"DPA1":
-        return _dpapi(cuerpo, False)
-    raise ErrorBiometria("El archivo de registro facial tiene un formato desconocido.")
+    import plataforma
+    from contratos.plataforma import ErrorPlataforma
+
+    try:
+        return plataforma.actual().desproteger(datos)
+    except ErrorPlataforma as error:
+        raise ErrorBiometria(f"No pude abrir el registro facial: {error}") from error
 
 
 def _escribir_atomico(destino: Path, contenido: bytes) -> None:

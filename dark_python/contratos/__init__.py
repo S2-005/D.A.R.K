@@ -33,6 +33,7 @@ from .contratos import (
 from .voz import PuertoSTT, PuertoTTS, ResultadoTranscripcion
 from .acceso import Estados, PuertoAcceso
 from .overlay import PuertoOverlay
+from .plataforma import ErrorPlataforma, PuertoPlataforma
 from .herramienta import (
     ALIAS_DE_ARGUMENTOS,
     ALIAS_DE_NOMBRES,
@@ -107,6 +108,8 @@ __all__ = [
     "Estados",
     "PuertoAcceso",
     "PuertoOverlay",
+    "PuertoPlataforma",
+    "ErrorPlataforma",
     "PREFIJO_HERRAMIENTA",
     "FUENTE_NUCLEO",
     "FUENTE_ESPECIALISTA",

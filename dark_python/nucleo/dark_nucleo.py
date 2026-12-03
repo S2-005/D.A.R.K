@@ -2,6 +2,7 @@
 dark_nucleo.py — Núcleo/Router. Coordina STT, TTS, overlay, módulos,
 menús, imágenes, búsqueda web y despacha tools a los especialistas.
 """
+import ntpath
 import os
 import sys
 import webbrowser
@@ -60,6 +61,7 @@ vlc = cargar_vlc()  # None si falta libvlc: python-vlc no lanza ImportError en e
 from overlay import FachadaOverlay
 from capacidades import ServicioCapacidades
 import credenciales
+import plataforma
 from centro import (AdaptadorPensamiento, AdaptadorVoces, Biblioteca, DescriptorEquipo, DirectorCentro,
                     EstadoPrimerArranque, Preferencias, SeccionClaves, SeccionMemoria, SeccionPrivacidad,
                     SeccionSistema, SeccionVozEntrada)
@@ -677,12 +679,10 @@ def _anunciar_accion(overlay, action, params=None):
 
 
 def _inicio_con_windows():
-    """El interruptor «Abrir al encender el equipo», solo si esta es una instalación (hay DarkSupervisor.exe)."""
-    from centro.inicio_windows import InicioWindows
+    """El interruptor «Abrir al encender el equipo», solo si esta es una instalación (hay Supervisor)."""
     from centro.sistema import raiz_aplicacion
 
-    supervisor = raiz_aplicacion() / "DarkSupervisor.exe"
-    return InicioWindows(supervisor) if supervisor.is_file() else None
+    return plataforma.crear_inicio_automatico(raiz_aplicacion())
 
 
 class DarkNucleo:
@@ -1731,12 +1731,13 @@ class DarkNucleo:
         if not rutas:
             return ("¿Qué archivo subo? Arrástrelo al menú de archivos y dígame "
                     "«súbelo a Drive».")
-        faltan = [r for r in rutas if not os.path.isfile(r)]
-        if faltan:
-            return f"No encuentro el archivo «{os.path.basename(faltan[0])}» en el equipo."
         # El texto llega en minúsculas: el nombre real (con sus mayúsculas) lo
         # da el disco, y así queda en su Drive.
-        rutas = [os.path.realpath(r) for r in rutas]
+        reales = [dr.ruta_real(r) for r in rutas]
+        faltan = [r for r, real in zip(rutas, reales) if real is None]
+        if faltan:
+            return f"No encuentro el archivo «{ntpath.basename(faltan[0])}» en el equipo."
+        rutas = reales
         total = sum(os.path.getsize(r) for r in rutas)
         if total > dr.MAX_SUBIDA:
             return "Es demasiado grande para subirlo desde aquí."
@@ -1751,7 +1752,7 @@ class DarkNucleo:
                     f"{dr.tamano_legible(libre) if libre else 'cero bytes'} de "
                     f"{dr.tamano_legible(limite)}, y el archivo ocupa {dr.tamano_legible(total)}. "
                     "Libere espacio en Drive, Gmail o Fotos y vuelva a intentarlo.")
-        nombres = [os.path.basename(r) for r in rutas]
+        nombres = [ntpath.basename(r) for r in rutas]
         if len(nombres) == 1:
             que = f"«{nombres[0]}» ({dr.tamano_legible(total)})"
         else:
@@ -4509,7 +4510,7 @@ class DarkNucleo:
                 return self.cerebro.responder(
                     "archivo_ok",
                     extra=False,
-                    archivo=params.get("nombre") or os.path.basename(ruta),
+                    archivo=params.get("nombre") or ntpath.basename(ruta),
                     donde=donde_esta(ruta),
                 )
         if (intencion.action == "escribir_documento"
@@ -4538,7 +4539,8 @@ class DarkNucleo:
             ruta = msg_crudo.partition("Descargado en ")[2].rsplit(" (", 1)[0]
             archivo = (
                 params.get("nombre_archivo") or params.get("nombre")
-                or os.path.basename(ruta)
+                # ntpath acepta «\» y «/»: la ruta puede venir escrita al estilo Windows.
+                or ntpath.basename(ruta)
             )
             return self.cerebro.responder(
                 "descarga_ok", extra=False, archivo=archivo)
@@ -4987,18 +4989,10 @@ class DarkNucleo:
     @staticmethod
     def _obtener_wallpaper_actual():
         """V4.1 — lee la ruta del fondo actual para poder restaurarla."""
-        try:
-            import ctypes
-            ruta = ctypes.create_unicode_buffer(32768)
-            if ctypes.windll.user32.SystemParametersInfoW(
-                    0x0073, len(ruta), ruta, 0):
-                return ruta.value or None
-        except Exception:
-            pass
-        return None
+        return plataforma.actual().fondo_actual()
 
     def _abrir_archivo_intencion(self, ruta):
-        """Abre un archivo con la aplicación predeterminada de Windows."""
+        """Abre un archivo con la aplicación predeterminada del sistema."""
         if not ruta:
             return "Necesito la ruta del archivo."
         ruta_abs = self._resolver_ruta(ruta)
@@ -5007,7 +5001,7 @@ class DarkNucleo:
         if not os.path.isfile(ruta_abs):
             return f"No encontré el archivo: {ruta_abs}"
         try:
-            os.startfile(ruta_abs)
+            plataforma.actual().abrir(ruta_abs)
             return f"Abriendo {os.path.basename(ruta_abs)}."
         except Exception as e:
             return f"No pude abrir el archivo: {e}"
@@ -5994,14 +5988,7 @@ class DarkNucleo:
 
     @staticmethod
     def _ruta_permitida(ruta_abs):
-        rutas_bloqueadas = [
-            os.environ.get("WINDIR", "C:\\Windows"),
-            "C:\\Program Files", "C:\\Program Files (x86)", "C:\\ProgramData",
-        ]
-        for bloqueada in rutas_bloqueadas:
-            if ruta_abs.lower().startswith(os.path.abspath(bloqueada).lower()):
-                return False
-        return True
+        return not plataforma.actual().ruta_protegida(ruta_abs)
 
     @staticmethod
     def _normalizar_arg_ruta(valor):

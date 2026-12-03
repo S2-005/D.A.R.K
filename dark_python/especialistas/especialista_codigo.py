@@ -65,6 +65,7 @@ from proveedores.llm.fabrica import (crear_proveedor_chat, crear_proveedor_traba
                                      aviso_de_espera)
 from proveedores.manager.fabrica import crear_cliente_manager
 from utils.rutas_usuario import resolver_ruta_usuario
+import plataforma
 from contratos.especialista import (ACCIONES_APP, BLOQUES_APP, ESTADOS_PEDIDO_APP, ESTILO, NAVEGACIONES,
                                     OBJETOS3D_APP, SECCIONES_ESPECIFICACION, TIPOS_CAMPO_APP,
                                     capacidades_pedidas, leer_especificacion, validar_app,
@@ -258,13 +259,6 @@ _GUIAS_REPARACION_APP = (
      "una acción acceso-local de la misma pantalla."),
     ("«id» debe ser un slug", "Todos los ids son únicos, en minúsculas y con guiones."),
     ("«secciones» debe ser una lista", "«secciones» lleva de 1 a 8 pantallas con bloques."),
-)
-
-_RUTAS_BLOQUEADAS = (
-    os.environ.get("WINDIR", "C:\\Windows"),
-    "C:\\Program Files",
-    "C:\\Program Files (x86)",
-    "C:\\ProgramData",
 )
 
 # Palabras que sugieren PROYECTO (planner) vs SINGLE (una llamada)
@@ -2437,11 +2431,7 @@ class EspecialistaCodigo:
 
     @staticmethod
     def _ruta_permitida(ruta_abs: str) -> bool:
-        low = ruta_abs.lower()
-        for bloqueada in _RUTAS_BLOQUEADAS:
-            if low.startswith(os.path.abspath(bloqueada).lower()):
-                return False
-        return True
+        return not plataforma.actual().ruta_protegida(ruta_abs)
 
     # =================================================================
     # CRUD de archivos

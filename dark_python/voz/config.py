@@ -10,6 +10,7 @@ VOZ_, por ejemplo:
 
 import os
 from config_runtime import get_runtime_value, resolve_runtime_path
+import plataforma
 
 
 def _env(nombre, por_defecto):
@@ -41,7 +42,7 @@ DARK_PYTHON_DIR = os.path.dirname(VOZ_DIR)
 PROJECT_ROOT = os.path.dirname(DARK_PYTHON_DIR)
 
 PYTHON_EXE = _env(
-    "PYTHON", os.path.join(PROJECT_ROOT, ".venv", "Scripts", "python.exe")
+    "PYTHON", plataforma.actual().python_de_venv(os.path.join(PROJECT_ROOT, ".venv"))
 )
 
 # Logs de los dos servidores (utiles cuando algo no arranca).

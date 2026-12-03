@@ -43,8 +43,15 @@ def resolver_ruta_usuario(valor, home: str | None = None) -> str:
     if not r:
         return inicio
 
-    # Formas absolutas escritas al estilo Unix o con barra inicial suelta.
-    if r.startswith("\\\\"):
+    if os.name != "nt":
+        # Linux: «/x» ya es absoluta y la barra invertida solo puede ser un
+        # separador escrito al estilo Windows (el planificador manda
+        # `ESCRITORIO\\<nombre>`), así que pasa a ser «/».
+        r = r.replace("\\", "/")
+        if r.startswith("/"):
+            return os.path.normpath(r)
+    # Windows: formas absolutas escritas al estilo Unix o con barra inicial suelta.
+    elif r.startswith("\\\\"):
         r = "C:" + r[1:]
     elif r.startswith("\\"):
         r = "C:" + r

@@ -11,7 +11,7 @@ el objeto de la acción —la app, la búsqueda, el archivo— y se recorta.
 """
 from __future__ import annotations
 
-import os
+import ntpath
 from typing import Any, Mapping
 
 LARGO_TITULO = 28
@@ -116,5 +116,6 @@ def de_accion(action: str | None, params: Mapping[str, Any] | None = None) -> di
         if isinstance(valor, (str, int, float)) and str(valor).strip():
             detalle = str(valor).strip()
             if clave in _RUTAS:
-                detalle = os.path.basename(detalle.rstrip("\\/")) or detalle
+                # ntpath entiende las dos barras: la ruta puede ser de Windows o de Linux.
+                detalle = ntpath.basename(detalle.rstrip("\\/")) or detalle
     return carga(titulo, detalle)

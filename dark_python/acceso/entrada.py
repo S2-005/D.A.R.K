@@ -6,34 +6,19 @@ evita el bloqueo. Lo contrario NO vale (lo decidió el usuario): no tocar
 nada no prueba que se fue —puede estar leyendo o viendo un video—, así que
 la inactividad nunca bloquea por sí sola; manda la cámara.
 
-Windows: GetLastInputInfo da el tick de la última entrada. Fuera de Windows
-(o si falla) no hay dato y se devuelve 0.0, que equivale a «sin actividad».
+El dato lo da la plataforma (GetLastInputInfo en Windows, xprintidle en X11).
+Si no lo sabe se devuelve 0.0, que equivale a «sin actividad».
 """
 from __future__ import annotations
 
-import ctypes
-import os
 import time
 
-
-class _LASTINPUTINFO(ctypes.Structure):
-    _fields_ = [("cbSize", ctypes.c_uint), ("dwTime", ctypes.c_uint)]
+import plataforma
 
 
 def segundos_sin_entrada() -> float | None:
     """Segundos desde la última tecla o movimiento de mouse; None si no se sabe."""
-    if os.name != "nt":
-        return None
-    try:
-        info = _LASTINPUTINFO()
-        info.cbSize = ctypes.sizeof(_LASTINPUTINFO)
-        if not ctypes.windll.user32.GetLastInputInfo(ctypes.byref(info)):
-            return None
-        ahora = ctypes.windll.kernel32.GetTickCount() & 0xFFFFFFFF
-        # Los ticks son de 32 bits y dan la vuelta cada ~49 días.
-        return ((ahora - info.dwTime) & 0xFFFFFFFF) / 1000.0
-    except Exception:
-        return None
+    return plataforma.actual().segundos_sin_entrada()
 
 
 def ultima_entrada() -> float:

@@ -138,8 +138,12 @@ class PruebasRutas(unittest.TestCase):
         self.assertEqual(self.e._normalizar_arg_ruta(7), 7)
 
     def test_rutas_protegidas_bloqueadas(self):
-        self.assertFalse(self.e._ruta_permitida("C:\\Windows\\System32\\cmd.exe"))
-        self.assertFalse(self.e._ruta_permitida("C:\\Program Files\\x"))
+        if os.name == "nt":
+            bloqueadas = ("C:\\Windows\\System32\\cmd.exe", "C:\\Program Files\\x")
+        else:
+            bloqueadas = ("/etc/passwd", "/usr/bin/python")
+        for ruta in bloqueadas:
+            self.assertFalse(self.e._ruta_permitida(ruta), ruta)
         self.assertTrue(self.e._ruta_permitida(ej.DESCARGAS))
 
     def test_alias_de_carpeta(self):
@@ -148,7 +152,8 @@ class PruebasRutas(unittest.TestCase):
                          os.path.join(ej.ESCRITORIO, "notas.txt"))
 
     def test_abrir_archivo_en_zona_bloqueada(self):
-        raw = self.e._abrir_archivo_intencion("C:\\Windows\\System32\\x.exe")
+        raw = self.e._abrir_archivo_intencion(
+            "C:\\Windows\\System32\\x.exe" if os.name == "nt" else "/etc/passwd")
         self.assertIn("No puedo abrir archivos", raw)
         self.assertEqual((False, "archivo", False), veredicto(self.e, raw))
 
@@ -164,7 +169,7 @@ class PruebasRutas(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             ruta = os.path.join(tmp, "real.txt")
             Path(ruta).write_text("hola", encoding="utf-8")
-            with patch.object(ej.os, "startfile") as abrir:
+            with patch.object(ej.plataforma.actual(), "abrir") as abrir:
                 raw = self.e._abrir_archivo_intencion(ruta)
             abrir.assert_called_once_with(ruta)
         self.assertIn("Abriendo real.txt", raw)

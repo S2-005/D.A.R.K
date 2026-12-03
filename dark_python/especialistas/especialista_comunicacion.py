@@ -31,6 +31,7 @@ from utils.vlc_seguro import cargar_vlc, crear_instancia
 
 vlc = cargar_vlc()  # opcional: sin VLC instalado, solo fallan música/vídeo (python-vlc no lanza ImportError)
 import requests
+import plataforma
 try:
     from nucleo.identidades.frases import FRASES
 except ImportError:  # sin el archivo de frases, el especialista calla en vez de fallar
@@ -957,7 +958,7 @@ class EspecialistaComunicacion:
                 else:
                     subprocess.Popen(destino, shell=True)
             else:
-                os.startfile(destino)
+                plataforma.actual().abrir(destino)
             return f"Abriendo {nombre_app}."
         except Exception as e:
             if modo == "instalada":
@@ -1334,7 +1335,6 @@ class EspecialistaComunicacion:
     def instalar_wallpaper(self, url):
         try:
             import tempfile
-            import ctypes
             nombre = f"wallpaper_{uuid.uuid4().hex}.jpg"
             ruta = os.path.join(tempfile.gettempdir(), nombre)
             with self._http.get(url, stream=True, timeout=30,
@@ -1343,7 +1343,7 @@ class EspecialistaComunicacion:
                 with open(ruta, "wb") as f:
                     for chunk in resp.iter_content(chunk_size=8192):
                         f.write(chunk)
-            resultado = ctypes.windll.user32.SystemParametersInfoW(0x0014, 0, ruta, 0x03)
+            resultado = plataforma.actual().fijar_fondo(ruta)
             if resultado:
                 return {"ok": True, "mensaje": "Fondo de pantalla actualizado."}
             return {"ok": False, "error": "No pude cambiar el fondo de pantalla."}

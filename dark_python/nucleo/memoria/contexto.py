@@ -3,8 +3,8 @@ contexto.py
 "Herramientas mentales" de Dark: le dan contexto real a cada respuesta y
 guardan una memoria persistente entre sesiones.
 
-Requisitos (Windows):  pip install psutil pywin32
-Sin ellos el módulo funciona igual, pero sin seguimiento de aplicaciones.
+La ventana al frente y la inactividad las responde la plataforma (Windows o
+Linux); si no sabe, el módulo funciona igual, pero sin seguimiento de aplicaciones.
 
 Privacidad: solo se guarda el nombre del proceso (ej. "opera.exe"), nunca el
 título de la ventana. Todo queda en un JSON local (dark_memoria.json).
@@ -27,7 +27,6 @@ Ganchos que tienes que conectar en el código de Dark:
     ctx.cerrar()                              # al apagar Dark
 """
 
-import ctypes
 import datetime
 import json
 import os
@@ -35,19 +34,9 @@ import re
 import threading
 import time
 from collections import Counter, deque
-from ctypes import wintypes
 from utils.rutas_estado import resolver_ruta_estado
 
-try:
-    import psutil
-    import win32api
-    import win32con
-    import win32gui
-    import win32process
-
-    WIN_OK = True
-except ImportError:
-    WIN_OK = False
+import plataforma
 
 # ---------------------------------------------------------------------------
 # CONFIGURACIÓN
@@ -110,52 +99,21 @@ def nombre_app(proceso):
     return p[:-4].capitalize() if p.endswith(".exe") else p.capitalize()
 
 
-class _LASTINPUTINFO(ctypes.Structure):
-    _fields_ = [("cbSize", wintypes.UINT), ("dwTime", wintypes.DWORD)]
-
-
 def segundos_inactivo():
-    """Segundos desde la última pulsación de tecla o movimiento de ratón."""
-    try:
-        info = _LASTINPUTINFO()
-        info.cbSize = ctypes.sizeof(info)
-        ctypes.windll.user32.GetLastInputInfo(ctypes.byref(info))
-        tick = ctypes.windll.kernel32.GetTickCount()
-        return ((tick - info.dwTime) & 0xFFFFFFFF) / 1000.0
-    except Exception:
-        return 0.0
+    """Segundos desde la última pulsación de tecla o movimiento de ratón (0.0 si no se sabe)."""
+    segundos = plataforma.actual().segundos_sin_entrada()
+    return 0.0 if segundos is None else segundos
 
 
 def app_en_pantalla():
-    """Nombre del proceso de la ventana en primer plano (ej. 'opera.exe')."""
-    if not WIN_OK:
-        return None
-    try:
-        hwnd = win32gui.GetForegroundWindow()
-        if not hwnd:
-            return None
-        _, pid = win32process.GetWindowThreadProcessId(hwnd)
-        return psutil.Process(pid).name().lower()
-    except Exception:
-        return None
+    """Nombre del proceso de la ventana en primer plano (ej. 'opera.exe', 'firefox')."""
+    return plataforma.actual().app_en_pantalla()
 
 
 def pantalla_completa():
-    """True si la ventana en primer plano ocupa toda la pantalla y no tiene barra
-    de título (juegos, videos a pantalla completa). Una ventana solo maximizada no cuenta."""
-    if not WIN_OK:
-        return False
-    try:
-        hwnd = win32gui.GetForegroundWindow()
-        if not hwnd or win32gui.GetClassName(hwnd) in ("Progman", "WorkerW"):
-            return False
-        izq, arr, der, aba = win32gui.GetWindowRect(hwnd)
-        cubre = (der - izq) >= win32api.GetSystemMetrics(0) and (aba - arr) >= win32api.GetSystemMetrics(1)
-        estilo = win32gui.GetWindowLong(hwnd, win32con.GWL_STYLE)
-        sin_barra = (estilo & win32con.WS_CAPTION) != win32con.WS_CAPTION
-        return cubre and sin_barra
-    except Exception:
-        return False
+    """True si la ventana en primer plano ocupa toda la pantalla sin marco
+    (juegos, videos a pantalla completa). Una ventana solo maximizada no cuenta."""
+    return plataforma.actual().pantalla_completa()
 
 
 def detectar_recuerdo(texto):
@@ -350,7 +308,7 @@ class ContextoSesion:
 
     # ----- seguimiento de aplicaciones -------------------------------------
     def iniciar_seguimiento(self, intervalo=5):
-        if not WIN_OK or self._hilo:
+        if self._hilo:
             return False
         self._activo = True
         self._hilo = threading.Thread(target=self._bucle, args=(intervalo,), daemon=True)

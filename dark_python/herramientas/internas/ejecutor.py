@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from urllib.parse import parse_qs, urlparse
 
 import requests
+import plataforma
 
 try:
     from ddgs import DDGS
@@ -623,7 +624,11 @@ class EjecutorHerramientas:
         r = (ruta or "").strip()
         if not r:
             return os.path.abspath(os.path.expanduser(r))
-        if r.startswith("\\\\"):
+        if os.name != "nt":
+            # En Linux «/x» ya es absoluta y la barra invertida solo puede ser
+            # un separador escrito al estilo Windows (el planificador lo hace).
+            r = r.replace("\\", "/")
+        elif r.startswith("\\\\"):
             r = "C:" + r[1:]
         elif r.startswith("/"):
             r = "C:" + r.replace("/", "\\")
@@ -659,14 +664,7 @@ class EjecutorHerramientas:
     def _ruta_permitida(self, ruta_abs):
         if self._s.ruta_permitida is not None:
             return self._s.ruta_permitida(ruta_abs)
-        rutas_bloqueadas = [
-            os.environ.get("WINDIR", "C:\\Windows"),
-            "C:\\Program Files", "C:\\Program Files (x86)", "C:\\ProgramData",
-        ]
-        for bloqueada in rutas_bloqueadas:
-            if ruta_abs.lower().startswith(os.path.abspath(bloqueada).lower()):
-                return False
-        return True
+        return not plataforma.actual().ruta_protegida(ruta_abs)
 
     @staticmethod
     def _normalizar_arg_ruta(valor):
@@ -773,7 +771,7 @@ class EjecutorHerramientas:
             return f"No pude descargar el archivo: {e}"
 
     def _abrir_archivo_intencion(self, ruta):
-        """Abre un archivo con la aplicación predeterminada de Windows."""
+        """Abre un archivo con la aplicación predeterminada del sistema."""
         if not ruta:
             return "Necesito la ruta del archivo."
         ruta_abs = self._resolver_ruta(ruta)
@@ -782,7 +780,7 @@ class EjecutorHerramientas:
         if not os.path.isfile(ruta_abs):
             return f"No encontré el archivo: {ruta_abs}"
         try:
-            os.startfile(ruta_abs)
+            plataforma.actual().abrir(ruta_abs)
             return f"Abriendo {os.path.basename(ruta_abs)}."
         except Exception as e:
             return f"No pude abrir el archivo: {e}"
@@ -1464,8 +1462,7 @@ class EjecutorHerramientas:
         if not ruta or not os.path.isfile(ruta):
             return f"No encontré el fondo anterior en {ruta}."
         try:
-            import ctypes
-            ok = ctypes.windll.user32.SystemParametersInfoW(0x0014, 0, ruta, 0x03)
+            ok = plataforma.actual().fijar_fondo(ruta)
             return ("Fondo de pantalla restaurado." if ok
                     else "No pude restaurar el fondo de pantalla.")
         except Exception as e:
@@ -1474,15 +1471,7 @@ class EjecutorHerramientas:
     @staticmethod
     def obtener_wallpaper_actual():
         """Lee la ruta del fondo actual para poder restaurarla."""
-        try:
-            import ctypes
-            ruta = ctypes.create_unicode_buffer(32768)
-            if ctypes.windll.user32.SystemParametersInfoW(
-                    0x0073, len(ruta), ruta, 0):
-                return ruta.value or None
-        except Exception:
-            pass
-        return None
+        return plataforma.actual().fondo_actual()
 
     def instalar_wallpaper(self, url):
         try:
@@ -1495,8 +1484,7 @@ class EjecutorHerramientas:
                 with open(ruta, "wb") as f:
                     for chunk in resp.iter_content(chunk_size=8192):
                         f.write(chunk)
-            import ctypes
-            resultado = ctypes.windll.user32.SystemParametersInfoW(0x0014, 0, ruta, 0x03)
+            resultado = plataforma.actual().fijar_fondo(ruta)
             return ("Fondo de pantalla actualizado." if resultado
                     else "No pude cambiar el fondo de pantalla.")
         except Exception as e:

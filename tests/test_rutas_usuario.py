@@ -60,10 +60,8 @@ class PruebasResolverUnico(unittest.TestCase):
 
     def test_lo_explicito_sigue_siendo_explicito(self):
         # Una ruta absoluta, la home y el punto no pasan por el defecto.
-        self.assertEqual(
-            resolver_ruta_usuario(r"C:\otro\sitio\notas.txt", home=HOME),
-            os.path.normpath(r"C:\otro\sitio\notas.txt"),
-        )
+        absoluta = r"C:\otro\sitio\notas.txt" if os.name == "nt" else "/otro/sitio/notas.txt"
+        self.assertEqual(resolver_ruta_usuario(absoluta, home=HOME), os.path.normpath(absoluta))
         self.assertEqual(
             resolver_ruta_usuario("~/notas.txt", home=HOME),
             os.path.join(HOME, "notas.txt"),
@@ -74,10 +72,14 @@ class PruebasResolverUnico(unittest.TestCase):
         )
 
     def test_barra_raiz_y_vacia(self):
+        # En Windows la barra suelta es la raíz de C:; en Linux ya es la raíz.
         self.assertEqual(
             resolver_ruta_usuario("/notas.txt", home=HOME),
-            os.path.normpath("C:\\notas.txt"),
+            os.path.normpath("C:\\notas.txt" if os.name == "nt" else "/notas.txt"),
         )
+        if os.name != "nt":  # la barra invertida del planificador es un separador
+            self.assertEqual(resolver_ruta_usuario("documentos\\notas.txt", home=HOME),
+                             os.path.join(HOME, "Documents", "notas.txt"))
         self.assertEqual(resolver_ruta_usuario("", home=HOME), HOME)
         self.assertEqual(resolver_ruta_usuario(None, home=HOME), HOME)
 

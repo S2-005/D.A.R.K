@@ -9,6 +9,7 @@ los archivos de texto se descargan. Un PDF se abre, pero todavía no se lee.
 """
 from __future__ import annotations
 
+import os
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -204,15 +205,45 @@ CARPETA = "D.A.R.K."
 #: Más que esto no se lee a memoria para subirlo.
 MAX_SUBIDA = 200 * 1024 * 1024
 
-#: Rutas de Windows dentro de una frase («… el archivo C:\\Users\\…\\foto.jpg»),
-#: también varias unidas por « y ».
+#: Rutas dentro de una frase, también varias unidas por « y »: de Windows
+#: («… el archivo C:\\Users\\…\\foto.jpg») o de Linux («… /home/…/foto.jpg»). La
+#: de Linux no puede ir pegada a una palabra, «:» o «/», para no cortar una URL.
+_INICIO_RUTA = r"(?:[A-Za-z]:\\|(?<![\w:/])/)"
 _RE_RUTA = re.compile(
-    r"[A-Za-z]:\\(?:[^\\/:*?\"<>|\r\n]+\\)*[^\\/:*?\"<>|\r\n]+?\.[A-Za-z0-9]{1,8}"
-    r"(?=\s+y\s+[A-Za-z]:\\|\s*$|[\s,;])")
+    r"(?:[A-Za-z]:\\(?:[^\\/:*?\"<>|\r\n]+\\)*[^\\/:*?\"<>|\r\n]+?"
+    r"|(?<![\w:/])/(?:[^/\r\n]+/)*[^/\r\n]+?)"
+    r"\.[A-Za-z0-9]{1,8}"
+    r"(?=\s+y\s+" + _INICIO_RUTA + r"|\s*$|[\s,;])")
 
 
 def rutas_en(texto: str) -> list[str]:
     return [m.group(0) for m in _RE_RUTA.finditer(texto or "")]
+
+
+def ruta_real(ruta: str) -> str | None:
+    """La ruta tal como está en el disco, o None si no existe.
+
+    El texto de la orden llega en minúsculas. En Windows el disco no distingue
+    mayúsculas y `realpath` devuelve el nombre real; en Linux sí distingue, así
+    que cada tramo se busca en su carpeta sin mirar mayúsculas.
+    """
+    if os.path.isfile(ruta):
+        return os.path.realpath(ruta)
+    if not os.path.isabs(ruta):
+        return None
+    actual = os.path.sep
+    for parte in [p for p in os.path.normpath(ruta).split(os.path.sep) if p]:
+        candidata = os.path.join(actual, parte)
+        if not os.path.exists(candidata):
+            try:
+                iguales = [n for n in os.listdir(actual) if n.lower() == parte.lower()]
+            except OSError:
+                return None
+            if len(iguales) != 1:
+                return None
+            candidata = os.path.join(actual, iguales[0])
+        actual = candidata
+    return os.path.realpath(actual) if os.path.isfile(actual) else None
 
 
 def tamano_legible(n: int) -> str:

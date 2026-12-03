@@ -24,7 +24,8 @@ import posixpath
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Callable, Mapping
+import shlex
+from typing import Any, Callable, Mapping
 
 from contratos.plataforma import ErrorPlataforma
 
@@ -36,6 +37,48 @@ RUTAS_PROTEGIDAS = ("/bin", "/boot", "/dev", "/etc", "/lib", "/lib64", "/opt", "
 _NOMBRE_CLAVE = "clave_local"
 
 Ejecutar = Callable[[list[str]], "str | None"]
+
+# Lo que trae el sistema, por categoría freedesktop: en Linux no hay un «notepad»
+# fijo, así que «bloc de notas» abre el editor de texto que haya instalado.
+UTILIDADES_SISTEMA = {
+    "explorador": "categoria:FileManager", "explorador de archivos": "categoria:FileManager",
+    "explorer": "categoria:FileManager", "archivos": "categoria:FileManager",
+    "calculadora": "categoria:Calculator", "calc": "categoria:Calculator",
+    "bloc de notas": "categoria:TextEditor", "notas": "categoria:TextEditor",
+    "notepad": "categoria:TextEditor", "editor de texto": "categoria:TextEditor",
+    "panel de control": "categoria:Settings", "control": "categoria:Settings",
+    "configuración": "categoria:Settings", "ajustes": "categoria:Settings",
+    "administrador de tareas": "categoria:Monitor", "taskmgr": "categoria:Monitor",
+    "monitor del sistema": "categoria:Monitor",
+    "terminal": "categoria:TerminalEmulator",
+}
+# Códigos de campo de Exec (Desktop Entry Specification) que se quitan: D.A.R.K
+# abre la app sin archivos ni URLs.
+_CODIGOS_EXEC = {"%f", "%F", "%u", "%U", "%d", "%D", "%n", "%N", "%i", "%k", "%v", "%m"}
+# Para Terminal=true: el primer emulador que haya, con la opción que ejecuta una orden.
+_TERMINALES = (("kitty", "-e"), ("foot",), ("alacritty", "-e"), ("konsole", "-e"),
+               ("gnome-terminal", "--"), ("xterm", "-e"))
+
+
+def leer_desktop(ruta: str | Path) -> dict[str, str]:
+    """Las claves del grupo [Desktop Entry] de un .desktop ({} si no se puede leer)."""
+    try:
+        texto = Path(ruta).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return {}
+    claves: dict[str, str] = {}
+    dentro = False
+    for linea in texto.splitlines():
+        linea = linea.strip()
+        if not linea or linea.startswith("#"):
+            continue
+        if linea.startswith("["):
+            dentro = linea == "[Desktop Entry]"
+            continue
+        if dentro and "=" in linea:
+            clave, _, valor = linea.partition("=")
+            claves.setdefault(clave.strip(), valor.strip())
+    return claves
 
 
 def ejecutar_comando(argumentos: list[str], timeout: float = 3.0) -> str | None:
@@ -67,8 +110,10 @@ class PlataformaLinux:
 
     def __init__(self, ejecutar: Ejecutar | None = None, entorno: Mapping[str, str] | None = None,
                  datos: str | Path | None = None,
-                 proceso: Callable[[int], str | None] = nombre_de_proceso) -> None:
+                 proceso: Callable[[int], str | None] = nombre_de_proceso,
+                 lanzar: Callable[..., Any] | None = None) -> None:
         self._ejecutar = ejecutar or ejecutar_comando
+        self._lanzar = lanzar or subprocess.Popen
         self._entorno = os.environ if entorno is None else entorno
         self._datos = Path(datos) if datos else _carpeta_de_datos(self._entorno)
         self._proceso = proceso
@@ -142,6 +187,126 @@ class PlataformaLinux:
             raise FileNotFoundError("xdg-open no está instalado (paquete xdg-utils).")
         subprocess.Popen(["xdg-open", ruta], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, start_new_session=True)
+
+    # ------------------------------------------------------------- aplicaciones
+    def _carpetas_de_apps(self) -> list[str]:
+        """Las carpetas `applications` en orden de precedencia XDG, con Flatpak y Snap."""
+        inicio = self._entorno.get("HOME") or os.path.expanduser("~")
+        propia = self._entorno.get("XDG_DATA_HOME") or os.path.join(inicio, ".local", "share")
+        sistema = [d for d in (self._entorno.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if d]
+        extra = [os.path.join(propia, "flatpak", "exports", "share"), "/var/lib/flatpak/exports/share"]
+        carpetas = [os.path.join(d, "applications") for d in [propia, *sistema, *extra]]
+        carpetas.append("/var/lib/snapd/desktop/applications")
+        vistas, unicas = set(), []
+        for carpeta in carpetas:
+            if carpeta not in vistas:
+                vistas.add(carpeta)
+                unicas.append(carpeta)
+        return unicas
+
+    def _hay_programa(self, nombre: str) -> bool:
+        if os.path.isabs(nombre):
+            return os.access(nombre, os.X_OK)
+        return shutil.which(nombre, path=self._entorno.get("PATH")) is not None
+
+    def _entradas(self) -> list[tuple[str, dict[str, str]]]:
+        """[(ruta, claves)] de las apps que se muestran; la primera con un id manda."""
+        entradas, ids = [], set()
+        for carpeta in self._carpetas_de_apps():
+            if not os.path.isdir(carpeta):
+                continue
+            for raiz, _subcarpetas, archivos in os.walk(carpeta):
+                for archivo in sorted(archivos):
+                    if not archivo.endswith(".desktop"):
+                        continue
+                    ruta = os.path.join(raiz, archivo)
+                    # El id es la ruta relativa con «/» cambiadas por «-» (spec XDG).
+                    ident = os.path.relpath(ruta, carpeta).replace(os.sep, "-")
+                    if ident in ids:
+                        continue
+                    ids.add(ident)
+                    claves = leer_desktop(ruta)
+                    if (claves.get("Type") != "Application" or not claves.get("Exec")
+                            or claves.get("NoDisplay", "").lower() == "true"
+                            or claves.get("Hidden", "").lower() == "true"):
+                        continue
+                    if claves.get("TryExec") and not self._hay_programa(claves["TryExec"]):
+                        continue
+                    entradas.append((ruta, claves))
+        return entradas
+
+    def accesos_de_apps(self) -> list[tuple[str, str]]:
+        """Cada app con todos sus nombres: Name, el nombre en español y el genérico."""
+        accesos = []
+        for ruta, claves in self._entradas():
+            nombres = []
+            for clave, valor in claves.items():
+                base = clave.split("[", 1)[0]
+                idioma = clave[len(base):]
+                if base in ("Name", "GenericName") and (not idioma or idioma.startswith("[es")):
+                    if valor and valor not in nombres:
+                        nombres.append(valor)
+            accesos.extend((nombre, ruta) for nombre in nombres)
+        return accesos
+
+    def destino_de_acceso(self, acceso: str) -> str | None:
+        return acceso if os.path.isfile(acceso) else None
+
+    def orden_de_desktop(self, claves: Mapping[str, str]) -> list[str]:
+        """La línea Exec convertida en argumentos, sin códigos de campo ni shell."""
+        try:
+            partes = shlex.split(claves.get("Exec", ""))
+        except ValueError as error:
+            raise ErrorPlataforma(f"La línea Exec no se puede leer: {error}") from None
+        orden = []
+        for parte in partes:
+            if parte in _CODIGOS_EXEC:
+                continue
+            if parte == "%c":
+                orden.append(claves.get("Name", ""))
+                continue
+            orden.append(parte.replace("%%", "%"))
+        if not orden:
+            raise ErrorPlataforma("La app no dice qué ejecutar.")
+        if claves.get("Terminal", "").lower() == "true":
+            for terminal in _TERMINALES:
+                if self._hay_programa(terminal[0]):
+                    return [*terminal, *orden]
+            raise ErrorPlataforma("La app necesita una terminal y no hay ninguna instalada.")
+        return orden
+
+    def _soltar(self, orden: list[str], carpeta: str | None = None) -> None:
+        """Lanza y no espera: la app vive aparte de D.A.R.K."""
+        self._lanzar(orden, cwd=carpeta or None, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+    def lanzar_app(self, destino: str) -> None:
+        if destino.endswith(".desktop"):
+            claves = leer_desktop(destino)
+            if not claves:
+                raise FileNotFoundError(destino)
+            carpeta = claves.get("Path")
+            self._soltar(self.orden_de_desktop(claves), carpeta if carpeta and os.path.isdir(carpeta) else None)
+            return
+        if not self._hay_programa(destino):
+            raise FileNotFoundError(destino)
+        self._soltar([destino])
+
+    def utilidades_sistema(self) -> dict[str, str]:
+        return dict(UTILIDADES_SISTEMA)
+
+    def lanzar_utilidad(self, orden: str) -> None:
+        categoria = orden.partition(":")[2] if orden.startswith("categoria:") else ""
+        if not categoria:
+            raise ErrorPlataforma(f"Utilidad desconocida: {orden}")
+        for ruta, claves in self._entradas():
+            if categoria in claves.get("Categories", "").split(";"):
+                self.lanzar_app(ruta)
+                return
+        if categoria == "FileManager":  # sin gestor declarado, xdg-open de la carpeta personal
+            self.abrir(self._entorno.get("HOME") or os.path.expanduser("~"))
+            return
+        raise ErrorPlataforma(f"No hay ninguna app instalada de tipo {categoria}.")
 
     def fondo_actual(self) -> str | None:
         if self._fondo:

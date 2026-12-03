@@ -12,7 +12,6 @@ Sin esto, "abre Photoshop" falla cuando no está en el Desktop.
 import os
 import re
 import json
-import glob
 import time
 import uuid
 import base64
@@ -76,16 +75,13 @@ PROCESOS_PROTEGIDOS = {
     "audiodg", "fontdrvhost", "sihost", "ctfmon", "taskhostw",
     "explorer", "shellexperiencehost", "startmenuexperiencehost",
     "searchhost", "runtimebroker", "securityhealthservice",
+    # Linux / D.A.R.K OS: sin estos se cae la sesión gráfica, el sonido o el sistema.
+    "systemd", "init", "dbus-daemon", "dbus-broker", "xorg", "xwayland", "hyprland",
+    "pipewire", "wireplumber", "pulseaudio", "sddm", "gdm", "polkitd", "networkmanager",
 }
 
-UTILIDADES_SISTEMA = {
-    "explorador": "explorer", "explorador de archivos": "explorer",
-    "explorer": "explorer",
-    "calculadora": "calc", "calc": "calc",
-    "bloc de notas": "notepad", "notas": "notepad", "notepad": "notepad",
-    "panel de control": "control", "control": "control",
-    "administrador de tareas": "taskmgr", "taskmgr": "taskmgr",
-}
+# Las utilidades del sistema («bloc de notas», «calculadora»…) y dónde están las
+# apps instaladas son de cada sistema: las responde `plataforma.actual()`.
 
 
 class EspecialistaComunicacion:
@@ -671,17 +667,8 @@ class EspecialistaComunicacion:
         self._aviso_pendiente = None
         return ""
     # =================================================================
-    # Caché de apps (Start Menu + exes)
+    # Caché de apps (accesos de la plataforma + exes)
     # =================================================================
-
-    @staticmethod
-    def _rutas_start_menu():
-        return [
-            os.path.join(os.environ.get("ProgramData", "C:\\ProgramData"),
-                         "Microsoft", "Windows", "Start Menu", "Programs"),
-            os.path.join(os.environ.get("APPDATA", ""),
-                         "Microsoft", "Windows", "Start Menu", "Programs"),
-        ]
 
     def _leer_cache_apps(self):
         if not self._apps_cache_path or not os.path.isfile(self._apps_cache_path):
@@ -691,15 +678,20 @@ class EspecialistaComunicacion:
             if edad_h > APPS_CACHE_TTL_HORAS:
                 return None
             with open(self._apps_cache_path, "r", encoding="utf-8") as f:
-                return json.load(f)
+                datos = json.load(f)
         except Exception:
             return None
+        # Una caché de otro sistema (Windows y WSL comparten carpeta) no sirve.
+        if datos.get("sistema", "windows") != plataforma.actual().nombre:
+            return None
+        return datos
 
     def _guardar_cache_apps(self):
         if not self._apps_cache_path:
             return
         try:
             data = {
+                "sistema": plataforma.actual().nombre,
                 "lnk": self._cache_lnk or [],
                 "exes": self._cache_exes or [],
             }
@@ -716,12 +708,8 @@ class EspecialistaComunicacion:
             self._cache_lnk = [tuple(x) for x in cache["lnk"]]
             print(f"DEBUG - {len(self._cache_lnk)} accesos directos desde caché")
             return
-        self._cache_lnk = []
-        for carpeta in self._rutas_start_menu():
-            patron = os.path.join(carpeta, "**", "*.lnk")
-            for ruta_lnk in glob.glob(patron, recursive=True):
-                nombre_app = os.path.splitext(os.path.basename(ruta_lnk))[0]
-                self._cache_lnk.append((nombre_app, ruta_lnk))
+        # Los .lnk del menú Inicio en Windows, los .desktop en Linux.
+        self._cache_lnk = list(plataforma.actual().accesos_de_apps())
         self._guardar_cache_apps()
 
     def _cargar_cache_exes(self):
@@ -785,13 +773,8 @@ class EspecialistaComunicacion:
             return None
         candidatos.sort(key=lambda c: len(c[0]))
         nombre_app, ruta_lnk = candidatos[0]
-        try:
-            import win32com.client
-            shell = win32com.client.Dispatch("WScript.Shell")
-            atajo = shell.CreateShortCut(ruta_lnk)
-            return nombre_app, atajo.Targetpath
-        except Exception:
-            return None
+        destino = plataforma.actual().destino_de_acceso(ruta_lnk)
+        return (nombre_app, destino) if destino else None
 
     def _buscar_app_registrada(self, nombre_lower):
         try:
@@ -908,7 +891,7 @@ class EspecialistaComunicacion:
         `abrir_aplicacion`: si los dos caminos tuvieran tablas distintas, un
         reenvío al navegador se comería una aplicación que sí está instalada.
         """
-        comando_sistema = UTILIDADES_SISTEMA.get(nombre_lower)
+        comando_sistema = plataforma.actual().utilidades_sistema().get(nombre_lower)
         if comando_sistema:
             return ("sistema", nombre_lower, comando_sistema)
 
@@ -951,14 +934,14 @@ class EspecialistaComunicacion:
             nombre_app = nombre  # la utilidad se nombra como la llamó el usuario
         try:
             if modo == "sistema":
-                subprocess.Popen(destino, shell=True)
+                plataforma.actual().lanzar_utilidad(destino)
             elif modo == "registro":
                 if os.path.isfile(destino):
                     subprocess.Popen([destino])
                 else:
                     subprocess.Popen(destino, shell=True)
             else:
-                plataforma.actual().abrir(destino)
+                plataforma.actual().lanzar_app(destino)
             return f"Abriendo {nombre_app}."
         except Exception as e:
             if modo == "instalada":

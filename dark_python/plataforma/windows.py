@@ -22,6 +22,16 @@ _SPIF_GUARDAR_Y_AVISAR = 0x03  # SPIF_UPDATEINIFILE | SPIF_SENDCHANGE
 # Prefijo de lo protegido con DPAPI; el registro facial ya se guardaba así.
 MARCA_DPAPI = b"DPA1"
 
+# Lo que trae Windows y se abre por su nombre de orden (la shell lo encuentra en System32).
+UTILIDADES_SISTEMA = {
+    "explorador": "explorer", "explorador de archivos": "explorer",
+    "explorer": "explorer",
+    "calculadora": "calc", "calc": "calc",
+    "bloc de notas": "notepad", "notas": "notepad", "notepad": "notepad",
+    "panel de control": "control", "control": "control",
+    "administrador de tareas": "taskmgr", "taskmgr": "taskmgr",
+}
+
 # Las dos clases con las que el propio Windows dibuja el fondo del escritorio.
 _CLASES_DE_ESCRITORIO = ("Progman", "WorkerW")
 
@@ -131,6 +141,47 @@ class PlataformaWindows:
         # ntpath y no os.path: así la regla es la misma aunque se evalúe en Linux.
         ruta = ntpath.normpath(ruta_abs or "").lower()
         return any(ruta.startswith(ntpath.normpath(b).lower()) for b in bloqueadas)
+
+    # ------------------------------------------------------------- aplicaciones
+    def utilidades_sistema(self) -> dict[str, str]:
+        return dict(UTILIDADES_SISTEMA)
+
+    def lanzar_utilidad(self, orden: str) -> None:
+        import subprocess
+
+        subprocess.Popen(orden, shell=True)
+
+    @staticmethod
+    def _carpetas_menu_inicio() -> list[str]:
+        return [
+            os.path.join(os.environ.get("ProgramData", "C:\\ProgramData"),
+                         "Microsoft", "Windows", "Start Menu", "Programs"),
+            os.path.join(os.environ.get("APPDATA", ""),
+                         "Microsoft", "Windows", "Start Menu", "Programs"),
+        ]
+
+    def accesos_de_apps(self) -> list[tuple[str, str]]:
+        """Los accesos directos (.lnk) del menú Inicio, de todos y del usuario."""
+        import glob
+
+        accesos = []
+        for carpeta in self._carpetas_menu_inicio():
+            for ruta_lnk in glob.glob(os.path.join(carpeta, "**", "*.lnk"), recursive=True):
+                accesos.append((os.path.splitext(os.path.basename(ruta_lnk))[0], ruta_lnk))
+        return accesos
+
+    def destino_de_acceso(self, acceso: str) -> str | None:
+        """El destino del .lnk (WScript.Shell); None si no se puede leer."""
+        try:
+            import win32com.client
+
+            atajo = win32com.client.Dispatch("WScript.Shell").CreateShortCut(acceso)
+            return atajo.Targetpath or None
+        except Exception:
+            return None
+
+    def lanzar_app(self, destino: str) -> None:
+        os.startfile(destino)  # type: ignore[attr-defined]
 
     # ----------------------------------------------------------------- secretos
     def proteger(self, datos: bytes) -> bytes:

@@ -33,6 +33,16 @@ responder devuelve None/False y nunca lanza, salvo `abrir`, `proteger` y
         (Windows, Program Files… o /etc, /usr…), copiada antes en el Núcleo,
         el ejecutor y el especialista de código.
 
+Aplicaciones (especialistas/especialista_comunicacion.py, «abre Discord»):
+  * utilidades_sistema()    {alias en español: orden} de lo que trae el propio
+        sistema («bloc de notas», «calculadora», «explorador»…).
+  * lanzar_utilidad(orden)  la abre; lanza OSError/ErrorPlataforma si no puede.
+  * accesos_de_apps()       [(nombre visible, acceso)] de las apps instaladas:
+        los .lnk del menú Inicio en Windows, los .desktop en Linux.
+  * destino_de_acceso(acceso)  lo que hay que lanzar (el .exe del .lnk, el
+        propio .desktop); None si el acceso está roto.
+  * lanzar_app(destino)     la abre; lanza OSError/ErrorPlataforma si no puede.
+
 Solo stdlib.
 """
 from __future__ import annotations
@@ -70,3 +80,13 @@ class PuertoPlataforma(Protocol):
     def python_de_venv(self, venv: str) -> str: ...
 
     def ruta_protegida(self, ruta_abs: str) -> bool: ...
+
+    def utilidades_sistema(self) -> dict[str, str]: ...
+
+    def lanzar_utilidad(self, orden: str) -> None: ...
+
+    def accesos_de_apps(self) -> list[tuple[str, str]]: ...
+
+    def destino_de_acceso(self, acceso: str) -> str | None: ...
+
+    def lanzar_app(self, destino: str) -> None: ...

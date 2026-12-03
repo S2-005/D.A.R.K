@@ -190,6 +190,130 @@ class TestLinuxSecretos(unittest.TestCase):
             PlataformaWindows().desproteger(b"FRN1abc")
 
 
+@unittest.skipIf(os.name == "nt", "XDG_DATA_DIRS se separa con «:» y los programas necesitan bit de ejecución")
+class TestLinuxApps(unittest.TestCase):
+    """Las apps de Linux salen de los .desktop (Desktop Entry Specification)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.raiz = pathlib.Path(self._tmp.name)
+        self.propia = self.raiz / "home" / ".local" / "share"
+        self.sistema = self.raiz / "usr" / "share"
+        self.bin = self.raiz / "bin"
+        self.bin.mkdir(parents=True)
+        self.lanzadas = []
+        self.p = PlataformaLinux(
+            entorno={"HOME": str(self.raiz / "home"), "XDG_DATA_HOME": str(self.propia),
+                     "XDG_DATA_DIRS": str(self.sistema), "PATH": str(self.bin)},
+            lanzar=lambda orden, **opciones: self.lanzadas.append((orden, opciones)))
+
+    def _desktop(self, base, nombre, texto):
+        ruta = base / "applications" / nombre
+        ruta.parent.mkdir(parents=True, exist_ok=True)
+        ruta.write_text("[Desktop Entry]\nType=Application\n" + texto, encoding="utf-8")
+        return str(ruta)
+
+    def _programa(self, nombre):
+        ruta = self.bin / nombre
+        ruta.write_text("#!/bin/sh\n", encoding="utf-8")
+        ruta.chmod(0o755)
+        return str(ruta)
+
+    def test_nombres_visible_en_espanol_y_generico(self):
+        ruta = self._desktop(self.sistema, "org.gnome.Nautilus.desktop",
+                             "Name=Files\nName[es]=Archivos\nName[fr]=Fichiers\n"
+                             "GenericName[es]=Gestor de archivos\nExec=nautilus --new-window %U\n")
+        self.assertEqual(sorted(self.p.accesos_de_apps()),
+                         sorted([("Files", ruta), ("Archivos", ruta), ("Gestor de archivos", ruta)]))
+
+    def test_ocultas_rotas_y_sin_programa_no_cuentan(self):
+        self._desktop(self.sistema, "oculta.desktop", "Name=Oculta\nExec=x\nNoDisplay=true\n")
+        self._desktop(self.sistema, "borrada.desktop", "Name=Borrada\nExec=x\nHidden=true\n")
+        self._desktop(self.sistema, "sin-exec.desktop", "Name=SinExec\n")
+        self._desktop(self.sistema, "falta.desktop", "Name=Falta\nExec=falta\nTryExec=no-instalado\n")
+        enlace = self.sistema / "applications" / "enlace.desktop"
+        enlace.write_text("[Desktop Entry]\nType=Link\nName=Enlace\nURL=https://x\n", encoding="utf-8")
+        self._programa("si-instalado")
+        ruta = self._desktop(self.sistema, "esta.desktop", "Name=Está\nExec=esta\nTryExec=si-instalado\n")
+        self.assertEqual(self.p.accesos_de_apps(), [("Está", ruta)])
+
+    def test_la_del_usuario_tapa_a_la_del_sistema(self):
+        self._desktop(self.sistema, "firefox.desktop", "Name=Firefox\nExec=firefox\n")
+        propia = self._desktop(self.propia, "firefox.desktop", "Name=Firefox\nExec=firefox --perfil yo\n")
+        self.assertEqual(self.p.accesos_de_apps(), [("Firefox", propia)])
+
+    def test_exec_sin_codigos_de_campo_ni_shell(self):
+        claves = {"Name": "Visor", "Exec": 'visor --titulo "%c" --x 100%% %F %i'}
+        self.assertEqual(self.p.orden_de_desktop(claves), ["visor", "--titulo", "Visor", "--x", "100%"])
+        with self.assertRaises(ErrorPlataforma):
+            self.p.orden_de_desktop({"Exec": 'roto "sin cerrar'})
+
+    def test_lanza_el_desktop_aparte_y_en_su_carpeta(self):
+        ruta = self._desktop(self.sistema, "juego.desktop",
+                             f"Name=Juego\nExec=juego --pantalla %u\nPath={self.raiz}\n")
+        self.assertEqual(self.p.destino_de_acceso(ruta), ruta)
+        self.p.lanzar_app(ruta)
+        orden, opciones = self.lanzadas[0]
+        self.assertEqual(orden, ["juego", "--pantalla"])
+        self.assertTrue(opciones["start_new_session"])
+        self.assertEqual(opciones["cwd"], str(self.raiz))
+        self.assertIsNone(self.p.destino_de_acceso(str(self.raiz / "no-esta.desktop")))
+
+    def test_las_de_terminal_van_dentro_de_una(self):
+        self._programa("foot")
+        self.assertEqual(self.p.orden_de_desktop({"Exec": "htop", "Terminal": "true"}), ["foot", "htop"])
+        sin_terminal = PlataformaLinux(entorno={"PATH": str(self.raiz / "vacio")})
+        with self.assertRaises(ErrorPlataforma):
+            sin_terminal.orden_de_desktop({"Exec": "htop", "Terminal": "true"})
+
+    def test_utilidades_por_categoria(self):
+        utilidades = self.p.utilidades_sistema()
+        self.assertEqual(utilidades["bloc de notas"], "categoria:TextEditor")
+        self.assertEqual(utilidades["calculadora"], "categoria:Calculator")
+        self._desktop(self.sistema, "gedit.desktop",
+                      "Name=Editor\nExec=gnome-text-editor %U\nCategories=GNOME;Utility;TextEditor;\n")
+        self.p.lanzar_utilidad(utilidades["bloc de notas"])
+        self.assertEqual(self.lanzadas[0][0], ["gnome-text-editor"])
+        with self.assertRaises(ErrorPlataforma):
+            self.p.lanzar_utilidad(utilidades["calculadora"])
+
+    def test_sin_gestor_de_archivos_abre_la_carpeta_personal(self):
+        abiertas = []
+        self.p.abrir = abiertas.append
+        self.p.lanzar_utilidad("categoria:FileManager")
+        self.assertEqual(abiertas, [str(self.raiz / "home")])
+
+
+class TestWindowsApps(unittest.TestCase):
+    def test_las_utilidades_de_siempre(self):
+        utilidades = PlataformaWindows().utilidades_sistema()
+        self.assertEqual(utilidades["bloc de notas"], "notepad")
+        self.assertEqual(utilidades["administrador de tareas"], "taskmgr")
+
+    def test_un_acceso_ilegible_no_tiene_destino(self):
+        self.assertIsNone(PlataformaWindows().destino_de_acceso(os.path.join("no", "existe.lnk")))
+
+
+class TestCacheDeAppsPorSistema(unittest.TestCase):
+    def test_una_cache_de_otro_sistema_se_descarta(self):
+        import json
+        from unittest import mock
+        from especialistas.especialista_comunicacion import EspecialistaComunicacion
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = os.path.join(carpeta, "apps.json")
+            esp = EspecialistaComunicacion.__new__(EspecialistaComunicacion)
+            esp._apps_cache_path = ruta
+            esp._cache_lnk, esp._cache_exes = [("App", "/a.desktop")], []
+            linux = PlataformaLinux(entorno={})
+            with mock.patch("plataforma.actual", return_value=linux):
+                esp._guardar_cache_apps()
+                self.assertEqual(json.load(open(ruta, encoding="utf-8"))["sistema"], "linux")
+                self.assertIsNotNone(esp._leer_cache_apps())
+            with mock.patch("plataforma.actual", return_value=PlataformaWindows()):
+                self.assertIsNone(esp._leer_cache_apps())
+
+
 class TestInicioAutomatico(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

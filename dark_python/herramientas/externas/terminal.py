@@ -68,7 +68,9 @@ class DarkTerminal:
     """Valida, confirma y ejecuta operaciones seguras de terminal."""
 
     def __init__(self, resumir_cb=None, raiz_workspace=None,
-                 almacen_confirmaciones=None):
+                 almacen_confirmaciones=None, sistema=None):
+        # "windows" escribe PowerShell; cualquier otro sistema, órdenes POSIX sin shell.
+        self._sistema = sistema or ("windows" if os.name == "nt" else "linux")
         self._resumir_cb = resumir_cb
         self._raiz = os.path.realpath(raiz_workspace or _RAIZ_PROYECTO)
         self._pendiente = None
@@ -121,50 +123,102 @@ class DarkTerminal:
             raise ValueError("La ruta debe permanecer dentro del workspace.")
         return resuelta
 
-    def _crear_comando(self, operacion, args):
+    def _validar(self, operacion, args):
+        """Comprueba los argumentos y devuelve los valores ya resueltos.
+
+        Es la misma validación para los dos sistemas: lo único que cambia
+        después es cómo se escribe la orden (`_orden_powershell` u `_orden_linux`).
+        """
         if operacion == "listar_procesos":
             nombre = args.get("nombre")
-            if nombre is None:
+            if nombre is not None and (not isinstance(nombre, str) or not re.fullmatch(
+                    r"[A-Za-z0-9_.-]{1,80}", nombre)):
+                raise ValueError("El nombre del proceso no es válido.")
+            return {"nombre": nombre}
+        if operacion in ("estado_git", "listar_directorio"):
+            return {"ruta": self._resolver_ruta_workspace(args.get("ruta", "."))}
+        if operacion in ("diagnostico_red", "espacio_disco"):
+            return {}
+        if operacion == "instalar_dependencia":
+            gestor = args.get("gestor")
+            paquete = args.get("paquete")
+            if gestor == "pip" and isinstance(paquete, str) and _PAQUETE_PYPI.fullmatch(paquete):
+                return {"gestor": gestor, "paquete": paquete}
+            if gestor == "npm" and isinstance(paquete, str) and _PAQUETE_NPM.fullmatch(paquete):
+                return {"gestor": gestor, "paquete": paquete}
+            raise ValueError("Gestor o identificador de paquete no válido.")
+        if operacion == "crear_directorio":
+            return {"ruta": self._resolver_ruta_workspace(args.get("ruta"))}
+        if operacion == "ejecutar_tests":
+            tipo = args.get("tipo", "pytest")
+            if tipo not in ("pytest", "npm"):
+                raise ValueError("El tipo de pruebas debe ser pytest o npm.")
+            return {"tipo": tipo}
+        raise ValueError("Operación fuera de la lista blanca.")
+
+    def _crear_comando(self, operacion, args):
+        """La orden de la operación: texto de PowerShell en Windows, lista de argumentos en Linux."""
+        valores = self._validar(operacion, args)
+        if self._sistema == "windows":
+            return self._orden_powershell(operacion, valores)
+        return self._orden_linux(operacion, valores)
+
+    def _orden_powershell(self, operacion, v):
+        literal = self._literal_powershell
+        if operacion == "listar_procesos":
+            if v["nombre"] is None:
                 return ("Get-Process | Sort-Object -Property WS -Descending | "
                         "Select-Object -First 10 ProcessName,Id,CPU,WS")
-            if not isinstance(nombre, str) or not re.fullmatch(
-                    r"[A-Za-z0-9_.-]{1,80}", nombre):
-                raise ValueError("El nombre del proceso no es válido.")
-            return f"Get-Process -Name {self._literal_powershell(nombre)}"
+            return f"Get-Process -Name {literal(v['nombre'])}"
         if operacion == "estado_git":
-            ruta = self._resolver_ruta_workspace(args.get("ruta", "."))
-            return (f"git -C {self._literal_powershell(ruta)} "
-                    "status --short")
+            return f"git -C {literal(v['ruta'])} status --short"
         if operacion == "listar_directorio":
-            ruta = self._resolver_ruta_workspace(args.get("ruta", "."))
-            return (f"Get-ChildItem -LiteralPath "
-                    f"{self._literal_powershell(ruta)} -Name")
+            return f"Get-ChildItem -LiteralPath {literal(v['ruta'])} -Name"
         if operacion == "diagnostico_red":
             return "Get-NetIPConfiguration"
         if operacion == "espacio_disco":
             return "Get-PSDrive -PSProvider FileSystem"
         if operacion == "instalar_dependencia":
-            gestor = args.get("gestor")
-            paquete = args.get("paquete")
-            if gestor == "pip" and isinstance(paquete, str) and _PAQUETE_PYPI.fullmatch(paquete):
-                ejecutable = self._literal_powershell(sys.executable)
-                return (f"& {ejecutable} -m pip install "
-                        f"{self._literal_powershell(paquete)}")
-            if gestor == "npm" and isinstance(paquete, str) and _PAQUETE_NPM.fullmatch(paquete):
-                return f"npm.cmd install {self._literal_powershell(paquete)}"
-            raise ValueError("Gestor o identificador de paquete no válido.")
+            if v["gestor"] == "pip":
+                return f"& {literal(sys.executable)} -m pip install {literal(v['paquete'])}"
+            return f"npm.cmd install {literal(v['paquete'])}"
         if operacion == "crear_directorio":
-            ruta = self._resolver_ruta_workspace(args.get("ruta"))
-            return ("New-Item -ItemType Directory -Force -Path "
-                    f"{self._literal_powershell(ruta)}")
+            return f"New-Item -ItemType Directory -Force -Path {literal(v['ruta'])}"
         if operacion == "ejecutar_tests":
-            tipo = args.get("tipo", "pytest")
-            if tipo == "pytest":
-                ejecutable = self._literal_powershell(sys.executable)
-                return f"& {ejecutable} -m pytest"
-            if tipo == "npm":
-                return "npm.cmd test"
-            raise ValueError("El tipo de pruebas debe ser pytest o npm.")
+            if v["tipo"] == "pytest":
+                return f"& {literal(sys.executable)} -m pytest"
+            return "npm.cmd test"
+        raise ValueError("Operación fuera de la lista blanca.")
+
+    @staticmethod
+    def _orden_linux(operacion, v):
+        """Lista de argumentos que se lanza sin shell: no hay intérprete al que colarle nada.
+
+        Las rutas van detrás de `--` para que una carpeta llamada «-rf» no sea una opción.
+        """
+        if operacion == "listar_procesos":
+            columnas = ["-o", "comm,pid,%cpu,rss"]
+            if v["nombre"] is None:
+                return ["ps", "-e", *columnas, "--sort=-rss"]
+            return ["ps", "-C", v["nombre"], *columnas]
+        if operacion == "estado_git":
+            return ["git", "-C", v["ruta"], "status", "--short"]
+        if operacion == "listar_directorio":
+            return ["ls", "-1A", "--", v["ruta"]]
+        if operacion == "diagnostico_red":
+            return ["ip", "-brief", "address"]
+        if operacion == "espacio_disco":
+            return ["df", "-h", "-x", "tmpfs", "-x", "devtmpfs"]
+        if operacion == "instalar_dependencia":
+            if v["gestor"] == "pip":
+                return [sys.executable, "-m", "pip", "install", "--", v["paquete"]]
+            return ["npm", "install", "--", v["paquete"]]
+        if operacion == "crear_directorio":
+            return ["mkdir", "-p", "--", v["ruta"]]
+        if operacion == "ejecutar_tests":
+            if v["tipo"] == "pytest":
+                return [sys.executable, "-m", "pytest"]
+            return ["npm", "test"]
         raise ValueError("Operación fuera de la lista blanca.")
 
     @staticmethod
@@ -177,7 +231,15 @@ class DarkTerminal:
         limpio = limpio.replace("<", "&lt;").replace(">", "&gt;")
         return limpio[:10000]
 
-    def _ejecutar_comando(self, operacion, args, comando):
+    @staticmethod
+    def _orden_de_proceso(comando):
+        """(argv, opciones de Popen) para lanzar `comando` en su sistema.
+
+        En Windows es el guion de PowerShell codificado; en Linux, la lista tal
+        cual, en una sesión propia para poder matar a todos sus hijos de una vez.
+        """
+        if isinstance(comando, (list, tuple)):
+            return list(comando), {"start_new_session": True}
         # Se propaga el código de salida de programas nativos y de cmdlets.
         script = (
             "$ErrorActionPreference = 'Stop'\n"
@@ -186,6 +248,28 @@ class DarkTerminal:
             "if ($null -ne $LASTEXITCODE) { exit $LASTEXITCODE }\n"
         )
         codificado = base64.b64encode(script.encode("utf-16le")).decode("ascii")
+        return (["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive",
+                 "-EncodedCommand", codificado],
+                {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)})
+
+    @staticmethod
+    def _matar_arbol(proceso):
+        """Termina el proceso y sus hijos: taskkill /T en Windows, el grupo en Linux."""
+        if os.name == "nt":
+            subprocess.run(
+                ["taskkill", "/F", "/T", "/PID", str(proceso.pid)],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+                check=False,
+                shell=False,
+            )
+        else:
+            import signal
+
+            os.killpg(proceso.pid, signal.SIGKILL)
+
+    def _ejecutar_comando(self, operacion, args, comando):
         proceso = None
         limite = 90 if operacion in _OPERACIONES_AMARILLAS else 15
         cwd = self._raiz
@@ -194,18 +278,19 @@ class DarkTerminal:
                 cwd = self._resolver_ruta_workspace(args.get("ruta", "."))
             except ValueError as error:
                 return {"ok": False, "mensaje": str(error)}
+        orden, opciones = self._orden_de_proceso(comando)
         try:
             proceso = subprocess.Popen(
-                ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive",
-                 "-EncodedCommand", codificado],
+                orden,
                 cwd=cwd,
+                stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
                 encoding="utf-8",
                 errors="replace",
                 shell=False,
-                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+                **opciones,
             )
             stdout, stderr = proceso.communicate(timeout=limite)
             returncode = proceso.returncode
@@ -213,14 +298,7 @@ class DarkTerminal:
         except subprocess.TimeoutExpired:
             if proceso is not None:
                 try:
-                    subprocess.run(
-                        ["taskkill", "/F", "/T", "/PID", str(proceso.pid)],
-                        stdout=subprocess.DEVNULL,
-                        stderr=subprocess.DEVNULL,
-                        timeout=10,
-                        check=False,
-                        shell=False,
-                    )
+                    self._matar_arbol(proceso)
                     stdout, stderr = proceso.communicate(timeout=5)
                 except Exception:
                     proceso.kill()
@@ -235,6 +313,11 @@ class DarkTerminal:
                 "mensaje": f"No pude iniciar la operación {operacion}.",
                 "error": str(error),
             }
+
+        if (isinstance(comando, (list, tuple)) and operacion == "listar_procesos"
+                and args.get("nombre") is None):
+            # Como Select-Object -First 10 en Windows: cabecera y los 10 que más memoria usan.
+            stdout = "\n".join((stdout or "").splitlines()[:11])
 
         log = (
             f"Operación: {operacion}\nCódigo de salida: {returncode}\n"

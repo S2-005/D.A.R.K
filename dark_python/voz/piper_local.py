@@ -31,24 +31,58 @@ from .proveedores_voz import AudioPcm, ErrorVoz
 from .pronunciacion import para_voz
 
 # (archivo, url, bytes, sha256, licencia). Solo estas cuatro ruedas oficiales; numpy y onnxruntime ya van en el núcleo.
-RUEDAS = (
-    ("piper_tts-1.8.0-cp39-abi3-win_amd64.whl",
-     "https://files.pythonhosted.org/packages/12/9c/c736d1961cf9ce0655278731b9430df41892ca2ded7b09dabcb340612158/"
-     "piper_tts-1.8.0-cp39-abi3-win_amd64.whl",
-     34119688, "5da9bfdb05dfe15da3536859d422e605483ffa6d2b3ec2c5b9593bae6b5aa6a4", "GPL-3.0-or-later"),
-    ("pathvalidate-3.3.1-py3-none-any.whl",
-     "https://files.pythonhosted.org/packages/9a/70/875f4a23bfc4731703a5835487d0d2fb999031bd415e7d17c0ae615c18b7/"
-     "pathvalidate-3.3.1-py3-none-any.whl",
-     24305, "5263baab691f8e1af96092fa5137ee17df5bdfbd6cff1fcac4d6ef4bc2e1735f", "MIT"),
-    ("regex-2026.9.29-cp312-cp312-win_amd64.whl",
-     "https://files.pythonhosted.org/packages/93/19/489bc8db91196381c935752df01ba3f607140daece33b78d88573f028e64/"
-     "regex-2026.9.29-cp312-cp312-win_amd64.whl",
-     280334, "fdd88ed5e20b1bcdd234421e454962c971aa44b653bdb7f1ea9ef683e90fb649", "Apache-2.0 AND CNRI-Python"),
-    ("sentence_stream-1.3.0-py3-none-any.whl",
-     "https://files.pythonhosted.org/packages/48/b6/48339c109bab6f54ff608800773b9425464c6cbf7fd3f2ba01294d78be3d/"
-     "sentence_stream-1.3.0-py3-none-any.whl",
-     8707, "7448d131315b85eefdf238e5edd9caa62899acf609145d5e0e10c09812eb8a1d", "Apache-2.0"),
-)
+# Dos llevan código nativo (piper_tts y regex) y cambian con el sistema; las otras dos son puras.
+_PATHVALIDATE = ("pathvalidate-3.3.1-py3-none-any.whl",
+                 "https://files.pythonhosted.org/packages/9a/70/875f4a23bfc4731703a5835487d0d2fb999031bd415e7d17c0ae615c18b7/"
+                 "pathvalidate-3.3.1-py3-none-any.whl",
+                 24305, "5263baab691f8e1af96092fa5137ee17df5bdfbd6cff1fcac4d6ef4bc2e1735f", "MIT")
+_SENTENCE_STREAM = ("sentence_stream-1.3.0-py3-none-any.whl",
+                    "https://files.pythonhosted.org/packages/48/b6/48339c109bab6f54ff608800773b9425464c6cbf7fd3f2ba01294d78be3d/"
+                    "sentence_stream-1.3.0-py3-none-any.whl",
+                    8707, "7448d131315b85eefdf238e5edd9caa62899acf609145d5e0e10c09812eb8a1d", "Apache-2.0")
+RUEDAS_POR_SISTEMA = {
+    "windows": (
+        ("piper_tts-1.8.0-cp39-abi3-win_amd64.whl",
+         "https://files.pythonhosted.org/packages/12/9c/c736d1961cf9ce0655278731b9430df41892ca2ded7b09dabcb340612158/"
+         "piper_tts-1.8.0-cp39-abi3-win_amd64.whl",
+         34119688, "5da9bfdb05dfe15da3536859d422e605483ffa6d2b3ec2c5b9593bae6b5aa6a4", "GPL-3.0-or-later"),
+        _PATHVALIDATE,
+        ("regex-2026.9.29-cp312-cp312-win_amd64.whl",
+         "https://files.pythonhosted.org/packages/93/19/489bc8db91196381c935752df01ba3f607140daece33b78d88573f028e64/"
+         "regex-2026.9.29-cp312-cp312-win_amd64.whl",
+         280334, "fdd88ed5e20b1bcdd234421e454962c971aa44b653bdb7f1ea9ef683e90fb649", "Apache-2.0 AND CNRI-Python"),
+        _SENTENCE_STREAM,
+    ),
+    "linux": (
+        ("piper_tts-1.8.0-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl",
+         "https://files.pythonhosted.org/packages/84/81/0112a7d510911f33018dc24023d1655bb772f84a4e95fe7f0180f66bbd17/"
+         "piper_tts-1.8.0-cp39-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.manylinux_2_28_x86_64.whl",
+         34131442, "25b4d3f31ff70c8fa7151908e00aaa5650cbdf16bca8fcf21299f3941b89a7d3", "GPL-3.0-or-later"),
+        _PATHVALIDATE,
+        ("regex-2026.9.29-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+         "https://files.pythonhosted.org/packages/26/83/d2fbd2e4e3afb1167daa825187d196f313cbaa1a4768f311fb041bb0e3d2/"
+         "regex-2026.9.29-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+         807783, "39ab5894d971f9ac68baa6eca5c50387db579cfcacf36ae8df3feceb1815e6d0", "Apache-2.0 AND CNRI-Python"),
+        _SENTENCE_STREAM,
+    ),
+}
+
+
+def sistema_del_motor(plataforma: str = sys.platform, maquina: str | None = None) -> str | None:
+    """Qué juego de ruedas sirve en este equipo; None si Piper no publica uno (p. ej. Linux ARM)."""
+    import platform as _plataforma
+
+    maquina = (maquina or _plataforma.machine()).lower()
+    if maquina not in ("amd64", "x86_64"):
+        return None
+    if plataforma == "win32":
+        return "windows"
+    if plataforma.startswith("linux"):
+        return "linux"
+    return None
+
+
+RUEDAS = RUEDAS_POR_SISTEMA.get(sistema_del_motor() or "", ())
 TAMANO_MOTOR_BYTES = sum(r[2] for r in RUEDAS)
 
 WORKER = '''# SPDX-License-Identifier: GPL-3.0-or-later
@@ -108,6 +142,8 @@ def instalar_motor(progreso: Callable[[float, str], None] = lambda f, m="": None
                    cancelado: Callable[[], bool] = lambda: False,
                    abrir: Callable[..., object] = urllib.request.urlopen) -> None:
     """Descarga las ruedas del motor, las verifica y las extrae. Lanza `ErrorVoz` con un mensaje mostrable."""
+    if not RUEDAS:
+        raise ErrorVoz("La voz local todavía no tiene motor para este sistema.")
     destino = carpeta_motor()
     temporal = destino.with_name(destino.name + ".instalando")
     import shutil

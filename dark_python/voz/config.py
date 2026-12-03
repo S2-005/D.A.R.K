@@ -75,8 +75,12 @@ PIPER_VOICES_DIR = _env(
 PIPER_PLUGIN_DIR = _env(
     "PIPER_PLUGIN_DIR", os.path.join(PROJECT_ROOT, "plugins", "piper")
 )
+# En Windows la extensión trae un Python embebido (python/python.exe); en Linux es un
+# entorno virtual normal (python/bin/python).
 PIPER_PYTHON_EXE = _env(
-    "PIPER_PYTHON_EXE", os.path.join(PIPER_PLUGIN_DIR, "python", "python.exe")
+    "PIPER_PYTHON_EXE",
+    os.path.join(PIPER_PLUGIN_DIR, "python", "python.exe") if os.name == "nt"
+    else os.path.join(PIPER_PLUGIN_DIR, "python", "bin", "python"),
 )
 PIPER_WORKER = _env(
     "PIPER_WORKER", os.path.join(PIPER_PLUGIN_DIR, "piper_worker.py")
@@ -86,15 +90,35 @@ PIPER_TEMP_DIR = _env(
 )
 
 
+def _modulo_wyoming_piper():
+    """`wyoming_piper/__main__.py` dentro del Python de la extensión, o None si no está.
+
+    Windows: python/Lib/site-packages. Linux: python/lib/python3.X/site-packages (la X es la
+    del Python con que se creó el entorno, así que se busca).
+    """
+    base = os.path.join(PIPER_PLUGIN_DIR, "python")
+    if os.name == "nt":
+        candidatos = [os.path.join(base, "Lib", "site-packages")]
+    else:
+        lib = os.path.join(base, "lib")
+        try:
+            candidatos = [os.path.join(lib, d, "site-packages")
+                          for d in sorted(os.listdir(lib)) if d.startswith("python3")]
+        except OSError:
+            candidatos = []
+    for paquetes in candidatos:
+        modulo = os.path.join(paquetes, "wyoming_piper", "__main__.py")
+        if os.path.isfile(modulo):
+            return modulo
+    return None
+
+
 def piper_disponible():
     """True solo si está instalada la extensión separada y existe la voz."""
     modelo = os.path.join(PIPER_VOICES_DIR, f"{PIPER_VOICE}.onnx")
     configuracion = modelo + ".json"
-    modulo = os.path.join(
-        PIPER_PLUGIN_DIR, "python", "Lib", "site-packages",
-        "wyoming_piper", "__main__.py",
-    )
-    return all(os.path.isfile(path) for path in (
+    modulo = _modulo_wyoming_piper()
+    return modulo is not None and all(os.path.isfile(path) for path in (
         PIPER_PYTHON_EXE, PIPER_WORKER, modulo, modelo, configuracion,
     ))
 

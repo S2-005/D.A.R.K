@@ -1,5 +1,6 @@
 """P6: salida de audio nativa, proveedores de voz, TTS por cadena y biblioteca de voces."""
 import json
+import os
 import struct
 import sys
 import tempfile
@@ -163,6 +164,158 @@ class TestSalidaNativa(unittest.TestCase):
         hilo.join(1)
         self.assertEqual(s.nivel_salida, 0.0)
         s.cerrar()
+
+
+class ProcesoFalso:
+    """Un reproductor de Linux que «suena» hasta que lo matan o hasta `dura` segundos."""
+
+    def __init__(self, orden, dura=0.0, **_opciones):
+        import time
+        self.orden, self.muerto = orden, False
+        self.archivo = Path(orden[-1]).read_bytes()  # el WAV existe mientras suena
+        self._fin = time.monotonic() + dura
+
+    def poll(self):
+        import time
+        return 0 if self.muerto or time.monotonic() >= self._fin else None
+
+    def kill(self):
+        self.muerto = True
+
+    def wait(self, timeout=None):
+        import time
+        limite = time.monotonic() + (timeout or 0)
+        while self.poll() is None:
+            if time.monotonic() >= limite:
+                raise TimeoutError
+            time.sleep(0.01)
+        return 0
+
+
+class TestSalidaEnLinux(unittest.TestCase):
+    """Linux no tiene winsound: el mismo contrato con pw-play / paplay / aplay."""
+
+    def _reproductor(self, dura=0.0):
+        procesos = []
+
+        def lanzar(orden, **opciones):
+            procesos.append(ProcesoFalso(orden, dura, **opciones))
+            return procesos[-1]
+
+        return sn.ReproductorDeComando(("/usr/bin/paplay",), lanzar=lanzar), procesos
+
+    def test_busca_pipewire_luego_pulse_luego_alsa(self):
+        hay = {"paplay": "/usr/bin/paplay", "aplay": "/usr/bin/aplay"}
+        r = sn.ReproductorDeComando.buscar(hay.get)
+        self.assertEqual(r._orden, ("/usr/bin/paplay",))
+        r = sn.ReproductorDeComando.buscar({"aplay": "/usr/bin/aplay"}.get)
+        self.assertEqual(r._orden, ("/usr/bin/aplay", "-q"))
+        self.assertIsNone(sn.ReproductorDeComando.buscar(lambda _n: None))
+        r = sn.ReproductorDeComando.buscar({"pw-play": "/usr/bin/pw-play", **hay}.get)
+        self.assertEqual(r._orden, ("/usr/bin/pw-play",))
+
+    def test_suena_el_wav_y_no_deja_archivos(self):
+        r, procesos = self._reproductor()
+        s = sn.SalidaNativa(r)
+        pcm = pcm_seno(1200)
+        self.assertTrue(s.reproducir(pcm, 24000))
+        self.assertEqual(procesos[0].orden[0], "/usr/bin/paplay")
+        self.assertEqual(sn.leer_wav(procesos[0].archivo)[0], pcm)
+        self.assertFalse(Path(procesos[0].orden[-1]).exists())
+        s.cerrar()
+
+    def test_cortar_mata_el_reproductor_enseguida(self):
+        import time
+        r, procesos = self._reproductor(dura=5.0)
+        s = sn.SalidaNativa(r)
+        t = time.perf_counter()
+        hilo = threading.Thread(target=lambda: s.reproducir(pcm_seno(48000), 24000))  # 2 s
+        hilo.start()
+        while not procesos:
+            time.sleep(0.01)
+        s.cortar()
+        hilo.join(1)
+        self.assertFalse(hilo.is_alive())
+        self.assertLess(time.perf_counter() - t, 1.0)
+        self.assertTrue(procesos[0].muerto)
+        s.cerrar()
+
+    def test_la_cola_no_se_corta_si_el_reproductor_va_tarde(self):
+        # 0,1 s de audio que el «reproductor» tarda 0,6 s en terminar: se le espera, no se le mata.
+        r, procesos = self._reproductor(dura=0.6)
+        s = sn.SalidaNativa(r)
+        self.assertTrue(s.reproducir(pcm_seno(2400), 24000))
+        self.assertFalse(procesos[0].muerto)
+        s.cerrar()
+
+    @unittest.skipIf(sys.platform == "win32", "en Windows la salida es winsound")
+    def test_sin_reproductor_no_hay_salida(self):
+        from unittest import mock
+        with mock.patch.object(sn.shutil, "which", return_value=None):
+            self.assertFalse(sn.SalidaNativa().disponible)
+
+    def test_edge_sin_vlc_suena_con_el_reproductor(self):
+        from voz.tts_edge import TtsEdge
+        with tempfile.TemporaryDirectory() as carpeta:
+            mp3 = Path(carpeta, "frase.mp3")
+            mp3.write_bytes(b"ID3 mp3 falso")
+            r, procesos = self._reproductor(dura=0.2)
+            tts = TtsEdge(carpeta_temp=carpeta, log=lambda *a: None)
+            self.assertTrue(tts._reproducir_con_comando(str(mp3), reproductor=r))
+            self.assertEqual(procesos[0].orden[-1], str(mp3))
+            self.assertFalse(procesos[0].muerto)  # terminó solo
+            self.assertFalse(tts.sonando)
+
+    def test_edge_sin_vlc_corta_con_parar(self):
+        import time
+        from voz.tts_edge import TtsEdge
+        with tempfile.TemporaryDirectory() as carpeta:
+            mp3 = Path(carpeta, "frase.mp3")
+            mp3.write_bytes(b"ID3 mp3 falso")
+            r, procesos = self._reproductor(dura=5.0)
+            parar = threading.Event()
+            threading.Timer(0.1, parar.set).start()
+            t = time.perf_counter()
+            TtsEdge(carpeta_temp=carpeta, log=lambda *a: None)._reproducir_con_comando(
+                str(mp3), parar=parar, reproductor=r)
+            self.assertLess(time.perf_counter() - t, 1.0)
+            self.assertTrue(procesos[0].muerto)
+
+    def test_motor_de_piper_por_sistema(self):
+        from voz import piper_local as pl
+        self.assertEqual(pl.sistema_del_motor("win32", "AMD64"), "windows")
+        self.assertEqual(pl.sistema_del_motor("linux", "x86_64"), "linux")
+        self.assertIsNone(pl.sistema_del_motor("linux", "aarch64"))
+        self.assertIsNone(pl.sistema_del_motor("darwin", "x86_64"))
+        for sistema, ruedas in pl.RUEDAS_POR_SISTEMA.items():
+            with self.subTest(sistema=sistema):
+                nativas = [r[0] for r in ruedas if not r[0].endswith("-none-any.whl")]
+                marca = "win_amd64" if sistema == "windows" else "manylinux"
+                self.assertTrue(nativas and all(marca in n for n in nativas))
+                self.assertTrue(all(len(r[3]) == 64 for r in ruedas))
+
+    def test_sin_ruedas_para_el_sistema_se_dice(self):
+        from voz import piper_local as pl
+        previo = pl.RUEDAS
+        pl.RUEDAS = ()
+        self.addCleanup(setattr, pl, "RUEDAS", previo)
+        with self.assertRaises(ErrorVoz) as e:
+            pl.instalar_motor(abrir=lambda *a, **k: self.fail("no debe descargar"))
+        self.assertIn("este sistema", str(e.exception))
+
+    def test_extension_wyoming_en_linux(self):
+        from unittest import mock
+        from voz import config
+        with tempfile.TemporaryDirectory() as raiz:
+            paquete = Path(raiz, "python", "lib", "python3.12", "site-packages", "wyoming_piper")
+            paquete.mkdir(parents=True)
+            (paquete / "__main__.py").write_text("", encoding="utf-8")
+            with mock.patch.object(config, "PIPER_PLUGIN_DIR", raiz), \
+                    mock.patch.object(config.os, "name", "posix"):
+                encontrado = config._modulo_wyoming_piper()
+            self.assertTrue(os.path.samefile(encontrado, paquete / "__main__.py"))
+            with mock.patch.object(config, "PIPER_PLUGIN_DIR", str(Path(raiz, "no-esta"))):
+                self.assertIsNone(config._modulo_wyoming_piper())
 
 
 class TestProveedoresNube(unittest.TestCase):

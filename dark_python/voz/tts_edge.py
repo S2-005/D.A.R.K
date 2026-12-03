@@ -22,6 +22,7 @@ Solo stdlib + edge-tts + vlc, ambos perezosos.
 import asyncio
 import os
 import re
+import sys
 import tempfile
 import threading
 import time
@@ -163,6 +164,29 @@ class TtsEdge:
         )
         await communicate.save(ruta_salida)
 
+    def _reproducir_con_comando(self, ruta, parar=None, reproductor=None):
+        """Sin VLC, en Linux: pw-play / paplay leen MP3 (libsndfile), el mismo reproductor que
+        usa la salida nativa. False si no hay ninguno (Windows sin VLC sigue mudo, como antes)."""
+        if reproductor is None:
+            if sys.platform == "win32":
+                return False
+            from voz.salida_nativa import ReproductorDeComando
+
+            reproductor = ReproductorDeComando.buscar()
+            if reproductor is None:
+                return False
+        self._sonando.set()
+        try:
+            reproductor.PlaySound(ruta, reproductor.SND_FILENAME | reproductor.SND_ASYNC)
+            while reproductor.activo:
+                if self._cortado.is_set() or (parar is not None and parar.is_set()):
+                    break
+                time.sleep(0.05)
+        finally:
+            reproductor.PlaySound(None, reproductor.SND_PURGE)
+            self._sonando.clear()
+        return True
+
     def _reproducir(self, ruta, parar=None):
         """Reproduce el MP3 cancelando por evento. Copia del bucle de
         DarkNucleo._reproducir_mp3, con VLC perezoso."""
@@ -177,6 +201,8 @@ class TtsEdge:
 
         vlc = cargar_vlc()  # perezoso; python-vlc no lanza ImportError si falta libvlc
         if vlc is None:
+            if self._reproducir_con_comando(ruta, parar):
+                return True
             self._log("[TTS-edge] VLC no disponible; no puedo reproducir")
             return False
         try:

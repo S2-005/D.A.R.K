@@ -329,6 +329,13 @@ try
     ZipExtractor.ExtractSafely(zipPath, extractionTarget, bytes.Length);
     Check(File.ReadAllBytes(Path.Combine(extractionTarget, "payload.bin")).SequenceEqual(bytes),
         "el ZIP validado se publica al renombrar el staging completo");
+    // En Linux el payload marca los ejecutables en el ZIP; el extractor no admite más que 0755/0644.
+    const UnixFileMode Rwxr_xr_x = (UnixFileMode)0b111_101_101, Rw_r__r__ = (UnixFileMode)0b110_100_100;
+    Check(ZipExtractor.ModoUnix((0x8000 | 0b111_101_101) << 16) == Rwxr_xr_x
+        && ZipExtractor.ModoUnix((0x8000 | 0b110_100_100) << 16) == Rw_r__r__
+        && ZipExtractor.ModoUnix(0) == Rw_r__r__
+        && ZipExtractor.ModoUnix((0x8000 | 0b1111_111_111_111) << 16) == Rwxr_xr_x,
+        "el extractor conserva solo el bit de ejecución del ZIP (sin setuid ni escritura ajena)");
 
     var modelPayloadBytes = await File.ReadAllBytesAsync(Path.Combine(repositoryRoot.FullName,
         "config", "model-manifest.payload.json"));

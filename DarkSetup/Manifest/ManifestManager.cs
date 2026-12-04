@@ -173,7 +173,7 @@ public static partial class ManifestManager
             if (artifact.Kind is not ("runtime" or "model" or "voice" or "frontend" or "manager" or "dependency"))
                 throw new InvalidDataException($"Tipo de artefacto no admitido: {artifact.Kind}.");
             if (string.IsNullOrWhiteSpace(artifact.Version) || artifact.Version.Length > 128
-                || artifact.Architecture is not ("win-x64" or "any"))
+                || artifact.Architecture is not ("win-x64" or "linux-x64" or "any"))
                 throw new InvalidDataException($"Versión o arquitectura inválida para {artifact.Id}.");
             if (artifact.SizeBytes <= 0 || artifact.SizeBytes > 1L << 50)
                 throw new InvalidDataException($"Tamaño inválido para {artifact.Id}.");

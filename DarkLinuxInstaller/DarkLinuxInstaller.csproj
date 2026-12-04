@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Instalador de Linux: la misma página (DarkInstaller/ui/instalador.html) en una ventana WebKitGTK (Photino) y la
+    misma lógica (DarkSetup.Instalacion). Se publica como un único ejecutable linux-x64 autocontenido:
+      dotnet publish DarkLinuxInstaller -c Release
+    Incrusta los mismos recursos que el instalador de Windows, con los mismos nombres lógicos (DarkInstaller.*).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>DarkLinuxInstaller</AssemblyName>
+    <RootNamespace>DarkLinuxInstaller</RootNamespace>
+    <Company>S2</Company>
+    <Product>D.A.R.K.</Product>
+    <InstallerTermsVersion>0.1-draft</InstallerTermsVersion>
+    <InstallerTermsFile Condition="'$(InstallerTermsFile)' == ''">$(MSBuildThisFileDirectory)..\docs\installer\CONDICIONES_DE_USO_BORRADOR.md</InstallerTermsFile>
+    <InstallerManifestFile Condition="'$(InstallerManifestFile)' == ''">$(MSBuildThisFileDirectory)release-manifest.signed.json</InstallerManifestFile>
+    <InstallerManifestPublicKeyFile Condition="'$(InstallerManifestPublicKeyFile)' == ''">$(MSBuildThisFileDirectory)..\DarkInstaller\release-manifest-public.pem</InstallerManifestPublicKeyFile>
+    <InstallerSourceHostsFile Condition="'$(InstallerSourceHostsFile)' == ''">$(MSBuildThisFileDirectory)..\DarkInstaller\release-source-hosts.txt</InstallerSourceHostsFile>
+    <InstallerDistributionChannel Condition="'$(InstallerDistributionChannel)' == '' and '$(Configuration)' == 'Release'">Release</InstallerDistributionChannel>
+    <InstallerDistributionChannel Condition="'$(InstallerDistributionChannel)' == ''">Development</InstallerDistributionChannel>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>linux-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Photino.NET" Version="4.0.16" />
+    <ProjectReference Include="..\DarkSetup\DarkSetup.csproj" />
+    <EmbeddedResource Include="..\DarkInstaller\ui\instalador.html" LogicalName="DarkInstaller.ui.html" />
+    <EmbeddedResource Include="$(InstallerManifestPublicKeyFile)" Condition="Exists('$(InstallerManifestPublicKeyFile)')" LogicalName="DarkInstaller.release-manifest-public.pem" />
+    <EmbeddedResource Include="$(InstallerThirdPartyNotices)" Condition="'$(InstallerThirdPartyNotices)' != '' and Exists('$(InstallerThirdPartyNotices)')" LogicalName="DarkInstaller.third-party-notices.md" />
+    <EmbeddedResource Include="$(InstallerTermsFile)" Condition="'$(InstallerTermsFile)' != '' and Exists('$(InstallerTermsFile)')" LogicalName="DarkInstaller.terms.md" />
+    <!-- El manifiesto de Linux es otro (artefactos linux-x64): se firma aparte y vive junto a este proyecto. -->
+    <EmbeddedResource Include="$(InstallerManifestFile)" Condition="Exists('$(InstallerManifestFile)')" LogicalName="DarkInstaller.release-manifest.signed.json" />
+    <EmbeddedResource Include="$(InstallerSourceHostsFile)" Condition="Exists('$(InstallerSourceHostsFile)')" LogicalName="DarkInstaller.release-source-hosts.txt" />
+    <Content Include="$(InstallerManifestFile)" Condition="'$(Configuration)' != 'Release' and Exists('$(InstallerManifestFile)')" TargetPath="release-manifest.signed.json" CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
+    <Content Include="$(InstallerSourceHostsFile)" Condition="'$(Configuration)' != 'Release' and Exists('$(InstallerSourceHostsFile)')" TargetPath="release-source-hosts.txt" CopyToOutputDirectory="Always" CopyToPublishDirectory="Always" />
+  </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>InstallerTermsVersion</_Parameter1>
+      <_Parameter2>$(InstallerTermsVersion)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>InstallerDistributionChannel</_Parameter1>
+      <_Parameter2>$(InstallerDistributionChannel)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
+  <Target Name="RequireSignedReleaseMetadata" BeforeTargets="Publish" Condition="'$(Configuration)' == 'Release'">
+    <Error Condition="!Exists('$(InstallerManifestPublicKeyFile)')" Text="Release bloqueado: falta fijar la clave pública del manifiesto." />
+    <Error Condition="!Exists('$(InstallerManifestFile)')" Text="Release bloqueado: falta el manifiesto firmado de componentes linux-x64." />
+    <Error Condition="!Exists('$(InstallerSourceHostsFile)')" Text="Release bloqueado: falta la lista de hosts HTTPS aprobados." />
+    <Error Condition="'$(InstallerTermsFile)' == '' or !Exists('$(InstallerTermsFile)')" Text="Release bloqueado: falta el texto de condiciones que se mostrará y aceptará." />
+    <Error Condition="'$(InstallerTermsVersion)' == '' or '$(InstallerTermsVersion)' == '0.1-draft'" Text="Release bloqueado: las condiciones de instalación siguen en borrador o no tienen versión." />
+  </Target>
+</Project>

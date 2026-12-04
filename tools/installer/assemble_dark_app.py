@@ -2,6 +2,9 @@
 
 This is not a release publisher: it does not create a signed installer manifest,
 choose licenses, download inputs, or overwrite an existing candidate.
+
+Con ``--linux`` arma el candidato linux-x64 (ver ``armar_linux``); se ejecuta en Linux para
+conservar los permisos de ejecución, que viajan en el ZIP.
 """
 from __future__ import annotations
 
@@ -443,11 +446,18 @@ def add_third_party_notices(app: Path) -> None:
 
 def sanitize_ui_paths(app: Path) -> None:
     """Quita la ruta absoluta del equipo de build de los manifiestos de la UI (solo metadatos)."""
-    prefix = (ROOT.as_posix() + "/").encode("utf-8")
+    prefixes = {ROOT.as_posix() + "/"}
+    # Armando desde WSL (/mnt/c/...) la UI compilada en Windows trae la ruta como C:/...
+    partes = ROOT.as_posix().split("/")
+    if len(partes) > 3 and partes[1] == "mnt" and len(partes[2]) == 1:
+        prefixes.add(partes[2].upper() + ":/" + "/".join(partes[3:]) + "/")
     for path in (app / "ui").rglob("*.mjs"):
         data = path.read_bytes()
-        if prefix in data:
-            path.write_bytes(data.replace(prefix, b""))
+        limpio = data
+        for prefix in prefixes:
+            limpio = limpio.replace(prefix.encode("utf-8"), b"")
+        if limpio != data:
+            path.write_bytes(limpio)
 
 
 def privacy_gate(app: Path) -> None:
@@ -493,7 +503,167 @@ def file_inventory(root: Path) -> tuple[list[dict[str, object]], int]:
     return items, total
 
 
+REQUIRED_LINUX = (
+    "DarkSupervisor", "config/runtime.json", "python/bin/python3",
+    "node/bin/node", "THIRD-PARTY-NOTICES.md",
+    "services/DarkManager/DarkManager",
+    "services/DarkTaskManager/DarkTaskManager",
+    "ui/.output/server/index.mjs", "electron/runtime/electron",
+    "electron/app/main.cjs", "electron/app/preload.js",
+    "dark_python/nucleo/dark_nucleo.py", "dark_python/voz/supervisor.py",
+)
+
+
+def copiar_linux(origen: Path, destino: Path) -> None:
+    """Copia un runtime de Linux conservando el bit de ejecución. Los enlaces a archivos se
+    materializan (el ZIP no admite enlaces) y los enlaces a carpetas se omiten."""
+    if not origen.is_dir():
+        raise FileNotFoundError(f"No se encontró la entrada requerida: {origen}")
+    for actual, carpetas, archivos in os.walk(origen, followlinks=False):
+        ruta = Path(actual)
+        carpetas[:] = sorted(c for c in carpetas if c not in OMIT_DIRS and not (ruta / c).is_symlink())
+        for nombre in sorted(archivos):
+            fuente = ruta / nombre
+            if nombre.lower().endswith(".pdb") or fuente.suffix.lower() in {".pyc", ".pyo"}:
+                continue
+            if fuente.is_symlink() and not fuente.resolve().is_file():
+                continue
+            objetivo = destino / fuente.relative_to(origen)
+            objetivo.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(fuente, objetivo)   # sigue el enlace y copia el modo
+
+
+def avisos_linux(app: Path, licencias: dict[str, list[Path]]) -> None:
+    """Índice de avisos del candidato Linux con las licencias que traen los propios runtimes."""
+    lineas = ["# Avisos de terceros — D.A.R.K. para Linux (candidato local, no para publicar)", ""]
+    for componente, archivos in licencias.items():
+        presentes = [a for a in archivos if a.is_file()]
+        if not presentes:
+            raise FileNotFoundError(f"Falta el texto de licencia de {componente}.")
+        lineas.append(f"## {componente}")
+        for archivo in presentes:
+            relativo = Path("third-party-notices") / componente.lower().replace(" ", "-").replace(".", "") / archivo.name
+            copy_file(archivo, app / relativo)
+            lineas.append(f"- [{archivo.name}]({relativo.as_posix()})")
+        lineas.append("")
+    (app / "THIRD-PARTY-NOTICES.md").write_text("\n".join(lineas), encoding="utf-8")
+
+
+def zip_linux(app: Path, archivo: Path) -> None:
+    temporal = archivo.with_name("." + archivo.name + ".tmp")
+    with zipfile.ZipFile(temporal, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as zipf:
+        for ruta in sorted(p for p in app.rglob("*") if p.is_file()):
+            info = zipfile.ZipInfo(ruta.relative_to(app).as_posix(), date_time=(2026, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            modo = 0o755 if ruta.stat().st_mode & 0o111 else 0o644
+            info.external_attr = (stat.S_IFREG | modo) << 16
+            info.create_system = 3   # Unix: el extractor lee el modo de los atributos externos
+            with ruta.open("rb") as fuente, zipf.open(info, "w", force_zip64=True) as destino:
+                shutil.copyfileobj(fuente, destino, length=1024 * 1024)
+    os.replace(temporal, archivo)
+
+
+def armar_linux(argv: list[str]) -> None:
+    """Candidato linux-x64: las mismas piezas que en Windows con sus runtimes de Linux.
+
+    Las entradas se pasan por argumento porque se construyen en Linux:
+      --python     CPython autónomo (python-build-standalone) con bin/python3
+      --site-packages  site-packages de un venv de Linux con las dependencias de dark_python
+      --dotnet     carpeta con DarkSupervisor/, DarkManager/ y DarkTaskManager/ publicados para linux-x64
+      --node       binario de Node para Linux (y su LICENSE al lado o en --node-licencia)
+      --electron   dist de Electron para Linux
+      --ui         dark_frontend/.output
+    """
+    import argparse
+    parser = argparse.ArgumentParser(prog="assemble_dark_app.py --linux")
+    for nombre in ("python", "site-packages", "dotnet", "node", "electron", "ui", "salida"):
+        parser.add_argument("--" + nombre, type=Path, required=True)
+    parser.add_argument("--node-licencia", type=Path)
+    parser.add_argument("--dotnet-licencias", type=Path, help="carpeta del runtime pack linux-x64 (LICENSE.TXT…)")
+    args = parser.parse_args(argv)
+    salida: Path = args.salida.resolve()
+    if salida.exists():
+        raise FileExistsError(f"El destino ya existe; no se sobrescribe: {salida}")
+    app = salida / "app"
+    app.mkdir(parents=True)
+
+    copiar_linux(args.python, app / "python")
+    version = sorted((app / "python" / "lib").glob("python3.*"))
+    if len(version) != 1:
+        raise FileNotFoundError("Se esperaba una sola carpeta lib/python3.* en el CPython autónomo.")
+    copiar_linux(args.site_packages, version[0] / "site-packages")
+    copiar_linux(args.dotnet / "DarkSupervisor", app)
+    copiar_linux(args.dotnet / "DarkManager", app / "services" / "DarkManager")
+    copiar_linux(args.dotnet / "DarkTaskManager", app / "services" / "DarkTaskManager")
+    copy_tree(args.ui, app / "ui" / ".output")
+    copiar_linux(args.electron, app / "electron" / "runtime")
+    for nombre in ("main.cjs", "reset.cjs", "preload.js", "package.json", "package-lock.json"):
+        copy_file(ELECTRON_APP / nombre, app / "electron" / "app" / nombre)
+    (app / "node" / "bin").mkdir(parents=True)
+    shutil.copy(args.node, app / "node" / "bin" / "node")
+    (app / "node" / "bin" / "node").chmod(0o755)
+    copy_file(dark_onnx(), app / "dark.onnx")
+    copy_tree(ROOT / "dark_python", app / "dark_python", filter_python_source=True)
+    for nombre in ("runtime.json", "runtime.schema.json", "model-profiles.json"):
+        copy_file(ROOT / "config" / nombre, app / "config" / nombre)
+
+    node_licencia = args.node_licencia or args.node.parent.parent / "LICENSE"
+    dotnet = args.dotnet_licencias
+    avisos_linux(app, {
+        "CPython": [*args.python.glob("lib/python3.*/LICENSE.txt")],
+        "Node.js": [node_licencia],
+        "Electron": [args.electron / "LICENSE", args.electron / "LICENSES.chromium.html"],
+        ".NET": [dotnet / "LICENSE.TXT", dotnet / "THIRD-PARTY-NOTICES.TXT"] if dotnet else [NODE_LICENSE.with_name("__falta__")],
+    })
+
+    missing = [relative for relative in REQUIRED_LINUX if not (app / relative).is_file()]
+    if missing:
+        raise FileNotFoundError("Faltan archivos del layout instalado: " + ", ".join(missing))
+    no_ejecutables = [r for r in REQUIRED_LINUX if r.split("/")[-1] in {"DarkSupervisor", "python3", "node", "electron", "DarkManager", "DarkTaskManager"}
+                      and not (app / r).stat().st_mode & 0o111]
+    if no_ejecutables:
+        raise PermissionError("Sin permiso de ejecución: " + ", ".join(no_ejecutables))
+
+    sanitize_ui_paths(app)
+    privacy_gate(app)
+    files, installed_bytes = file_inventory(app)
+    inventario = {
+        "schemaVersion": 1,
+        "status": "unsigned-local-candidate-not-for-release",
+        "target": "Linux x64",
+        "appVersion": "unassigned",
+        "sourceState": "local workspace at assembly time",
+        "files": len(files),
+        "installedBytes": installed_bytes,
+        "excludedUserData": True,
+        "releaseManifestCreated": False,
+        "filesSha256": files,
+    }
+    (salida / "candidate-inventory.json").write_text(json.dumps(inventario, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    archivo = salida / "dark-app-payload-candidate.zip"
+    zip_linux(app, archivo)
+    hasher = hashlib.sha256()
+    with archivo.open("rb") as flujo:
+        for trozo in iter(lambda: flujo.read(1024 * 1024), b""):
+            hasher.update(trozo)
+    resumen = {
+        "archive": archivo.name,
+        "archiveBytes": archivo.stat().st_size,
+        "archiveSha256": hasher.hexdigest(),
+        "expandedBytes": installed_bytes,
+        "fileCount": len(files),
+        "status": inventario["status"],
+        "target": "linux-x64",
+    }
+    (salida / "candidate-summary.json").write_text(json.dumps(resumen, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(resumen, ensure_ascii=False, indent=2))
+
+
 def main() -> None:
+    import sys
+    if sys.argv[1:2] == ["--linux"]:
+        armar_linux(sys.argv[2:])
+        return
     resume_candidate = OUTPUT.exists()
     app = OUTPUT / "app"
     summary_path = OUTPUT / "candidate-summary.json"

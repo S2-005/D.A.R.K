@@ -1,5 +1,8 @@
+using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using DarkSetup.Instalacion;
 
 namespace DarkSetup.Hardware;
 
@@ -25,17 +28,31 @@ public static class HardwareProbe
 
     public static HardwareProbeResult Collect(string? targetDirectory = null)
     {
-        if (!OperatingSystem.IsWindows())
-            throw new PlatformNotSupportedException("HardwareProbe requiere Windows.");
+        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
+            throw new PlatformNotSupportedException("HardwareProbe requiere Windows o Linux.");
 
         var warnings = new List<string>();
         var target = Path.GetFullPath(string.IsNullOrWhiteSpace(targetDirectory)
             ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
             : targetDirectory);
-        var operatingSystem = ReadOperatingSystem();
-        var cpu = ReadCpu(warnings);
-        var memory = ReadMemory(warnings);
-        var gpus = ReadGpus(warnings);
+        OperatingSystemInfo operatingSystem;
+        CpuInfo cpu;
+        MemoryInfo memory;
+        IReadOnlyList<GpuInfo> gpus;
+        if (OperatingSystem.IsWindows())
+        {
+            operatingSystem = ReadOperatingSystem();
+            cpu = ReadCpu(warnings);
+            memory = ReadMemory(warnings);
+            gpus = ReadGpus(warnings);
+        }
+        else
+        {
+            operatingSystem = Linux.ReadOperatingSystem();
+            cpu = Linux.ReadCpu(warnings);
+            memory = Linux.ReadMemory(warnings);
+            gpus = Linux.ReadGpus(warnings);
+        }
         var storage = ReadStorage(target, warnings);
         var maxVram = gpus.Where(gpu => gpu.DedicatedMemoryBytes.HasValue)
             .Select(gpu => gpu.DedicatedMemoryBytes!.Value).DefaultIfEmpty().Max();
@@ -134,7 +151,8 @@ public static class HardwareProbe
     {
         try
         {
-            var root = Path.GetPathRoot(target);
+            // En Linux la «unidad» es el punto de montaje que contiene la ruta (no siempre «/»).
+            var root = OperatingSystem.IsWindows() ? Path.GetPathRoot(target) : PasosInstalacion.VolumenDe(target);
             if (string.IsNullOrWhiteSpace(root)) throw new IOException("La ruta no tiene una unidad raíz.");
             var drive = new DriveInfo(root);
             if (!drive.IsReady) throw new IOException("La unidad no está disponible.");
@@ -145,6 +163,175 @@ public static class HardwareProbe
             warnings.Add($"No se pudo consultar el espacio de destino: {error.GetType().Name}.");
             return new StorageInfo(target, null, null);
         }
+    }
+
+    /// <summary>
+    /// El mismo sondeo en Linux, sin privilegios: /etc/os-release, /proc/cpuinfo y /proc/meminfo, y las GPU de
+    /// /sys/class/drm (la VRAM la da amdgpu en <c>mem_info_vram_total</c>; para NVIDIA se pregunta a nvidia-smi
+    /// si está). Lo que no se puede leer queda en null con su aviso, como en Windows.
+    /// </summary>
+    internal static class Linux
+    {
+        public static OperatingSystemInfo ReadOperatingSystem()
+        {
+            string? nombre = null, version = null;
+            try
+            {
+                foreach (var linea in File.ReadLines("/etc/os-release"))
+                {
+                    var (clave, valor) = ParClaveValor(linea, '=');
+                    if (clave == "PRETTY_NAME") nombre = valor.Trim('"');
+                    else if (clave == "VERSION_ID") version = valor.Trim('"');
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            return new OperatingSystemInfo(nombre ?? "Linux", version, Environment.OSVersion.Version.ToString(),
+                RuntimeInformation.OSArchitecture.ToString(), false);
+        }
+
+        public static CpuInfo ReadCpu(List<string> warnings, string cpuinfo = "/proc/cpuinfo")
+        {
+            string? nombre = null;
+            var nucleos = new HashSet<string>(StringComparer.Ordinal);
+            string fisico = "0";
+            try
+            {
+                foreach (var linea in File.ReadLines(cpuinfo))
+                {
+                    var (clave, valor) = ParClaveValor(linea, ':');
+                    if (clave == "model name" && nombre is null) nombre = valor;
+                    else if (clave == "physical id") fisico = valor;
+                    else if (clave == "core id") nucleos.Add(fisico + "/" + valor);
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                warnings.Add("No se pudo leer /proc/cpuinfo.");
+            }
+            if (nombre is null) warnings.Add("El identificador de CPU no está disponible.");
+            if (nucleos.Count == 0) warnings.Add("No se pudo determinar el número de núcleos físicos.");
+            return new CpuInfo(nombre, nucleos.Count > 0 ? nucleos.Count : null, Environment.ProcessorCount);
+        }
+
+        public static MemoryInfo ReadMemory(List<string> warnings, string meminfo = "/proc/meminfo")
+        {
+            ulong? total = null, disponible = null;
+            try
+            {
+                foreach (var linea in File.ReadLines(meminfo))
+                {
+                    var (clave, valor) = ParClaveValor(linea, ':');
+                    if (clave == "MemTotal") total = KilobytesABytes(valor);
+                    else if (clave == "MemAvailable") disponible = KilobytesABytes(valor);
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            if (total is null) warnings.Add("Linux no devolvió la memoria física disponible.");
+            return new MemoryInfo(total, disponible);
+        }
+
+        public static IReadOnlyList<GpuInfo> ReadGpus(List<string> warnings, string drm = "/sys/class/drm")
+        {
+            var gpus = new List<GpuInfo>();
+            var vistas = new HashSet<string>(StringComparer.Ordinal);
+            try
+            {
+                if (Directory.Exists(drm))
+                {
+                    foreach (var tarjeta in Directory.EnumerateDirectories(drm, "card*").Order(StringComparer.Ordinal))
+                    {
+                        // card0-HDMI-A-1 y similares son salidas de la misma tarjeta.
+                        if (Path.GetFileName(tarjeta).Contains('-')) continue;
+                        var dispositivo = Path.Combine(tarjeta, "device");
+                        var ranura = LeerTexto(Path.Combine(dispositivo, "uevent"))?.Split('\n')
+                            .Select(l => ParClaveValor(l, '=')).FirstOrDefault(p => p.Clave == "PCI_SLOT_NAME").Valor;
+                        if (!vistas.Add(ranura ?? tarjeta)) continue;
+                        var vendor = LeerHex(Path.Combine(dispositivo, "vendor"));
+                        var device = LeerHex(Path.Combine(dispositivo, "device"));
+                        if (vendor is null) continue;
+                        var vram = LeerTexto(Path.Combine(dispositivo, "mem_info_vram_total")) is { } v
+                                   && ulong.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out var b) ? b : (ulong?)null;
+                        gpus.Add(new GpuInfo(NombreFabricante(vendor.Value) + (device is null ? "" : $" [{device:x4}]"),
+                            vendor, device, vram, null));
+                    }
+                }
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+            {
+                warnings.Add($"No se pudo recorrer {drm}: {error.GetType().Name}.");
+            }
+            // NVIDIA (driver propietario) no publica la VRAM en sysfs: nvidia-smi da nombre y memoria.
+            var nvidia = LeerNvidiaSmi();
+            if (nvidia.Count > 0)
+            {
+                gpus.RemoveAll(g => g.VendorId == 0x10de);
+                gpus.AddRange(nvidia);
+            }
+            if (gpus.Count == 0) warnings.Add("No se detectaron adaptadores gráficos en /sys/class/drm.");
+            warnings.Add("La versión del controlador gráfico no se consulta en Linux y queda sin determinar.");
+            return gpus;
+        }
+
+        internal static IReadOnlyList<GpuInfo> InterpretarNvidiaSmi(string salida) => salida
+            .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(linea => linea.Split(',', StringSplitOptions.TrimEntries))
+            .Where(partes => partes.Length >= 2 && partes[0].Length > 0)
+            .Select(partes => new GpuInfo(partes[0], 0x10de, null,
+                ulong.TryParse(partes[1], NumberStyles.None, CultureInfo.InvariantCulture, out var mib) ? mib * 1024 * 1024 : null,
+                partes.Length >= 3 && partes[2].Length > 0 ? partes[2] : null))
+            .ToArray();
+
+        private static IReadOnlyList<GpuInfo> LeerNvidiaSmi()
+        {
+            try
+            {
+                using var proceso = Process.Start(new ProcessStartInfo("nvidia-smi",
+                    ["--query-gpu=name,memory.total,driver_version", "--format=csv,noheader,nounits"])
+                {
+                    RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false,
+                });
+                if (proceso is null) return [];
+                var salida = proceso.StandardOutput.ReadToEndAsync();
+                if (!proceso.WaitForExit(5000)) { try { proceso.Kill(); } catch (InvalidOperationException) { } return []; }
+                return proceso.ExitCode == 0 ? InterpretarNvidiaSmi(salida.Result) : [];
+            }
+            catch (Exception error) when (error is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                return [];   // Sin nvidia-smi no hay NVIDIA con driver propietario.
+            }
+        }
+
+        private static string NombreFabricante(uint vendor) => vendor switch
+        {
+            0x1002 => "AMD Radeon",
+            0x10de => "NVIDIA",
+            0x8086 => "Intel Graphics",
+            0x1af4 => "Virtio GPU",
+            0x15ad => "VMware SVGA",
+            _ => $"GPU {vendor:x4}",
+        };
+
+        private static (string Clave, string Valor) ParClaveValor(string linea, char separador)
+        {
+            var i = linea.IndexOf(separador);
+            return i < 0 ? (linea.Trim(), "") : (linea[..i].Trim(), linea[(i + 1)..].Trim());
+        }
+
+        private static ulong? KilobytesABytes(string valor)
+        {
+            var numero = valor.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
+            return ulong.TryParse(numero, NumberStyles.None, CultureInfo.InvariantCulture, out var kb) ? kb * 1024 : null;
+        }
+
+        private static string? LeerTexto(string ruta)
+        {
+            try { return File.Exists(ruta) ? File.ReadAllText(ruta).Trim() : null; }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
+        }
+
+        private static uint? LeerHex(string ruta) => LeerTexto(ruta) is { } texto
+            && uint.TryParse(texto.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? texto[2..] : texto,
+                NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var valor) ? valor : null;
     }
 
     private static IReadOnlyList<DxgiAdapter> EnumerateDxgiAdapters()

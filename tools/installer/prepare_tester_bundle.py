@@ -81,6 +81,8 @@ def main() -> int:
     parser.add_argument("--bundle", type=Path, default=DEFAULT_BUNDLE)
     parser.add_argument("--private-dir", type=Path, default=DEFAULT_PRIVATE)
     parser.add_argument("--terms", type=Path, default=ROOT / "docs/installer/CONDICIONES_TESTER_PRIVADO.md")
+    # El instalador solo acepta artefactos de su sistema: el bundle de DarkLinuxInstaller lleva linux-x64.
+    parser.add_argument("--arquitectura", choices=("win-x64", "linux-x64"), default="win-x64")
     args = parser.parse_args()
     candidate = args.candidate.resolve()
     bundle = args.bundle.resolve()
@@ -113,7 +115,7 @@ def main() -> int:
             "id": "dark-app",
             "kind": "runtime",
             "version": "tester-v1",
-            "architecture": "win-x64",
+            "architecture": args.arquitectura,
             "sourceUri": f"https://{SOURCE_HOST}/{PAYLOAD_NAME}",
             "relativePath": PAYLOAD_NAME,
             "sizeBytes": payload.stat().st_size,

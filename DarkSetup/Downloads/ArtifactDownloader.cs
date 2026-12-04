@@ -66,8 +66,8 @@ public sealed class ArtifactDownloader : IDisposable
             offset = 0;
         }
 
-        var rootDrive = Path.GetPathRoot(root);
-        if (string.IsNullOrEmpty(rootDrive) || new DriveInfo(rootDrive).AvailableFreeSpace < artifact.SizeBytes - offset)
+        // En Linux la raíz de la ruta es «/»: el espacio se mide en el punto de montaje real.
+        if (DarkSetup.Instalacion.PasosInstalacion.GetAvailableBytes(root) is not { } libre || libre < artifact.SizeBytes - offset)
             throw new IOException($"No hay espacio libre suficiente para descargar {artifact.Id}.");
 
         if (_localBundleRoot is not null)

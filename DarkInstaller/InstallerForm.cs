@@ -8,15 +8,19 @@ using System.Text;
 using DarkSetup.Downloads;
 using DarkSetup.Manifest;
 using DarkSetup;
+using DarkSetup.Instalacion;
 
 namespace DarkInstaller;
 
 internal sealed class InstallerForm : Form
 {
-    internal static readonly string TermsVersion = ReadTermsVersion();
-    internal static readonly byte[] TermsBytes = ReadEmbeddedTermsBytes();
-    internal static readonly string Terms = new UTF8Encoding(false, true).GetString(TermsBytes).TrimStart('\uFEFF');
-    internal static readonly string TermsSha256 = Convert.ToHexString(SHA256.HashData(TermsBytes)).ToLowerInvariant();
+    // Lo incrustado (manifiesto, clave, hosts, condiciones) y los pasos de instalar viven en DarkSetup.Instalacion,
+    // compartidos con la interfaz nueva y con el instalador de Linux; aquí quedan los nombres de siempre.
+    internal static readonly PaqueteInstalador Paquete = new(typeof(InstallerForm).Assembly);
+    internal static readonly string TermsVersion = Paquete.TermsVersion;
+    internal static readonly byte[] TermsBytes = Paquete.TermsBytes;
+    internal static readonly string Terms = Paquete.Terms;
+    internal static readonly string TermsSha256 = Paquete.TermsSha256;
     private readonly Letrero manifestState = new();
     private readonly ListView artifacts = new();
     private readonly TextBox installPath = new();
@@ -1230,70 +1234,11 @@ internal sealed class InstallerForm : Form
         ];
     }
 
-    internal static long? GetAvailableBytes(string path)
-    {
-        try
-        {
-            var fullPath = Path.GetFullPath(path);
-            var root = Path.GetPathRoot(fullPath);
-            if (string.IsNullOrWhiteSpace(root)) return null;
-            return new DriveInfo(root).AvailableFreeSpace;
-        }
-        catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            return null;
-        }
-    }
-
-    internal static string ReadEmbeddedPublicKey()
-    {
-        using var stream = typeof(InstallerForm).Assembly.GetManifestResourceStream("DarkInstaller.release-manifest-public.pem")
-            ?? throw new FileNotFoundException("Este paquete no incluye la clave pública de confianza para el manifiesto de lanzamiento.");
-        using var reader = new StreamReader(stream);
-        return reader.ReadToEnd();
-    }
-
-    internal static byte[] ReadReleaseManifestBytes()
-    {
-        var manifestPath = Path.Combine(AppContext.BaseDirectory, "release-manifest.signed.json");
-        if (File.Exists(manifestPath))
-            return File.ReadAllBytes(manifestPath);
-        using var stream = typeof(InstallerForm).Assembly.GetManifestResourceStream("DarkInstaller.release-manifest.signed.json")
-            ?? throw new FileNotFoundException("Este paquete no incluye un manifiesto de lanzamiento firmado.");
-        using var buffer = new MemoryStream();
-        stream.CopyTo(buffer);
-        return buffer.ToArray();
-    }
-
-    internal static string[] ReadAllowedSourceHostsLines()
-    {
-        var hostsPath = Path.Combine(AppContext.BaseDirectory, "release-source-hosts.txt");
-        if (File.Exists(hostsPath))
-            return File.ReadAllLines(hostsPath);
-        using var stream = typeof(InstallerForm).Assembly.GetManifestResourceStream("DarkInstaller.release-source-hosts.txt")
-            ?? throw new FileNotFoundException("Falta la lista de hosts HTTPS aprobados.");
-        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
-        return reader.ReadToEnd().Split(["\r\n", "\n"], StringSplitOptions.None);
-    }
-
-    internal static byte[] ReadEmbeddedTermsBytes()
-    {
-        using var stream = typeof(InstallerForm).Assembly.GetManifestResourceStream("DarkInstaller.terms.md")
-            ?? throw new FileNotFoundException("Este paquete no incluye el texto de condiciones que se debe mostrar antes de aceptar.");
-        using var buffer = new MemoryStream();
-        stream.CopyTo(buffer);
-        return buffer.ToArray();
-    }
-
-    internal static string ReadTermsVersion() => ReadAssemblyMetadata("InstallerTermsVersion") ?? "0.1-draft";
-
-    private static string? ReadAssemblyMetadata(string key) => typeof(InstallerForm).Assembly
-        .GetCustomAttributes<AssemblyMetadataAttribute>()
-        .SingleOrDefault(attribute => attribute.Key == key)?.Value;
-
-    internal static string FormatBytes(long bytes) => bytes >= 1024L * 1024 * 1024
-        ? $"{bytes / (1024d * 1024 * 1024):0.00} GB"
-        : $"{bytes / (1024d * 1024):0.0} MB";
+    internal static long? GetAvailableBytes(string path) => PasosInstalacion.GetAvailableBytes(path);
+    internal static string ReadEmbeddedPublicKey() => Paquete.LeerClavePublica();
+    internal static byte[] ReadReleaseManifestBytes() => Paquete.LeerManifiesto();
+    internal static string[] ReadAllowedSourceHostsLines() => Paquete.LeerHostsPermitidos();
+    internal static string FormatBytes(long bytes) => PasosInstalacion.FormatBytes(bytes);
 
     private IReadOnlyList<ManifestArtifact> SelectedArtifacts() => artifacts.Items
         .Cast<ListViewItem>()
@@ -1301,102 +1246,13 @@ internal sealed class InstallerForm : Form
         .Where(artifact => selectedArtifactIds.Contains(artifact.Id))
         .ToArray();
 
-    internal static IReadOnlyList<ManifestArtifact> OrderSelectedArtifacts(IEnumerable<ManifestArtifact> selected)
-    {
-        var byId = selected.ToDictionary(artifact => artifact.Id, StringComparer.Ordinal);
-        var ordered = new List<ManifestArtifact>(byId.Count);
-        var visited = new HashSet<string>(StringComparer.Ordinal);
-        void Visit(ManifestArtifact artifact)
-        {
-            if (!visited.Add(artifact.Id)) return;
-            foreach (var dependencyId in artifact.DependsOn!)
-            {
-                if (!byId.TryGetValue(dependencyId, out var dependency))
-                    throw new InvalidDataException($"{artifact.DisplayName} requiere seleccionar también {dependencyId}.");
-                Visit(dependency);
-            }
-            ordered.Add(artifact);
-        }
-        foreach (var artifact in byId.Values) Visit(artifact);
-        return ordered;
-    }
-
-    internal static long RequiredStorageBytes(IEnumerable<ManifestArtifact> selected) => selected.Sum(artifact =>
-        checked(artifact.SizeBytes + (artifact.EstimatedInstalledBytes ?? 0)));
-
-    internal static string GetDownloadRoot(string manifestDigest)
-    {
-        if (manifestDigest.Length != 64 || manifestDigest.Any(character => !Uri.IsHexDigit(character)))
-            throw new InvalidDataException("El identificador de descargas del manifiesto no es un SHA-256 válido.");
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "DARK", "setup", "downloads", manifestDigest.ToLowerInvariant());
-    }
-
-    internal static bool CanFitSelected(IEnumerable<ManifestArtifact> selected, string target, string downloadRoot)
-    {
-        if (!IsSafeInstallTarget(target, out _)) return false;
-        var artifacts = selected.ToArray();
-        var downloads = artifacts.Sum(item => item.SizeBytes);
-        var installed = artifacts.Sum(item => item.EstimatedInstalledBytes ?? 0);
-        var targetFree = GetAvailableBytes(target);
-        var downloadsFree = GetAvailableBytes(downloadRoot);
-        if (targetFree is null || downloadsFree is null) return false;
-        var targetVolume = Path.GetPathRoot(Path.GetFullPath(target));
-        var downloadsVolume = Path.GetPathRoot(Path.GetFullPath(downloadRoot));
-        return string.Equals(targetVolume, downloadsVolume, StringComparison.OrdinalIgnoreCase)
-            ? targetFree >= checked(downloads + installed)
-            : targetFree >= installed && downloadsFree >= downloads;
-    }
-
-    internal static bool IsSafeInstallTarget(string target, out string reason)
-    {
-        try
-        {
-            var fullTarget = Path.GetFullPath(target).TrimEnd(Path.DirectorySeparatorChar);
-            var volumeRoot = Path.GetPathRoot(Path.GetFullPath(target))?.TrimEnd(Path.DirectorySeparatorChar);
-            if (string.IsNullOrWhiteSpace(volumeRoot) || string.Equals(fullTarget, volumeRoot, StringComparison.OrdinalIgnoreCase))
-            {
-                reason = "No se puede instalar DARK en la raíz de una unidad.";
-                return false;
-            }
-
-            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            var protectedPaths = new[]
-            {
-                Path.Combine(localAppData, "DARK"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Temp", "DARK"),
-                Path.Combine(Path.GetTempPath(), "DARK"),
-            }.Select(path => Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar));
-            foreach (var protectedPath in protectedPaths)
-            {
-                if (PathsOverlap(fullTarget, protectedPath))
-                {
-                    reason = "Elige una carpeta fuera de las rutas de datos compartidos y temporales de DARK. "
-                        + "La aplicación y sus datos deben permanecer separados para que actualizar o desinstalar no borre tus archivos.";
-                    return false;
-                }
-            }
-
-            reason = string.Empty;
-            return true;
-        }
-        catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
-        {
-            reason = "La ruta de instalación no es válida: " + error.Message;
-            return false;
-        }
-    }
-
-    private static bool PathsOverlap(string first, string second) => IsSameOrChildPath(first, second)
-        || IsSameOrChildPath(second, first);
-
-    private static bool IsSameOrChildPath(string candidate, string parent)
-    {
-        candidate = Path.GetFullPath(candidate).TrimEnd(Path.DirectorySeparatorChar);
-        parent = Path.GetFullPath(parent).TrimEnd(Path.DirectorySeparatorChar);
-        return string.Equals(candidate, parent, StringComparison.OrdinalIgnoreCase)
-            || candidate.StartsWith(parent + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase);
-    }
+    internal static IReadOnlyList<ManifestArtifact> OrderSelectedArtifacts(IEnumerable<ManifestArtifact> selected) =>
+        PasosInstalacion.OrderSelectedArtifacts(selected);
+    internal static long RequiredStorageBytes(IEnumerable<ManifestArtifact> selected) => PasosInstalacion.RequiredStorageBytes(selected);
+    internal static string GetDownloadRoot(string manifestDigest) => PasosInstalacion.GetDownloadRoot(manifestDigest);
+    internal static bool CanFitSelected(IEnumerable<ManifestArtifact> selected, string target, string downloadRoot) =>
+        PasosInstalacion.CanFitSelected(selected, target, downloadRoot);
+    internal static bool IsSafeInstallTarget(string target, out string reason) => PasosInstalacion.IsSafeInstallTarget(target, out reason);
 
     /// <summary>
     /// Pantalla final: «Abrir D.A.R.K.» lo arranca ya (sin buscarlo en el menú ni usar la terminal) y la casilla deja
@@ -1492,132 +1348,16 @@ internal sealed class InstallerForm : Form
     }
 
     internal static string? ExtractAndInstallSafely(string archivePath, string destination, string installRoot,
-        long maximumExpandedBytes, Func<string, int>? ordenDeEntrada = null, Action<string, long>? alExtraer = null)
-    {
-        var fullDestination = Path.GetFullPath(destination);
-        var fullRoot = Path.GetFullPath(installRoot);
-        var staging = fullDestination + ".installing-" + Guid.NewGuid().ToString("N");
-        var backup = fullDestination + ".previous-" + DateTime.UtcNow.ToString("yyyyMMddHHmmss")
-            + "-" + Guid.NewGuid().ToString("N");
-        var isAppRoot = string.Equals(fullDestination.TrimEnd(Path.DirectorySeparatorChar),
-            fullRoot.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase);
+        long maximumExpandedBytes, Func<string, int>? ordenDeEntrada = null, Action<string, long>? alExtraer = null) =>
+        PasosInstalacion.ExtractAndInstallSafely(archivePath, destination, installRoot, maximumExpandedBytes, ordenDeEntrada, alExtraer);
 
-        if (File.Exists(fullDestination))
-            throw new IOException("La ruta de instalación ya está ocupada por un archivo.");
-        if (Directory.Exists(fullDestination) && (File.GetAttributes(fullDestination) & FileAttributes.ReparsePoint) != 0)
-            throw new InvalidDataException("La carpeta de instalación es un punto de reanálisis.");
+    internal static Task SaveTermsAcceptanceAsync(IReadOnlyList<ManifestArtifact> selected, string manifestSha256,
+        IReadOnlySet<string> reviewedLicenseArtifactIds) =>
+        PasosInstalacion.SaveTermsAcceptanceAsync(Paquete, selected, manifestSha256, reviewedLicenseArtifactIds);
 
-        ZipExtractor.ExtractSafely(archivePath, staging, maximumExpandedBytes, ordenDeEntrada, alExtraer);
-        var extractedRoot = staging;
-        if (isAppRoot && (!File.Exists(Path.Combine(extractedRoot, "DarkSupervisor.exe"))
-            || !File.Exists(Path.Combine(extractedRoot, "config", "runtime.json"))))
-        {
-            Directory.Delete(staging, recursive: true);
-            throw new InvalidDataException("El ZIP no contiene un layout instalable de D.A.R.K.");
-        }
-
-        var hadExistingInstall = Directory.Exists(fullDestination);
-        if (hadExistingInstall)
-        {
-            var existingIsApp = isAppRoot && File.Exists(Path.Combine(fullDestination, "DarkSupervisor.exe"))
-                && File.Exists(Path.Combine(fullDestination, "config", "runtime.json"));
-            var existingIsEmpty = !Directory.EnumerateFileSystemEntries(fullDestination).Any();
-            if (!existingIsApp && !existingIsEmpty)
-            {
-                Directory.Delete(staging, recursive: true);
-                throw new IOException("La carpeta elegida ya contiene archivos ajenos a DARK; no se sobrescribió.");
-            }
-            if (existingIsApp) EnsureInstalledAppIsStopped(fullDestination);
-            if (existingIsEmpty) Directory.Delete(fullDestination);
-            else Directory.Move(fullDestination, backup);
-        }
-
-        try
-        {
-            Directory.Move(staging, fullDestination);
-        }
-        catch
-        {
-            if (!Directory.Exists(fullDestination) && Directory.Exists(backup))
-                Directory.Move(backup, fullDestination);
-            if (Directory.Exists(staging)) Directory.Delete(staging, recursive: true);
-            throw;
-        }
-        return Directory.Exists(backup) ? backup : null;
-    }
-
-    private static void EnsureInstalledAppIsStopped(string installRoot) =>
-        InstalledProcesses.EnsureStopped(installRoot, "actualizar su carpeta de aplicación");
-
-    internal static async Task SaveTermsAcceptanceAsync(IReadOnlyList<ManifestArtifact> selected, string manifestSha256,
-        IReadOnlySet<string> reviewedLicenseArtifactIds)
-    {
-        var directory = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DARK", "setup");
-        Directory.CreateDirectory(directory);
-        var path = Path.Combine(directory, "terms-acceptance.json");
-        var temporary = path + ".tmp";
-        var record = new
-        {
-            schemaVersion = 1,
-            termsVersion = TermsVersion,
-            termsSha256 = TermsSha256,
-            manifestSha256,
-            acceptedAtUtc = DateTimeOffset.UtcNow,
-            selectedComponents = selected.Select(artifact => new
-            {
-                artifact.Id, artifact.Version, artifact.LicenseId, artifact.LicenseUri,
-                licenseLinkOpened = reviewedLicenseArtifactIds.Contains(artifact.Id),
-            }).ToArray(),
-            reviewedLicenseComponentIds = selected.Where(artifact => reviewedLicenseArtifactIds.Contains(artifact.Id))
-                .Select(artifact => artifact.Id).ToArray(),
-        };
-        await File.WriteAllTextAsync(temporary, System.Text.Json.JsonSerializer.Serialize(record));
-        File.Move(temporary, path, overwrite: true);
-    }
-
-    internal static string DescribeAction(string action) => action switch
-    {
-        "extractZip" => "Extraer ZIP",
-        "runInstaller" => "Ejecutar instalador",
-        _ => "Guardar archivo",
-    };
-
-    internal static Process? StartExternalSetup(string path) => Process.Start(new ProcessStartInfo(path)
-    {
-        UseShellExecute = true,
-        WorkingDirectory = Path.GetDirectoryName(path)!,
-    });
-
-    internal static string ResolveContainedPath(string root, string relative)
-    {
-        if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative)
-            || relative.Contains(':') || relative.Contains('\0'))
-            throw new InvalidDataException("La ruta de instalación no es relativa ni segura.");
-        var fullRoot = Path.GetFullPath(root);
-        var target = Path.GetFullPath(Path.Combine(fullRoot, relative.Replace('/', Path.DirectorySeparatorChar)));
-        if (string.Equals(target, fullRoot, StringComparison.OrdinalIgnoreCase)) return target;
-        var prefix = Path.EndsInDirectorySeparator(fullRoot) ? fullRoot : fullRoot + Path.DirectorySeparatorChar;
-        if (!target.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("La ruta solicitada sale de la carpeta de instalación.");
-        return target;
-    }
-
-    private static void EnsureNoReparsePath(string root, string target)
-    {
-        var fullRoot = Path.GetFullPath(root);
-        if (Directory.Exists(fullRoot) && (File.GetAttributes(fullRoot) & FileAttributes.ReparsePoint) != 0)
-            throw new InvalidDataException("La carpeta de destino es un punto de reanálisis.");
-        var relativeParent = Path.GetRelativePath(fullRoot, Path.GetDirectoryName(target)!);
-        var current = fullRoot;
-        foreach (var segment in relativeParent.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
-        {
-            current = Path.Combine(current, segment);
-            if (Directory.Exists(current) && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
-                throw new InvalidDataException("La extracción atraviesa un punto de reanálisis.");
-        }
-        if (File.Exists(target) && (File.GetAttributes(target) & FileAttributes.ReparsePoint) != 0)
-            throw new InvalidDataException("El archivo destino es un punto de reanálisis.");
-    }
+    internal static string DescribeAction(string action) => PasosInstalacion.DescribeAction(action);
+    internal static Process? StartExternalSetup(string path) => PasosInstalacion.StartExternalSetup(path);
+    internal static string ResolveContainedPath(string root, string relative) => PasosInstalacion.ResolveContainedPath(root, relative);
 }
 
 internal static class Palette

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Security;
+using DarkSetup.Instalacion;
 using Microsoft.Win32;
 
 namespace DarkInstaller;
@@ -56,9 +57,6 @@ internal static class UninstallManager
             ? throw new InvalidDataException("El registro no contiene una carpeta de instalación válida.")
             : Path.GetFullPath(path);
     }
-
-    /// <summary>Lo que se va a quitar: la carpeta de la aplicación y las copias de versiones anteriores.</summary>
-    internal sealed record PlanDesinstalacion(string InstallRoot, IReadOnlyList<string> Anteriores);
 
     /// <summary>Lee el registro y comprueba que lo registrado es una instalación de D.A.R.K.; no toca nada.</summary>
     internal static PlanDesinstalacion Preparar()
@@ -179,7 +177,7 @@ internal static class UninstallManager
         || IsSameOrChildPath(second, first);
 
     private static void EnsureInstalledAppIsStopped(string installRoot) =>
-        InstalledProcesses.EnsureStopped(installRoot, "desinstalarlo");
+        ProcesosInstalados.EnsureStopped(installRoot, "desinstalarlo");
 
     private static void RemoveFolderWithRetries(string path)
     {

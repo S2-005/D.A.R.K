@@ -38,9 +38,10 @@ public static class ZipExtractor
                     throw new InvalidDataException("La ruta ZIP sale del destino permitido.");
                 if (normalized.EndsWith('/')) { Directory.CreateDirectory(outputPath); continue; }
                 Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
-                using var input = entry.Open();
-                using var output = new FileStream(outputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                CopyBounded(input, output, maximumExpandedBytes, ref copied);
+                using (var input = entry.Open())
+                using (var output = new FileStream(outputPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    CopyBounded(input, output, maximumExpandedBytes, ref copied);
+                if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(outputPath, ModoUnix(entry.ExternalAttributes));
                 alExtraer?.Invoke(relative, entry.Length);
             }
             if (Directory.Exists(destination) || File.Exists(destination))
@@ -52,6 +53,19 @@ public static class ZipExtractor
             if (Directory.Exists(temporary)) Directory.Delete(temporary, recursive: true);
             throw;
         }
+    }
+
+    /// <summary>
+    /// En Linux solo se respeta si el archivo es ejecutable (el payload marca así el Supervisor, python3, node,
+    /// electron…): 0755 o 0644. Nunca setuid/setgid ni permisos de escritura para otros, venga lo que venga en el ZIP.
+    /// </summary>
+    public static UnixFileMode ModoUnix(int atributosExternos)
+    {
+        var ejecutable = ((atributosExternos >> 16) & 0b001_001_001) != 0;
+        var lectura = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.OtherRead;
+        return ejecutable
+            ? lectura | UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute
+            : lectura;
     }
 
     public static void CopyBounded(Stream input, Stream output, long maximumBytes, ref long copiedBytes)

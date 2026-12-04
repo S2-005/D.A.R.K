@@ -91,7 +91,7 @@ try
         ?? Path.Combine(root, "DarkManager", "DarkTaskManager", "bin", "Debug", "net10.0", Exe("DarkTaskManager"));
     var manager = StartManager("DarkManager", managerExecutable);
     var taskManager = StartManager("DarkTaskManager", taskManagerExecutable);
-    if (!await WaitForHttp(managerUrl.TrimEnd('/') + "/status", manager,
+    if (!await WaitForHttp(managerUrl.TrimEnd('/') + "/health", manager,
             TimeSpan.FromSeconds(30), shutdown.Token))
         throw new InvalidOperationException($"DarkManager no respondió en {managerUrl}.");
     if (!await WaitForHttp(taskManagerUrl.TrimEnd('/') + "/tasks", taskManager,

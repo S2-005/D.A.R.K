@@ -84,31 +84,58 @@ void Log(string mensaje)
 
 var httpClient = new HttpClient();
 
-app.MapGet("/status", async () =>
+// === Ollama es opcional ===
+// Sin Ollama, D.A.R.K. trabaja con los proveedores por API. /status no puede esperar a Ollama: en Windows
+// conectar a un puerto cerrado de localhost tarda ~2 s por dirección (::1 y 127.0.0.1), y el Supervisor
+// (2 s por intento) y el Núcleo (1 s en esta_vivo) daban al Manager por muerto. Una tarea de fondo mantiene
+// una foto de Ollama y /status la lee al instante.
+var ollamaPsClient = new HttpClient { Timeout = TimeSpan.FromSeconds(3) };
+var fotoOllama = new FotoOllama(false, new List<OllamaModel>());
+bool? ollamaRespondia = null;
+
+async Task RefrescarOllamaAsync()
+{
+    try
+    {
+        var respuesta = await ollamaPsClient.GetStringAsync($"{OLLAMA_URL}/api/ps");
+        var data = JsonSerializer.Deserialize<OllamaPsResponse>(respuesta,
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+        fotoOllama = new FotoOllama(true, data?.Models ?? new List<OllamaModel>());
+        if (ollamaRespondia != true)
+            Log($"INFO: Ollama disponible en {OLLAMA_URL} ({fotoOllama.Modelos.Count} modelo(s) activo(s)).");
+        ollamaRespondia = true;
+    }
+    catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+    {
+        fotoOllama = new FotoOllama(false, new List<OllamaModel>());
+        if (ollamaRespondia != false)
+            Log($"INFO: Ollama no responde en {OLLAMA_URL} ({ex.GetType().Name}). D.A.R.K. sigue con los proveedores por API.");
+        ollamaRespondia = false;
+    }
+}
+
+async Task VigilarOllamaAsync(CancellationToken parar)
+{
+    while (!parar.IsCancellationRequested)
+    {
+        await RefrescarOllamaAsync();
+        try { await Task.Delay(fotoOllama.Disponible ? TimeSpan.FromSeconds(3) : TimeSpan.FromSeconds(10), parar); }
+        catch (TaskCanceledException) { break; }
+    }
+}
+
+// Vida del proceso: no depende de Ollama ni de sensores; es lo que espera el Supervisor.
+app.MapGet("/health", () => Results.Ok(new { ok = true }));
+
+app.MapGet("/status", () =>
 {
     var ramDisponibleMB = equipo.RamDisponibleMB();
 
-    List<OllamaModel> modelosActivos;
-    bool ollamaDisponible;
-    try
-    {
-        modelosActivos = await ObtenerModelosActivosDeOllama();
-        ollamaDisponible = true;
-        Log($"DEBUG: Ollama devolvió {modelosActivos.Count} modelo(s) activo(s)");
-        foreach (var m in modelosActivos)
-        {
-            Log($"DEBUG: Modelo Ollama: '{m.Name}' ({m.Size / (1024*1024)}MB)");
-        }
-    }
-    catch (Exception ex)
-    {
-        Log($"WARN: no se pudo consultar Ollama en /status: {ex.GetType().Name} - {ex.Message}");
-        modelosActivos = new List<OllamaModel>();
-        ollamaDisponible = false;
-    }
+    var foto = fotoOllama;
+    var modelosActivos = foto.Modelos;
+    var ollamaDisponible = foto.Disponible;
 
     var ramUsadaPorModelos = SumarRamEstimada(modelosActivos);
-    Log($"DEBUG: RAM usada por modelos calculada: {ramUsadaPorModelos}MB");
 
     var cpuUsoPct = equipo.UsoCpuPct();
     var cpuTempC = equipo.TemperaturaCpuC();
@@ -194,6 +221,7 @@ app.MapPost("/unload/{modelo}", async (string modelo) =>
 app.Lifetime.ApplicationStarted.Register(() =>
 {
     Task.Run(equipo.IniciarSensores);
+    Task.Run(() => VigilarOllamaAsync(app.Lifetime.ApplicationStopping));
 });
 
 app.Lifetime.ApplicationStopping.Register(equipo.Cerrar);
@@ -676,6 +704,7 @@ record OllamaModel
     public long Size { get; init; } = 0;
 }
 
+record FotoOllama(bool Disponible, List<OllamaModel> Modelos);
 record OllamaPsResponse
 {
     public List<OllamaModel> Models { get; init; } = new();

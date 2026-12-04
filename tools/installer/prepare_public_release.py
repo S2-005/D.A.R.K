@@ -191,6 +191,8 @@ def main() -> int:
             "dotnet", "publish", str(ROOT / "DarkInstaller/DarkInstaller.csproj"),
             "-c", "Release",
             "-o", str(publish_dir),
+            # Sin esto el .exe público lleva la ruta del .pdb con la carpeta del usuario que compila.
+            f"-p:PathMap={ROOT}=/_/",
             f"-p:InstallerManifestFile={manifest_path}",
             f"-p:InstallerManifestPublicKeyFile={public_key_path}",
             f"-p:InstallerSourceHostsFile={hosts_path}",

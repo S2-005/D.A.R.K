@@ -392,20 +392,45 @@ class TestInicioAutomatico(unittest.TestCase):
         (self.raiz / "DarkSupervisor").write_bytes(b"\x7fELF")
         self.assertIsInstance(crear_inicio_automatico(self.raiz, sistema="linux"), InicioLinux)
 
-    def test_linux_escribe_y_borra_la_entrada_xdg(self):
+    @unittest.skipIf(os.name == "nt", "los enlaces de systemd son simbólicos; Windows pide permiso")
+    def test_linux_activa_y_retira_el_servicio_de_usuario(self):
         supervisor = self.raiz / "DarkSupervisor"
         supervisor.write_bytes(b"\x7fELF")
-        inicio = InicioLinux(supervisor, {"XDG_CONFIG_HOME": str(self.config)})
+        recargas = []
+        inicio = InicioLinux(supervisor, {"XDG_CONFIG_HOME": str(self.config)},
+                             recargar=lambda: recargas.append(1))
         self.assertTrue(inicio.disponible)
         self.assertFalse(inicio.activo())
         inicio.fijar(True)
-        texto = (self.config / "autostart" / "dark.desktop").read_text(encoding="utf-8")
-        self.assertIn("[Desktop Entry]", texto)
-        self.assertIn(f'Exec="{supervisor}"'.replace("\\", "\\\\"), texto)  # con comillas: hay espacios
+        unidad = self.config / "systemd" / "user" / "dark.service"
+        enlace = self.config / "systemd" / "user" / "graphical-session.target.wants" / "dark.service"
+        texto = unidad.read_text(encoding="utf-8")
+        self.assertIn(f'ExecStart="{supervisor}"\n', texto)  # con comillas: hay espacios
+        self.assertIn("KillMode=mixed\n", texto)
+        self.assertIn("Restart=on-failure\n", texto)
+        self.assertIn("WantedBy=graphical-session.target\n", texto)
+        self.assertEqual(os.readlink(enlace), os.path.join("..", "dark.service"))
         self.assertTrue(inicio.activo())
         inicio.fijar(False)
+        self.assertFalse(unidad.exists() or enlace.is_symlink())
         self.assertFalse(inicio.activo())
         inicio.fijar(False)  # apagar dos veces no falla
+        self.assertEqual(len(recargas), 3)  # systemd se entera de cada cambio
+
+    @unittest.skipIf(os.name == "nt", "los enlaces de systemd son simbólicos; Windows pide permiso")
+    def test_linux_retira_la_entrada_xdg_anterior_y_escapa_la_ruta(self):
+        supervisor = self.raiz / "50% $HOME" / "DarkSupervisor"
+        supervisor.parent.mkdir()
+        supervisor.write_bytes(b"\x7fELF")
+        anterior = self.config / "autostart" / "dark.desktop"
+        anterior.parent.mkdir(parents=True)
+        anterior.write_text("[Desktop Entry]\n", encoding="utf-8")
+        inicio = InicioLinux(supervisor, {"XDG_CONFIG_HOME": str(self.config)}, recargar=lambda: None)
+        inicio.fijar(True)
+        self.assertFalse(anterior.exists())  # no arranca dos veces
+        texto = inicio.unidad.read_text(encoding="utf-8")
+        self.assertIn("50%% $$HOME", texto)  # para systemd, % y $ son especificadores
+        self.assertTrue(inicio.activo())
 
 
 # --------------------------------------------------------------- frontera

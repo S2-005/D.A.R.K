@@ -539,22 +539,43 @@ class PlataformaLinux:
             raise ErrorPlataforma("La clave local no abre estos datos.") from error
 
 
+def _recargar_systemd() -> None:
+    """Avisa al systemd del usuario de que cambiaron sus unidades; sin él no pasa nada."""
+    try:
+        subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 class InicioLinux:
-    """«Abrir D.A.R.K. al encender el equipo» en Linux: una entrada de autoarranque XDG.
+    """«Abrir D.A.R.K. al encender el equipo» en Linux: un servicio de usuario de systemd.
 
     Es el gemelo de `centro/inicio_windows.py` (misma forma: `disponible`,
     `activo()`, `fijar()`), solo para este usuario y sin permisos de
-    administrador. Hyprland, GNOME y KDE leen `~/.config/autostart/*.desktop`.
+    administrador. La unidad arranca el Supervisor cuando empieza la sesión
+    gráfica (`graphical-session.target`: GNOME y KDE lo activan solos; en
+    Hyprland lo activa uwsm), lo reinicia si cae, deja su registro en journald
+    y al detenerse cierra todo lo que el Supervisor lanzó (su cgroup), que es lo
+    que en Windows hace el Job Object. Activarla es lo mismo que
+    `systemctl --user enable`: la unidad más su enlace en `<objetivo>.wants/`.
     """
 
-    NOMBRE_ARCHIVO = "dark.desktop"
+    NOMBRE_SERVICIO = "dark.service"
+    OBJETIVO = "graphical-session.target"
+    #: La entrada XDG que se usaba antes; se retira para no arrancar dos veces.
+    AUTOARRANQUE_ANTERIOR = "dark.desktop"
 
-    def __init__(self, supervisor: Path, entorno: Mapping[str, str] | None = None) -> None:
+    def __init__(self, supervisor: Path, entorno: Mapping[str, str] | None = None,
+                 recargar: Callable[[], None] | None = None) -> None:
         self.supervisor = Path(supervisor)
         entorno = os.environ if entorno is None else entorno
-        base = entorno.get("XDG_CONFIG_HOME") or os.path.join(
-            entorno.get("HOME") or os.path.expanduser("~"), ".config")
-        self.archivo = Path(base) / "autostart" / self.NOMBRE_ARCHIVO
+        base = Path(entorno.get("XDG_CONFIG_HOME") or os.path.join(
+            entorno.get("HOME") or os.path.expanduser("~"), ".config"))
+        carpeta = base / "systemd" / "user"
+        self.unidad = carpeta / self.NOMBRE_SERVICIO
+        self.enlace = carpeta / f"{self.OBJETIVO}.wants" / self.NOMBRE_SERVICIO
+        self._anterior = base / "autostart" / self.AUTOARRANQUE_ANTERIOR
+        self._recargar = recargar or _recargar_systemd
 
     @property
     def disponible(self) -> bool:
@@ -562,26 +583,51 @@ class InicioLinux:
 
     def activo(self) -> bool:
         try:
-            return f"Exec={self._exec()}" in self.archivo.read_text(encoding="utf-8")
+            texto = self.unidad.read_text(encoding="utf-8")
         except OSError:
             return False
+        return self.enlace.exists() and f"ExecStart={self._exec_start()}\n" in texto
 
-    def _exec(self) -> str:
-        # Comillas dobles según la especificación de Desktop Entry: la ruta puede llevar espacios.
-        return '"' + str(self.supervisor).replace("\\", "\\\\").replace('"', '\\"') + '"'
+    def _exec_start(self) -> str:
+        # Comillas dobles como en systemd.syntax (la ruta puede llevar espacios); `%` y `$`
+        # son especificadores y variables para systemd, así que se doblan.
+        ruta = (str(self.supervisor).replace("\\", "\\\\").replace('"', '\\"')
+                .replace("%", "%%").replace("$", "$$"))
+        return f'"{ruta}"'
+
+    def texto_unidad(self) -> str:
+        return (
+            "[Unit]\n"
+            "Description=D.A.R.K.\n"
+            f"PartOf={self.OBJETIVO}\n"
+            f"After={self.OBJETIVO}\n"
+            # Si cae tres veces en dos minutos, systemd deja de insistir.
+            "StartLimitIntervalSec=120\n"
+            "StartLimitBurst=3\n"
+            "\n"
+            "[Service]\n"
+            "Type=simple\n"
+            f"ExecStart={self._exec_start()}\n"
+            # SIGTERM solo al Supervisor, que cierra en orden; lo que quede recibe SIGKILL.
+            "KillMode=mixed\n"
+            "TimeoutStopSec=20\n"
+            "Restart=on-failure\n"
+            "RestartSec=5\n"
+            "\n"
+            "[Install]\n"
+            f"WantedBy={self.OBJETIVO}\n")
 
     def fijar(self, activo: bool) -> None:
-        if not activo:
+        for archivo in ((self._anterior,) if activo else (self.enlace, self.unidad, self._anterior)):
             try:
-                self.archivo.unlink()
+                archivo.unlink()
             except FileNotFoundError:
                 pass
-            return
-        self.archivo.parent.mkdir(parents=True, exist_ok=True)
-        self.archivo.write_text(
-            "[Desktop Entry]\n"
-            "Type=Application\n"
-            "Name=D.A.R.K.\n"
-            f"Exec={self._exec()}\n"
-            "X-GNOME-Autostart-enabled=true\n",
-            encoding="utf-8")
+        if activo:
+            self.unidad.parent.mkdir(parents=True, exist_ok=True)
+            self.unidad.write_text(self.texto_unidad(), encoding="utf-8")
+            self.enlace.parent.mkdir(parents=True, exist_ok=True)
+            if self.enlace.is_symlink() or self.enlace.exists():
+                self.enlace.unlink()
+            self.enlace.symlink_to(Path("..") / self.NOMBRE_SERVICIO)
+        self._recargar()

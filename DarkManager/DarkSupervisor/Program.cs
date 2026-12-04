@@ -40,7 +40,7 @@ if (userDataRoot is not null)
         supervisorLog = null;
     }
 }
-else
+else if (OperatingSystem.IsWindows())
 {
     NativeMethods.AttachConsole(NativeMethods.AttachParentProcess);
 }
@@ -71,6 +71,13 @@ ConsoleCancelEventHandler cancelHandler = (_, eventArgs) =>
     shutdown.Cancel();
 };
 Console.CancelKeyPress += cancelHandler;
+// systemd detiene el servicio con SIGTERM (KillMode=mixed: solo a este proceso); se cierra
+// en orden igual que con Ctrl+C y el resto del cgroup solo recibe SIGKILL si se agota el plazo.
+using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, context =>
+{
+    context.Cancel = true;
+    shutdown.Cancel();
+});
 
 try
 {
@@ -79,9 +86,9 @@ try
     EnsureEndpointFree(taskManagerUrl, "DarkTaskManager");
 
     var managerExecutable = installedLayout?.ManagerExecutable
-        ?? Path.Combine(root, "DarkManager", "DarkManager", "bin", "Debug", "net10.0", "DarkManager.exe");
+        ?? Path.Combine(root, "DarkManager", "DarkManager", "bin", "Debug", "net10.0", Exe("DarkManager"));
     var taskManagerExecutable = installedLayout?.TaskManagerExecutable
-        ?? Path.Combine(root, "DarkManager", "DarkTaskManager", "bin", "Debug", "net10.0", "DarkTaskManager.exe");
+        ?? Path.Combine(root, "DarkManager", "DarkTaskManager", "bin", "Debug", "net10.0", Exe("DarkTaskManager"));
     var manager = StartManager("DarkManager", managerExecutable);
     var taskManager = StartManager("DarkTaskManager", taskManagerExecutable);
     if (!await WaitForHttp(managerUrl.TrimEnd('/') + "/status", manager,
@@ -145,7 +152,7 @@ try
     if (await WaitForHttp(uiUrl, frontend, TimeSpan.FromSeconds(60), shutdown.Token))
     {
         var electron = installedLayout?.ElectronExecutable
-            ?? Path.Combine(electronDir, "node_modules", "electron", "dist", "electron.exe");
+            ?? Path.Combine(electronDir, "node_modules", "electron", "dist", Exe("electron"));
         if (File.Exists(electron))
         {
             var electronEnvironment = new Dictionary<string, string>(commonEnvironment)
@@ -188,11 +195,14 @@ catch (Exception error)
     Environment.ExitCode = 1;
     if (installedLayout is not null)
     {
-        // Sin consola, un fallo al abrir sería invisible: se avisa con una ventana normal de Windows.
-        NativeMethods.MessageBoxW(IntPtr.Zero,
-            "D.A.R.K. no pudo abrirse.\n\n" + error.Message
-                + (supervisorLog is null ? "" : "\n\nDetalles en:\n" + supervisorLog),
-            "D.A.R.K.", 0x10 /* MB_ICONERROR */);
+        // Sin consola, un fallo al abrir sería invisible: se avisa con una ventana normal de Windows
+        // o, en Linux, con una notificación del escritorio.
+        var aviso = "D.A.R.K. no pudo abrirse.\n\n" + error.Message
+            + (supervisorLog is null ? "" : "\n\nDetalles en:\n" + supervisorLog);
+        if (OperatingSystem.IsWindows())
+            NativeMethods.MessageBoxW(IntPtr.Zero, aviso, "D.A.R.K.", 0x10 /* MB_ICONERROR */);
+        else
+            AvisarEnEscritorio(aviso);
     }
 }
 finally
@@ -205,7 +215,16 @@ finally
 
 ManagedProcess StartManager(string name, string executable)
 {
-    if (!File.Exists(executable))
+    var fileName = executable;
+    IReadOnlyList<string> arguments = [];
+    // Compilado desde Windows no hay lanzador nativo para Linux, solo la .dll: la abre `dotnet`.
+    var library = Path.ChangeExtension(executable, ".dll");
+    if (!File.Exists(executable) && !OperatingSystem.IsWindows() && File.Exists(library))
+    {
+        fileName = "dotnet";
+        arguments = [library];
+    }
+    else if (!File.Exists(executable))
         throw new FileNotFoundException($"No se encontró {name}. Compile primero el proyecto .NET.", executable);
     var environment = new Dictionary<string, string> { ["DARK_RUNTIME_CONFIG"] = configPath };
     if (userDataRoot is not null)
@@ -213,7 +232,7 @@ ManagedProcess StartManager(string name, string executable)
         environment["DARK_USER_DATA_DIR"] = Path.Combine(userDataRoot, "data");
         environment["DARK_USER_LOG_DIR"] = Path.Combine(userDataRoot, "logs");
     }
-    var process = Start(name, executable, Path.GetDirectoryName(executable)!, [], environment);
+    var process = Start(name, fileName, Path.GetDirectoryName(executable)!, arguments, environment);
     processes.Add(process);
     return process;
 }
@@ -366,8 +385,27 @@ static ManagedProcess Start(string name, string fileName, string workingDirector
 static ManagedProcess StartShellCommand(string name, string command, string workingDirectory,
     IReadOnlyDictionary<string, string>? environment = null)
 {
+    if (!OperatingSystem.IsWindows())
+        return Start(name, "/bin/sh", workingDirectory, ["-c", command], environment);
     var commandInterpreter = Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe";
     return Start(name, commandInterpreter, workingDirectory, ["/d", "/s", "/c", command], environment);
+}
+
+/// <summary>Nombre del ejecutable en este sistema: con .exe en Windows, sin extensión en Linux.</summary>
+static string Exe(string name) => OperatingSystem.IsWindows() ? name + ".exe" : name;
+
+/// <summary>Aviso de escritorio en Linux (notify-send, de libnotify); sin él queda solo el registro.</summary>
+static void AvisarEnEscritorio(string mensaje)
+{
+    try
+    {
+        var info = new ProcessStartInfo("notify-send") { UseShellExecute = false };
+        foreach (var argumento in new[] { "--urgency=critical", "--app-name=D.A.R.K.", "D.A.R.K.", mensaje })
+            info.ArgumentList.Add(argumento);
+        using var aviso = Process.Start(info);
+        aviso?.WaitForExit(5000);
+    }
+    catch (System.ComponentModel.Win32Exception) { }
 }
 
 static string RequiredUrl(JsonElement services, string service)
@@ -381,12 +419,18 @@ static string RequiredUrl(JsonElement services, string service)
 
 static string ResolvePython(string root)
 {
-    var privateRuntime = Path.Combine(root, "python", "python.exe");
-    var virtualEnvironment = Path.Combine(root, ".venv", "Scripts", "python.exe");
+    var windows = OperatingSystem.IsWindows();
+    var privateRuntime = windows
+        ? Path.Combine(root, "python", "python.exe")
+        : Path.Combine(root, "python", "bin", "python3");
+    var virtualEnvironment = windows
+        ? Path.Combine(root, ".venv", "Scripts", "python.exe")
+        : Path.Combine(root, ".venv", "bin", "python");
+    var systemPython = windows ? "python" : "python3";
     var candidates = (File.Exists(privateRuntime)
             ? new[] { privateRuntime }
-            : new[] { virtualEnvironment, "python" })
-        .Where(candidate => candidate == "python" || File.Exists(candidate))
+            : new[] { virtualEnvironment, systemPython })
+        .Where(candidate => candidate == systemPython || File.Exists(candidate))
         .Distinct(StringComparer.OrdinalIgnoreCase);
     var failures = new List<string>();
     foreach (var candidate in candidates)
@@ -510,8 +554,10 @@ static class ProcessJob
 {
     private static readonly IntPtr Handle = Create();
 
+    // En Linux no hace falta: systemd cierra todo el cgroup del servicio al detenerlo.
     private static IntPtr Create()
     {
+        if (!OperatingSystem.IsWindows()) return IntPtr.Zero;
         try
         {
             var job = CreateJobObject(IntPtr.Zero, null);
@@ -640,17 +686,22 @@ sealed record InstalledRuntimeLayout(
     {
         var services = Path.Combine(root, "services");
         var ui = Path.Combine(root, "ui");
-        var python = Path.Combine(root, "python", "python.exe");
+        // Mismo layout en los dos sistemas; cambian los nombres de los ejecutables y, en Linux,
+        // Python y Node llevan su carpeta bin/ como en sus distribuciones oficiales.
+        var windows = OperatingSystem.IsWindows();
+        var python = windows
+            ? Path.Combine(root, "python", "python.exe")
+            : Path.Combine(root, "python", "bin", "python3");
         if (!Directory.Exists(services) && !Directory.Exists(ui) && !File.Exists(python))
             return null;
 
         var layout = new InstalledRuntimeLayout(
             python,
-            Path.Combine(services, "DarkManager", "DarkManager.exe"),
-            Path.Combine(services, "DarkTaskManager", "DarkTaskManager.exe"),
-            Path.Combine(root, "node", "node.exe"),
+            Path.Combine(services, "DarkManager", windows ? "DarkManager.exe" : "DarkManager"),
+            Path.Combine(services, "DarkTaskManager", windows ? "DarkTaskManager.exe" : "DarkTaskManager"),
+            windows ? Path.Combine(root, "node", "node.exe") : Path.Combine(root, "node", "bin", "node"),
             Path.Combine(ui, ".output"),
-            Path.Combine(root, "electron", "runtime", "electron.exe"),
+            Path.Combine(root, "electron", "runtime", windows ? "electron.exe" : "electron"),
             Path.Combine(root, "electron", "app"));
         var requiredFiles = new[]
         {

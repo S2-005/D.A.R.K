@@ -84,12 +84,15 @@ class TestMemoria(Base):
         return SeccionMemoria(self.prefs, abrir, lambda: self.base / "rec", exp, lambda: integrada, lambda: AHORA)
 
     def test_encendida_por_defecto_y_el_interruptor_la_apaga(self):
-        m = self.seccion()
+        m = self.seccion(integrada=True)
         interruptor = next(b for b in m.bloques() if b["tipo"] == "interruptor")
         self.assertTrue(interruptor["valor"])
         m.operar("memoria_alternar", {"activa": False})
         self.assertFalse(self.prefs.obtener("ajustes.memoriaActiva"))
         self.assertFalse(next(b for b in m.bloques() if b["tipo"] == "interruptor")["valor"])
+
+    def test_sin_conectar_no_ofrece_un_interruptor_que_no_hace_nada(self):
+        self.assertNotIn("interruptor", self.tipos(self.seccion().bloques()))
 
     def test_el_interruptor_exige_un_booleano(self):
         for malo in (None, "true", 1):
@@ -391,6 +394,39 @@ class TestPrivacidad(Base):
         self.assertNotIn(casa, json.dumps(r))
         self.assertIn("<ruta>", json.dumps(r))
 
+    def test_restablecer_no_se_deshace_al_tocar_otro_ajuste(self):
+        self.prefs.establecer("ajustes.trato", {"modo": "nombre", "nombre": "Andy"})
+        self.agregar_nube()
+        p = self.seccion()
+        p.operar("privacidad_restablecer", {"confirmado": True, "frase": FRASE_RESTABLECER})
+        p.operar("privacidad_busqueda", {"activa": False})
+        guardado = Preferencias(self.prefs._ruta)
+        self.assertNotEqual(guardado.obtener("ajustes.trato.nombre"), "Andy")
+        self.assertEqual(guardado.obtener("bibliotecas.modelosPensamiento"), [])
+
+    def test_el_primer_arranque_tambien_vuelve_a_empezar(self):
+        estado = EstadoPrimerArranque(self.base / "firstrun.json")
+        estado.completar("2026-12-07")
+        estado.restablecer()
+        self.assertTrue(estado.pendiente())
+
+    def test_la_tabla_incluye_el_proveedor_de_nube_por_defecto(self):
+        p = self.seccion()
+        p._remoto = lambda: ("groq", True)
+        t = self.tabla(p, "Qué sale")
+        self.assertNotIn("ningún modelo ni voz", t["titulo"])
+        filas = {f[0]: f for f in t["filas"]}
+        self.assertEqual(filas["Lo que usted escribe y lo que respondo (Conversación)"][1], "groq")
+        self.assertIn("Su correo, calendario, documentos y notificaciones de Windows", filas)
+
+    def test_el_proveedor_por_defecto_no_sale_si_todo_es_solo_local(self):
+        p = self.seccion()
+        p._remoto = lambda: ("groq", True)
+        for f in ("chat", "nucleo", "codigo"):
+            self.prefs.establecer_asignacion("pensamiento", f, {"politica": "solo_local", "cadena": ["l1"]})
+        t = self.tabla(p, "Qué sale")
+        self.assertIn("ningún modelo ni voz", t["titulo"])
+
 
 # ---------------------------------------------------------------------- Sistema
 class TestSistema(Base):
@@ -412,14 +448,14 @@ class TestSistema(Base):
         self.assertEqual(info["Espacio libre"], "5.0 GB")
         servicios = dict(b[1]["filas"])
         self.assertEqual(servicios["Voz local (Piper)"], "activo")
-        self.assertEqual(servicios["Reconocimiento de voz local (Whisper)"], "no está activo")
+        self.assertEqual(servicios["Reconocimiento de voz local (Whisper)"], "apagado (opcional)")
         self.assertEqual(servicios["Ollama (modelos en su equipo)"], "responde")
 
     def test_una_sonda_que_falla_es_no_responde_no_una_excepcion(self):
         def rota(_s):
             raise OSError("x")
         b = self.seccion(puerto_abierto=rota, ollama_responde=rota).bloques()
-        self.assertTrue(all("no" in estado for _n, estado in b[1]["filas"]))
+        self.assertEqual({estado for _n, estado in b[1]["filas"]}, {"no responde", "apagado (opcional)"})
 
     def test_sin_registro_de_condiciones_ni_avisos_lo_dice(self):
         info = dict(self.seccion(aceptacion=lambda: None).bloques()[0]["filas"])

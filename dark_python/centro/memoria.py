@@ -2,7 +2,8 @@
 
 Dice la verdad sobre el estado de la memoria a largo plazo:
 
-  * El interruptor guarda la preferencia (`ajustes.memoriaActiva`, **encendida por defecto**, D2).
+  * El interruptor guarda la preferencia (`ajustes.memoriaActiva`, **encendida por defecto**, D2) y
+    solo se ofrece cuando la memoria está conectada: antes no cambiaría nada.
   * Hoy el Núcleo **todavía no lee ni escribe** recuerdos en las conversaciones (la inyección
     en el prompt es la etapa 4 de su especificación): la sección lo dice con esas palabras en
     lugar de prometer que D.A.R.K. «te recuerda».
@@ -25,16 +26,19 @@ MAX_MOSTRADOS = 50
 FRASE_BORRAR_TODO = "BORRAR"
 MIN_FRASE_RECUPERACION = 8
 
-GUIA = ("Aquí decides si guardo recuerdos sobre ti, los veo contigo y los borro cuando quieras. "
-        "Te cuento con franqueza qué hago hoy y qué todavía no.")
+GUIA = ("Aquí revisa conmigo los recuerdos que guardo sobre usted y los borra cuando quiera. "
+        "Le cuento con franqueza qué hago hoy y qué todavía no.")
 
-TEXTO_QUE_SE_GUARDA = ("Si la memoria está encendida, D.A.R.K. podrá guardar en este equipo, cifrado con una clave que "
-                       "vive en el Administrador de credenciales de Windows, datos que cuentes sobre ti: personas, "
+TEXTO_QUE_SE_GUARDA = ("Con la memoria encendida, D.A.R.K. guarda en este equipo, cifrado con una clave que "
+                       "vive en el Administrador de credenciales de Windows, datos que usted cuente: personas, "
                        "proyectos, gustos y hechos. No guarda grabaciones de voz ni fotos.")
 
 AVISO_INTEGRACION = ("Todavía no uso la memoria a largo plazo en sus conversaciones: la parte que guarda y busca "
-                     "recuerdos ya existe, pero aún no está conectada a lo que digo. Encenderla o apagarla queda "
-                     "registrado para cuando se conecte.")
+                     "recuerdos ya existe, pero aún no está conectada a lo que digo. Por eso no hay nada que "
+                     "encender o apagar aquí por ahora.")
+
+TEXTO_SIN_CONECTAR = ("Lo que sí guardo hoy, solo en este equipo y sin cifrar: los temas y mensajes recientes de nuestras "
+                      "conversaciones, y cuánto usa cada programa, la música que pone y lo que más me pide.")
 
 
 class MemoriaNoDisponible(Exception):
@@ -105,14 +109,15 @@ class SeccionMemoria:
         return bool(self._prefs.obtener("ajustes.memoriaActiva", True))
 
     def bloques(self) -> list[dict[str, Any]]:
-        activa = self._activa()
-        lista: list[dict[str, Any]] = [
-            s.parrafo(TEXTO_QUE_SE_GUARDA),
-            s.interruptor("Guardar recuerdos sobre mí", activa, "memoria_alternar",
-                          "Apagarla no borra lo que ya hay: para eso está «Borrar todos mis recuerdos»."),
-        ]
-        if not self._integrada():
-            lista.append(s.parrafo(AVISO_INTEGRACION, "aviso"))
+        lista: list[dict[str, Any]]
+        if self._integrada():
+            lista = [
+                s.parrafo(TEXTO_QUE_SE_GUARDA),
+                s.interruptor("Guardar recuerdos sobre mí", self._activa(), "memoria_alternar",
+                              "Apagarla no borra lo que ya hay: para eso está «Borrar todos mis recuerdos»."),
+            ]
+        else:
+            lista = [s.parrafo(AVISO_INTEGRACION, "aviso"), s.parrafo(TEXTO_SIN_CONECTAR)]
         try:
             with self._memoria() as memoria:
                 nodos = memoria.listar_nodos()
@@ -131,12 +136,12 @@ class SeccionMemoria:
                                 pide_texto={"campo": "frase", "etiqueta": "Frase de paso para la copia", "oculto": True,
                                             "minimo": MIN_FRASE_RECUPERACION},
                                 confirmar="La copia queda cifrada con esta frase. Sin la frase no se puede restaurar: "
-                                          "guárdala en un lugar seguro."))
+                                          "guárdela en un lugar seguro."))
         lista.append(s.acciones(*botones))
         if self._mostrar and nodos:
             ordenados = sorted(nodos, key=lambda n: -float(n.get("peso_efectivo") or 0))[:MAX_MOSTRADOS]
             lista.append(s.lista(
-                f"Tus recuerdos (los {len(ordenados)} con más peso)",
+                f"Sus recuerdos (los {len(ordenados)} con más peso)",
                 [s.item(str(n.get("nombre", "(sin nombre)")),
                         f"{n.get('tipo', '')} · origen: {n.get('origen', '')}"
                         + (f" · {str(n['resumen'])[:120]}" if n.get("resumen") else ""),
@@ -186,7 +191,7 @@ class SeccionMemoria:
             try:
                 escrito = self._exportar(destino, frase)
             except FileExistsError:
-                raise ErrorSeccion("Ya existe una copia con ese nombre; inténtalo de nuevo.") from None
+                raise ErrorSeccion("Ya existe una copia con ese nombre; inténtelo de nuevo.") from None
             except Exception as error:
                 raise ErrorSeccion(f"No se pudo crear la copia ({type(error).__name__}). "
                                    "¿Existe ya una clave de memoria en este equipo?") from None

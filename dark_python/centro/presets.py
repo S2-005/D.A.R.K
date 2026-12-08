@@ -27,7 +27,7 @@ from .ollama_local import ModeloCatalogo
 
 PENSAMIENTO = "modelosPensamiento"
 VOCES = "voces"
-FUNCIONES_IA = (("chat", "chat", "Conversación"), ("nucleo", "nucleus", "Órdenes (núcleo)"),
+FUNCIONES_IA = (("chat", "chat", "Conversación"), ("nucleo", "nucleus", "Tareas y órdenes"),
                 ("codigo", "coder", "Código"))
 
 
@@ -43,7 +43,7 @@ PRESETS = (
     Preset("local", "Todo en mi equipo",
            "Solo modelos y voces de este equipo. No sale nada de su equipo.", "solo_local"),
     Preset("nube", "Todo en la nube",
-           "Solo modelos y voces de sus proveedores. Lo que escribas y lo que diga D.A.R.K. se envía a ellos.",
+           "Solo modelos y voces de sus proveedores. Lo que usted escriba y lo que diga D.A.R.K. se envía a ellos.",
            "solo_nube"),
     Preset("hibrido_local", "Híbrido: local primero",
            "Usa su equipo y, si falla o tarda, sus proveedores de respaldo.", "local_primero"),
@@ -99,6 +99,11 @@ def _plan(prefs: Any, preset: Preset, catalogo: list[ModeloCatalogo]) -> dict[st
     return {"asignaciones": asignaciones, "faltan": faltan, "avisos": avisos}
 
 
+def _piensa(plan: dict[str, Any]) -> bool:
+    """Un preset sirve si deja algún modelo con el que pensar: una voz sola no configura a D.A.R.K."""
+    return any(a["destino"] == "pensamiento" for a in plan["asignaciones"])
+
+
 def evaluar(prefs: Any, catalogo: list[ModeloCatalogo]) -> list[dict[str, Any]]:
     """Los presets con lo que harían ahora y lo que les falta (para pintar las tarjetas)."""
     salida = []
@@ -106,7 +111,7 @@ def evaluar(prefs: Any, catalogo: list[ModeloCatalogo]) -> list[dict[str, Any]]:
         plan = _plan(prefs, preset, catalogo)
         salida.append({
             "id": preset.id, "nombre": preset.nombre, "descripcion": preset.descripcion,
-            "aplicable": bool(plan["asignaciones"]),
+            "aplicable": _piensa(plan),
             "usaNube": any(a["nube"] for a in plan["asignaciones"]),
             "funciones": [a["nombre"] for a in plan["asignaciones"]],
             "faltan": plan["faltan"], "avisos": plan["avisos"],
@@ -124,10 +129,10 @@ def aplicar(prefs: Any, preset_id: str, catalogo: list[ModeloCatalogo], aceptado
     """Escribe las asignaciones del preset. Devuelve el plan aplicado."""
     preset = next((p for p in PRESETS if p.id == preset_id), None)
     if preset is None:
-        raise ErrorPreset("Ese preset no existe.")
+        raise ErrorPreset("Esa opción no existe.")
     plan = _plan(prefs, preset, catalogo)
-    if not plan["asignaciones"]:
-        raise ErrorPreset("Este preset todavía no se puede aplicar: " + " ".join(plan["faltan"]))
+    if not _piensa(plan):
+        raise ErrorPreset("Esta opción todavía no se puede usar: " + " ".join(plan["faltan"]))
     usa_nube = any(a["nube"] for a in plan["asignaciones"])
     if usa_nube and not prefs.obtener("ajustes.avisoNubeAceptado") and aceptado is not True:
         raise ErrorPreset("Falta su consentimiento: enviaré lo que usted escriba y lo que yo diga a sus "

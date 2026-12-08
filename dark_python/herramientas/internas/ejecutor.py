@@ -22,14 +22,16 @@ Lo que no es una capacidad (voz, overlay, sesión HTTP, inferencia, bridge del
 TV, gestión de RAM) se inyecta por Servicios. Sin inyectar nada el dueño arranca
 igual: devuelve sus mensajes sin hablar ni pintar.
 """
+import functools
 import os
 import re
 import uuid
 import base64
 import datetime
 import threading
+import unicodedata
 import webbrowser
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass
 from urllib.parse import parse_qs, urlparse
@@ -100,6 +102,73 @@ FRASE_BLOQUEADO_POR_DEFECTO = (
     "Lo siento señor, no puedo hacer eso por la seguridad de su "
     "dispositivo, \u00bfdesea que haga algo m\u00e1s?"
 )
+
+
+_ADULTOS_DOMINIO = re.compile(
+    r"porn|xxx|xvideos|xnxx|xhamster|redtube|hentai|chaturbate|onlyfans|brazzers", re.IGNORECASE)
+_ADULTOS_TITULO = re.compile(
+    r"\b(?:v[ií]deos?|pel[ií]culas|sexo|free)\s+(?:porno?|xxx)\b|\bporno?\s+(?:gratis|gratuito|hd|videos?)",
+    re.IGNORECASE)
+_PALABRAS_VACIAS = frozenset(
+    "a al ante como con cual cuales cuando cuanta cuantas cuanto cuantos de del desde donde el en entre "
+    "es esta estan este esto fue ha hay la las lo los mas me mi para por que quien quienes se ser si sin "
+    "sobre son su sus tiene un una unas uno unos y o busca buscar internet".split())
+
+
+def _es_para_adultos(resultado):
+    dominio = urlparse(resultado.get("href") or "").netloc
+    return bool(_ADULTOS_DOMINIO.search(dominio)
+                or _ADULTOS_TITULO.search(resultado.get("title") or ""))
+
+
+def _raices(texto):
+    """Las palabras con peso, sin acentos y recortadas (lunas/lunar cuentan igual)."""
+    plano = unicodedata.normalize("NFD", (texto or "").lower())
+    plano = "".join(c for c in plano if not unicodedata.combining(c))
+    return {p[:5] for p in re.findall(r"\w+", plano) if p not in _PALABRAS_VACIAS}
+
+
+def _viene_a_cuento(query, resultado):
+    """El resultado nombra al menos dos tercios de lo que se preguntó."""
+    pedidas = _raices(query)
+    if not pedidas:
+        return True
+    halladas = pedidas & _raices(" ".join(
+        str(resultado.get(c) or "") for c in ("title", "body", "href")))
+    return len(halladas) * 3 >= len(pedidas) * 2
+
+
+def busqueda_web_permitida():
+    from centro import preferencias
+    return preferencias.busqueda_web_permitida()
+
+
+def _anunciando_busqueda(metodo):
+    """Mientras dura la búsqueda, el overlay lo sabe (la figura se abre a esperar).
+
+    Y si la persona apagó la búsqueda web en el Centro, no se busca.
+    """
+    @functools.wraps(metodo)
+    def envuelto(self, *args, **kwargs):
+        if not busqueda_web_permitida():
+            from centro.preferencias import AVISO_BUSQUEDA_APAGADA
+            return AVISO_BUSQUEDA_APAGADA
+
+        def avisar(activa):
+            anunciar = getattr(getattr(self, "overlay", None), "buscando", None)
+            if not callable(anunciar):
+                return
+            try:
+                anunciar(activa)
+            except Exception as e:
+                print(f"[Overlay] no se pudo anunciar la búsqueda: {e}")
+
+        avisar(True)
+        try:
+            return metodo(self, *args, **kwargs)
+        finally:
+            avisar(False)
+    return envuelto
 
 
 @dataclass
@@ -278,7 +347,6 @@ class EjecutorHerramientas:
         # declaran aquí por el mismo motivo que los siete de las tarjetas: viven en
         # el almacén, y aquellas dos líneas eran una segunda copia que el núcleo
         # nunca veía.
-        self._ddgs_disponible = True
 
     # ------------------------------------------------------------------
     #  Presentación: el ejecutor no sabe hablar ni pintar
@@ -833,7 +901,7 @@ class EjecutorHerramientas:
         try:
             resp = requests.post(
                 "https://html.duckduckgo.com/html/",
-                data={"q": query}, timeout=12,
+                data={"q": query, "kp": "1", "kl": "es-es"}, timeout=12,
                 headers={"User-Agent": "Mozilla/5.0"},
             )
             resp.raise_for_status()
@@ -863,7 +931,8 @@ class EjecutorHerramientas:
     def _resultados_bing(query, max_results=5):
         try:
             resp = requests.get(
-                "https://www.bing.com/search", params={"q": query},
+                "https://www.bing.com/search",
+                params={"q": query, "adlt": "strict", "setlang": "es"},
                 timeout=12, headers={"User-Agent": "Mozilla/5.0"},
             )
             resp.raise_for_status()
@@ -895,23 +964,31 @@ class EjecutorHerramientas:
         return resultados
 
     def _buscar_resultados_web(self, query, max_results=5):
-        if self._ddgs_disponible and DDGS is not None:
+        # El buscador principal falla a ratos («No results found») y a la siguiente
+        # responde: se reintenta, y un fallo nunca lo anula para la próxima búsqueda.
+        for _ in range(3 if DDGS is not None else 0):
             try:
-                resultados = list(DDGS().text(query, max_results=max_results))
-                if resultados:
-                    return resultados
-            except Exception:
-                self._ddgs_disponible = False
+                resultados = list(DDGS().text(query, max_results=max_results, safesearch="on"))
+            except Exception as e:
+                print(f"[Web] el buscador principal falló: {e}")
+                continue
+            resultados = [r for r in resultados if not _es_para_adultos(r)]
+            if resultados:
+                return resultados
         if BeautifulSoup is None:
             return []
+        # El respaldo rellena con lo que sea cuando no entiende la consulta: solo pasa
+        # lo que habla de ella. Mejor «no encontré resultados» que una página cualquiera.
         with ThreadPoolExecutor(max_workers=2) as ex:
             futuros = {
                 ex.submit(self._resultados_ddg_html, query, max_results): "DDG HTML",
                 ex.submit(self._resultados_bing, query, max_results): "Bing",
             }
-            for futuro in as_completed(futuros):
+            # En orden, no el más rápido: Bing suele llegar antes y acertar menos.
+            for futuro in futuros:
                 try:
-                    res = futuro.result()
+                    res = [r for r in futuro.result()
+                           if not _es_para_adultos(r) and _viene_a_cuento(query, r)]
                     if res:
                         return res
                 except Exception:
@@ -1000,6 +1077,9 @@ class EjecutorHerramientas:
             almacen=self._almacen_sitios_web())
         if not url:
             return "No pude abrir el navegador: el destino quedó vacío."
+        if _origen == "busqueda" and not busqueda_web_permitida():
+            from centro.preferencias import AVISO_BUSQUEDA_APAGADA
+            return AVISO_BUSQUEDA_APAGADA
         try:
             abierto = webbrowser.open(url)
         except Exception as e:
@@ -1035,6 +1115,7 @@ class EjecutorHerramientas:
                     "que se pueda abrir.")
         return f"Guardado {sitio} en {guardado}."
 
+    @_anunciando_busqueda
     def investigar(self, query):
         """Busca, sintetiza y cita las fuentes. No abre el navegador.
 
@@ -1079,8 +1160,10 @@ class EjecutorHerramientas:
                 prompt = (
                     "Resume la siguiente información para responder a la "
                     f"consulta del usuario: {query}. Sé conciso y directo. "
-                    "No inventes información. Si las fuentes no responden "
-                    "la pregunta, dilo claramente.\n\n"
+                    "No inventes información. Si el material no responde la "
+                    "pregunta, responde solo: «No encontré ese dato». Se leerá en voz alta: da la "
+                    "respuesta sin nombrar las fuentes ni los sitios web y sin "
+                    "enlaces.\n\n"
                     f"Fuentes (título, fragmento y URL):\n{material[:3500]}"
                 )
                 with self._llm_lock:
@@ -1188,6 +1271,7 @@ class EjecutorHerramientas:
             fragmentos.append(f"Fuente: {titulo or 'sin título'}\n{texto}")
         return "\n\n---\n\n".join(fragmentos) or None
 
+    @_anunciando_busqueda
     def investigar_a_fondo(self, tema, num_fuentes=4, resultados=None):
         # Versión para el dispatcher: sin fuentes no puede devolver una
         # cadena vacía, porque el normalizador la leería como éxito.
@@ -1272,6 +1356,7 @@ class EjecutorHerramientas:
             self.speak(msg)
         return self._ya_hablado(msg)
 
+    @_anunciando_busqueda
     def buscar_imagenes_texto(self, query, count=3):
         if DDGS is None:
             return "No pude buscar imágenes: el buscador no está disponible."
@@ -1283,7 +1368,7 @@ class EjecutorHerramientas:
         if query != self._ultima_query_imagenes:
             self._imagenes_vistas = set()
         try:
-            resultados_raw = list(DDGS().images(query, max_results=fetch_count))
+            resultados_raw = list(DDGS().images(query, max_results=fetch_count, safesearch="on"))
         except Exception as e:
             return f"No pude buscar imágenes: {e}"
         if not resultados_raw:
@@ -1350,6 +1435,7 @@ class EjecutorHerramientas:
             return "No tengo suficiente contexto para buscar similares."
         return self.buscar_imagenes_texto(query, count=count)
 
+    @_anunciando_busqueda
     def _ampliar_imagenes(self, count=3):
         if not self._ultima_query_imagenes:
             return "No hay una búsqueda de imágenes previa."
@@ -1357,7 +1443,7 @@ class EjecutorHerramientas:
             return "No pude buscar más: el buscador no está disponible."
         query = self._ultima_query_imagenes
         try:
-            resultados_raw = list(DDGS().images(query, max_results=40))
+            resultados_raw = list(DDGS().images(query, max_results=40, safesearch="on"))
         except Exception as e:
             return f"No pude buscar más: {e}"
         validos = [r for r in resultados_raw if r.get("thumbnail") and r.get("image")]

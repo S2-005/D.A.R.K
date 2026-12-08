@@ -36,13 +36,13 @@ AJUSTE_POR_DEFECTO = {"umbral": 0.4, "ausenciaSeg": 7.0}
 UMBRALES = ((0.5, "Estricta: pide más parecido (menos riesgo de abrir a otra persona)"),
             (0.4, "Equilibrada (la de siempre)"),
             (0.3, "Flexible: reconoce con más facilidad (más riesgo de falsos positivos)"))
-AUSENCIAS = ((4.0, "4 s: me bloqueo enseguida"), (7.0, "7 s (el de siempre)"), (12.0, "12 s: tolero que te gires"))
+AUSENCIAS = ((4.0, "4 s: me bloqueo enseguida"), (7.0, "7 s (el de siempre)"), (12.0, "12 s: tolero que se gire"))
 
 TEXTO_SI_NO_TE_RECONOCE = ("Si no lo reconozco, su contraseña abre D.A.R.K. la primera vez. Después de un re-bloqueo por "
                            "ausencia solo vuelve a abrir su rostro (o reiniciar D.A.R.K.).")
 AVISO_SIN_VISION = ("El paquete de visión no está incluido en esta versión: no puedo registrar rostros ni abrirme por "
                     "rostro. Funciono igual y me abre con su contraseña.")
-AVISO_REINICIO = "Las reglas de acceso se aplican la próxima vez que abras D.A.R.K."
+AVISO_REINICIO = "Las reglas de acceso se aplican la próxima vez que abra D.A.R.K."
 
 
 def ajustes_acceso(preferencias: Any) -> dict[str, float]:
@@ -66,10 +66,13 @@ class SeccionCamara:
 
     def __init__(self, preferencias: Any, biometria: Any, modulo: Callable[[str], bool],
                  camara: Callable[[], Any] = lambda: None, al_cambiar: Callable[[], None] = lambda: None,
-                 al_borrar_todo: Callable[[], None] = lambda: None,
+                 al_borrar_todo: Callable[[], Any] = lambda: None,
+                 al_cambiar_personas: Callable[[], None] = lambda: None,
                  hilo: Callable[..., Any] = lambda f: threading.Thread(target=f, daemon=True, name="registro-facial").start()) -> None:
         self._prefs, self._bio, self._modulo = preferencias, biometria, modulo
         self._camara, self._al_cambiar, self._al_borrar_todo, self._hilo = camara, al_cambiar, al_borrar_todo, hilo
+        #: Quitar o devolver el acceso a alguien vale al momento (la puerta vuelve a leer los rostros).
+        self._al_cambiar_personas = al_cambiar_personas
         self._captura: dict[str, Any] | None = None  # {"ocupado": bool, "mensaje": str, "error": bool}
 
     def limpiar(self) -> None:
@@ -158,8 +161,8 @@ class SeccionCamara:
                 raise ErrorSeccion("Faltan datos para cambiar el acceso.")
             if not self._bio.poner_activa(nombre, activa):
                 raise ErrorSeccion("Esa persona ya no está registrada.")
-            return (f"El acceso de {nombre} quedó " + ("activo" if activa else "desactivado")
-                    + ". Se aplica al reabrir D.A.R.K.")
+            self._al_cambiar_personas()
+            return f"El acceso de {nombre} quedó " + ("activo." if activa else "desactivado.")
         if operacion == "camara_eliminar":
             nombre = datos.get("nombre")
             if datos.get("confirmado") is not True or not isinstance(nombre, str):
@@ -170,6 +173,7 @@ class SeccionCamara:
                 raise ErrorSeccion("Para eliminar a una sola persona hace falta el paquete de visión.") from None
             except Exception as error:
                 raise ErrorSeccion(f"No se pudo eliminar ({type(error).__name__}).") from None
+            self._al_cambiar_personas()
             return f"Se eliminó el registro de {nombre}." if borrada else "Esa persona ya no estaba registrada."
         if operacion == "camara_eliminar_todo":
             if datos.get("confirmado") is not True or datos.get("frase") != FRASE_ELIMINAR_TODO:

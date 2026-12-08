@@ -133,6 +133,9 @@ class OverlayBridge:
             # Lo que D.A.R.K. está haciendo en este turno, dicho para la
             # cabecera: {"titulo", "detalle"}. Ver overlay/intencion.py.
             "intent": None,
+            # Hay una búsqueda en internet en marcha. A diferencia de `intent`,
+            # no la borra el habla: dura lo que dura la búsqueda.
+            "buscando": False,
             # El fondo de HollOSW está a la vista: esa interfaz ya pinta el
             # estado, así que el overlay del PC apaga su figura y su rótulo.
             # Solo lo consume el overlay del PC; la tele y el móvil lo ignoran.
@@ -357,9 +360,15 @@ class OverlayBridge:
         )
 
     def level(self, value: float):
+        """Nivel de la voz que suena, unas 30 veces por segundo mientras D.A.R.K. habla.
+
+        Viaja solo, en un mensaje corto (`{"level":0.53}`), no con la instantánea entera: a
+        esa frecuencia el estado completo pesaría y la interfaz se redibujaría en cada uno.
+        La interfaz lo atiende aparte y la figura lo lee en su propio bucle de dibujo. El
+        valor queda también en `_state` para la tele y `/state`."""
         self._state["level"] = max(0.0, min(1.0, value))
         if not self._silenciado:
-            self._broadcast()
+            self._difundir('{"level":%.2f}' % self._state["level"])
         # silenciado: solo /tv lee _state por HTTP; no empujar al PC
 
     def set_lock_input_ready(self, ready: bool) -> None:
@@ -452,6 +461,15 @@ class OverlayBridge:
         if self._state.get("pulso") == pulso:
             return
         self._state["pulso"] = pulso
+        self._broadcast()
+
+    def buscando(self, activa: bool) -> None:
+        """Publica si hay una búsqueda en internet en marcha (la figura suelta
+        sus puntos interiores mientras tanto). Con guarda de cambio."""
+        activa = bool(activa)
+        if bool(self._state.get("buscando")) == activa:
+            return
+        self._state["buscando"] = activa
         self._broadcast()
 
     def set_veil_bajado(self, bajado: bool) -> None:
@@ -658,6 +676,7 @@ class OverlayBridge:
         base.pop("desktopShown", None)
         base.pop("veilLowered", None)
         base.pop("fullscreenApp", None)
+        base.pop("buscando", None)
         base.pop("arranque", None)
         base.pop("espejoGestos", None)
         base.pop("centinela", None)
@@ -713,6 +732,8 @@ class OverlayBridge:
                 "menuData": None,
                 "resultsData": None,
                 "progress": None,
+                # Es un ajuste, no algo visible: sin él, la interfaz lo daría por apagado.
+                "espejoGestos": self._state.get("espejoGestos", "off"),
                 # El audio sigue publicándose aunque la UI esté “silenciada”
                 "audioSeq": int(self._state.get("audioSeq") or 0),
                 "audioData": self._state.get("audioData"),
@@ -1719,8 +1740,10 @@ class OverlayBridge:
 
 
     def _broadcast(self):
-        payload = json.dumps(self._state)
+        self._difundir(json.dumps(self._state))
 
+    def _difundir(self, payload: str):
+        """Manda un texto ya serializado a todos los clientes del WebSocket."""
         async def send_all():
             for client in list(self._clients):
                 try:

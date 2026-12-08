@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { DARK_RUNTIME } from "@/lib/runtime-config";
 import {
+  estadoSinPuente,
   resolveBridgeUrl,
   parseDarkMessage,
   type DarkPayload,
@@ -15,6 +16,7 @@ import {
 import { sitioWebMensaje } from "@/lib/sitios-web";
 import type { CentinelaPayload, Pulso } from "@/lib/presencia/centinela";
 import { modoEspejoDe, type ModoEspejo } from "@/lib/gestos/gestos-logica";
+import { nivelDeMensaje, publicarNivelVoz } from "@/lib/voz/envolvente";
 
 type ImageActionMode = "download" | "wallpaper" | "similar";
 
@@ -31,6 +33,7 @@ type Bridge = {
   /** Lo que el Núcleo dice que está haciendo; la línea de intención lo escribe. */
   intent: IntentPayload | null;
   /** Hay una app a pantalla completa en este PC: el centinela se esconde. */
+  buscando: boolean;
   fullscreenApp: boolean;
   /** CPU y RAM del equipo para la telemetría del centinela. */
   pulso: Pulso | null;
@@ -143,6 +146,18 @@ export function useDarkBridge(url: string = resolveBridgeUrl()): Bridge {
       });
     };
 
+    // Sin puente no hay nadie pensando ni hablando: el último estado no se queda
+    // congelado en pantalla. Al volver, el puente manda el estado entero. Solo al
+    // PERDER un enlace que hubo: el andamio sin Núcleo pinta estados a mano
+    // (`setLocal`) y el sondeo que falla cada 400 ms no los puede borrar.
+    let enlazado = false;
+    const perderPuente = () => {
+      setConnected(false);
+      if (!enlazado) return;
+      enlazado = false;
+      setPayload(estadoSinPuente);
+    };
+
     const startHttpPolling = () => {
       const stateUrl = resolveStateHttpUrl();
       console.info("[DarkBridge] polling HTTP:", stateUrl);
@@ -163,10 +178,11 @@ export function useDarkBridge(url: string = resolveBridgeUrl()): Bridge {
             return;
           }
           setConnected(true);
+          enlazado = true;
           applyPayload(data);
         } catch (err) {
           console.warn("[DarkBridge] poll falló:", err);
-          setConnected(false);
+          perderPuente();
         }
       };
 
@@ -217,7 +233,7 @@ export function useDarkBridge(url: string = resolveBridgeUrl()): Bridge {
           /* ignore */
         }
       }
-      setConnected(false);
+      perderPuente();
       programarReintento(true);
     };
 
@@ -257,6 +273,7 @@ export function useDarkBridge(url: string = resolveBridgeUrl()): Bridge {
 
       s.onopen = () => {
         wsOpened = true;
+        enlazado = true;
         intentos = 0;
         ultimoMensaje = Date.now();
         setConnected(true);
@@ -269,13 +286,20 @@ export function useDarkBridge(url: string = resolveBridgeUrl()): Bridge {
       s.onmessage = (event) => {
         ultimoMensaje = Date.now();
         const texto = String(event.data);
+        // El nivel de la voz llega ~30 veces por segundo mientras D.A.R.K. habla: va directo
+        // a la figura, sin pasar por el estado de React (lib/voz/envolvente.ts).
+        const nivel = nivelDeMensaje(texto);
+        if (nivel !== null) {
+          publicarNivelVoz(nivel);
+          return;
+        }
         if (texto.length < 40 && texto.includes('"pong"')) return; // respuesta al latido, no es un estado
         const next = parseDarkMessage(texto);
         if (next) applyPayload(next);
       };
       s.onclose = () => {
         if (socket !== s) return;
-        setConnected(false);
+        perderPuente();
         if (closed) return;
         if (!wsOpened) {
           startHttpPolling();
@@ -347,6 +371,7 @@ export function useDarkBridge(url: string = resolveBridgeUrl()): Bridge {
     resultsData: payload.resultsData,
     progress: payload.progress ?? null,
     intent: payload.intent ?? null,
+    buscando: payload.buscando ?? false,
     fullscreenApp: payload.fullscreenApp ?? false,
     pulso: payload.pulso ?? null,
     centinela: payload.centinela ?? null,

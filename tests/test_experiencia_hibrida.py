@@ -43,6 +43,17 @@ class PruebasExperienciaHibrida(unittest.TestCase):
         nucleo.cerebro.responder.assert_called_once_with("pre_accion", extra=False)
         nucleo.speak.assert_called_once_with("Enseguida.")
 
+    def test_al_abrir_una_app_solo_avisa_si_tarda(self):
+        # Abrir una app tarda un segundo: «Voy.» seguido de «Ahí tiene Chrome.» son dos frases
+        # para una cosa. El aviso queda en espera y se cancela si el resultado llega antes.
+        nucleo = DarkNucleo.__new__(DarkNucleo)
+        nucleo.cerebro = SimpleNamespace(responder=Mock(return_value="Enseguida."))
+        nucleo.speak = Mock()
+        nucleo._decir_filler = Mock()
+        DarkNucleo._anunciar_pre_accion(nucleo, solo_si_tarda=1.5)
+        nucleo.speak.assert_not_called()
+        nucleo._decir_filler.assert_called_once_with("Enseguida.", delay=1.5)
+
     def test_confirmacion_de_cierre_es_natural_y_especifica(self):
         nucleo = DarkNucleo.__new__(DarkNucleo)
         nucleo.cerebro = SimpleNamespace(

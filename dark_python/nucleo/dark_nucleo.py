@@ -67,7 +67,7 @@ from centro import (AdaptadorPensamiento, AdaptadorVoces, Biblioteca, Descriptor
                     SeccionSistema, SeccionVozEntrada)
 from centro.camara import SeccionCamara, ajustes_acceso
 from centro.guia_hablada import GuiaHablada
-from centro.voz_entrada import motor_guardado, palabra_activa, umbral_guardado
+from centro.voz_entrada import microfono_guardado, motor_guardado, palabra_activa, umbral_guardado
 from centro.ollama_local import carpeta_modelos, espacio_libre
 from centro.primer_arranque import leer_aceptacion_instalador
 from capacidades.sondas import SondasReales
@@ -80,7 +80,9 @@ from modulos.hive.servidor import ModuloHub, local_ip
 from nucleo.identidades.cerebro import Cerebro
 from nucleo.identidades.guardia import GuardiaHabla
 from nucleo.identidades.frases import donde_esta, frases_cacheables
-from nucleo.identidades.trato import aplicar_trato, trato_de_preferencias
+from nucleo.identidades.trato import (
+    DosisDeTrato, aplicar_trato, sin_vocativos, trato_de_preferencias,
+)
 from centro.personalizacion import SeccionGestos, SeccionTrato, modo_espejo
 from herramientas.internas import presupuesto
 from utils.rutas_estado import resolver_ruta_estado
@@ -143,7 +145,7 @@ if not VOZ_DISPONIBLE:  # pragma: no cover
     print(f"ADVERTENCIA: subsistema de voz Wyoming no disponible ({_voz_motivo}).")
     print("             Se usa el STT/TTS anteriores.")
 
-from proveedores.llm.fabrica import crear_proveedor_chat, crear_proveedor_trabajo
+from proveedores.llm.fabrica import crear_proveedor_chat, crear_proveedor_trabajo, crear_proveedor_de_textos, proveedor_remoto_por_defecto
 from proveedores.llm.contrato import (
     ChatRequest, apagar_razonamiento, sin_razonamiento,
 )
@@ -589,6 +591,44 @@ UTILIDADES_SISTEMA = {
 
 INTERRUPT_WORDS = {"detente", "para", "alto", "silencio", "cállate", "callate"}
 
+#: Las dos clases de interrupción (ver `_clasificar_interrupcion`), ya sin tildes.
+#: «Callar» corta la voz; «detener» además cancela la acción larga en curso: pedir
+#: silencio no debe abortar una descarga que sigue en segundo plano.
+INTERRUPCION_CALLAR = frozenset({"silencio", "callate", "calla"})
+INTERRUPCION_DETENER = frozenset({"detente", "para", "alto", "basta"})
+#: Lo que puede rodear a la palabra sin cambiarla: el vocativo y la coletilla.
+_INTERRUPCION_PREFIJOS = ("dark ",)
+_INTERRUPCION_COLETILLAS = (" ya", " por favor")
+
+#: Cuánto espera un texto escrito a que acabe el turno en curso antes de rendirse.
+#: `handle_command` se rinde a los 8 s y descartaba lo escrito con «Estoy ocupado».
+ESPERA_TEXTO_MANUAL_SEGUNDOS = 120
+# Acciones que se anuncian con una frase breve («Voy.»), y a partir de cuántos segundos: None es
+# siempre; abrir una app tarda un segundo, así que solo se anuncia si el resultado se retrasa.
+#: La figura del overlay sigue la voz real: el nivel del bloque que suena, unas 30 veces por segundo.
+NIVEL_VOZ_HZ = 30
+#: Escala de la figura en dBFS. Calibrada con las voces Piper de `voz/muestras`: mediana -20 dBFS
+#: (queda a 0,65), percentil 90 -12 (0,88), picos -6,5. Decidido en `prototipos/voz-figura/`.
+NIVEL_VOZ_DBFS = (-42.0, -8.0)
+
+
+def nivel_voz_para_figura(rms):
+    """RMS de un bloque PCM int16 llevado a 0..1 en decibelios, con dos decimales."""
+    if not rms or rms <= 0:
+        return 0.0
+    db = 20.0 * np.log10(float(rms) / 32768.0)
+    bajo, alto = NIVEL_VOZ_DBFS
+    return round(min(1.0, max(0.0, (db - bajo) / (alto - bajo))), 2)
+
+
+PRE_ACCION_SI_TARDA_S = 1.5
+PRE_ACCION_POR_ACCION = {"investigar": None, "abrir_aplicacion": PRE_ACCION_SI_TARDA_S}
+#: El rótulo del overlay repite lo escrito; un encargo largo se resume.
+ROTULO_TEXTO_MANUAL_MAX = 140
+#: Una ruta absoluta (Windows, UNC o POSIX) de la que el rótulo solo enseña el nombre.
+_RUTA_EN_ROTULO = re.compile(
+    r"(?<!\S)(?:[a-z]:[\\/]|\\\\|/)(?:[^\s\\/]+[\\/])*([^\s\\/]+)", re.IGNORECASE)
+
 # Orígenes que cuentan como «este PC» para las acciones que escriben en disco.
 # El puente :8765 escucha en 0.0.0.0 a propósito (tele y móvil), así que la
 # dirección remota es lo único que separa al dueño del PC de cualquiera que esté
@@ -871,7 +911,7 @@ class DarkNucleo:
         # pero el Nucleo y la interfaz de texto siguen funcionando.
         self.vlc_instance = crear_instancia(vlc)
         if self.vlc_instance is None:
-            print("[audio] VLC no disponible: sin música ni vídeo hasta que se instale (Sistema → Multimedia).")
+            print("[audio] VLC no disponible: la música se abrirá en YouTube o Spotify hasta que se instale (Sistema → Multimedia).")
 
         # Locks y eventos
         self._text_queue = queue.Queue()
@@ -996,6 +1036,8 @@ class DarkNucleo:
         self._menu_rostro_visible = False
         self._menu_rostro_aviso = {"ocupado": False, "mensaje": "", "error": False}
         self._menu_lock = threading.Lock()
+        self._cola_centro = queue.Queue()
+        threading.Thread(target=self._atender_centro, daemon=True, name="centro").start()
         self._menu_recursos_data = None
         self._menu_tareas_data = None
         self._menu_sitios_data = None
@@ -1039,6 +1081,8 @@ class DarkNucleo:
         os.makedirs(TTS_CACHE_DIR, exist_ok=True)
         self._tts_lock = threading.Lock()
         self._filler_cache = {}
+        # «Señor» de vez en cuando, nunca en dos frases seguidas (identidades/trato.py).
+        self._dosis_trato = DosisDeTrato()
         self._tts_voz = None
         # Si la persona ya eligió una voz en el Centro, habla con ella desde el primer momento
         # (incluso en una instalación sin motores de voz locales).
@@ -1064,6 +1108,8 @@ class DarkNucleo:
         threading.Thread(target=self._consumir_cola_habla,
                          name="tts-habla", daemon=True).start()
         threading.Thread(target=self._pre_generar_fillers, daemon=True).start()
+        threading.Thread(target=self._seguir_voz_con_la_figura,
+                         name="voz-figura", daemon=True).start()
 
         # Habla espontánea
         self.cerebro.iniciar_habla_espontanea(
@@ -1290,9 +1336,8 @@ class DarkNucleo:
         try:
             from avisos.clasificador import Clasificador
             from avisos.notificaciones_windows import VigilanteNotificaciones
-            from proveedores.llm.remoto import RemotoChatProvider
 
-            clasificar = Clasificador(RemotoChatProvider())
+            clasificar = Clasificador(crear_proveedor_de_textos())
         except Exception as e:
             print(f"[Avisos] fuente de notificaciones apagada: {e}")
             return
@@ -1441,13 +1486,12 @@ class DarkNucleo:
     def _revisar_correo(self, texto):
         import avisos.gmail as gm
         from conexiones.google import ErrorGoogle
-        from proveedores.llm.remoto import RemotoChatProvider
 
         aviso = self._gmail_listo()
         if aviso is not None:
             return aviso
         try:
-            consulta, general = gm.consulta_de(texto, RemotoChatProvider())
+            consulta, general = gm.consulta_de(texto, crear_proveedor_de_textos())
             correos = gm.buscar(self._conexiones.cuenta, consulta, maximo=5)
         except ErrorGoogle as e:
             return str(e)
@@ -1462,13 +1506,12 @@ class DarkNucleo:
     def _leer_correo(self, texto):
         import avisos.gmail as gm
         from conexiones.google import ErrorGoogle
-        from proveedores.llm.remoto import RemotoChatProvider
 
         aviso = self._gmail_listo()
         if aviso is not None:
             return aviso
         cuenta = self._conexiones.cuenta
-        proveedor = RemotoChatProvider()
+        proveedor = crear_proveedor_de_textos()
         try:
             consulta, general = gm.consulta_de(texto, proveedor)
             # La última lista dicha solo vale si la frase no busca a alguien:
@@ -1562,7 +1605,6 @@ class DarkNucleo:
         """«¿De qué trata mi informe de física?», «resúmeme el acta de la reunión»."""
         from conexiones import drive as dr
         from conexiones.google import ErrorGoogle
-        from proveedores.llm.remoto import RemotoChatProvider
 
         aviso = self._servicio_listo("drive", "Su Drive", "drive")
         if aviso is not None:
@@ -1580,7 +1622,7 @@ class DarkNucleo:
             contenido = dr.texto_de(cuenta, archivo)
             if not contenido.strip():
                 return f"«{archivo.nombre}» está vacío."
-            resumen = dr.resumir(RemotoChatProvider(), archivo, contenido, texto)
+            resumen = dr.resumir(crear_proveedor_de_textos(), archivo, contenido, texto)
         except dr.NoLegible as e:
             return (f"«{archivo.nombre}» es un {e}; todavía no puedo leer ese tipo de archivo, "
                     "pero puedo abrirlo.")
@@ -1622,7 +1664,6 @@ class DarkNucleo:
             return "Eso solo se puede hacer desde el equipo."
         from conexiones import contactos as ct
         from conexiones.google import ErrorGoogle
-        from proveedores.llm.remoto import RemotoChatProvider
 
         aviso = self._servicio_listo("contactos", "Sus contactos", "contactos")
         if aviso is not None:
@@ -1632,7 +1673,7 @@ class DarkNucleo:
             return self._pedir_permiso_contactos(texto)
         self._contacto_en_curso = None
         try:
-            contacto = ct.entender_contacto(RemotoChatProvider(), texto)
+            contacto = ct.entender_contacto(crear_proveedor_de_textos(), texto)
         except ct.FaltaDatoContacto as e:
             # Lo ya entendido (p. ej. el número) se guarda: la respuesta solo
             # completa lo que falta, sin volver a pasar por el modelo.
@@ -1842,7 +1883,6 @@ class DarkNucleo:
             return "Eso solo se puede hacer desde el equipo."
         import avisos.gmail as gm
         from conexiones.google import ErrorGoogle
-        from proveedores.llm.remoto import RemotoChatProvider
 
         aviso = self._gmail_listo()
         if aviso is not None:
@@ -1854,7 +1894,7 @@ class DarkNucleo:
                 firma = self._firma_correo = gm.nombre_usuario(cuenta)
             # «ana arroba gmail punto com» → «ana@gmail.com» antes de redactar.
             texto = gm.direccion_hablada(texto)
-            borrador = gm.redactar_nuevo(RemotoChatProvider(), texto, firma)
+            borrador = gm.redactar_nuevo(crear_proveedor_de_textos(), texto, firma)
             borrador["pedido"] = texto   # para reescribirlo si cambia quién habla
             # La dirección que dijo el usuario manda: el modelo puede copiarla mal
             # («trodeleje» → «trodleje») y un correo a otra dirección no se deshace.
@@ -2013,7 +2053,6 @@ class DarkNucleo:
             return False
         import avisos.gmail as gm
         from nucleo.confirmacion import interpretar_respuesta
-        from proveedores.llm.remoto import RemotoChatProvider
 
         if gm.pide_quitar_adjunto(texto) and borrador.get("adjuntos"):
             if self.confirmaciones.hay_pendiente(origen="intencion"):
@@ -2046,14 +2085,14 @@ class DarkNucleo:
                                    r"hables|escribe|escr[ií]belo)\b", " ", resto, flags=re.IGNORECASE)
                     pedido = (f"{borrador['pedido']}. {texto}"
                               if len(re.findall(r"\w{3,}", resto)) >= 2 else borrador["pedido"])
-                    nuevo = gm.redactar_nuevo(RemotoChatProvider(), pedido,
+                    nuevo = gm.redactar_nuevo(crear_proveedor_de_textos(), pedido,
                                               getattr(self, "_firma_correo", "") or "",
                                               voz_dark=True)
                     asunto = gm.con_nombre_real(nuevo["asunto"], borrador["nombre"])
                     cuerpo = gm.con_nombre_real(nuevo["cuerpo"], borrador["nombre"])
                     cambios["pedido"] = pedido
                 else:
-                    asunto, cuerpo = gm.editar_borrador(RemotoChatProvider(), borrador["asunto"],
+                    asunto, cuerpo = gm.editar_borrador(crear_proveedor_de_textos(), borrador["asunto"],
                                                         borrador["cuerpo"], texto)
             except Exception as e:
                 print(f"[Gmail] no se pudo corregir el borrador: {type(e).__name__}")
@@ -2078,13 +2117,12 @@ class DarkNucleo:
             return "Eso solo se puede hacer desde el equipo."
         import avisos.gmail as gm
         from conexiones.google import ErrorGoogle
-        from proveedores.llm.remoto import RemotoChatProvider
 
         aviso = self._gmail_listo()
         if aviso is not None:
             return aviso
         cuenta = self._conexiones.cuenta
-        proveedor = RemotoChatProvider()
+        proveedor = crear_proveedor_de_textos()
         try:
             correo = gm.elegido_de(texto, self._correos_recientes())
             if correo is None:
@@ -2139,14 +2177,13 @@ class DarkNucleo:
         if desde_modulo and not recordatorio:
             return "Eso solo se puede hacer desde el equipo."
         from conexiones import calendario as cal
-        from proveedores.llm.remoto import RemotoChatProvider
 
         aviso = self._calendario_listo()
         if aviso is not None:
             return aviso
         self._evento_en_curso = None
         try:
-            nuevo = cal.entender_evento(RemotoChatProvider(), texto,
+            nuevo = cal.entender_evento(crear_proveedor_de_textos(), texto,
                                         recordatorio=recordatorio)
         except cal.FaltaDato as e:
             # Se pregunta lo que falta y la siguiente frase es la respuesta
@@ -2330,8 +2367,9 @@ class DarkNucleo:
                                preferencias=self._preferencias, piper_local=self._piper_local_compartido(),
                                al_cambiar=self._refrescar_centro),
                 self._preferencias, al_cambiar=self._al_cambiar_voces)
+            self._primer_arranque = EstadoPrimerArranque()
             self._director_centro = DirectorCentro(
-                self._preferencias, EstadoPrimerArranque(),
+                self._preferencias, self._primer_arranque,
                 bibliotecas={pensamiento.tipo: pensamiento, voces.tipo: voces},
                 equipo=DescriptorEquipo().describir,
                 al_guia=self._decir_guia,
@@ -2360,11 +2398,14 @@ class DarkNucleo:
                 al_cambiar=self._refrescar_centro),
             SeccionCamara(
                 self._preferencias, _biometria_acceso(), sondas.modulo, camara=lambda: getattr(self, "_camara", None),
-                al_cambiar=self._tras_cambio_camara, al_borrar_todo=self._borrar_rostro_ui),
+                al_cambiar=self._tras_cambio_camara, al_borrar_todo=self._borrar_registro_facial,
+                al_cambiar_personas=self._sincronizar_acceso_facial),
             SeccionTrato(self._preferencias, al_cambiar=self._refrescar_centro),
             SeccionGestos(self._preferencias, al_cambiar=self._tras_cambio_espejo),
             SeccionMemoria(self._preferencias),
-            SeccionPrivacidad(self._preferencias, credenciales.obtener, self._datos_capacidades),
+            SeccionPrivacidad(self._preferencias, credenciales.obtener, self._datos_capacidades,
+                              al_restablecer=self._primer_arranque.restablecer,
+                              remoto=proveedor_remoto_por_defecto),
             SeccionSistema(
                 leer_aceptacion_instalador, sondas.puerto_abierto, lambda: sondas.ollama()[0],
                 revisar=self._revisar_sistema,
@@ -2469,16 +2510,53 @@ class DarkNucleo:
         self._refrescar_centro()
 
     def _refrescar_centro(self):
-        """Repinta el Centro si está abierto (cambió algo que muestra)."""
+        """Repinta el Centro si está abierto (cambió algo que muestra).
+
+        Lo hace el hilo del Centro: quien avisa puede tener el candado del director, y armar la pantalla
+        puede tardar. Varios avisos seguidos se pintan una sola vez."""
+        if not getattr(self, "_menu_centro_visible", False) or getattr(self, "_repintado_pedido", False):
+            return
+        self._repintado_pedido = True
+        self._en_hilo_centro(self._repintar_centro)
+
+    def _repintar_centro(self):
+        self._repintado_pedido = False
         if getattr(self, "_menu_centro_visible", False):
+            self._cargar_centro()
             with self._menu_lock:
                 self._set_overlay(self.overlay.estado(), menu_data=self._menu_payload())
+
+    #: Uno por proceso: que una carga vieja no pise a otra más nueva.
+    _carga_centro_lock = threading.Lock()
+
+    def _cargar_centro(self, seccion=None):
+        """Pide al director lo que se pinta, SIN `_menu_lock`: con los dos candados a la vez se interbloquean."""
+        director = getattr(self, "_director_centro", None)
+        if director is not None:
+            with self._carga_centro_lock:
+                self._carga_centro = director.datos(seccion)
+
+    def _en_hilo_centro(self, accion):
+        """El hilo del WebSocket solo encola: si esperara al Centro, se congelaría toda la interfaz."""
+        cola = getattr(self, "_cola_centro", None)
+        if cola is None:
+            accion()
+        else:
+            cola.put(accion)
+
+    def _atender_centro(self):
+        while (accion := self._cola_centro.get()) is not None:
+            try:
+                accion()
+            except Exception as error:  # una acción rota no deja mudo al Centro
+                print(f"[Centro] una acción falló: {type(error).__name__}: {error}")
 
     def _abrir_primer_arranque(self):
         director = getattr(self, "_director_centro", None)
         if director is None or not director.debe_ofrecer_primer_arranque():
             return
         director.abrir_primer_arranque()
+        self._cargar_centro()
         with self._menu_lock:
             self._menu_centro_visible = True
             self._set_overlay(self.overlay.estado(), menu_data=self._menu_payload())
@@ -2500,6 +2578,12 @@ class DarkNucleo:
         director = getattr(self, "_director_centro", None)
         if director is None:
             return None
+        self._en_hilo_centro(lambda: self._ejecutar_config(director, datos))
+        return None
+
+    def _ejecutar_config(self, director, datos):
+        if self._modo_bloqueado:  # se bloqueó mientras esperaba su turno
+            return
         operacion = datos.get("operacion")
         if operacion == "abrir":
             self._mostrar_menu_centro(datos.get("seccion"))
@@ -2507,8 +2591,7 @@ class DarkNucleo:
             self._esconder_menu_centro()
         elif isinstance(operacion, str):
             director.operar(operacion, datos.get("datos") if isinstance(datos.get("datos"), dict) else {})
-            self._refrescar_centro()
-        return None
+            self._repintar_centro()
 
     def _iniciar_puerta_acceso(self):
         from acceso import FachadaAcceso, crear_servicio_camara
@@ -2574,13 +2657,22 @@ class DarkNucleo:
         self._refrescar_centro()
 
     def _sincronizar_acceso_facial(self):
-        """Si la persona acaba de registrar su rostro, la puerta facial y los gestos arrancan ahora, no al reabrir."""
+        """Lo que cambia en las personas registradas vale ahora: la puerta facial arranca, recarga los rostros o,
+        si ya nadie tiene acceso, se apaga (si no, un re-bloqueo no tendría quién lo abriera)."""
         try:
             from acceso import biometria
 
             if getattr(self, "_camara", None) is None or getattr(self, "_acceso", None) is None:
                 return
-            if self._facial_activo or not biometria.facial_habilitado():
+            habilitado = biometria.facial_habilitado()
+            if self._facial_activo:
+                # Se registró, quitó o desactivó a alguien: vale ya, no al reabrir.
+                if habilitado:
+                    self._acceso.recargar_rostros()
+                else:
+                    self._apagar_puerta_facial()
+                return
+            if not habilitado:
                 return
             self._facial_activo = True
             if self._access_thread is None or not self._access_thread.is_alive():
@@ -3161,6 +3253,9 @@ class DarkNucleo:
             return
 
         todas = CONFIRMACIONES_ACTIVACION + FILLERS_INICIO + FILLERS_HERRAMIENTA + RESPUESTAS_CORTAS_CACHE
+        # También sin «señor»: la dosis lo quita cuando la frase anterior ya lo llevaba, y sin esa
+        # variante la frase no tendría audio en caché.
+        todas = list(dict.fromkeys(todas + [sin_vocativos(f) for f in todas]))
         for frase in todas:
             clave = hashlib.md5(
                 (VOICE_NAME + VOICE_RATE + VOICE_PITCH + frase).encode("utf-8")
@@ -3180,6 +3275,7 @@ class DarkNucleo:
         if getattr(self._silenciar_local, "activo", False):
             return
         self._filler_cancel.clear()
+        original = frase
 
         def _play():
             if delay > 0 and self._filler_cancel.wait(delay):
@@ -3189,6 +3285,8 @@ class DarkNucleo:
             with self._tts_lock:
                 if self._filler_cancel.is_set() or self._interrupt_flag.is_set():
                     return
+                # Se dosifica aquí, cuando ya va a sonar: un aviso cancelado no gasta el «señor».
+                frase = self._dar_voz(original)
                 estado_previo = self.overlay.estado()
                 restaurar = (estado_previo == "showing_results"
                              and bool(self._resultados_visuales))
@@ -3358,9 +3456,20 @@ class DarkNucleo:
     def _respuesta_casual_rapida(self, texto):
         t = texto.lower().strip()
         t = re.sub(r"^(?:oye\s+|hey\s+|eh\s+)?dark[,\s]+", "", t).strip()
-        if t in ("hola", "buenas", "hey", "buenos días", "buenos dias",
-                 "buenas tardes", "buenas noches", "qué tal", "que tal",
-                 "hola?", "hi", "ey"):
+        # «Buenas tardes, Dark.»: el nombre y los signos del final tampoco cambian el saludo.
+        t = re.sub(r"[,\s]+dark$", "", t.strip(" .!¡?¿")).strip()
+        # Un saludo se contesta con el saludo, en la clave en que llega («buenos días» →
+        # «Buenos días.»), y un «hola» con el de la hora: «dígame» a secas sonaba a contestador.
+        por_hora = {"buenos días": "saludo_dia", "buenos dias": "saludo_dia",
+                    "buenas tardes": "saludo_tarde", "buenas noches": "saludo_noche"}
+        if t in por_hora:
+            return self.cerebro.responder(por_hora[t], extra=False)
+        if t in ("hola", "buenas", "hey", "hi", "ey"):
+            hora = datetime.datetime.now().hour
+            clave = ("saludo_dia" if 5 <= hora < 12
+                     else "saludo_tarde" if 12 <= hora < 19 else "saludo_noche")
+            return self.cerebro.responder(clave, extra=False)
+        if t in ("qué tal", "que tal"):
             return self.cerebro.responder("saludo_normal", extra=False)
         if re.search(r"\bqu[eé] haces\b", t):
             return self.cerebro.responder("saludo_que_haces_ahora", extra=False)
@@ -4224,13 +4333,21 @@ class DarkNucleo:
             print(f"[Guardia] No pude filtrar una respuesta del LLM: {error}")
             return alternativa
 
-    def _anunciar_pre_accion(self):
-        """Encola una frase breve antes de iniciar una acción visible."""
+    def _anunciar_pre_accion(self, solo_si_tarda=None):
+        """Una frase breve antes de iniciar una acción visible.
+
+        Con `solo_si_tarda` (segundos) el aviso queda en espera y solo suena si la acción tarda
+        más que eso: si el resultado llega antes, `speak` lo cancela. Para lo que dura un segundo
+        («abre Chrome») un «Voy.» delante del «Ahí tiene Chrome.» son dos frases para una cosa.
+        """
         try:
             frase = self.cerebro.responder("pre_accion", extra=False)
         except Exception as error:
             print(f"[Identidad] no pude elegir pre-acción: {error}")
             frase = "Enseguida."
+        if solo_si_tarda:
+            self._decir_filler(frase or "Enseguida.", delay=solo_si_tarda)
+            return
         self.speak(frase or "Enseguida.")
 
     def _pregunta_confirmacion_natural(self, intencion):
@@ -4556,13 +4673,12 @@ class DarkNucleo:
                 "verificado: " + estado_busqueda + " Resume el material que te "
                 "doy con la fórmula 'Según lo que encontré, ...'. No inventes "
                 "datos ni digas que abriste nada: esta búsqueda no navega. "
-                "Cierra con '¿Necesita algo más, señor?' salvo brevedad alta."
+                "Termina cuando hayas dicho lo que importa, sin ofrecer más ayuda."
             )
             consulta = params.get("query", "")
             user = f"Consulta: {consulta}\nResumen de fuentes: {msg_crudo[:400]}"
             alternativa = (
-                f"{estado_busqueda} Según lo que encontré, {msg_crudo} "
-                "¿Necesita algo más, señor?"
+                f"{estado_busqueda} Según lo que encontré, {msg_crudo}"
             )
             try:
                 contexto_cerebro = self.cerebro.contexto_dinamico("minimo")
@@ -4577,9 +4693,9 @@ class DarkNucleo:
             system = (
             "Acabas de ejecutar una acción para el usuario. Eres un mayordomo "
             "digital formal, empático y con criterio. Confirma brevemente "
-            "solo lo que el resultado demuestra; cuando la respuesta no sea "
-            "de alta brevedad, cierra con naturalidad: ¿Necesita algo más, "
-            "señor? No inventes nada. Si hubo un error, admítelo con humildad."
+            "solo lo que el resultado demuestra, en una o dos frases, sin "
+            "cerrar ofreciendo más ayuda. No inventes nada. Si hubo un error, "
+            "admítelo con humildad."
             )
             user = f"Acción: {intencion.action}\nResultado: {msg_crudo[:400]}"
             alternativa = msg_crudo
@@ -4677,8 +4793,8 @@ class DarkNucleo:
         params = intencion.params_planos()
         _anunciar_accion(getattr(self, "overlay", None), action, params)
 
-        if action in ("investigar", "abrir_aplicacion"):
-            self._anunciar_pre_accion()
+        if action in PRE_ACCION_POR_ACCION:
+            self._anunciar_pre_accion(solo_si_tarda=PRE_ACCION_POR_ACCION[action])
 
         # V4.1 — deshacer PRIMERO. Así, si hay que capturar estado,
         # se captura el estado real tras la reversión.
@@ -5602,13 +5718,28 @@ class DarkNucleo:
         except Exception:
             return text
 
+    def _dar_voz(self, text):
+        """Lo que de verdad se dice: el «señor» dosificado y, después, el trato elegido.
+
+        Solo lo llaman las entradas de la voz (`speak` y `_decir_filler`): la dosis cuenta frases
+        dichas, así que aplicarla dos veces a la misma frase la contaría dos veces.
+        """
+        dosis = getattr(self, "_dosis_trato", None)
+        if dosis is None:              # Núcleos montados sin __init__ (arneses de prueba)
+            dosis = self._dosis_trato = DosisDeTrato()
+        try:
+            text = dosis.dosificar(text)
+        except Exception as error:
+            print(f"[trato] no pude dosificar la frase: {error}")
+        return self._con_trato(text)
+
     def speak(self, text):
         """Registra la respuesta y la entrega al trabajador de voz."""
-        text = self._con_trato(text)
         lock_prompt = getattr(self._lock_prompt_local, "activo", False)
+        if self._modo_bloqueado and not lock_prompt:
+            return                       # no se dice: tampoco cuenta para la dosis de «señor»
+        text = self._dar_voz(text)
         if self._modo_bloqueado:
-            if not lock_prompt:
-                return
             self._speak_sync(text)
             return
         self._ultima_respuesta_speak = text
@@ -5689,6 +5820,10 @@ class DarkNucleo:
             self._fin_senal_tv_si_procede()
             return
 
+        # En pantalla va entero; de viva voz, sin fuentes ni enlaces. Si no era más que eso
+        # (una URL suelta), no hay nada que decir.
+        dicho = voz_api.para_voz(text)
+        hay_que_decir = bool(re.search(r"\w", dicho))
         texto_limpio = text.strip()
 
         if self._tts_voz is None:
@@ -5712,7 +5847,9 @@ class DarkNucleo:
         with self._tts_lock:
             self._set_overlay("speaking", text=text)
             with self._tracer.measure(STAGE_TTS):
-                if self._tts_voz is not None:
+                if not hay_que_decir:
+                    pass
+                elif self._tts_voz is not None:
                     def _pub_tele(pcm, rate, width, channels):
                         # Solo durante sesión TV (órdenes al televisor)
                         if not pcm or not hasattr(self, "overlay"):
@@ -5744,7 +5881,7 @@ class DarkNucleo:
                     except Exception:
                         solo_tv = False
                     resultado = self._tts_voz.hablar(
-                        text,
+                        dicho,
                         parar=parar,
                         al_pcm=_pub_tele,
                         solo_pcm=solo_tv,
@@ -5777,7 +5914,7 @@ class DarkNucleo:
                               f"{resultado['primer_ms']:.0f} ms, total "
                               f"{resultado['total_ms']:.0f} ms{marca}")
                 else:
-                    self._tts_respaldo(text, parar=parar)
+                    self._tts_respaldo(dicho, parar=parar)
 
             if restaurar_resultados:
                 payload = self._payload_resultados_actual()
@@ -6193,10 +6330,9 @@ class DarkNucleo:
         except (TypeError, AttributeError):
             pass
         texto = mensaje.strip().lower()
-        if texto in INTERRUPT_WORDS:
-            self._interrupt_flag.set()
-            self._filler_cancel.set()
-            self._tarea_bg_cancel.set()
+        interrupcion = self._clasificar_interrupcion(texto)
+        if interrupcion is not None:
+            self._atender_interrupcion(interrupcion)
             return
         accion_img = self._detectar_accion_imagenes(texto)
         if accion_img is not None:
@@ -6348,16 +6484,26 @@ class DarkNucleo:
         self._avisar_rostro(
             "Listo. El registro se aplicará la próxima vez que abras D.A.R.K.")
 
-    def _borrar_rostro_ui(self):
+    def _apagar_puerta_facial(self):
+        gate = getattr(self._acceso, "gate", None)
+        if gate is not None:
+            try:
+                gate.detener()
+            except Exception as error:  # ya tiene la orden de parar: no debe impedir lo demás
+                print(f"[acceso] la puerta facial tarda en detenerse: {type(error).__name__}")
+            self._acceso.gate = None
+        self._facial_activo = False
+
+    def _borrar_registro_facial(self):
+        """Borra todos los rostros. Lanza si no se pudo: quien lo pide debe saberlo."""
         from acceso import biometria
 
+        self._apagar_puerta_facial()
+        return biometria.borrar_registro()
+
+    def _borrar_rostro_ui(self):
         try:
-            gate = getattr(self._acceso, "gate", None)
-            if gate is not None:
-                gate.detener()
-                self._acceso.gate = None
-            self._facial_activo = False
-            borrados = biometria.borrar_registro()
+            borrados = self._borrar_registro_facial()
         except Exception as error:
             print(f"[Facial] borrado fallido: {type(error).__name__}: {error}")
             self._avisar_rostro("No se pudo borrar el registro.", error=True)
@@ -6483,10 +6629,107 @@ class DarkNucleo:
             if not texto:
                 continue
             print(f"DEBUG - texto manual recibido: {texto!r}")
-            try:
-                self.handle_command(texto)
-            except Exception as e:
-                print(f"Error procesando texto manual: {e}")
+            self._atender_texto_manual(texto)
+
+    def _atender_texto_manual(self, texto, espera_maxima=ESPERA_TEXTO_MANUAL_SEGUNDOS):
+        """Un texto escrito, con el mismo trato que una frase dicha.
+
+        La ruta de voz pinta `thinking` con lo entendido antes de resolver; la de
+        texto no pintaba nada y, tras pulsar Enter, el overlay no reaccionaba hasta
+        que D.A.R.K. hablaba. Tampoco esperaba su turno: si una respuesta tardaba
+        más de 8 s, `handle_command` contestaba «Estoy ocupado» y lo escrito se
+        perdía. Y un fallo solo llegaba a la consola.
+        """
+        limite = time.monotonic() + espera_maxima
+        while self._command_lock.locked() and time.monotonic() < limite:
+            time.sleep(0.1)
+        # Con tarjetas en pantalla el texto suele ser la elección («la segunda»):
+        # el habla solo las restaura si venía de `showing_results`, así que no se tapan.
+        if self.overlay.estado() != "showing_results":
+            self._set_overlay("thinking", text=self._rotulo_texto_manual(texto))
+        try:
+            self.handle_command(texto)
+        except Exception as e:
+            self._recuperar_turno_fallido(e, "texto manual")
+            return
+        # Una orden que se resolvió sin decir nada no puede quedarse «procesando»
+        # hasta que el guardián de 60 s la apague: vuelve a escuchar y reposa.
+        # Con una acción de fondo en marcha el trabajo sigue aunque nadie hable aún.
+        if (self.overlay.estado() == "thinking"
+                and not self._habla_pendiente.is_set()
+                and not self._habla_activa.is_set()
+                and getattr(self, "_tarea_bg_activa", None) is None):
+            self._set_overlay("listening")
+            self._armar_idle_diferido()
+
+    @staticmethod
+    def _rotulo_texto_manual(texto):
+        # Un encargo de archivos llega con rutas completas
+        # (`_construir_peticion_archivos`): en pantalla basta el nombre.
+        texto = _RUTA_EN_ROTULO.sub(r"\1", texto)
+        if len(texto) <= ROTULO_TEXTO_MANUAL_MAX:
+            return texto
+        return texto[:ROTULO_TEXTO_MANUAL_MAX - 1].rstrip() + "…"
+
+    def _recuperar_turno_fallido(self, error, origen):
+        """Lo que se hace cuando un turno revienta, venga de la voz o del teclado.
+
+        Antes la voz volvía a escuchar en silencio y el texto se quedaba en el
+        último estado hasta el guardián de 60 s: en los dos casos el usuario
+        esperaba una respuesta que ya no iba a llegar.
+        """
+        print(f"Error inesperado procesando {origen}: {error}")
+        # Corre dentro de un `except` de un hilo de larga vida: si lo que falló es
+        # la propia voz, el aviso no puede tumbar la cola de texto ni la de turnos.
+        # La frase no promete un reintento: un «sí» después no tiene a qué responder.
+        try:
+            self._set_overlay("listening")
+            self.speak("Algo falló mientras lo hacía, señor. Si quiere, pídamelo otra vez.")
+        except Exception as e:
+            print(f"No pude avisar del fallo: {e}")
+
+    @staticmethod
+    def _clasificar_interrupcion(texto):
+        """«callar», «detener» o None si la frase no es una interrupción.
+
+        Se compara la frase entera, no una palabra suelta: «para mañana pon una
+        alarma» es una orden. Lo que el STT añade alrededor —puntuación, signos de
+        apertura, el vocativo «Dark», un «ya»— no cambia lo que se pidió.
+        """
+        t = unicodedata.normalize("NFKD", (texto or "").lower())
+        t = "".join(c for c in t if not unicodedata.combining(c))
+        t = " ".join(re.sub(r"[^\w\s]", " ", t).split())
+        for prefijo in _INTERRUPCION_PREFIJOS:
+            if t.startswith(prefijo):
+                t = t[len(prefijo):]
+        for coletilla in _INTERRUPCION_COLETILLAS:
+            if t.endswith(coletilla):
+                t = t[:-len(coletilla)]
+        if t in INTERRUPCION_DETENER:
+            return "detener"
+        if t in INTERRUPCION_CALLAR:
+            return "callar"
+        return None
+
+    def _atender_interrupcion(self, clase):
+        """Corta la voz de verdad, venga la orden escrita o dicha.
+
+        Las tres entradas (texto del overlay, voz continua y ventana clásica) solo
+        levantaban `_interrupt_flag`, que la voz Wyoming no mira: D.A.R.K. seguía
+        hablando y la cola soltaba las frases siguientes. `_interrumpir_habla` es
+        lo que ya usaba el barge-in: vacía la cola, sube de época y corta el audio.
+        """
+        self._interrumpir_habla()
+        if clase == "detener":
+            self._tarea_bg_cancel.set()
+            # Lo escrito que esperaba turno también se para: «para» después de una
+            # orden es justo para que esa orden no llegue a ejecutarse.
+            while True:
+                try:
+                    self._text_queue.get_nowait()
+                except queue.Empty:
+                    break
+        self._set_overlay("listening")
 
     # =========================================================================
     #  MENÚS
@@ -6653,7 +6896,7 @@ class DarkNucleo:
             "sitiosData": (self._menu_sitios_data
                            if self._menu_sitios_visible else None),
             "centroVisible": getattr(self, "_menu_centro_visible", False),
-            "centroData": self._datos_centro()
+            "centroData": getattr(self, "_carga_centro", None)
             if getattr(self, "_menu_centro_visible", False) else None,
             "rostroVisible": getattr(self, "_menu_rostro_visible", False),
             "rostroData": (self._datos_rostro()
@@ -6663,10 +6906,6 @@ class DarkNucleo:
     def _datos_capacidades(self):
         servicio = getattr(self, "_servicio_capacidades", None)
         return servicio.actuales() if servicio is not None else None
-
-    def _datos_centro(self):
-        director = getattr(self, "_director_centro", None)
-        return director.datos() if director is not None else None
 
     def _datos_rostro(self):
         from acceso import biometria
@@ -6738,8 +6977,7 @@ class DarkNucleo:
         if servicio is not None:
             servicio.pedir_refresco()  # que lo que se ve sea lo actual, no lo de hace 30 s
         director = getattr(self, "_director_centro", None)
-        if director is not None:
-            director.datos(seccion if isinstance(seccion, str) else None)
+        self._cargar_centro(seccion if isinstance(seccion, str) else None)
         with self._menu_lock:
             self._menu_centro_visible = True
             self._set_overlay(self.overlay.estado(), menu_data=self._menu_payload())
@@ -9060,6 +9298,13 @@ class DarkNucleo:
             self.speak("Estoy ocupado con otra cosa, un momento.")
             return True
         self._traza_intencion_actual = None
+        # Un turno nuevo no hereda la interrupción del anterior: «silencio» dicho con
+        # D.A.R.K. callado, o el corte de un stream, dejaban la bandera levantada y
+        # el siguiente stream del LLM respondía «Detenido.» sin contestar nada.
+        # getattr: los arneses que montan el Núcleo con `__new__` no la traen.
+        bandera_interrupcion = getattr(self, "_interrupt_flag", None)
+        if bandera_interrupcion is not None:
+            bandera_interrupcion.clear()
         marca_temas = None   # V6.2: turno de dark_temas al empezar a resolver la orden
         try:
             if not desde_modulo and (self._responder_edicion_correo(text)
@@ -9513,11 +9758,9 @@ class DarkNucleo:
                 self._set_overlay("listening")
                 continue
             t_ultima_voz = time.time()
-            if text in INTERRUPT_WORDS:
-                self._interrupt_flag.set()
-                self._filler_cancel.set()
-                self._tarea_bg_cancel.set()
-                self._set_overlay("listening")
+            interrupcion = self._clasificar_interrupcion(text)
+            if interrupcion is not None:
+                self._atender_interrupcion(interrupcion)
                 continue
             self._set_overlay("thinking", text=text)
             try:
@@ -9526,8 +9769,7 @@ class DarkNucleo:
                     self._cancelar_idle_diferido()
                     return
             except Exception as e:
-                print(f"Error inesperado: {e}")
-                self._set_overlay("listening")
+                self._recuperar_turno_fallido(e, "la ventana de conversación")
                 continue
 
     def _voz_pausada(self):
@@ -9714,13 +9956,13 @@ class DarkNucleo:
         print(f"[acceso] Re-bloqueo por {motivo}.")
 
     def _firma_voz(self):
-        """Lo que, si cambia en el Centro, obliga a reabrir la escucha: activación, sensibilidad y motor."""
+        """Lo que, si cambia en el Centro, obliga a reabrir la escucha: activación, sensibilidad, motor y micrófono."""
         prefs = getattr(self, "_preferencias", None)
         try:
             motor = motor_guardado(prefs)
         except Exception:
             motor = ("windows", None)
-        return (palabra_activa(prefs), umbral_guardado(prefs), motor)
+        return (palabra_activa(prefs), umbral_guardado(prefs), motor, microfono_guardado(prefs))
 
     def _voz_cambio(self, firma, cada_s=1.0):
         """True si hay que reabrir la escucha (señal explícita o ajustes distintos). Lee los ajustes como mucho cada `cada_s`."""
@@ -9764,6 +10006,52 @@ class DarkNucleo:
     #: Si entre dos latidos pasa más de esto, el equipo estuvo suspendido (o congelado).
     SALTO_SUSPENSION_S = 15.0
 
+    def _publicar_nivel_voz(self, sonaba):
+        """Una vuelta del hilo `voz-figura`: manda al overlay el nivel de lo que suena.
+
+        Al callar manda un cero. Si el estado sigue en speaking sin que suene nada (el
+        modelo piensa la frase siguiente), un cero por segundo: sin mensajes, la figura
+        caería a la envolvente sintética a los 3 s e inventaría sílabas. Los motores sin
+        audio medible (MP3 por VLC, `_tts_voz` None) no publican nada, y la interfaz sigue
+        con su envolvente sintética. Devuelve si sonaba.
+        """
+        tts = getattr(self, "_tts_voz", None)
+        if tts is None or not getattr(tts, "sonando", False):
+            if sonaba or (tts is not None and self._hablando_en_silencio()):
+                self._mandar_nivel_voz(0.0)
+            return False
+        rms = getattr(tts, "nivel_voz", None)
+        if rms is None:
+            rms = getattr(tts, "nivel_salida", 0.0)
+        self._mandar_nivel_voz(nivel_voz_para_figura(rms))
+        return True
+
+    def _hablando_en_silencio(self):
+        """Speaking en pantalla y más de un segundo desde el último nivel enviado."""
+        if time.monotonic() - getattr(self, "_t_nivel_voz", 0.0) < 1.0:
+            return False
+        try:
+            return self.overlay.estado() == "speaking"
+        except Exception:
+            return False
+
+    def _mandar_nivel_voz(self, nivel):
+        self._t_nivel_voz = time.monotonic()
+        try:
+            self.overlay.level(nivel)
+        except Exception:
+            pass
+
+    def _seguir_voz_con_la_figura(self):
+        """Hilo `voz-figura`: a 30 Hz mientras suena la voz; en silencio, una mirada cada 100 ms."""
+        sonaba = False
+        while True:
+            try:
+                sonaba = self._publicar_nivel_voz(sonaba)
+            except Exception:
+                sonaba = False
+            time.sleep(1.0 / NIVEL_VOZ_HZ if sonaba else 0.1)
+
     def _vigilar_suspension(self):
         """Detecta el regreso de una suspensión por el salto del reloj y recupera lo que se queda muerto."""
         ultimo = time.time()
@@ -9805,7 +10093,7 @@ class DarkNucleo:
             return
 
     def _run_con_micro_persistente(self, detector, firma=None):
-        micro = voz_api.micro.Micro()
+        micro = voz_api.micro.Micro(preferido=microfono_guardado(getattr(self, "_preferencias", None)))
         if not micro.abrir():
             return False
         reiniciar = False
@@ -10004,8 +10292,7 @@ class DarkNucleo:
             try:
                 self._procesar_turno(turno)
             except Exception as e:
-                print(f"Error inesperado procesando el turno: {e}")
-                self._set_overlay("listening")
+                self._recuperar_turno_fallido(e, "el turno de voz")
             finally:
                 self._turno_activo.clear()
 
@@ -10038,11 +10325,9 @@ class DarkNucleo:
             self._set_overlay("listening")
             return
 
-        if text in INTERRUPT_WORDS:
-            self._interrupt_flag.set()
-            self._filler_cancel.set()
-            self._tarea_bg_cancel.set()
-            self._set_overlay("listening")
+        interrupcion = self._clasificar_interrupcion(text)
+        if interrupcion is not None:
+            self._atender_interrupcion(interrupcion)
             return
 
         self._set_overlay("thinking", text=text)

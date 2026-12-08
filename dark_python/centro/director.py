@@ -19,6 +19,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from credenciales import ErrorClaves
+from proveedores.llm.cadena import ordenar
 
 from . import flujo, presets
 from .bibliotecas import Biblioteca, ErrorBiblioteca
@@ -45,16 +46,23 @@ GUIA_PASO: dict[str, tuple[str, str]] = {
                    "siguiente"),
     "equipo": ("Esto es lo que veo de su equipo. Con ello le sugiero con qué modelos puedo pensar sin cargar su máquina.",
                "equipo"),
-    "ruta": ("¿Cómo prefiere dejarme? La ruta rápida me deja listo de una vez; la personalizada la recorremos menú por menú.",
+    "ruta": ("¿Cómo prefiere dejarme? La rápida me deja listo de una vez y solo le pide lo imprescindible; la personalizada recorre todos mis ajustes, menú por menú.",
              "ruta"),
     "prueba": ("Antes de terminar, comprobemos que respondo y que me escucha bien. Si eligió una voz, necesito "
                "que la oiga al menos una vez.", "probar"),
     "resumen": ("Listo, señor. Esto es lo que puedo hacer ahora y lo que me falta. Cuando quiera volver aquí, "
                 "dígame «centro de configuración».", "siguiente"),
 }
-#: Hacia dónde apunta la guía de cada sección de la ruta personalizada.
-FOCO_SECCION = {"claves": "contenido", "bib:modelosPensamiento": "agregar", "bib:voces": "agregar"}
 PREFIJO_BIBLIOTECA = "bib:"
+SECCION_VOCES = PREFIJO_BIBLIOTECA + "voces"
+SECCION_MODELOS = PREFIJO_BIBLIOTECA + presets.PENSAMIENTO
+#: Cómo llama el registro de capacidades a las secciones que aquí son bibliotecas.
+SECCION_DE_CAPACIDAD = {"inteligencia": SECCION_MODELOS, "voz_salida": SECCION_VOCES}
+#: Hacia dónde apunta la guía de cada sección del recorrido.
+FOCO_SECCION = {"claves": "contenido", "bib:modelosPensamiento": "agregar", SECCION_VOCES: "galeria"}
+#: El orden en que la ruta personalizada visita las secciones del Centro.
+ORDEN_GUIADO = (SECCION_CLAVES, PREFIJO_BIBLIOTECA + "modelosPensamiento", SECCION_VOCES, "voz_entrada", "camara",
+                "trato", "gestos", "memoria", "privacidad", "sistema")
 RUTAS = ("rapida", "personalizada")
 
 
@@ -90,6 +98,7 @@ class DirectorCentro:
         self._equipo = equipo or (lambda: None)
         self._catalogo = catalogo
         self._al_cambiar_asignaciones = al_cambiar_asignaciones or (lambda: None)
+        self._sin_modelos = False  # la ruta rápida pasa por el menú de modelos (se fija al elegirla)
         self._ruta: str | None = None  # «rapida» | «personalizada»; se vuelve a elegir al reabrir
         self._prefs = preferencias
         self._estado = primer_arranque
@@ -132,16 +141,20 @@ class DirectorCentro:
 
     # --------------------------------------------------------------- pantallas
     def _secciones_guiadas(self) -> list[str]:
-        """Las secciones que visita la ruta personalizada, en orden: claves, modelos, voces, trato y gestos."""
-        orden = [SECCION_CLAVES, PREFIJO_BIBLIOTECA + "modelosPensamiento", PREFIJO_BIBLIOTECA + "voces",
-                 "trato", "gestos"]
-        return [s for s in orden if self._seccion_valida(s)]
+        """Las secciones que visita el recorrido, en orden. La personalizada las visita todas (las que no
+        estén en `ORDEN_GUIADO` van al final); la rápida, solo la de voces (y antes la de modelos si no hay ninguno)."""
+        ids = [s["id"] for s in self.secciones() if s["id"] != SECCION_RESUMEN]
+        if self._ruta == "rapida":
+            visita = ([SECCION_MODELOS] if self._sin_modelos else []) + [SECCION_VOCES]
+            return [s for s in visita if s in ids]
+        if self._ruta != "personalizada":
+            return []
+        return sorted(ids, key=lambda s: ORDEN_GUIADO.index(s) if s in ORDEN_GUIADO else len(ORDEN_GUIADO))
 
     def _pantallas(self) -> list[dict]:
-        """Pantallas del recorrido. Los pasos son fijos; la ruta personalizada añade una por sección."""
+        """Pantallas del recorrido. Los pasos son fijos; la ruta elegida añade una por sección."""
         lista: list[dict] = [{"paso": "bienvenida"}, {"paso": "equipo"}, {"paso": "ruta"}]
-        if self._ruta == "personalizada":
-            lista += [{"paso": "ruta", "seccion": s} for s in self._secciones_guiadas()]
+        lista += [{"paso": "ruta", "seccion": s} for s in self._secciones_guiadas()]
         return lista + [{"paso": "prueba"}, {"paso": "resumen"}]
 
     # -------------------------------------------------------------- secciones
@@ -165,17 +178,32 @@ class DirectorCentro:
     def _seccion_valida(self, seccion: str) -> bool:
         return any(s["id"] == seccion for s in self.secciones())
 
+    def _capacidades_con_destino(self) -> dict | None:
+        """Las capacidades con la sección del Centro que de verdad existe («» si no hay a dónde ir)."""
+        carga = self._capacidades()
+        if not carga:
+            return carga
+        ids = {s["id"] for s in self.secciones()}
+
+        def destino(item: dict) -> str:
+            seccion = item.get("seccion") or ""
+            seccion = SECCION_DE_CAPACIDAD.get(seccion, seccion)
+            return seccion if seccion in ids else ""
+
+        return {**carga, "items": [{**i, "seccion": destino(i)} for i in carga.get("items", [])]}
+
     # ------------------------------------------------------------------ datos
     def datos(self, seccion: str | None = None) -> dict:
         with self._lock:
             if seccion is not None and self._seccion_valida(seccion):
                 self._seccion = seccion
+                self._aviso = None  # el resultado de otra pantalla no se queda pegado en esta
             if not self._seccion_valida(self._seccion):
                 self._seccion = SECCION_RESUMEN
             carga: dict[str, Any] = {
                 "seccion": self._seccion,
                 "secciones": self.secciones(),
-                "capacidades": self._capacidades(),
+                "capacidades": self._capacidades_con_destino(),
                 "aviso": self._aviso,
                 "errores": list(self._prefs.errores_de_carga)
                 + ([self._estado.error_de_carga] if self._estado.error_de_carga else []),
@@ -356,6 +384,11 @@ class DirectorCentro:
             except (ErrorClaves, presets.ErrorPreset, ErrorSeccion) as error:
                 self._aviso = {"error": True, "mensaje": getattr(error, "mensaje", None) or str(error)}
                 return {"ok": False, "error": self._aviso["mensaje"]}
+            except Exception as error:  # disco lleno, archivo en uso…: que no parezca que sí se guardó
+                print(f"[centro] «{operacion}» falló: {type(error).__name__}")
+                self._aviso = {"error": True, "mensaje": "No pude completar ese cambio. Compruebe que haya espacio "
+                                                         "en el disco y vuelva a intentarlo."}
+                return {"ok": False, "error": self._aviso["mensaje"]}
 
     def _biblioteca(self, tipo: Any) -> Biblioteca:
         biblioteca = self._bibliotecas.get(str(tipo))
@@ -424,6 +457,7 @@ class DirectorCentro:
         if ruta not in RUTAS:
             raise ErrorBiblioteca("Esa ruta no existe.")
         self._ruta = ruta
+        self._sin_modelos = not self._prefs.obtener(f"bibliotecas.{presets.PENSAMIENTO}", [])
 
     def _op_preset_aplicar(self, datos: dict) -> None:
         plan = presets.aplicar(self._prefs, str(datos.get("preset", "")), self._catalogo(),
@@ -509,10 +543,19 @@ class DirectorCentro:
         biblioteca = self._biblioteca(datos.get("tipo"))
         cadena = datos.get("cadena")
         if not isinstance(cadena, list) or not all(isinstance(i, str) for i in cadena):
-            raise ErrorBiblioteca("La cadena debe ser una lista de recursos.")
+            raise ErrorBiblioteca("No entendí lo que eligió.")
         biblioteca.asignar(str(datos.get("funcion", "")), cadena, str(datos.get("politica", "")))
         # Sin este aviso el botón «Guardar» parecía no hacer nada: el cambio se guardaba, pero no se veía.
-        self._aviso = {"error": False, "mensaje": "Guardado." if cadena else "Guardado: dejé esa función sin recursos."}
+        mensaje = "Guardado." if cadena else "Guardado: no queda nada asignado ahí."
+        politica = str(datos.get("politica", ""))
+        elegidos = [r for r in biblioteca.listar() if r["id"] in cadena]
+        usados = {r["id"] for r in ordenar(politica, elegidos)}
+        fuera = [str(r.get("nombre", r["id"])) for r in elegidos if r["id"] not in usados]
+        if fuera:
+            prioridad = "Solo local" if politica == "solo_local" else "Solo nube"
+            mensaje = (f"Guardado, pero con «{prioridad}» no usaré: {', '.join(fuera)}. "
+                       "Cambie la prioridad si quiere que cuente.")
+        self._aviso = {"error": False, "mensaje": mensaje}
 
     def _op_limpiar(self, datos: dict) -> None:
         self._limpiar_efimero()

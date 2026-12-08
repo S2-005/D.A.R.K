@@ -602,6 +602,18 @@ class PruebasConsolidacion(Base):
         self.assertEqual(self.roles(),
                          ["user", "assistant", "user", "assistant"])
 
+    def test_el_chat_pide_razonamiento_bajo(self):
+        # Medido con gpt-oss-120b en Groq (2026-12-02): con el esfuerzo por defecto el
+        # razonamiento se comía los 100 tokens del chat de voz y 16 de 25 respuestas llegaban
+        # vacías (y las contestaba el local). Con «low», 25 de 25 y en menos de un segundo.
+        # Ollama ignora la opción; el remoto solo la envía a gpt-oss en Groq.
+        envuelto = mock.Mock(wraps=self.esp._chat_provider.stream)
+        self.esp._chat_provider.stream = envuelto
+        self.ollama.texto_modelo = "Buenas tardes."
+        with redirect_stdout(io.StringIO()):
+            self.esp._llm_chat("hola")
+        self.assertEqual(envuelto.call_args.args[0].options["reasoning_effort"], "low")
+
     # -- 10 ---------------------------------------------------------------
     def test_confirmacion_aborta_si_cambio_el_resumen_anterior(self):
         self.sembrar(("u1", "a1"), ("u2", "a2"), ("u3", "a3"))

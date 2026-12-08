@@ -45,11 +45,16 @@ class Campo:
     etiquetas_opciones: tuple[tuple[str, str], ...] = ()
     #: Un botón junto al campo: {"etiqueta", "op", "depende"}; `depende` es el campo cuyo valor se envía.
     accion: tuple[tuple[str, str], ...] = ()
+    #: Solo en los de tipo «clave»: el campo del proveedor y cuáles ya tienen la clave guardada. Con uno de esos
+    #: elegido, la pantalla no vuelve a pedirla.
+    depende: str = ""
+    guardadas: tuple[str, ...] = ()
 
     def como_dict(self) -> dict:
         return {"id": self.id, "etiqueta": self.etiqueta, "tipo": self.tipo,
                 "requerido": self.requerido, "ayuda": self.ayuda, "opciones": list(self.opciones),
-                "etiquetasOpciones": dict(self.etiquetas_opciones), "accion": dict(self.accion) or None}
+                "etiquetasOpciones": dict(self.etiquetas_opciones), "accion": dict(self.accion) or None,
+                "depende": self.depende, "guardadas": list(self.guardadas)}
 
 
 @dataclass(frozen=True)
@@ -314,13 +319,13 @@ class Biblioteca:
         if funcion not in {i for i, _ in self.adaptador.funciones}:
             raise ErrorBiblioteca(f"Función desconocida: {funcion}.")
         if politica not in POLITICAS:
-            raise ErrorBiblioteca(f"Política desconocida: {politica}.")
+            raise ErrorBiblioteca("Esa prioridad no existe.")
         existentes = {r["id"] for r in self._recursos()}
         desconocidos = [i for i in cadena if i not in existentes]
         if desconocidos:
-            raise ErrorBiblioteca("Hay recursos que ya no existen en la biblioteca.")
+            raise ErrorBiblioteca("Algo de lo que eligió ya no está en la lista.")
         if len(set(cadena)) != len(cadena):
-            raise ErrorBiblioteca("Un recurso no puede aparecer dos veces en la misma cadena.")
+            raise ErrorBiblioteca("No puede elegir lo mismo dos veces.")
         self._prefs.establecer_asignacion(self.adaptador.destino, funcion,
                                           {"politica": politica, "cadena": list(cadena)} if cadena else None)
         self._al_cambiar()

@@ -378,6 +378,12 @@ def _proveedor_de_env() -> Optional[Dict[str, Any]]:
     }
 
 
+def _claves_por_nombre(cfg: Optional[Dict[str, Any]]) -> Dict[str, str]:
+    cfg = cfg or {}
+    listas = [cfg.get("providers") or [], *(cfg.get("por_rol") or {}).values()]
+    return {p["name"]: p["api_key"] for lista in listas for p in lista}
+
+
 def _leer_config() -> Dict[str, Any]:
     """Config de chat remoto, cacheada; None en `_cache_config` si no hay archivo."""
     global _cache_config, _cache_ts
@@ -438,6 +444,11 @@ def _leer_config() -> Dict[str, Any]:
         "providers": proveedores,
         "por_rol": por_rol,
     }
+    # Una clave nueva no hereda el castigo de la anterior (un 401 enfría 24 h).
+    anteriores = _claves_por_nombre(_cache_config)
+    for nombre, clave in _claves_por_nombre(cfg).items():
+        if anteriores.get(nombre, clave) != clave:
+            _limpiar_marca(nombre)
     _cache_config = cfg
     _cache_ts = ahora
     return cfg

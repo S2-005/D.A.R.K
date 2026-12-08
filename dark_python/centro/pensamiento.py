@@ -41,6 +41,10 @@ GUIA = (
 _AYUDA_FUNCIONES = "Marque para qué lo quiere. Puede ser para varias cosas, y lo cambia después cuando guste."
 
 
+#: Segundos que se espera en «Probar». Un modelo local puede tener que cargarse antes de responder.
+TOPE_PRUEBA_NUBE, TOPE_PRUEBA_LOCAL = 20, 90
+
+
 class AdaptadorPensamiento:
     tipo = "modelosPensamiento"
     nombre = "Modelos de pensamiento"
@@ -95,11 +99,11 @@ class AdaptadorPensamiento:
                     self._campo_funciones(False, "Si no marca ninguna, lo asigno según para qué sirve el modelo."))),
             Origen("ollama", "Modelo de su Ollama",
                    "Un modelo que ya tiene instalado en Ollama.",
-                   (Campo("etiqueta", "Etiqueta del modelo", ayuda="Por ejemplo qwen3:4b."),
+                   (Campo("etiqueta", "Nombre del modelo", ayuda="Por ejemplo qwen3:4b."),
                     self._campo_funciones(False))),
-            Origen("etiqueta", "Etiqueta propia de Ollama",
+            Origen("etiqueta", "Otro modelo de Ollama",
                    "Cualquier modelo de la biblioteca de Ollama; se descarga con su confirmación.",
-                   (Campo("etiqueta", "Etiqueta del modelo",
+                   (Campo("etiqueta", "Nombre del modelo",
                           ayuda="Por ejemplo modelo:variante. Revise su tamaño en ollama.com/library."),
                     self._campo_funciones(False))),
             Origen("nube", "Modelo de un proveedor",
@@ -108,7 +112,8 @@ class AdaptadorPensamiento:
                           accion=(("etiqueta", "Abrir la página para crear la clave"), ("op", "proveedor_abrir"),
                                   ("depende", "cuenta"))),
                     Campo("clave", "Clave de API", "clave", requerido=False,
-                          ayuda="Péguela aquí y yo la guardo en el almacén seguro de Windows. Si ya la guardó antes, déjela vacía."),
+                          ayuda="Péguela aquí y yo la guardo en el almacén seguro de Windows.",
+                          depende="cuenta", guardadas=tuple(f["proveedor"] for f in self._claves().listar())),
                     Campo("modelo", "Modelo",
                           ayuda="Tal como lo nombra su proveedor. Ejemplos: claude-sonnet-5-5, deepseek-v4-flash, llama-3.3-70b-versatile."),
                     self._campo_funciones(True),
@@ -128,7 +133,7 @@ class AdaptadorPensamiento:
     def _ayuda_catalogo(self) -> str:
         if not self._ofrecidos():
             return "No se pudo leer el catálogo de modelos."
-        return f"Perfil recomendado para su equipo: {self._perfil()}. Los primeros de la lista son los recomendados."
+        return "Los primeros de la lista son los recomendados para su equipo."
 
     def _del_catalogo(self, etiqueta: str) -> ModeloCatalogo:
         encontrado = next((m for m in self._ofrecidos() if m.etiqueta == etiqueta), None)
@@ -232,14 +237,14 @@ class AdaptadorPensamiento:
         esperada = m.huella.lower().removeprefix("sha256:")
         if local is not None:
             if local["digest"] != esperada:
-                raise ErrorBiblioteca(f"«{etiqueta}» ya existe en su Ollama con una huella distinta; no se sobrescribe.")
+                raise ErrorBiblioteca(f"«{etiqueta}» ya existe en su Ollama en una versión distinta; no se sobrescribe.")
             return Revision(etiqueta, ["Ya está instalado en su Ollama y coincide con el catálogo: solo lo registro."],
                             tamano_bytes=local["size"], licencia=m.licencia)
         self._comprobar_espacio(m.bytes_estimados)
-        lineas = [f"Perfil «{m.perfil}», pensado para {self._rol(m.rol)}.",
-                  f"Huella (SHA-256): {esperada[:16]}…",
+        lineas = [f"Pensado para {self._rol(m.rol)}.",
+                  f"Código de verificación: {esperada[:16]}…",
                   f"Fuente: {m.fuente}"]
-        advertencias = ["Este perfil usa modelos muy pequeños: las respuestas serán básicas."] if m.perfil == "limited" else []
+        advertencias = ["Es un modelo muy pequeño: las respuestas serán básicas."] if m.perfil == "limited" else []
         return Revision(
             etiqueta, lineas, tamano_bytes=m.bytes_estimados, licencia=m.licencia,
             datos_que_salen=["Su equipo se conecta a Ollama para descargar el modelo. No se envía nada suyo"],
@@ -343,7 +348,7 @@ class AdaptadorPensamiento:
                 raise ErrorBiblioteca(f"Ollama no muestra «{etiqueta}» después de la descarga.")
         if modelo is not None and modelo.huella and local["digest"] != modelo.huella.lower().removeprefix("sha256:"):
             raise ErrorBiblioteca(
-                f"«{etiqueta}» quedó en su Ollama, pero su huella no coincide con el catálogo: no lo registré en D.A.R.K.")
+                f"«{etiqueta}» quedó en su Ollama, pero no es la versión que esperaba: no lo registré en D.A.R.K.")
         recurso = {"id": self.id_para(origen, datos), "nombre": etiqueta, "origen": "ollama", "etiqueta": etiqueta,
                    "huella": local["digest"], "tamanoBytes": local["size"]}
         if modelo is not None:
@@ -352,8 +357,10 @@ class AdaptadorPensamiento:
 
     # ------------------------------------------------------------------ probar
     def probar(self, recurso: dict) -> ResultadoPrueba:
+        # El proveedor del Núcleo puede ir primero a la nube; aquí se prueba el motor de esta máquina.
+        base = self._local_base()
         candidato = crear_candidato(
-            recurso, sesion=self._sesion(), local_base=self._local_base(),
+            recurso, sesion=self._sesion(), local_base=getattr(base, "respaldo", base),
             clave_de=lambda c: self._claves().leer(c), log=lambda *_a, **_k: None)
         if candidato is None:
             return ResultadoPrueba(False, "No se puede usar: falta la clave de la cuenta, el modelo o Ollama.")
@@ -366,12 +373,28 @@ class AdaptadorPensamiento:
             options={"max_output_tokens": 20, "temperature": 0})
         inicio = time.perf_counter()
         try:
-            respuesta = candidato.proveedor.complete(solicitud, timeout=20)
+            respuesta = candidato.proveedor.complete(
+                solicitud, timeout=TOPE_PRUEBA_NUBE if candidato.es_nube else TOPE_PRUEBA_LOCAL)
+            if not candidato.es_nube and respuesta.status_code >= 400:  # Ollama no lanza: contesta con error
+                return ResultadoPrueba(False, self._explicar_local(str(respuesta.status_code)))
         except Exception as error:
+            if not candidato.es_nube:
+                return ResultadoPrueba(False, self._explicar_local(type(error).__name__))
             motivo = getattr(error, "motivo", "") or type(error).__name__
             return ResultadoPrueba(False, self._explicar(str(motivo)))
         texto = (respuesta.content or "").strip().replace("\n", " ")[:80]
         return ResultadoPrueba(True, f"Respondió «{texto}» en {time.perf_counter() - inicio:.1f} s.")
+
+    @staticmethod
+    def _explicar_local(motivo: str) -> str:
+        if "timeout" in motivo.lower():
+            return (f"el modelo tardó más de {TOPE_PRUEBA_LOCAL} s en responder. Puede ser demasiado grande para "
+                    "su equipo: pruebe con uno más pequeño.")
+        if "connection" in motivo.lower():
+            return "no pude hablar con Ollama. Ábralo y vuelva a probar."
+        if motivo == "404":
+            return "Ollama ya no tiene ese modelo. Descárguelo de nuevo."
+        return f"Ollama no pudo usar el modelo ({motivo}). Puede que no quepa en la memoria de su equipo."
 
     @staticmethod
     def _explicar(motivo: str) -> str:
@@ -380,7 +403,7 @@ class AdaptadorPensamiento:
         if "404" in motivo:
             return "el proveedor no conoce ese modelo. Revise el nombre."
         if "429" in motivo:
-            return "el proveedor dice que no hay cuota ahora mismo. Inténtalo más tarde."
+            return "el proveedor dice que no hay cuota ahora mismo. Inténtelo más tarde."
         if "timeout" in motivo or "sin conexion" in motivo:
             return "no hubo respuesta del proveedor (¿sin conexión?)."
         return f"el proveedor no respondió bien ({motivo})."

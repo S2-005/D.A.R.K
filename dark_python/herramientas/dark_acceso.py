@@ -209,6 +209,7 @@ class AccessGate:
         self._state = IDLE
         self._state_lock = threading.Lock()
         self._stop_event = threading.Event()
+        self._recargar = threading.Event()
         self._thread: threading.Thread | None = None
         self._worker_error: Exception | None = None
         self._locked_flow = False
@@ -282,6 +283,10 @@ class AccessGate:
         # contraseña no supera el reto de parpadeo y la próxima apertura facial
         # debe seguir exigiéndolo.
         self._notify(self.on_granted, "contraseña", "on_granted")
+
+    def recargar_rostros(self) -> None:
+        """Cambiaron las personas con acceso: el worker vuelve a leer la base en su próxima vuelta."""
+        self._recargar.set()
 
     def detener(self, timeout: float = 5.0) -> None:
         self._stop_event.set()
@@ -391,6 +396,21 @@ class AccessGate:
                 if self._face is None or self._rec is None:
                     database = _load_database()
                     self._face, self._rec = _load_models()
+                if self._recargar.is_set():
+                    self._recargar.clear()
+                    try:
+                        database = _load_database()
+                    except Exception as error:
+                        # Falla cerrado: sin base legible no se reconoce a nadie.
+                        LOGGER.warning("Sin rostros con acceso: %s", type(error).__name__)
+                        database = {}
+                    matches.clear()
+                    live_matches.clear()
+                    self._rostro_validado = False
+                    if state in (VERIFY, LIVENESS):
+                        state = LOCKED if self._locked_flow else IDLE
+                        presence_frames = 0
+                        self._set_state(state, "(cambiaron los rostros)")
                 face = self._face
                 rec = self._rec
                 if face is None or rec is None:
@@ -478,6 +498,7 @@ class AccessGate:
                                     for candidate_name, vector in database.items()
                                 ),
                                 key=lambda item: item[1],
+                                default=("", -1.0),
                             )
                             matches.append(name if score >= self.threshold else None)
                             counts: dict[str, int] = defaultdict(int)
@@ -526,6 +547,7 @@ class AccessGate:
                                         for candidate_name, vector in database.items()
                                     ),
                                     key=lambda item: item[1],
+                                    default=("", -1.0),
                                 )
                                 score = live_score
                                 live_matches.append(

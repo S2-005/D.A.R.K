@@ -81,7 +81,7 @@ class AdaptadorVoces:
         self._windows = windows or VocesDeWindows()
         self._salida = salida or SalidaNativa()
         self._reloj = reloj
-        self._voces_windows: tuple[float, list[str]] | None = None
+        self._voces_windows: tuple[float, list[tuple[str, str]]] | None = None
         self._sesion_cache: Any = None
 
     def _sesion(self) -> Any:
@@ -100,12 +100,15 @@ class AdaptadorVoces:
         ids = tuple(p.id for p in cat.VOZ)
         return ids, tuple((p.id, f"{p.nombre} (clave guardada)" if p.id in guardadas else p.nombre) for p in cat.VOZ)
 
-    def _listar_windows(self) -> list[str]:
+    def _con_cultura(self) -> list[tuple[str, str]]:
         ahora = self._reloj()
         if self._voces_windows is None or ahora - self._voces_windows[0] > _CACHE_VOCES_S:
             # Preguntar a Windows lanza un proceso: se cachea para no repetirlo en cada repintado.
-            self._voces_windows = (ahora, [n for n, _c in self._windows.listar()])
+            self._voces_windows = (ahora, list(self._windows.listar()))
         return self._voces_windows[1]
+
+    def _listar_windows(self) -> list[str]:
+        return [n for n, _c in self._con_cultura()]
 
     def _voz_piper(self) -> str | None:
         """Nombre de la voz de Piper si el paquete de voz local está y la voz está instalada."""
@@ -121,12 +124,13 @@ class AdaptadorVoces:
         piper = self._voz_piper()
         return [
             Origen("nube", "Voz de un proveedor",
-                   "ElevenLabs o Fish Audio. Escribe lo que yo diga con la voz que usted elija.",
+                   "ElevenLabs o Fish Audio. Dicen lo que yo diga con la voz que usted elija.",
                    (Campo("proveedor", "Proveedor", "opcion", opciones=ids, etiquetas_opciones=etiquetas,
                           accion=(("etiqueta", "Abrir la página para crear la clave"), ("op", "proveedor_abrir"),
                                   ("depende", "proveedor"))),
                     Campo("clave", "Clave de API", "clave", requerido=False,
-                          ayuda="Péguela aquí y yo la guardo en el almacén seguro de Windows. Si ya la guardó antes, déjela vacía."),
+                          ayuda="Péguela aquí y yo la guardo en el almacén seguro de Windows.",
+                          depende="proveedor", guardadas=tuple(f["proveedor"] for f in self._claves().listar())),
                     Campo("voz_id", "Identificador de la voz",
                           ayuda="Cópielo desde la biblioteca de voces de su proveedor."))),
             Origen("sistema", "Voz de Windows",
@@ -363,12 +367,13 @@ class AdaptadorVoces:
         self._prefs.establecer_asignacion("vozSalida", "principal", {"politica": politica, "cadena": cadena})
 
     def galeria(self) -> list[dict]:
-        """Las voces que puede escuchar y elegir: las de Windows y las locales de Piper (con su muestra)."""
+        """Las voces que puede escuchar y elegir: las de Windows, las locales de Piper (con su muestra) y las de
+        proveedor que ya agregó. Los proveedores por configurar los pinta la pantalla desde `origenes()`."""
         en_uso = self._en_uso()
         propias = {r["id"] for r in self._prefs.obtener("bibliotecas.voces", []) or [] if isinstance(r, dict)}
         voces: list[dict] = []
         try:
-            windows = self._windows.listar()
+            windows = self._con_cultura()
         except Exception:
             windows = []
         for nombre, cultura in sorted(windows, key=lambda x: (not x[1].lower().startswith("es"), x[0])):
@@ -391,6 +396,14 @@ class AdaptadorVoces:
                                              f"{' y PyPI' if falta_motor else ''}; esos servidores ven su dirección IP. "
                                              "Después suena sin internet.") if tamano else "",
                           "muestra": "pregrabada"})
+        for r in self._prefs.obtener("bibliotecas.voces", []) or []:
+            if isinstance(r, dict) and r.get("origen") in ("nube", "piper"):
+                voces.append({"id": f"propia:{r['id']}", "nombre": r.get("nombre") or r["id"], "origen": r["origen"],
+                              "recursoId": r["id"],
+                              "detalle": "Voz de su proveedor. Necesita internet." if r["origen"] == "nube"
+                              else "Su voz local instalada. Funciona sin conexión.",
+                              "instalada": True, "enUso": en_uso == r["id"], "agregada": True,
+                              "tamanoBytes": 0, "licencia": "", "consentimiento": "", "muestra": "en vivo"})
         return voces
 
     def escuchar(self, gid: str) -> ResultadoPrueba:
@@ -432,6 +445,10 @@ class AdaptadorVoces:
             return "sistema", {"voz": nombre}, f"voz:sistema:{nombre}"
         if tipo == "piper" and pc.voz_por_id(nombre) is not None:
             return "piper_local", {"voz": nombre}, f"voz:piperlocal:{nombre}"
+        if tipo == "propia":  # ya está en la biblioteca: solo falta ponerla como mi voz
+            for r in self._prefs.obtener("bibliotecas.voces", []) or []:
+                if isinstance(r, dict) and r.get("id") == nombre:
+                    return str(r.get("origen", "")), {}, nombre
         raise ErrorBiblioteca("Esa voz no está disponible.")
 
     def usar(self, recurso_id: str) -> str:
@@ -447,7 +464,7 @@ class AdaptadorVoces:
         if (self._prefs.obtener("asignaciones.vozSalida.principal") or {}).get("cadena"):
             return None
         try:
-            windows = self._windows.listar()
+            windows = self._con_cultura()
         except Exception:
             return None
         elegidas = [n for n, c in windows if c.lower().startswith("es")]

@@ -172,6 +172,15 @@ class TestPresets(Base):
         self.assertTrue(p["aplicable"])
         self.assertTrue(any("respaldo" in a for a in p["avisos"]))
 
+    def test_una_voz_sola_no_basta_para_aplicar_un_preset(self):
+        """Con solo la voz de Windows se daba por configurado a un D.A.R.K. sin ningún modelo."""
+        self.poner([], [{"id": "v1", "nombre": "Helena", "origen": "sistema", "voz": "Helena"}])
+        p = next(x for x in presets.evaluar(self.prefs, CATALOGO) if x["id"] == "local")
+        self.assertFalse(p["aplicable"])
+        with self.assertRaises(presets.ErrorPreset):
+            presets.aplicar(self.prefs, "local", CATALOGO, True, "t")
+        self.assertIsNone(self.asignacion("vozSalida", "principal"))
+
     def test_preset_inexistente(self):
         with self.assertRaises(presets.ErrorPreset):
             presets.aplicar(self.prefs, "magico", CATALOGO, True, "t")
@@ -215,6 +224,35 @@ class TestRecorrido(Base):
         self.assertEqual([p["id"] for p in self.pantalla(d)["presets"]], ["local", "nube", "hibrido_local", "hibrido_nube"])
         d.operar("ruta_elegir", {"ruta": "personalizada"})
         self.assertIsNone(self.pantalla(d)["presets"])
+
+    def test_la_ruta_rapida_sin_modelos_pasa_por_el_menu_de_modelos(self):
+        d = self.abrir()
+        self.llegar_a_ruta(d)
+        d.operar("ruta_elegir", {"ruta": "rapida"})
+        self.paso(d, "siguiente")
+        self.assertEqual(self.pantalla(d)["pantalla"].get("seccion"), "bib:modelosPensamiento")
+        self.poner([local("l1", "chat:4b", "chat")])  # agregarlo aquí no mueve la pantalla
+        self.assertEqual(self.pantalla(d)["pantalla"].get("seccion"), "bib:modelosPensamiento")
+        self.paso(d, "siguiente")
+        self.assertEqual(self.pantalla(d)["pantalla"].get("seccion"), "bib:voces")
+
+    def test_la_ruta_rapida_con_modelos_va_directa_a_la_voz(self):
+        self.poner([local("l1", "chat:4b", "chat")])
+        d = self.abrir()
+        self.llegar_a_ruta(d)
+        d.operar("ruta_elegir", {"ruta": "rapida"})
+        self.paso(d, "siguiente")
+        self.assertEqual(self.pantalla(d)["pantalla"].get("seccion"), "bib:voces")
+
+    def test_guardar_avisa_si_la_prioridad_deja_fuera_lo_asignado(self):
+        self.poner([local("l1", "chat:4b", "chat"), nube("n1")])
+        d = self.director()
+        orden = {"tipo": "modelosPensamiento", "funcion": "chat", "cadena": ["l1", "n1"]}
+        self.assertTrue(d.operar("bib_asignar", {**orden, "politica": "solo_local"})["ok"])
+        nombre = next(r["nombre"] for r in self.prefs.obtener("bibliotecas.modelosPensamiento") if r["id"] == "n1")
+        self.assertIn(nombre, d.datos()["aviso"]["mensaje"])
+        d.operar("bib_asignar", {**orden, "politica": "local_primero"})
+        self.assertEqual(d.datos()["aviso"]["mensaje"], "Guardado.")
 
     def test_ruta_invalida(self):
         d = self.abrir()
@@ -265,6 +303,17 @@ class TestRecorrido(Base):
         d.operar("ruta_elegir", {"ruta": "personalizada"})
         self.assertEqual(self.pantalla(d)["total"], 5 + 2)
 
+    def test_la_personalizada_visita_todas_las_secciones_del_centro(self):
+        from types import SimpleNamespace
+        d = self.abrir()
+        for i in ("sistema", "nueva", "memoria", "voz_entrada", "gestos", "camara", "privacidad", "trato"):
+            d._extra.append(SimpleNamespace(id=i, prefijo=i, titulo=i, guia="g", limpiar=lambda: None, bloques=lambda: []))
+        self.llegar_a_ruta(d)
+        d.operar("ruta_elegir", {"ruta": "personalizada"})
+        self.assertEqual([p["seccion"] for p in d._pantallas() if "seccion" in p],
+                         ["claves", "bib:modelosPensamiento", "bib:voces", "voz_entrada", "camara", "trato", "gestos",
+                          "memoria", "privacidad", "sistema", "nueva"])
+
     def test_anterior_desde_una_seccion_vuelve_y_omitir_la_ruta_salta_sus_menus(self):
         d = self.abrir()
         self.llegar_a_ruta(d)
@@ -308,6 +357,10 @@ class TestPrueba(Base):
         d.operar("paso", {"accion": "siguiente"})
         d.operar("paso", {"accion": "siguiente"})
         d.operar("ruta_elegir", {"ruta": "rapida"})
+        d.operar("paso", {"accion": "siguiente"})
+        if not self.prefs.obtener("bibliotecas.modelosPensamiento"):
+            d.operar("paso", {"accion": "siguiente"})  # sin modelos, antes pasa por su menú
+        self.assertEqual(d.datos()["primerArranque"]["pantalla"].get("seccion"), "bib:voces")  # la voz se elige siempre
         d.operar("paso", {"accion": "siguiente"})
         self.assertEqual(d.datos()["primerArranque"]["paso"], "prueba")
 

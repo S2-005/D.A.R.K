@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Centro de configuración — prototipo</title>
+<!--
+  Prototipo aislado: no importa nada de D.A.R.K. ni lo toca. Los ajustes son de muestra.
+
+  El Centro sin el estilo oscuro y plano:
+    · a pantalla completa; el teseracto es la fuente de luz: fondos y bordes brillan más cuanto más cerca de él;
+    · las secciones son puntos que salen del teseracto y se quedan en arco a su lado (sin hilos);
+    · la sección activa es un vértice de verdad: sus aristas se sueltan y el hueco queda en la figura;
+    · el menú se construye con borde completo chaflanado; al cambiar, se deshace en chispas que vuelven al núcleo.
+-->
+<style>
+  :root { --cian: 143, 220, 242; --texto: rgba(220, 232, 240, .92); --tenue: rgba(176, 198, 214, .72); --luz: 1; --nx: 20vw; --ny: 46vh; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: var(--texto); font: 14px/1.5 "Segoe UI", system-ui, sans-serif;
+    background: radial-gradient(circle at var(--nx) var(--ny), rgba(var(--cian), calc(.17 * var(--luz))) 0, rgba(var(--cian), calc(.05 * var(--luz))) 34vw, transparent 70vw), radial-gradient(ellipse at 30% 45%, #071420, #020509 65%, #000); }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 3; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; letter-spacing: .2em; font-size: 10px; text-transform: uppercase; color: rgb(var(--cian)); }
+
+  /* Borde completo chaflanado: la caja es el borde (iluminado desde el núcleo) y ::before, el interior. */
+  .caja { --c: 9px; position: relative; isolation: isolate;
+    clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+    background: radial-gradient(circle at var(--nx) var(--ny), rgba(var(--cian), .95), rgba(var(--cian), .5) 38vw, rgba(var(--cian), .24) 85vw) fixed; }
+  .caja::before { content: ""; position: absolute; inset: 1px; z-index: -1; clip-path: inherit;
+    background: radial-gradient(circle at var(--nx) var(--ny), rgba(var(--cian), calc(.26 * var(--luz))), rgba(var(--cian), calc(.1 * var(--luz))) 40vw, rgba(var(--cian), .03) 85vw) fixed, #050d15; }
+
+  #guia { position: fixed; left: 20vw; top: calc(46vh + 25vmin); translate: -50% 0; width: 17vw; text-align: center; font-size: 15px; }
+  #guia .mono { display: block; margin-bottom: 6px; }
+  .punto { position: fixed; left: 0; top: 0; padding: 6px 10px 6px 22px; background: none; border: 0; color: var(--tenue); font: inherit; white-space: nowrap; cursor: pointer; opacity: 0; transition: opacity .4s, color .25s, text-shadow .25s; }
+  .punto.vivo { opacity: 1; }
+  .punto:hover, .punto:focus-visible, .punto.activo { color: #fff; outline: none; text-shadow: 0 0 14px rgba(var(--cian), .9); }
+  .punto.activo { letter-spacing: .05em; }
+
+  #menu { position: fixed; left: 45vw; right: 4vw; top: 7vh; bottom: 11vh; opacity: 0; transition: opacity .25s; --c: 16px; }
+  #menu.listo { opacity: 1; }
+  #marco { position: fixed; pointer-events: none; overflow: visible; z-index: 2; filter: drop-shadow(0 0 7px rgba(var(--cian), calc(.75 * var(--luz)))); }
+  #marco polygon { fill: none; stroke: rgb(var(--cian)); stroke-width: 1.5; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  #marco.listo polygon { stroke-dashoffset: 0; transition: stroke-dashoffset calc(700ms * var(--esc, 1)) cubic-bezier(.6, 0, .3, 1); }
+  #contenido { height: 100%; overflow-y: auto; padding: 28px 34px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; scrollbar-color: rgba(var(--cian), .5) transparent; }
+  #contenido > * { opacity: 0; flex-shrink: 0; transition: opacity .38s; }
+  #menu.listo #contenido > * { opacity: 1; transition-delay: calc((.2s + var(--i) * .07s) * var(--esc, 1)); }
+  h2 { margin: 0 0 6px; font-size: 22px; font-weight: 400; letter-spacing: .16em; text-transform: uppercase; text-shadow: 0 0 18px rgba(var(--cian), .55); }
+  .fila { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 13px 18px; }
+  .fila b { display: block; font-weight: 600; } .fila small { color: var(--tenue); font-size: 12.5px; }
+  .fila.elegida { background: rgb(var(--cian)); } .fila.elegida::before { inset: 2px; }
+  .acc { display: flex; gap: 8px; flex-shrink: 0; align-items: center; }
+  button.caja { border: 0; padding: 8px 16px; color: var(--texto); font: inherit; font-size: 13px; cursor: pointer; --c: 7px; transition: filter .2s; }
+  button.caja:hover, button.caja:focus-visible { filter: brightness(1.6); outline: none; }
+  button.principal { background: rgb(var(--cian)); color: #021018; font-weight: 600; } button.principal::before { display: none; }
+  .interruptor { width: 48px; height: 24px; padding: 0 !important; flex-shrink: 0; }
+  .interruptor::after { content: ""; position: absolute; left: 6px; top: 7px; width: 10px; height: 10px; rotate: 45deg; background: rgba(176, 198, 214, .5); transition: .25s; }
+  .interruptor[aria-checked="true"]::after { left: 32px; background: #fff; box-shadow: 0 0 12px 4px rgb(var(--cian)); }
+  input { background: transparent; border: 0; outline: 0; color: #fff; font: inherit; padding: 8px 14px; width: 220px; }
+  input[type=range] { accent-color: rgb(var(--cian)); padding: 0; width: 180px; }
+  #controles { position: fixed; z-index: 9; left: 12px; bottom: 10px; display: flex; gap: 14px; align-items: center; font-size: 12px; color: var(--tenue); }
+  #controles select, #controles button { background: #07121c; color: var(--texto); border: 1px solid rgba(var(--cian), .35); padding: 4px 8px; font: inherit; }
+  #cerrar { position: fixed; z-index: 5; right: 4vw; bottom: 3.4vh; }
+</style>
+</head>
+<body>
+<canvas id="luz"></canvas>
+<p id="guia"><span class="mono">D.A.R.K.</span><span id="dice"></span></p>
+<nav id="puntos" aria-label="Secciones"></nav>
+<div class="caja" id="menu"><div id="contenido"></div></div>
+<svg id="marco" aria-hidden="true"><polygon pathLength="1" /></svg>
+<button class="caja" id="cerrar">Cerrar</button>
+<div id="controles">
+  <button id="repetir">Repetir entrada</button>
+  <label>Velocidad <select id="vel"><option value="2">0,5×</option><option value="1" selected>1×</option><option value="0.5">2×</option></select></label>
+  <label>Luz <select id="luzsel"><option value=".55">Suave</option><option value="1" selected>Normal</option><option value="1.7">Intensa</option></select></label>
+  <label>Secciones <select id="forma"><option value="arco" selected>En arco</option><option value="columna">En columna</option></select></label>
+</div>
+<script>
+const $ = (id) => document.getElementById(id), C = [143, 220, 242];
+const rgba = (a, c = C) => `rgba(${c},${Math.max(0, Math.min(1, a))})`;
+const suave = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const esc = () => +$("vel").value;
+const ir = (b, s, acc, cls = "") => `<div class="caja fila ${cls}"><span><b>${b}</b><small>${s}</small></span><span class="acc">${acc}</span></div>`;
+const bt = (t, p) => `<button class="caja ${p ? "principal" : ""}">${t}</button>`;
+const sw = (on) => `<button class="caja interruptor" role="switch" aria-label="Activar" aria-checked="${on}"></button>`;
+const voz = (b, s, en) => ir((en ? "✓ " : "") + b, s, bt("Escuchar") + (en ? "" : bt("Elegir", 1)), en ? "elegida" : "");
+const clave = (b, ok) => ir(b, ok ? "Clave guardada en el almacén de Windows." : "Sin clave.", ok ? bt("Cambiar") : `<span class="caja"><input type="password" placeholder="Pegue aquí la clave" aria-label="Clave"></span>` + bt("Guardar", 1));
+const S = [
+  ["Estado", "Esto es lo que puedo hacer ahora mismo y lo que me falta.", ir("Conversar", "Listo, con un modelo en su equipo.", "✓") + ir("Hablar", "Listo, con la voz Davefx.", "✓") + ir("Reconocer su rostro", "Falta registrar un rostro.", bt("Resolver", 1))],
+  ["Modelos", "Aquí elige con qué pienso.", ir("Modelo local", "En su equipo · lo uso para conversar.", bt("Probar"), "elegida") + ir("Modelo de proveedor", "Necesita internet.", bt("Probar") + bt("Usar", 1)) + ir("Agregar otro", "Local o de un proveedor.", bt("Agregar", 1))],
+  ["Voces", "Pulse «Escuchar» y le digo una frase con cada voz.", voz("Davefx (España)", "Masculina, serena y clara. Suena sin internet.", 1) + voz("Sharvard (España)", "Se descarga al elegirla (≈73 MB).") + voz("Carlfm (España)", "Ligera y rápida (≈27 MB).") + voz("Microsoft Helena", "Voz de Windows. Calidad básica.") + ir("ElevenLabs", "En la nube, muy natural. Necesita una clave.", bt("Configurar", 1)) + ir("Fish Audio", "En la nube, muy natural. Necesita una clave.", bt("Configurar", 1))],
+  ["Claves", "Van directo al almacén seguro de Windows; nunca las muestro.", clave("ElevenLabs", 0) + clave("Fish Audio", 0) + clave("Proveedor de modelos", 1)],
+  ["Escucha", "Aquí decide cómo lo escucho.", ir("Despertar con «Dark»", "Siempre atento, sin enviar audio fuera.", sw(true)) + ir("Sensibilidad", "Qué tan fácil me despierta.", '<input type="range" aria-label="Sensibilidad">')],
+  ["Cámara", "Aquí decide quién puede abrirme con su rostro.", ir("Desbloqueo por rostro", "Opcional.", sw(false)) + ir("Registrar un rostro", "Tarda unos segundos.", bt("Comenzar", 1))],
+  ["Trato", "Aquí decide cómo le llamo.", ir("¿Cómo le llamo?", "Siempre de usted.", '<span class="caja"><input value="señor" aria-label="Trato"></span>' + bt("Guardar", 1))],
+  ["Gestos", "Puedo mostrarle lo que ve mi cámara, con su mano marcada.", ir("Mostrar la cámara", "Solo mientras usa gestos.", sw(true))],
+  ["Memoria", "Aquí decide si guardo recuerdos sobre usted.", ir("Guardar recuerdos", "Cifrados y solo en este equipo.", sw(true)) + ir("Borrar todo", "No se puede deshacer.", bt("Borrar"))],
+  ["Privacidad", "Qué guardo en su equipo y qué sale de él.", ir("Voz", "No sale de su equipo.", "✓") + ir("Conversaciones", "No salen de su equipo.", "✓")],
+  ["Sistema", "Lo técnico: versión, carpetas y servicios.", ir("Versión", "D.A.R.K. 0.92", bt("Copiar")) + ir("Servicios", "Todos en marcha.", "✓")],
+];
+
+const VERT = Array.from({ length: 16 }, (_, i) => [1, 2, 4, 8].map((b) => (i & b ? 1 : -1)));
+const ARIST = VERT.flatMap((_, i) => [1, 2, 4, 8].filter((b) => !(i & b)).map((b) => [i, i | b]));
+function proyectar([x, y, z, w], a, b) {
+  const r = (p, q, g) => [p * Math.cos(g) - q * Math.sin(g), p * Math.sin(g) + q * Math.cos(g)];
+  [x, w] = r(x, w, a); [y, z] = r(y, z, b); [x, z] = r(x, z, a * .71); [y, w] = r(y, w, b * .63);
+  const p4 = 1 / (3.1 - w), p3 = 1 / (3.6 - z * p4);
+  return { x: x * p4 * p3 * 4.144, y: y * p4 * p3 * 4.144, p: (Math.max(-2, Math.min(2, w)) / 2 + 1) / 2 };
+}
+
+const lienzo = $("luz"), ctx = lienzo.getContext("2d");
+let W, H, P = [], activa = -1, latido = -1e9, t0 = 0, cita = 0, partes = [];
+const enlace = new Float32Array(16).fill(1);
+const puntos = S.map(([nombre], i) => {
+  const el = Object.assign(document.createElement("button"), { className: "punto", textContent: nombre });
+  el.onclick = () => abrir(i);
+  $("puntos").append(el);
+  return { el, x: 0, y: 0, g: 0 };
+});
+const n = () => ({ x: W * .2, y: H * .46, R: Math.min(W, H) * .15 });
+function destino(i) {
+  const c = n(), u = i / (S.length - 1) * 2 - 1;
+  if ($("forma").value === "columna") return { x: W * .345, y: H * .46 + u * H * .36 };
+  return { x: c.x + W * .155 * Math.sqrt(1 - .62 * u * u), y: c.y + u * H * .37 };
+}
+function medir() {
+  const d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  lienzo.width = W * d; lienzo.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+  const m = $("menu").getBoundingClientRect(), s = $("marco"), w = m.width, h = m.height, c = 16;
+  Object.assign(s.style, { left: m.left + "px", top: m.top + "px" }); s.setAttribute("width", w); s.setAttribute("height", h);
+  // Empieza por el lado que mira al núcleo: el borde parece salir de él.
+  s.firstElementChild.setAttribute("points", `0,${h / 2} 0,${c} ${c},0 ${w - c},0 ${w},${c} ${w},${h - c} ${w - c},${h} ${c},${h} 0,${h - c}`);
+}
+addEventListener("resize", medir);
+
+let turno = 0;
+function decir(texto) {
+  const id = ++turno, t = performance.now();
+  (function paso() {
+    if (id !== turno) return;
+    const k = Math.min(1, (performance.now() - t) / (texto.length * 22 * esc())), f = Math.floor(texto.length * k);
+    $("dice").textContent = texto.slice(0, f) + [...texto.slice(f, f + 4)].map((l) => (l === " " ? l : "ABEHKMNRSX0123/<>#"[Math.random() * 18 | 0])).join("");
+    if (k < 1) requestAnimationFrame(paso);
+  })();
+}
+function absorber() {
+  for (const el of $("contenido").children) {
+    const r = el.getBoundingClientRect();
+    for (let i = 0; i < 22; i++) partes.push({ x: r.left + Math.random() * r.width, y: Math.random() < .5 ? r.top : r.bottom, t: performance.now() + Math.random() * 200 * esc(), c: (Math.random() - .5) * .4 });
+  }
+}
+const espera = (ms) => new Promise((ok) => setTimeout(ok, ms * esc()));
+async function abrir(i) {
+  if (i === activa) return;
+  const id = ++cita, habia = activa >= 0;
+  if (habia) absorber();
+  activa = i;
+  puntos.forEach((p, k) => { p.el.classList.toggle("activo", k === i); p.el.toggleAttribute("aria-current", k === i); });
+  $("menu").classList.remove("listo"); $("marco").classList.remove("listo");
+  await espera(habia ? 620 : 350); if (id !== cita) return;
+  const [nombre, guia, html] = S[i];
+  $("contenido").innerHTML = `<h2>${nombre}</h2>` + html; $("contenido").scrollTop = 0;
+  [...$("contenido").children].forEach((el, k) => el.style.setProperty("--i", k));
+  latido = performance.now(); decir(guia);
+  $("marco").classList.add("listo");
+  await espera(260); if (id === cita) $("menu").classList.add("listo");
+}
+async function entrada() {
+  const id = ++cita; activa = -1; turno++; $("dice").textContent = ""; partes = [];
+  $("menu").classList.remove("listo"); $("marco").classList.remove("listo");
+  puntos.forEach((p) => p.el.classList.remove("vivo", "activo"));
+  t0 = performance.now();
+  await espera(1900); if (id === cita) abrir(2);
+}
+addEventListener("click", (e) => { const b = e.target.closest(".interruptor"); if (b) b.setAttribute("aria-checked", b.getAttribute("aria-checked") !== "true"); });
+$("repetir").onclick = entrada;
+$("cerrar").onclick = async () => { absorber(); const id = ++cita; activa = -1; $("menu").classList.remove("listo"); $("marco").classList.remove("listo"); await espera(1500); if (id === cita) entrada(); };
+$("vel").onchange = () => document.body.style.setProperty("--esc", esc());
+$("luzsel").onchange = (e) => document.documentElement.style.setProperty("--luz", e.target.value);
+
+function chispa(x, y, r, f) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, rgba(f, [255, 255, 255])); g.addColorStop(.2, rgba(.6 * f)); g.addColorStop(1, rgba(0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+}
+let giro = 0, ant = 0;
+function cuadro(t) {
+  requestAnimationFrame(cuadro);
+  const dt = Math.min(.1, (t - ant) / 1000 || 0); ant = t; giro += dt * .22;
+  ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = "lighter";
+  const c = n(), pulso = Math.max(0, 1 - (t - latido) / 600), luz = +$("luzsel").value;
+  const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.R * 2.8);
+  g.addColorStop(0, rgba((.2 + .3 * pulso) * luz)); g.addColorStop(.45, rgba(.06 * luz)); g.addColorStop(1, rgba(0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(c.x, c.y, c.R * 2.8, 0, 7); ctx.fill();
+  P = VERT.map((v) => { const q = proyectar(v, giro, giro * .5 + .2), R = c.R * (1 + .05 * pulso); return { x: c.x + q.x * R, y: c.y + q.y * R, p: q.p }; });
+  for (let v = 0; v < 16; v++) enlace[v] += ((v === activa ? 0 : 1) - enlace[v]) * (1 - Math.exp(-dt / (.16 * esc())));
+  for (const [i, j] of ARIST) {
+    const a = P[i], b = P[j], h = .5 * Math.min(enlace[i], enlace[j]); if (h < .01) continue;
+    const dx = (b.x - a.x) * h, dy = (b.y - a.y) * h;
+    ctx.strokeStyle = rgba(.3 + .6 * (a.p + b.p) / 2 + .3 * pulso); ctx.lineWidth = .8 + a.p;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(a.x + dx, a.y + dy); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - dx, b.y - dy); ctx.stroke();
+  }
+  P.forEach((p, v) => { if (v !== activa) chispa(p.x, p.y, 6 + 6 * p.p, .7); });
+  puntos.forEach((p, i) => {
+    const k = suave((t - t0 - (300 + i * 80) * esc()) / (850 * esc())), d = destino(i);
+    p.x = P[i].x + (d.x - P[i].x) * k; p.y = P[i].y + (d.y - P[i].y) * k + Math.sin(t / 1300 + i) * 2 * k;
+    p.g += ((i === activa ? 1 : p.el.matches(":hover") ? .5 : 0) - p.g) * (1 - Math.exp(-dt / .12));
+    if (k > .02) chispa(p.x, p.y, 8 + 12 * p.g, .55 + .45 * p.g);
+    p.el.classList.toggle("vivo", k > .95);
+    p.el.style.transform = `translate(${p.x}px, calc(${p.y}px - 50%))`;
+  });
+  partes = partes.filter((q) => {
+    const e = (t - q.t) / (560 * esc()); if (e < 0) return true; if (e >= 1) { latido = t; return false; }
+    const k = e * e, dx = c.x - q.x, dy = c.y - q.y, o = Math.sin(Math.PI * k) * q.c;
+    chispa(q.x + dx * k - dy * o, q.y + dy * k + dx * o, 6, .8); return true;
+  });
+}
+medir(); entrada(); requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>

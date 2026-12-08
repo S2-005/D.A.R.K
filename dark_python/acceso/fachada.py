@@ -66,6 +66,12 @@ class FachadaAcceso:
             LOGGER.info("Contraseña sin gate facial: el núcleo abrirá por su Event.")
         return True
 
+    def recargar_rostros(self) -> None:
+        """Cambió quién tiene acceso: la puerta en marcha vuelve a leer los rostros."""
+        recargar = getattr(self.gate, "recargar_rostros", None)
+        if callable(recargar):
+            recargar()
+
     def rearmar_password(self) -> None:
         """Devuelve el primer uso a la contraseña: el cambio por voz guarda
         una credencial nueva y esta abre una sola vez, igual que la original."""

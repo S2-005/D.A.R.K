@@ -281,6 +281,27 @@ class TestCicloWatch(unittest.TestCase):
             finally:
                 gate.detener(timeout=10.0)
 
+    def test_recargar_rostros_deja_de_reconocer_a_quien_se_quito(self):
+        fake_face = FakeLandmarker()
+        with gate_facial(fake_face):
+            gate = dark_acceso.AccessGate(**TIEMPOS)
+            try:
+                gate.iniciar()
+                self.assertTrue(esperar(gate.acceso_concedido.is_set))
+                fake_face.cara = False
+                self.assertTrue(esperar(lambda: not gate.acceso_concedido.is_set()))
+                with patch.object(dark_acceso, "_load_database", side_effect=FileNotFoundError()):
+                    gate.recargar_rostros()
+                    self.assertTrue(esperar(lambda: not gate._recargar.is_set()))
+                fake_face.cara = True
+                time.sleep(2.0)
+                self.assertFalse(gate.acceso_concedido.is_set())
+                # Al devolverle el acceso, vuelve a abrir.
+                gate.recargar_rostros()
+                self.assertTrue(esperar(gate.acceso_concedido.is_set))
+            finally:
+                gate.detener()
+
 
 @unittest.skipIf(_SIN_MOTORES, f"motores de visión no instalados: {_SIN_MOTORES}")
 class TestCamaraMuerta(unittest.TestCase):

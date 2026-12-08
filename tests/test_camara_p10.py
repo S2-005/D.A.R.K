@@ -338,7 +338,7 @@ class TestSeccionCamara(unittest.TestCase):
         self.assertNotIn("la contraseña sigue abriendo", texto)  # no se promete lo que la política no da
 
     def test_las_reglas_avisan_de_que_se_aplican_al_reabrir(self):
-        self.assertIn("próxima vez que abras", self.textos(self.seccion()))
+        self.assertIn("próxima vez que abra", self.textos(self.seccion()))
 
     def test_ningun_dato_biometrico_sale_en_los_bloques(self):
         import json
@@ -351,6 +351,14 @@ class TestSeccionCamara(unittest.TestCase):
     def test_operacion_desconocida(self):
         with self.assertRaises(ErrorSeccion):
             self.seccion().operar("camara_probar", {})
+
+    def test_quitar_o_devolver_el_acceso_avisa_a_la_puerta_al_momento(self):
+        s = self.seccion()
+        avisos = []
+        s._al_cambiar_personas = lambda: avisos.append(1)
+        self.assertNotIn("reabrir", s.operar("camara_activa", {"nombre": "Ana", "activa": False}))
+        s.operar("camara_eliminar", {"nombre": "Ana", "confirmado": True})
+        self.assertEqual(len(avisos), 2)
 
 
 class TestNucleoUsaLasReglas(unittest.TestCase):
@@ -369,6 +377,42 @@ class TestNucleoUsaLasReglas(unittest.TestCase):
     def test_la_puerta_carga_solo_a_las_personas_activas(self):
         fuente = (RAIZ / "dark_python" / "herramientas" / "dark_acceso.py").read_text(encoding="utf-8")
         self.assertIn("cargar_base(solo_activas=True)", fuente)
+
+
+class TestPuertaFacialEnElNucleo(unittest.TestCase):
+    def nucleo(self):
+        from nucleo.dark_nucleo import DarkNucleo
+        n = DarkNucleo.__new__(DarkNucleo)
+        n._camara, n._acceso, n._facial_activo = mock.Mock(), mock.Mock(), True
+        n._avisar_rostro = mock.Mock()
+        return n
+
+    def test_si_el_borrado_falla_el_centro_no_dice_que_se_elimino(self):
+        n = self.nucleo()
+        s = SeccionCamara(mock.Mock(), mock.Mock(), lambda m: True, al_borrar_todo=n._borrar_registro_facial)
+        with mock.patch.object(biometria, "borrar_registro", side_effect=PermissionError("en uso")):
+            with self.assertRaises(ErrorSeccion):
+                s.operar("camara_eliminar_todo", {"confirmado": True, "frase": FRASE_ELIMINAR_TODO})
+
+    def test_si_la_puerta_no_se_detiene_los_rostros_se_borran_igual(self):
+        n = self.nucleo()
+        n._acceso.gate.detener.side_effect = TimeoutError()
+        with mock.patch.object(biometria, "borrar_registro", return_value=["x"]) as borrar:
+            n._borrar_registro_facial()
+        borrar.assert_called_once()
+        self.assertFalse(n._facial_activo)
+
+    def test_al_quitar_a_una_persona_la_puerta_recarga_y_sin_nadie_se_apaga(self):
+        n = self.nucleo()
+        gate = n._acceso.gate
+        with mock.patch.object(biometria, "facial_habilitado", return_value=True):
+            n._sincronizar_acceso_facial()
+        n._acceso.recargar_rostros.assert_called_once()
+        gate.detener.assert_not_called()
+        with mock.patch.object(biometria, "facial_habilitado", return_value=False):
+            n._sincronizar_acceso_facial()
+        gate.detener.assert_called_once()
+        self.assertFalse(n._facial_activo)
 
 
 if __name__ == "__main__":

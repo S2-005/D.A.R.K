@@ -16,6 +16,7 @@ import pathlib
 import sys
 import threading
 import unittest
+import unittest.mock
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
@@ -108,6 +109,36 @@ class PruebasInvestigarSinNavegador(unittest.TestCase):
             hasattr(EjecutorHerramientas, "buscar_web"),
             "el ejecutor conserva el cuerpo anterior a K.3.1")
 
+    def test_con_la_busqueda_web_apagada_no_sale_ninguna_consulta(self):
+        """El interruptor «Permitir la búsqueda web» del Centro (Privacidad) manda en todas las búsquedas."""
+        from proveedores.llm import cadena
+        prefs = Mock()
+        prefs.obtener.side_effect = lambda ruta, defecto=None: False if ruta == "ajustes.busquedaWeb" else defecto
+        cadena.fijar_preferencias(prefs)
+        self.addCleanup(cadena.fijar_preferencias, None)
+        ejecutor = _ejecutor_que_busca()
+        ejecutor.speak = Mock()
+        with patch("herramientas.internas.ejecutor.DDGS") as ddgs:
+            for buscar in (lambda: ejecutor.investigar("x"), lambda: ejecutor.investigar_a_fondo("x"),
+                           lambda: ejecutor.buscar_imagenes_texto("x"), lambda: ejecutor._ampliar_imagenes()):
+                self.assertIn("búsqueda web está desactivada", buscar())
+        ddgs.assert_not_called()
+        ejecutor._buscar_resultados_web.assert_not_called()
+        ejecutor._investigar_interno.assert_not_called()
+        with patch("herramientas.internas.ejecutor.webbrowser.open", return_value=True) as abrir,              patch("herramientas.internas.ejecutor.sitios_web.resolver_destino",
+                   side_effect=[("https://www.google.com/search?q=x", "busqueda"), ("https://a.com", "url")]):
+            ejecutor._almacen_sitios_web = Mock()
+            self.assertIn("búsqueda web está desactivada", ejecutor.abrir_en_navegador("x"))
+            ejecutor.abrir_en_navegador("a.com")  # abrir una página no es buscar
+        abrir.assert_called_once_with("https://a.com")
+
+    def test_los_documentos_tampoco_investigan_con_la_busqueda_apagada(self):
+        from especialistas.especialista_tareas import EspecialistaTareas
+        tareas = EspecialistaTareas.__new__(EspecialistaTareas)
+        with patch("centro.preferencias.busqueda_web_permitida", return_value=False), patch("ddgs.DDGS") as ddgs:
+            self.assertIn("búsqueda web está desactivada", tareas._investigar_a_fondo("x"))
+        ddgs.assert_not_called()
+
 
 class PruebasNarracionSinNavegador(unittest.TestCase):
     def _intencion(self):
@@ -136,6 +167,59 @@ class PruebasNarracionSinNavegador(unittest.TestCase):
         nucleo.cerebro.responder.assert_called_once_with(
             "busqueda_lista", extra=False, tema="datos",
             sintesis="Una síntesis larga y razonable.")
+
+
+def _res(titulo, url="https://ejemplo.es/a", cuerpo=""):
+    return {"title": titulo, "body": cuerpo, "href": url}
+
+
+class PruebaBuscador(unittest.TestCase):
+    """Un fallo suelto del buscador no lo anula, y la basura no llega a pantalla."""
+
+    def setUp(self):
+        from herramientas.internas import ejecutor as modulo
+        self.e = modulo.EjecutorHerramientas()
+        self.e._resultados_ddg_html = Mock(return_value=[])
+        self.e._resultados_bing = Mock(return_value=[])
+        self.texto = Mock()
+        parche = unittest.mock.patch.object(modulo, "DDGS", lambda: Mock(text=self.texto))
+        parche.start()
+        self.addCleanup(parche.stop)
+
+    def test_reintenta_en_la_misma_busqueda(self):
+        bueno = [_res("Té verde")]
+        self.texto.side_effect = [RuntimeError("No results found."), bueno]
+        self.assertEqual(self.e._buscar_resultados_web("té verde"), bueno)
+        self.e._resultados_bing.assert_not_called()
+
+    def test_un_fallo_no_lo_anula_para_la_siguiente(self):
+        bueno = [_res("Té verde")]
+        self.texto.side_effect = [RuntimeError("x")] * 3 + [bueno]
+        self.assertEqual(self.e._buscar_resultados_web("té verde"), [])
+        self.assertEqual(self.e._buscar_resultados_web("té verde"), bueno)
+
+    def test_descarta_paginas_para_adultos_en_todos(self):
+        bueno = _res("Telescopio James Webb")
+        self.texto.side_effect = None
+        self.texto.return_value = [_res("Vídeos Porno Gratuitos", "https://www.xvideos.es/"), bueno]
+        self.assertEqual(self.e._buscar_resultados_web("telescopio james webb"), [bueno])
+        self.assertEqual(self.texto.call_args.kwargs["safesearch"], "on")
+
+    def test_el_respaldo_descarta_lo_que_no_viene_a_cuento(self):
+        self.texto.side_effect = RuntimeError("x")
+        bueno = _res("13 beneficios del té verde")
+        self.e._resultados_bing.return_value = [
+            _res("beneficio | Diccionario RAE"), _res("Beneficios de Bancolombia"), bueno]
+        self.assertEqual(self.e._buscar_resultados_web("beneficios del té verde"), [bueno])
+        self.e._resultados_bing.return_value = [_res("Google", "https://www.google.es")]
+        self.assertEqual(self.e._buscar_resultados_web("qué es el telescopio James Webb"), [])
+
+    def test_entre_los_de_respaldo_manda_duckduckgo(self):
+        self.texto.side_effect = RuntimeError("x")
+        ddg = [_res("Té verde: guía")]
+        self.e._resultados_ddg_html.return_value = ddg
+        self.e._resultados_bing.return_value = [_res("Té verde barato")]
+        self.assertEqual(self.e._buscar_resultados_web("té verde"), ddg)
 
 
 if __name__ == "__main__":

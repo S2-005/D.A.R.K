@@ -4,12 +4,13 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dark_python"))
 
 from centro import AdaptadorVoces, Biblioteca, ErrorBiblioteca, Preferencias, ResultadoPrueba, SeccionVozEntrada
 from centro.secciones import ErrorSeccion
-from centro.voz_entrada import UMBRAL_POR_DEFECTO, palabra_activa, umbral_guardado
+from centro.voz_entrada import UMBRAL_POR_DEFECTO, microfono_guardado, palabra_activa, umbral_guardado
 from credenciales import AlmacenMemoria, ServicioClaves
 from voz.tts_cadena import TtsPorCadena
 
@@ -48,7 +49,41 @@ class TestAjustes(Base):
 
 class TestSeccionVozEntrada(Base):
     def seccion(self, modulos=(), modelo="small"):
-        return SeccionVozEntrada(self.prefs, lambda n: n in modulos, lambda: modelo)
+        return SeccionVozEntrada(self.prefs, lambda n: n in modulos, lambda: modelo,
+                                 microfonos=lambda: list(self.microfonos))
+
+    microfonos = ("Micrófono interno", "Auriculares USB")
+
+    def titulos_micro(self, s):
+        lista = next((x for x in s.bloques() if x["tipo"] == "lista" and x["titulo"] == "Micrófono"), None)
+        return [i["titulo"] for i in lista["items"]] if lista else None
+
+    def test_elegir_microfono_lo_guarda_sin_pisar_el_motor_y_se_puede_volver_a_automatico(self):
+        s = self.seccion(modulos={"pyaudio"})
+        self.prefs.establecer("ajustes.vozEntrada", {"motor": "whisper", "modeloWhisper": "tiny"})
+        self.assertEqual(self.titulos_micro(s), ["✓ Automático", "Micrófono interno", "Auriculares USB"])
+        s.operar("vozentrada_microfono", {"nombre": "Auriculares USB"})
+        self.assertEqual(microfono_guardado(self.prefs), "Auriculares USB")
+        self.assertEqual(self.prefs.obtener("ajustes.vozEntrada")["motor"], "whisper")
+        self.assertEqual(self.titulos_micro(s), ["Automático", "Micrófono interno", "✓ Auriculares USB"])
+        s.operar("vozentrada_microfono", {"nombre": ""})
+        self.assertIsNone(microfono_guardado(self.prefs))
+
+    def test_el_microfono_elegido_que_se_desconecto_se_ve_y_se_dice(self):
+        self.prefs.establecer("ajustes.vozEntrada", {"microfono": "Micro viejo"})
+        s = self.seccion(modulos={"pyaudio"})
+        self.assertIn("✓ Micro viejo (no conectado)", self.titulos_micro(s))
+
+    def test_microfono_que_no_existe_o_sin_audio(self):
+        for malo in ("Otro", None, 3):
+            with self.assertRaises(ErrorSeccion):
+                self.seccion(modulos={"pyaudio"}).operar("vozentrada_microfono", {"nombre": malo})
+        self.assertIsNone(self.titulos_micro(self.seccion()))
+
+        def rota():
+            raise OSError("sin audio")
+        s = SeccionVozEntrada(self.prefs, lambda n: True, microfonos=rota)
+        self.assertEqual(self.titulos_micro(s), ["✓ Automático"])
 
     def textos(self, b):
         return " ".join(x.get("texto", "") for x in b if x["tipo"] == "parrafo")
@@ -92,7 +127,7 @@ class TestSeccionVozEntrada(Base):
         self.assertTrue(interruptor["valor"])
         mensaje = s.operar("vozentrada_activar", {"activa": False})
         self.assertFalse(palabra_activa(self.prefs))
-        self.assertIn("reabrir", mensaje)
+        self.assertNotIn("reabrir", mensaje)
         self.assertEqual(self.prefs.obtener("ajustes.palabraActivacion")["sensibilidad"], UMBRAL_POR_DEFECTO)  # no pisa lo otro
         for malo in (None, "no", 0):
             with self.assertRaises(ErrorSeccion):
@@ -115,12 +150,70 @@ class TestSeccionVozEntrada(Base):
                 s.operar("vozentrada_sensibilidad", {"valor": malo})
         self.assertEqual(umbral_guardado(self.prefs), 0.65)
 
-    def test_avisa_de_que_los_cambios_se_aplican_al_reabrir(self):
-        self.assertIn("próxima vez", self.textos(self.seccion().bloques()))
+    def test_dice_que_los_cambios_se_aplican_al_momento(self):
+        self.assertIn("al momento", self.textos(self.seccion().bloques()))
 
     def test_operacion_desconocida(self):
         with self.assertRaises(ErrorSeccion):
             self.seccion().operar("vozentrada_probar", {})
+
+
+class PaFalso:
+    """PyAudio de pega con el mismo aparato repetido en varias API, como en Windows."""
+    APIS = ["MME", "Windows DirectSound"]
+    DISPOSITIVOS = [("Asignador de sonido Microsoft - Input", 0, 2), ("Varios micrófonos (Realtek(R) A", 0, 2),
+                    ("Controlador primario de captura de sonido", 1, 2), ("Varios micrÃ³fonos (Realtek(R) Audio)", 1, 2),
+                    ("Auriculares USB", 1, 1), ("Altavoces", 1, 0)]
+
+    def get_device_count(self):
+        return len(self.DISPOSITIVOS)
+
+    def get_device_info_by_index(self, i):
+        n, api, canales = self.DISPOSITIVOS[i]
+        return {"index": i, "name": n, "hostApi": api, "maxInputChannels": canales}
+
+    def get_host_api_info_by_index(self, i):
+        return {"name": self.APIS[i]}
+
+    def get_default_input_device_info(self):
+        return self.get_device_info_by_index(1)
+
+    def terminate(self):
+        self.cerrado = True
+
+
+class TestMicro(unittest.TestCase):
+    def setUp(self):
+        try:
+            from voz import micro
+        except (ImportError, OSError):
+            self.skipTest("sin PyAudio")
+        self.micro = micro
+
+    def candidatos(self, preferido):
+        m = self.micro.Micro(preferido=preferido)
+        m._pa = PaFalso()
+        with mock.patch.object(self.micro.config, "MIC_DISPOSITIVO", None):
+            return [i for i, _n in m._candidatos()]
+
+    def test_la_lista_no_repite_aparatos_ni_muestra_los_virtuales_y_libera_el_audio(self):
+        pa = PaFalso()
+        with mock.patch.object(self.micro.pyaudio, "PyAudio", return_value=pa):
+            self.assertEqual(self.micro.listar_microfonos(), ["Varios micrófonos (Realtek(R) Audio)", "Auriculares USB"])
+        self.assertTrue(pa.cerrado)
+
+    def test_el_elegido_va_primero_y_los_demas_quedan_de_respaldo(self):
+        orden = self.candidatos("Auriculares USB")
+        self.assertEqual(orden[0], 4)
+        self.assertIn(1, orden)
+        self.assertEqual(len(orden), len(set(orden)))
+
+    def test_encuentra_el_mismo_aparato_aunque_windows_recorte_o_estropee_el_nombre(self):
+        self.assertEqual(self.candidatos("Varios micrófonos (Realtek(R) Audio)")[:2], [1, 3])
+
+    def test_si_el_elegido_no_esta_se_usa_el_automatico(self):
+        self.assertEqual(self.candidatos("No conectado"), self.candidatos(None))
+        self.assertTrue(self.candidatos(None))
 
 
 class TestNucleoUsaLosAjustes(unittest.TestCase):

@@ -55,5 +55,38 @@ class TestSeAplicaEnLosMotores(unittest.TestCase):
         self.assertIn("para_voz(", src)
 
 
+class PruebaSinFuentes(unittest.TestCase):
+    """Las fuentes y los enlaces se leen en pantalla, no en voz alta."""
+
+    CASOS = {
+        "Hace sol.\n\nFuentes:\n- El Tiempo — https://eltiempo.es/a\n- AEMET — https://aemet.es": "Hace sol.",
+        "Hace sol. Fuentes: - El Tiempo — https://eltiempo.es/a": "Hace sol.",
+        "Hace sol.\n**Fuentes consultadas:**\n1. [AEMET](https://aemet.es)\n\nLleve gafas.": "Hace sol.\n\nLleve gafas.",
+        "Hace sol (fuente: AEMET).": "Hace sol.",
+        "Hace sol [1], según [AEMET](https://aemet.es/x).": "Hace sol, según AEMET.",
+        "Está en https://aemet.es/x?y=(1), señor.": "Está, señor.",
+        "Más detalles (https://aemet.es). Listo.": "Más detalles. Listo.",
+        "Visite www.aemet.es.": "Visite.",
+        "https://aemet.es": "",
+        "La fuente de la plaza: preciosa.": "La fuente de la plaza: preciosa.",
+        "Son las 3:30, a 2.5 km (cerca) [casi].": "Son las 3:30, a 2.5 km (cerca) [casi].",
+    }
+
+    def test_casos(self):
+        for texto, esperado in self.CASOS.items():
+            with self.subTest(texto=texto):
+                self.assertEqual(para_voz(texto), esperado)
+                self.assertEqual(para_voz(esperado), esperado)
+
+    def test_el_nucleo_lo_aplica_con_cualquier_voz(self):
+        from pathlib import Path
+        fuente = (Path(__file__).resolve().parents[1]
+                  / "dark_python/nucleo/dark_nucleo.py").read_text(encoding="utf-8")
+        cuerpo = fuente.split("def _speak_sync", 1)[1].split("\n    def ", 1)[0]
+        self.assertIn("dicho = voz_api.para_voz(text)", cuerpo)
+        self.assertIn('_set_overlay("speaking", text=text)', cuerpo)
+        self.assertNotIn("_tts_respaldo(text", cuerpo)
+
+
 if __name__ == "__main__":
     unittest.main()

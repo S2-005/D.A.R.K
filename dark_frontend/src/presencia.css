@@ -664,7 +664,8 @@
   pointer-events: auto;
   color: rgba(214, 226, 236, 0.88);
   background: radial-gradient(ellipse at 50% 40%, rgba(6, 16, 25, 0.97) 0%, rgba(2, 5, 9, 0.98) 60%, #000 100%);
-  animation: dark-in 0.5s ease both;
+  /* Solo opacidad: un `transform` aquí anularía los fondos fijos que hacen la luz. */
+  animation: dark-luz-entra 0.5s ease;
 }
 
 .dark-pa-nucleo {
@@ -735,8 +736,7 @@
   display: flex;
   flex-direction: column;
   padding: 30px 34px 22px;
-  background: rgba(6, 12, 20, 0.72);
-  clip-path: polygon(16px 0, calc(100% - 16px) 0, 100% 16px, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px), 0 16px);
+  isolation: isolate;
   opacity: 0;
   transition: opacity 300ms ease;
 }
@@ -771,8 +771,6 @@
   width: min(34rem, 88vw);
   bottom: 9vh;
   padding: 0;
-  background: none;
-  clip-path: none;
 }
 
 .dark-pa-marco {
@@ -818,7 +816,7 @@
 
 .dark-pa-listo .dark-pa-contenido > * {
   opacity: 1;
-  translate: 0 0;
+  translate: none;
 }
 
 .dark-pa-listo .dark-pa-contenido > :nth-child(1) { transition-delay: 250ms; }
@@ -854,7 +852,10 @@
   gap: 10px;
   margin-top: auto;
   padding-top: 14px;
-  background: linear-gradient(transparent, rgba(6, 12, 20, 0.95) 35%);
+  padding-bottom: 2px;
+  z-index: 1;
+  /* El mismo fondo fijo del menú: tapa lo que pasa por debajo sin que se note la franja. */
+  background: var(--luz-fondo);
 }
 
 .dark-pa-menu.is-centro .dark-pa-etiqueta,
@@ -990,6 +991,398 @@
 .dark-pa-progreso span.is-actual {
   background: #8fdcf2;
   box-shadow: 0 0 10px #8fdcf2;
+}
+
+/* ---------------------------------------------------------------------------
+   La luz del núcleo (Centro de configuración y primer arranque)
+   ---------------------------------------------------------------------------
+   `--nx`/`--ny` es donde está el teseracto. Todo se ilumina desde ahí: los fondos son
+   degradados fijos a la pantalla, así que cada caja brilla según lo cerca que le queda.
+   Una caja ES su borde (fondo cian, chaflanada) y su ::before, el interior. Ningún
+   ancestro puede llevar `transform`/`translate`: anularía el fondo fijo. */
+.dark-luz {
+  --nx: 20vw;
+  --ny: 44vh;
+  --luz-borde: radial-gradient(circle at var(--nx) var(--ny), rgba(143, 220, 242, 0.95), rgba(143, 220, 242, 0.5) 38vw, rgba(143, 220, 242, 0.26) 85vw) fixed;
+  --luz-fondo: radial-gradient(circle at var(--nx) var(--ny), rgba(143, 220, 242, 0.26), rgba(143, 220, 242, 0.1) 40vw, rgba(143, 220, 242, 0.03) 85vw) fixed, #050d15;
+}
+
+section.dark-luz {
+  background:
+    radial-gradient(circle at var(--nx) var(--ny), rgba(143, 220, 242, 0.17) 0, rgba(143, 220, 242, 0.05) 34vw, transparent 70vw),
+    radial-gradient(ellipse at 30% 45%, #071420, #020509 65%, #000);
+}
+
+@keyframes dark-luz-entra {
+  from {
+    opacity: 0;
+  }
+}
+
+.dark-luz .dark-pa-menu:not(.is-centro)::before {
+  --c: 16px;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--luz-fondo);
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+}
+
+.dark-luz .dark-pa-marco {
+  filter: drop-shadow(0 0 7px rgba(143, 220, 242, 0.75));
+}
+
+.dark-luz .dark-pa-titulo {
+  text-shadow: 0 0 18px rgba(143, 220, 242, 0.55);
+}
+
+/* Cajas y botones: borde completo. */
+section.dark-luz .dark-biblioteca-fila,
+section.dark-luz .dark-biblioteca-agregar,
+section.dark-luz .dark-biblioteca-trabajo,
+section.dark-luz .dark-biblioteca-clave-lista,
+section.dark-luz .dark-galeria-voz,
+section.dark-luz .dark-capacidades-fila,
+section.dark-luz .dark-bloques > .dark-rostro-check,
+section.dark-luz .dark-bloques-confirmar,
+section.dark-luz .dark-bloques-tabla,
+section.dark-luz .dark-biblioteca-asignacion,
+section.dark-luz .dark-centro-equipo,
+section.dark-luz .dark-pa-mitad,
+section.dark-luz .dark-sitios-cerrar,
+section.dark-luz .dark-sitios-guardar,
+section.dark-luz .dark-pa-salir,
+section.dark-luz .dark-biblioteca-cadena button {
+  --c: 9px;
+  position: relative;
+  isolation: isolate;
+  border: 0;
+  border-radius: 0;
+  background: var(--luz-borde);
+  clip-path: polygon(var(--c) 0, calc(100% - var(--c)) 0, 100% var(--c), 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, var(--c) 100%, 0 calc(100% - var(--c)), 0 var(--c));
+}
+
+section.dark-luz .dark-biblioteca-fila::before,
+section.dark-luz .dark-biblioteca-agregar::before,
+section.dark-luz .dark-biblioteca-trabajo::before,
+section.dark-luz .dark-biblioteca-clave-lista::before,
+section.dark-luz .dark-galeria-voz::before,
+section.dark-luz .dark-capacidades-fila::before,
+section.dark-luz .dark-bloques > .dark-rostro-check::before,
+section.dark-luz .dark-bloques-confirmar::before,
+section.dark-luz .dark-bloques-tabla::before,
+section.dark-luz .dark-biblioteca-asignacion::before,
+section.dark-luz .dark-centro-equipo::before,
+section.dark-luz .dark-pa-mitad::before,
+section.dark-luz .dark-sitios-cerrar::before,
+section.dark-luz .dark-sitios-guardar::before,
+section.dark-luz .dark-pa-salir::before,
+section.dark-luz .dark-biblioteca-cadena button::before {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: var(--luz-fondo);
+  clip-path: inherit;
+}
+
+section.dark-luz .dark-biblioteca-fila,
+section.dark-luz .dark-biblioteca-agregar,
+section.dark-luz .dark-biblioteca-trabajo,
+section.dark-luz .dark-biblioteca-clave-lista,
+section.dark-luz .dark-galeria-voz,
+section.dark-luz .dark-capacidades-fila,
+section.dark-luz .dark-bloques > .dark-rostro-check,
+section.dark-luz .dark-bloques-confirmar,
+section.dark-luz .dark-bloques-tabla,
+section.dark-luz .dark-biblioteca-asignacion,
+section.dark-luz .dark-centro-equipo,
+section.dark-luz .dark-pa-mitad {
+  padding: 13px 18px;
+  font-size: 13px;
+}
+
+section.dark-luz .dark-galeria-voz.en-uso,
+section.dark-luz .dark-pa-mitad.is-elegida {
+  background: #8fdcf2;
+}
+
+section.dark-luz .dark-galeria-voz.en-uso::before,
+section.dark-luz .dark-pa-mitad.is-elegida::before {
+  inset: 2px;
+}
+
+section.dark-luz .dark-capacidades-fila.nivel-atencion {
+  background: #e0a458;
+}
+
+section.dark-luz .dark-capacidades-fila.nivel-error,
+section.dark-luz .dark-biblioteca-trabajo.estado-error,
+section.dark-luz .dark-bloques-peligro {
+  background: #ff6b6b;
+}
+
+section.dark-luz .dark-galeria-voz {
+  align-items: center;
+}
+
+section.dark-luz .dark-bloques > .dark-rostro-check {
+  justify-content: space-between;
+  flex-direction: row-reverse;
+  align-items: center;
+  gap: 18px;
+  margin: 0;
+}
+
+section.dark-luz .dark-biblioteca-asignacion {
+  margin: 0;
+}
+
+section.dark-luz .dark-biblioteca-asignacion legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+section.dark-luz .dark-biblioteca-asignacion > *:not(legend) {
+  clear: both;
+}
+
+section.dark-luz .dark-sitios-cerrar,
+section.dark-luz .dark-sitios-guardar,
+section.dark-luz .dark-pa-salir,
+section.dark-luz .dark-biblioteca-cadena button {
+  --c: 7px;
+  padding: 7px 15px;
+  color: rgba(220, 232, 240, 0.92);
+  font-size: 12.5px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  transition: filter 200ms;
+}
+
+section.dark-luz .dark-biblioteca-cadena button {
+  padding: 4px 10px;
+}
+
+section.dark-luz .dark-pa-salir {
+  position: fixed;
+}
+
+section.dark-luz .dark-sitios-guardar {
+  background: #8fdcf2;
+  color: #021018;
+  font-weight: 600;
+}
+
+section.dark-luz .dark-sitios-guardar::before {
+  content: none;
+}
+
+section.dark-luz .dark-sitios-guardar.dark-bloques-peligro {
+  background: #ff6b6b;
+}
+
+section.dark-luz button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* El recorte se come el contorno de foco: el foco se ve como luz. */
+section.dark-luz .dark-sitios-cerrar:not(:disabled):is(:hover, :focus-visible),
+section.dark-luz .dark-sitios-guardar:not(:disabled):is(:hover, :focus-visible),
+section.dark-luz .dark-pa-salir:not(:disabled):is(:hover, :focus-visible),
+section.dark-luz .dark-biblioteca-cadena button:not(:disabled):is(:hover, :focus-visible) {
+  filter: brightness(1.5);
+  outline: none;
+}
+
+section.dark-luz .dark-sitios-guardar:not(:disabled):is(:hover, :focus-visible) {
+  color: #021018;
+  filter: brightness(1.18);
+}
+
+section.dark-luz .dark-pa-mitad:focus-visible {
+  filter: brightness(1.4);
+  outline: none;
+}
+
+section.dark-luz .dark-sitios-acciones {
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Campos */
+section.dark-luz .dark-sitios-campo,
+section.dark-luz .dark-claves-formulario label {
+  gap: 5px;
+  color: rgba(190, 210, 224, 0.85);
+  font-size: 12.5px;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+section.dark-luz select,
+section.dark-luz input[type="text"],
+section.dark-luz input[type="password"],
+section.dark-luz input[type="number"] {
+  padding: 8px 12px;
+  border: 1px solid rgba(143, 220, 242, 0.45);
+  border-radius: 0;
+  background: rgba(4, 14, 22, 0.75);
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+}
+
+section.dark-luz select:focus-visible,
+section.dark-luz input[type="text"]:focus-visible,
+section.dark-luz input[type="password"]:focus-visible,
+section.dark-luz input[type="number"]:focus-visible {
+  border-color: #8fdcf2;
+  outline: none;
+  box-shadow: 0 0 14px rgba(143, 220, 242, 0.45);
+}
+
+section.dark-luz option {
+  background: #07131d;
+}
+
+/* Casillas: un interruptor en los ajustes, un cuadro en los consentimientos. */
+section.dark-luz .dark-rostro-check input[type="checkbox"] {
+  appearance: none;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  margin: 1px 0 0;
+  border: 1px solid rgba(143, 220, 242, 0.6);
+  background: rgba(4, 14, 22, 0.75);
+  cursor: pointer;
+}
+
+section.dark-luz .dark-rostro-check input[type="checkbox"]::after {
+  content: "";
+  width: 9px;
+  height: 9px;
+  opacity: 0;
+  background: #fff;
+  box-shadow: 0 0 10px 3px #8fdcf2;
+  transition: translate 220ms, opacity 220ms;
+}
+
+section.dark-luz .dark-rostro-check input[type="checkbox"]:checked::after {
+  opacity: 1;
+}
+
+section.dark-luz .dark-rostro-check input[type="checkbox"]:focus-visible {
+  border-color: #fff;
+  outline: none;
+  box-shadow: 0 0 12px rgba(143, 220, 242, 0.7);
+}
+
+section.dark-luz .dark-bloques > .dark-rostro-check input[type="checkbox"] {
+  justify-items: start;
+  width: 46px;
+  height: 23px;
+  padding-left: 7px;
+}
+
+section.dark-luz .dark-bloques > .dark-rostro-check input[type="checkbox"]::after {
+  rotate: 45deg;
+  opacity: 0.4;
+  box-shadow: none;
+}
+
+section.dark-luz .dark-bloques > .dark-rostro-check input[type="checkbox"]:checked::after {
+  translate: 22px 0;
+  opacity: 1;
+  box-shadow: 0 0 12px 4px #8fdcf2;
+}
+
+/* Textos: legibles sobre la luz. */
+section.dark-luz .dark-capacidades-datos,
+section.dark-luz .dark-capacidades-motivo,
+section.dark-luz .dark-bloques-ayuda,
+section.dark-luz .dark-capacidades-nivel {
+  opacity: 1;
+  color: rgba(184, 205, 219, 0.82);
+}
+
+section.dark-luz .dark-biblioteca-ok {
+  color: #8fdcf2;
+}
+
+section.dark-luz .dark-sitios-aviso {
+  color: #ff9c9c;
+  font-size: 12.5px;
+}
+
+/* El título de la sección ya está arriba: no se repite dentro. */
+section.dark-luz .dark-biblioteca-cabecera > .dark-biblioteca-titulo {
+  visibility: hidden;
+}
+
+/* Centro: los puntos de las secciones y su menú. */
+.dark-centro .dark-pa-menu.is-lado {
+  left: 47vw;
+  right: 4vw;
+  bottom: 11vh;
+}
+
+.dark-centro .dark-pa-guia {
+  width: 17vw;
+  min-width: 0;
+}
+
+.dark-centro .dark-pa-estado {
+  left: 47vw;
+  right: calc(4vw + 110px);
+}
+
+section.dark-luz .dark-bloques-fila {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+section.dark-luz.dark-centro .dark-centro-cerrar {
+  position: fixed;
+  right: 4vw;
+  bottom: 3.4vh;
+  z-index: 3;
+}
+
+.dark-centro-punto {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  max-width: 13vw;
+  padding: 5px 8px 5px 22px;
+  border: 0;
+  background: none;
+  color: rgba(176, 198, 214, 0.78);
+  font: inherit;
+  font-size: 14px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 400ms, color 250ms, text-shadow 250ms;
+}
+
+.dark-centro-punto.is-fuera {
+  opacity: 1;
+}
+
+.dark-centro-punto:is(:hover, :focus-visible, .is-activa) {
+  color: #fff;
+  outline: none;
+  text-shadow: 0 0 14px rgba(143, 220, 242, 0.9);
 }
 
 @media (prefers-reduced-motion: reduce) {

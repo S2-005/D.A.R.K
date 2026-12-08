@@ -19,7 +19,8 @@ export function DarkTextInput({
   error,
 }: {
   active: boolean;
-  onSubmit: (text: string) => void;
+  /** `false` = no llegó (sin puente): el campo conserva lo escrito y lo dice. */
+  onSubmit: (text: string) => boolean | void;
   onClose: () => void;
   onOpenFiles?: () => void;
   /** Dice si hay algo escrito, que es lo único que el header no puede medir solo. */
@@ -30,6 +31,9 @@ export function DarkTextInput({
   error?: string;
 }) {
   const [value, setValue] = useState("");
+  // Lo escrito que no llegó: antes el campo se vaciaba y se cerraba igual, y el
+  // mensaje se perdía sin que nadie lo supiera.
+  const [sinEnviar, setSinEnviar] = useState(false);
   // Un solo foco para las dos cajas: en el bloqueo se teclea una contraseña, y una
   // contraseña no crece en varias líneas nunca.
   const campoRef = useRef<HTMLElement | null>(null);
@@ -40,6 +44,7 @@ export function DarkTextInput({
   useEffect(() => {
     if (active) {
       setValue("");
+      setSinEnviar(false);
       const t = setTimeout(() => campoRef.current?.focus(), 50);
       return () => clearTimeout(t);
     }
@@ -62,7 +67,11 @@ export function DarkTextInput({
   const enviar = () => {
     const texto = lockedStyle ? value : value.trim();
     if (!texto) return;
-    onSubmit(texto);
+    if (onSubmit(texto) === false) {
+      setSinEnviar(true);
+      return;
+    }
+    setSinEnviar(false);
     setValue("");
     if (!lockedStyle) onClose();
   };
@@ -104,7 +113,10 @@ export function DarkTextInput({
           <input
             className="dark-text-input-field flex-1 min-w-0 bg-transparent text-[16px] outline-none"
             disabled={!active}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setSinEnviar(false);
+            }}
             onKeyDown={alTeclado}
             placeholder={placeholder}
             ref={ponerRef}
@@ -116,7 +128,10 @@ export function DarkTextInput({
           <textarea
             className="dark-text-input-field flex-1 min-w-0 bg-transparent text-[16px] outline-none"
             disabled={!active}
-            onChange={(e) => setValue(e.target.value)}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setSinEnviar(false);
+            }}
             onKeyDown={alTeclado}
             placeholder={placeholder}
             ref={ponerRef}
@@ -149,9 +164,10 @@ export function DarkTextInput({
           </button>
         )}
       </div>
-      {error && (
+      {(error || sinEnviar) && (
         <span className="dark-core-input-error" role="alert">
-          {error}
+          {error ??
+            "No llegó: no hay conexión con el Núcleo. Su mensaje sigue aquí; pulse Enter para reintentar."}
         </span>
       )}
     </form>

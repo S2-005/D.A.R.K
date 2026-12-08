@@ -190,8 +190,7 @@ class Preferencias:
             problemas = validar(propuesta)
             if problemas:
                 raise ValueError("; ".join(problemas))
-            self._datos = propuesta
-            self._guardar()
+            self._aplicar(propuesta)
 
     def reemplazar_biblioteca(self, tipo: str, recursos: list[dict[str, Any]]) -> None:
         with self._lock:
@@ -202,8 +201,7 @@ class Preferencias:
             problemas = validar(propuesta)
             if problemas:
                 raise ValueError("; ".join(problemas))
-            self._datos = propuesta
-            self._guardar()
+            self._aplicar(propuesta)
 
     def establecer_asignacion(self, destino: str, funcion: str, valor: dict[str, Any] | None) -> None:
         """`asignaciones[destino][funcion] = valor` (None la quita)."""
@@ -218,11 +216,36 @@ class Preferencias:
             problemas = validar(propuesta)
             if problemas:
                 raise ValueError("; ".join(problemas))
-            self._datos = propuesta
+            self._aplicar(propuesta)
+
+    def _aplicar(self, propuesta: dict[str, Any]) -> None:
+        """Guarda la propuesta. Si el disco falla, en memoria queda lo de antes: no se enseña lo que no se guardó."""
+        previo, self._datos = self._datos, propuesta
+        try:
             self._guardar()
+        except OSError:
+            self._datos = previo
+            raise
+
+    def restablecer(self) -> None:
+        """Vuelve a lo de fábrica en memoria, para que el próximo cambio no reescriba lo que se borró."""
+        with self._lock:
+            self._datos = por_defecto()
 
     def _guardar(self) -> None:
         self._ruta.parent.mkdir(parents=True, exist_ok=True)
         temporal = self._ruta.with_name(self._ruta.name + ".tmp")
         temporal.write_text(json.dumps(self._datos, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(temporal, self._ruta)
+
+
+AVISO_BUSQUEDA_APAGADA = ("La búsqueda web está desactivada. Puede activarla en el Centro de configuración, "
+                          "en Privacidad y datos.")
+
+
+def busqueda_web_permitida() -> bool:
+    """Interruptor «Permitir la búsqueda web» (Privacidad). Sin preferencias vivas, permitida."""
+    from proveedores.llm.cadena import preferencias_actuales
+
+    prefs = preferencias_actuales()
+    return True if prefs is None else bool(prefs.obtener("ajustes.busquedaWeb", True))

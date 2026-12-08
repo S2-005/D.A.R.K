@@ -3,6 +3,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dark_python"))
@@ -271,6 +272,13 @@ class TestAdaptador(ConPreferencias):
         self.assertIn("clave guardada", dict(campo.etiquetas_opciones)["groq"])
         self.assertIn("mi-proveedor", campo.opciones)
 
+    def test_el_campo_de_clave_dice_que_proveedores_no_hay_que_volver_a_pedir(self):
+        a = self.adaptador()
+        clave = lambda: next(c for o in a.origenes() if o.id == "nube" for c in o.campos if c.tipo == "clave").como_dict()
+        self.assertEqual((clave()["depende"], clave()["guardadas"]), ("cuenta", []))
+        self.claves.guardar("groq", SECRETO)
+        self.assertEqual(clave()["guardadas"], ["groq"])
+
     def test_ollama_exige_el_modelo_instalado(self):
         b = self.biblioteca()
         with self.assertRaises(ErrorBiblioteca) as ctx:
@@ -292,6 +300,42 @@ class TestAdaptador(ConPreferencias):
         r = b.probar("ollama:qwen3:4b")
         self.assertTrue(r.ok)
         self.assertIn("hola local", r.mensaje)
+
+    def test_probar_un_modelo_local_nunca_sale_a_la_nube(self):
+        """El Núcleo pasa el proveedor conmutado (nube primero): «Probar» debe usar su motor local."""
+        b = self.biblioteca()
+        b.esperar(b.agregar("ollama", {"etiqueta": "qwen3:4b"}, aceptado=False).id)
+        conmutado = Motor("nube", "hola nube")
+        conmutado.respaldo = Motor("local", "hola local")
+        b.adaptador._local_base = lambda: conmutado
+        r = b.probar("ollama:qwen3:4b")
+        self.assertIn("hola local", r.mensaje)
+        self.assertEqual(conmutado.modelos, [])
+
+    def _probar_local(self, motor):
+        b = self.biblioteca()
+        if not b.listar():
+            b.esperar(b.agregar("ollama", {"etiqueta": "qwen3:4b"}, aceptado=False).id)
+        b.adaptador._local_base = lambda: motor
+        return b.probar("ollama:qwen3:4b")
+
+    def test_un_modelo_local_lento_tiene_mas_tiempo_y_no_se_culpa_a_la_conexion(self):
+        import requests
+
+        motor = Motor("local", falla=requests.exceptions.ReadTimeout("x"))
+        r = self._probar_local(motor)
+        self.assertFalse(r.ok)
+        self.assertGreaterEqual(motor.timeouts[0], 60)
+        self.assertIn("su equipo", r.mensaje)
+        self.assertNotIn("proveedor", r.mensaje)
+        r = self._probar_local(Motor("local", falla=requests.exceptions.ConnectionError("x")))
+        self.assertIn("Ollama", r.mensaje)
+
+    def test_un_error_de_ollama_no_pasa_por_respuesta_buena(self):
+        class ConError(Motor):
+            def complete(self, solicitud, timeout=None):
+                return ChatResult(content="", model="", status_code=500)
+        self.assertFalse(self._probar_local(ConError("local")).ok)
 
     def test_eliminar_no_toca_la_clave(self):
         b = self.biblioteca()
@@ -355,6 +399,51 @@ class TestEnrutador(ConPreferencias):
         b.asignar("chat", [], "solo_nube")  # sin cadena: vuelve al valor de siempre
         self.assertEqual(r.complete(pedido()).content, "por defecto")
 
+    def test_reemplazar_la_clave_vale_en_la_siguiente_llamada(self):
+        b = self.biblioteca()
+        self.agregar_nube(b)
+        r = self.router()
+        r.complete(pedido())
+        self.claves.guardar("groq", "gsk_clave-nueva-123456")
+        self.sesion.llamadas.clear()
+        r.complete(pedido())
+        self.assertEqual(self.sesion.llamadas[0]["headers"]["Authorization"], "Bearer gsk_clave-nueva-123456")
+        self.assertNotIn("gsk_clave-nueva", r._cache[0])  # en la caché va la huella, nunca la clave
+
+    def test_una_clave_nueva_no_hereda_el_castigo_de_la_anterior(self):
+        from unittest import mock
+        from proveedores.llm import remoto
+
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = Path(carpeta) / "c.json"
+
+            def leer(clave):
+                ruta.write_text(json.dumps({"enabled": True, "providers": [
+                    {"name": "prueba-castigo", "base_url": "https://x", "api_key": clave, "model": "m", "chat_model": "m"}]}),
+                    encoding="utf-8")
+                remoto._cache_ts = 0.0
+                return remoto._leer_config()
+
+            with mock.patch.object(remoto, "_ruta_config", return_value=str(ruta)), \
+                    mock.patch.object(remoto, "_cache_config", None), mock.patch.object(remoto, "_cache_ts", 0.0):
+                self.assertEqual(leer("vieja")["providers"][0]["name"], "prueba-castigo")
+                remoto._enfriar("prueba-castigo", 3600)
+                leer("vieja")
+                self.assertTrue(remoto._esta_agotado("prueba-castigo"))  # la misma clave sigue castigada
+                leer("nueva")
+                self.assertFalse(remoto._esta_agotado("prueba-castigo"))
+
+    def test_cambiar_la_prioridad_o_el_tiempo_maximo_rehace_la_cadena(self):
+        b = self.biblioteca()
+        self.agregar_nube(b)
+        self.asignar(b, ["nube:groq:llama-3.3"], "nube_primero")
+        r = self.router()
+        self.assertFalse(r._resolver().solo_nube)
+        self.asignar(b, ["nube:groq:llama-3.3"], "solo_nube")
+        self.assertTrue(r._resolver().solo_nube)
+        self.prefs.establecer("ajustes.tiempoMaximoLocalSeg", 21)
+        self.assertEqual(r._resolver()._tope_local, 21)
+
     def test_sin_clave_la_nube_se_omite_y_en_solo_nube_falla_claro(self):
         b = self.biblioteca()
         self.agregar_nube(b)
@@ -404,6 +493,47 @@ class TestEnrutador(ConPreferencias):
         otra = ProveedorPorFuncion("codigo", Motor("base", "codigo por defecto"), sesion=self.sesion,
                                    clave_de=lambda c: self.claves.leer(c), log=lambda *_: None)
         self.assertEqual(otra.complete(pedido()).content, "codigo por defecto")
+
+    def test_solo_local_nunca_acaba_en_la_nube_aunque_lo_local_falle(self):
+        """«Solo local» promete que nada sale del equipo: el último recurso es el motor de la máquina, no la API."""
+        from proveedores.llm.conmutado import ProveedorConmutado
+        b = self.biblioteca()
+        b.esperar(b.agregar("ollama", {"etiqueta": "qwen3:4b"}, aceptado=False).id)
+        self.agregar_nube(b)
+        for ids in (["ollama:qwen3:4b"], ["nube:groq:llama-3.3"]):  # con modelo local que falla, y sin ninguno
+            with self.subTest(cadena=ids):
+                nube = Motor("nube", "respuesta de la nube")
+                local = Motor("local", falla=RuntimeError("sin memoria"))
+                local.loaded_models = lambda timeout=None: ["qwen3:4b"]
+                r = self.router(ProveedorConmutado(nube, local, log=lambda *_: None))
+                self.asignar(b, ids, "solo_local")
+                with self.assertRaises(Exception):
+                    r.complete(pedido())
+                self.assertEqual(nube.modelos, [])
+                self.assertTrue(r.primero_es_local())
+
+    def test_solo_local_con_la_configuracion_rota_tampoco_sale(self):
+        from proveedores.llm.conmutado import ProveedorConmutado
+        self.agregar_nube(b := self.biblioteca())
+        self.asignar(b, ["nube:groq:llama-3.3"], "solo_local")
+        nube = Motor("nube", "nube")
+        r = self.router(ProveedorConmutado(nube, Motor("local", "local"), log=lambda *_: None))
+        with mock.patch.object(cadena, "ordenar", side_effect=ValueError("rota")):
+            self.assertEqual(r.complete(pedido()).content, "local")
+        self.assertEqual(nube.modelos, [])
+
+    def test_los_textos_de_correo_y_avisos_respetan_solo_local(self):
+        from proveedores.llm import fabrica
+        remoto, local = Motor("nube", "nube"), Motor("local", "local")
+        with mock.patch("proveedores.llm.remoto.RemotoChatProvider", return_value=remoto), \
+             mock.patch.object(fabrica, "crear_proveedor_chat", return_value=local) as crear:
+            textos = fabrica.crear_proveedor_de_textos()
+            self.assertEqual(textos.complete(pedido()).content, "nube")
+            for funcion in ("nucleo", "chat"):  # vale al momento, sin volver a crearlo
+                self.prefs.establecer_asignacion("pensamiento", funcion, {"politica": "solo_local", "cadena": ["x"]})
+                self.assertEqual(textos.complete(pedido()).content, "local")
+                self.assertEqual(crear.call_args.kwargs["funcion"], funcion)
+                self.prefs.establecer_asignacion("pensamiento", funcion, None)
 
 
 class TestRemotoFijo(unittest.TestCase):

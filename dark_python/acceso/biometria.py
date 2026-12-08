@@ -268,7 +268,7 @@ def promediar_muestras(muestras: list):
     if len(muestras) < _MIN_MUESTRAS:
         raise ErrorBiometria(
             f"Solo se obtuvieron {len(muestras)} capturas válidas; hacen falta al menos {_MIN_MUESTRAS}. "
-            "Mejora la luz y mira a la cámara."
+            "Mejore la luz y mire a la cámara."
         )
     media = np.mean(np.stack(muestras), axis=0)
     return media / (np.linalg.norm(media) + 1e-9)

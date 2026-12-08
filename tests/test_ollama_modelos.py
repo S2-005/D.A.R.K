@@ -201,7 +201,7 @@ class TestAdaptadorOllama(unittest.TestCase):
         origen = self.biblioteca().descripcion()["origenes"][0]
         self.assertEqual(origen["id"], "catalogo")
         self.assertEqual(origen["campos"][0]["opciones"], ["qwen3:4b", "pequeno:0.5b"])
-        self.assertIn("standard", origen["campos"][0]["ayuda"])
+        self.assertIn("recomendados", origen["campos"][0]["ayuda"])
 
     def test_la_revision_muestra_tamano_licencia_huella_y_pide_consentimiento(self):
         r = self.biblioteca().revisar("catalogo", {"modelo": "qwen3:4b"})
@@ -233,7 +233,7 @@ class TestAdaptadorOllama(unittest.TestCase):
         b = self.biblioteca()
         t = self.agregar(b, "catalogo", {"modelo": "qwen3:4b"})
         self.assertEqual(t.estado, "error")
-        self.assertIn("huella no coincide", t.error)
+        self.assertIn("no es la versión que esperaba", t.error)
         self.assertEqual(b.listar(), [])
 
     def test_etiqueta_existente_con_otra_huella_no_se_sobrescribe(self):

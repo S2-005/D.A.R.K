@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { DarkState } from "@/lib/dark-state";
 import { hexAVector, paletaDe, pasoMorph } from "@/lib/interfaces/nebulosa";
-import { envolventeHabla, seguir } from "@/lib/voz/envolvente";
+import { envolventeHabla, nivelVoz, seguir } from "@/lib/voz/envolvente";
 import { muestrasVivas } from "@/lib/gestos/estela";
 import {
   hayGesto,
@@ -417,12 +417,12 @@ export function LienzoNebulosa({
         v.ignicion = null;
       }
       v.nivel += (nivelObjetivo - v.nivel) * (1 - Math.exp(-dt / 0.12));
-      // La envolvente de habla solo modula el núcleo del escenario; el campo de
-      // fondo no se agranda con la voz. En la pausa el objetivo es 0 y el centro
-      // vuelve a su talla natural.
+      // La voz solo modula el núcleo del escenario; el campo de fondo no se agranda
+      // con ella. Es la voz real que manda el Núcleo y, si no llega, la envolvente
+      // sintética. En la pausa el objetivo es 0 y el centro vuelve a su talla natural.
       const vozObjetivo =
         datos.estado === "speaking" && datos.modo === "nucleo"
-          ? envolventeHabla(ahora / 1000)
+          ? (nivelVoz(ahora) ?? envolventeHabla(ahora / 1000))
           : 0;
       v.voz = seguir(v.voz, vozObjetivo, dt);
       v.morph = pasoMorph(v.morph, morphObjetivo, dt);

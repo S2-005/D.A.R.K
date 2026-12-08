@@ -17,6 +17,7 @@ Placeholders de datos (los pasas tú al llamar a decir):
 
 import random
 import re
+import time
 from collections import deque
 
 from nucleo.identidades.frases import (
@@ -420,8 +421,14 @@ def elegir_saludo(minutos_ausente, hora):
     return "saludo_normal"
 
 
-PROB_SENOR = 0.5    # valor legado para llamadas externas que consulten la constante
-PROB_CIERRE = 0.4   # en forma B sin hilo, probabilidad de cerrar con "¿Necesita algo más...?"
+# Con qué frecuencia la forma B le añade algo al resultado de una herramienta. Medido con el modelo
+# real (2026-12-02): rematar cada resultado con «señor» y «¿Necesita algo más, señor?» era lo que
+# más sonaba a contestador. Ahora es de vez en cuando, y el Núcleo además no deja salir «señor» en
+# dos frases seguidas (trato.DosisDeTrato).
+PROB_SENOR = 0.35         # probabilidad de llamarle «señor» al dar un resultado
+PROB_CIERRE = 0.3         # probabilidad de cerrar con «¿algo más?» cuando sí toca
+CIERRE_RESPIRO_S = 600.0  # tras un cierre, ninguno más en este rato
+_ultimo_cierre = [float("-inf")]   # cuándo se dijo el último cierre (monotónico)
 
 
 _PERFIL_BASE = {
@@ -454,20 +461,36 @@ def _sin_huecos(frase):
     return re.sub(r"\s{2,}", " ", frase).strip()
 
 
+def _quizas_senor(texto):
+    """«…, señor.» de vez en cuando (`PROB_SENOR`); casi siempre, el resultado tal cual."""
+    return con_senor(texto) if random.random() < PROB_SENOR else texto
+
+
+def _toca_cierre():
+    """¿Cerrar este resultado con «¿algo más?»? Pocas veces, y nunca dos veces en poco rato."""
+    ahora = time.monotonic()
+    if ahora - _ultimo_cierre[0] < CIERRE_RESPIRO_S or random.random() >= PROB_CIERRE:
+        return False
+    _ultimo_cierre[0] = ahora
+    return True
+
+
 def dar_forma_b(texto, hilo=None, resultado=False, perfil=None):
     """
-    Forma B: dice lo que hizo, lo llama "señor" y retoma la conversación.
-      con hilo:           "Ya abrí Chrome, señor. Retomando el tema: el carro."
-      sin hilo, resultado: "Ya abrí Chrome. ¿Necesita algo más, señor?"  (a veces)
-      si no:              "Ya abrí Chrome, señor."
+    Forma B: dice lo que hizo y, si viene al caso, retoma la conversación.
+      con hilo:            "Ya abrí Chrome. Retomando el tema: el carro."
+      resultado, a veces:  "Ya abrí Chrome. ¿Algo más?"  (no dos veces en `CIERRE_RESPIRO_S`)
+      a veces:             "Ya abrí Chrome, señor."
+      casi siempre:        "Ya abrí Chrome."
     """
     if _rasgo(perfil, "brevedad") > 0.7:
         return texto
     if hilo:
-        return con_senor(texto) + " " + random.choice(RETOMAR).format(hilo=hilo)
-    if resultado and not re.search(r"\bseñor\b", texto, re.IGNORECASE):
-        return texto.rstrip() + " ¿Necesita algo más, señor?"
-    return con_senor(texto)
+        return _quizas_senor(texto) + " " + random.choice(RETOMAR).format(hilo=hilo)
+    if (resultado and not re.search(r"\bseñor\b", texto, re.IGNORECASE)
+            and _toca_cierre()):
+        return texto.rstrip() + " " + random.choice(CIERRES)
+    return _quizas_senor(texto)
 
 
 def dar_forma_resultado(msg, hilo=None, serio=False, perfil=None):

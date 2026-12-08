@@ -139,7 +139,7 @@ function Accion({
     const datos: Record<string, unknown> = { ...accion.datos };
     if (confirmado) datos["confirmado"] = true;
     if (pide) datos[pide.campo] = texto;
-    onConfig(accion.op, { datos });
+    if (!onConfig(accion.op, { datos })) return; // sin conexión: lo escrito se conserva
     // El texto escrito (una frase de paso, una confirmación) no se queda en pantalla.
     setTexto("");
     setAbierta(false);

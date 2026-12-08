@@ -67,6 +67,55 @@ def _es_virtual(nombre):
     return any(v in n for v in _VIRTUAL)
 
 
+# En la lista para elegir solo sobran estos: unos auriculares si son un micro valido.
+_NO_ELEGIBLES = ("asignador", "mapper", "controlador primario", "primary sound",
+                 "mezcla est", "stereo mix")
+_LARGO_MME = 31  # la API MME de Windows recorta los nombres a 31 caracteres
+
+
+def nombre_legible(nombre):
+    """PyAudio a veces lee como cp1252 un nombre que venia en UTF-8."""
+    nombre = nombre or ""
+    for codigo in ("cp1252", "latin-1"):
+        try:
+            return nombre.encode(codigo).decode("utf-8")
+        except UnicodeError:
+            continue
+    return nombre
+
+
+def _mismo_aparato(guardado, nombre):
+    a, b = nombre_legible(guardado).strip().lower(), nombre_legible(nombre).strip().lower()
+    if not a or not b:
+        return False
+    # El recorte cuenta bytes o caracteres segun el controlador: se admite desde 28.
+    return a == b or (_LARGO_MME - 3 <= len(b) <= _LARGO_MME and a.startswith(b))
+
+
+def listar_microfonos():
+    """Nombres de los microfonos conectados, sin repetir. Puede lanzar si no hay audio.
+
+    Windows muestra cada aparato una vez por API; se usa DirectSound, que da el
+    nombre entero. En otros sistemas, la API del dispositivo predeterminado.
+    """
+    pa = pyaudio.PyAudio()
+    try:
+        entradas = [d for d in (pa.get_device_info_by_index(i) for i in range(pa.get_device_count()))
+                    if d.get("maxInputChannels", 0) > 0]
+        apis = {d["hostApi"]: pa.get_host_api_info_by_index(d["hostApi"]).get("name", "") for d in entradas}
+        api = next((i for i, n in apis.items() if "DirectSound" in n), None)
+        if api is None:
+            try:
+                api = pa.get_default_input_device_info()["hostApi"]
+            except Exception:
+                api = next(iter(apis), None)
+        nombres = (nombre_legible(d.get("name")).strip() for d in entradas if d["hostApi"] == api)
+        return list(dict.fromkeys(n for n in nombres
+                                  if n and not any(v in n.lower() for v in _NO_ELEGIBLES)))
+    finally:
+        pa.terminate()
+
+
 class Micro:
     """Stream de entrada persistente: 16 kHz, mono, int16.
 
@@ -77,7 +126,10 @@ class Micro:
     prueban los demas y se usa el primero que capte de verdad.
     """
 
-    def __init__(self, rate=None, chunk=None, device=None, auto=None):
+    def __init__(self, rate=None, chunk=None, device=None, auto=None, preferido=None):
+        # `device` es una orden estricta; `preferido` (el elegido en el Centro) se
+        # prueba primero y, si no esta o no capta, se sigue con los demas.
+        self.preferido = preferido
         self.rate = rate or config.AUDIO_RATE
         self.chunk = chunk or config.CHUNK_MUESTRAS
         self.device = device
@@ -93,6 +145,22 @@ class Micro:
     # -- eleccion de dispositivo ------------------------------------------
 
     def _candidatos(self):
+        automaticos = self._candidatos_automaticos()
+        if not self.preferido or self.device is not None:
+            return automaticos
+        elegidos = []
+        for i in range(self._pa.get_device_count()):
+            try:
+                info = self._pa.get_device_info_by_index(i)
+            except Exception:
+                continue
+            nombre = info.get("name", "") or ""
+            if info.get("maxInputChannels", 0) > 0 and _mismo_aparato(self.preferido, nombre):
+                elegidos.append((i, nombre))
+        vistos = {i for i, _n in elegidos}
+        return elegidos + [c for c in automaticos if c[0] not in vistos]
+
+    def _candidatos_automaticos(self):
         """Orden de preferencia: pedido > predeterminado > microfonos >
         resto > virtuales."""
         pedido = self.device if self.device is not None else config.MIC_DISPOSITIVO

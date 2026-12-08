@@ -91,6 +91,11 @@ class TtsWyoming:
         """
         return float(getattr(self.reproductor, "nivel_salida", 0.0))
 
+    @property
+    def nivel_voz(self):
+        """RMS de lo que suena ahora, sin el retardo del eco (para la figura del overlay)."""
+        return float(getattr(self.reproductor, "nivel_voz", 0.0))
+
     def estado(self):
         return {
             "uri": self.uri,

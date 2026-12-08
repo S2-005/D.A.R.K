@@ -96,6 +96,96 @@ class PruebaNormalizar(unittest.TestCase):
         self.assertEqual(t.trato_de_preferencias(Con()), {"modo": "nombre", "nombre": "Andy"})
 
 
+class Reloj:
+    """Un reloj que avanza a mano."""
+
+    def __init__(self):
+        self.t = 1000.0
+
+    def __call__(self):
+        return self.t
+
+
+class PruebaDosisDeTrato(unittest.TestCase):
+    """«Señor» de vez en cuando: como mucho uno por frase y nunca en dos frases seguidas."""
+
+    def setUp(self):
+        self.reloj = Reloj()
+        self.dosis = t.DosisDeTrato(reloj=self.reloj)
+
+    def decir(self, frase, despues=2.0):
+        self.reloj.t += despues
+        return self.dosis.dosificar(frase)
+
+    def test_la_primera_frase_lo_conserva_y_la_siguiente_no(self):
+        self.assertEqual(self.decir("Listo, señor."), "Listo, señor.")
+        self.assertEqual(self.decir("Ya abrí Chrome, señor."), "Ya abrí Chrome.")
+
+    def test_tras_una_frase_sin_el_vuelve(self):
+        self.decir("Listo, señor.")
+        self.assertEqual(self.decir("Ya abrí Chrome, señor."), "Ya abrí Chrome.")
+        self.assertEqual(self.decir("Hasta pronto, señor."), "Hasta pronto, señor.")
+
+    def test_una_frase_sin_el_tambien_corta_la_racha(self):
+        self.decir("Listo, señor.")
+        self.decir("La derivada de x al cubo es tres x al cuadrado.")
+        self.assertEqual(self.decir("Le deseo suerte, señor."), "Le deseo suerte, señor.")
+
+    def test_pasado_un_rato_ya_no_es_seguido(self):
+        self.decir("Listo, señor.")
+        self.assertEqual(self.decir("Buenas tardes, señor.", despues=t.RESPIRO_TRATO_S + 1),
+                         "Buenas tardes, señor.")
+
+    def test_uno_por_frase_como_mucho(self):
+        self.assertEqual(
+            self.decir("Señor, encontré informe.docx en documentos. ¿Es ese, señor?"),
+            "Señor, encontré informe.docx en documentos. ¿Es ese?")
+
+    def test_quitarlo_no_deja_huecos(self):
+        casos = {
+            "Señor, ¿está seguro de que desea cerrar Chrome?": "¿Está seguro de que desea cerrar Chrome?",
+            "Lo siento señor, no puedo hacer eso.": "Lo siento, no puedo hacer eso.",
+            "Listo, señor, ya abrí Chrome.": "Listo, ya abrí Chrome.",
+            "Hasta pronto señor.": "Hasta pronto.",
+            "Señor, lleva mucho tiempo frente a la pantalla.": "Lleva mucho tiempo frente a la pantalla.",
+            "Entendido, señor. ¿Quiere que lo haga?": "Entendido. ¿Quiere que lo haga?",
+        }
+        for entrada, esperado in casos.items():
+            self.dosis = t.DosisDeTrato(reloj=self.reloj)
+            self.decir("Listo, señor.")
+            self.assertEqual(self.decir(entrada), esperado, entrada)
+
+    def test_una_frase_que_solo_es_el_vocativo_no_se_vacia(self):
+        self.decir("Listo, señor.")
+        self.assertEqual(self.decir("¿Señor?"), "¿Señor?")
+
+    def test_el_senor_que_no_es_vocativo_no_se_toca_ni_cuenta(self):
+        self.assertEqual(self.decir("El señor Pérez le escribió."), "El señor Pérez le escribió.")
+        self.assertEqual(self.decir("Listo, señor."), "Listo, señor.")
+
+    def test_sin_texto_no_falla(self):
+        self.assertIsNone(self.dosis.dosificar(None))
+        self.assertEqual(self.dosis.dosificar(""), "")
+
+    def test_al_quitarlo_no_rompe_el_senor_que_no_es_vocativo(self):
+        self.assertEqual(self.decir("Listo, señor. Dígaselo al señor."),
+                         "Listo, señor. Dígaselo al señor.")
+        self.assertEqual(self.decir("Ya le escribí al señor, como pidió."),
+                         "Ya le escribí al señor, como pidió.")
+
+    def test_con_signo_de_apertura_tambien_se_quita(self):
+        self.decir("Listo, señor.")
+        self.assertEqual(self.decir("¿Señor, está ahí?"), "¿Está ahí?")
+
+    def test_solo_cambia_la_mayuscula_donde_quito_el_vocativo(self):
+        self.decir("Listo, señor.")
+        self.assertEqual(self.decir("Use el atajo, p. ej. control y c, señor."),
+                         "Use el atajo, p. ej. control y c.")
+
+    def test_sin_vocativos_publico(self):
+        self.assertEqual(t.sin_vocativos("Ahora mismo, señor."), "Ahora mismo.")
+
+
 class PruebaTratoEnElNucleo(unittest.TestCase):
     """El Núcleo aplica el trato al hablar y al pintar, con lo que haya guardado en el Centro."""
 
@@ -130,6 +220,56 @@ class PruebaTratoEnElNucleo(unittest.TestCase):
         n = self._nucleo(None)
         n._preferencias = None
         self.assertEqual(n._con_trato("Listo, señor."), "Listo, señor.")
+
+    def test_al_hablar_no_lo_repite_en_frases_seguidas(self):
+        n = self._nucleo({"modo": "nombre", "nombre": "Andy"})
+        self.assertEqual(n._dar_voz("Listo, señor."), "Listo, Andy.")
+        self.assertEqual(n._dar_voz("Ya abrí Chrome, señor."), "Ya abrí Chrome.")
+
+    def test_speak_dice_y_pinta_la_frase_dosificada(self):
+        import threading
+        from unittest import mock
+
+        n = self._nucleo(None)
+        n._lock_prompt_local = threading.local()
+        n._modo_bloqueado = False
+        n._modo_limitado_sin_voz = True       # sin voz: la frase solo se pinta
+        n._piezas_respuesta, n._frases_habladas = [], []
+        n.cerebro = mock.Mock()
+        n.overlay = mock.Mock()
+        n._set_overlay = mock.Mock()
+        n._armar_idle_diferido = mock.Mock()
+        n.speak("Listo, señor.")
+        n.speak("Ya abrí Chrome, señor.")
+        pintadas = [c.kwargs.get("text") for c in n._set_overlay.call_args_list]
+        self.assertEqual(pintadas, ["Listo, señor.", "Ya abrí Chrome."])
+        self.assertEqual(n._ultima_respuesta_speak, "Ya abrí Chrome.")
+
+    def test_lo_que_no_se_dice_no_gasta_la_dosis(self):
+        import threading
+        from unittest import mock
+
+        n = self._nucleo(None)
+        n._lock_prompt_local = threading.local()
+        n._modo_bloqueado = True              # bloqueado: la frase no se dice
+        n.speak("Listo, señor.")
+        self.assertEqual(n._dar_voz("Hasta pronto, señor."), "Hasta pronto, señor.")
+
+    def test_el_aviso_que_no_llega_a_sonar_no_gasta_la_dosis(self):
+        import threading
+        from unittest import mock
+
+        n = self._nucleo(None)
+        n._modo_bloqueado = n._modo_limitado_sin_voz = False
+        n._silenciar_local = threading.local()
+        n._filler_cancel = threading.Event()
+        hilos = []
+        with mock.patch("nucleo.dark_nucleo.threading.Thread") as hilo:
+            hilo.side_effect = lambda target, daemon: hilos.append(target) or mock.Mock()
+            n._decir_filler("Ahora mismo, señor.", delay=1.5)
+        n._filler_cancel.set()                # el resultado llegó antes
+        hilos[0]()
+        self.assertEqual(n._dar_voz("Listo, señor."), "Listo, señor.")
 
 
 if __name__ == "__main__":

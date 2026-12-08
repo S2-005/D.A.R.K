@@ -172,6 +172,9 @@ export type BibliotecaCampo = {
   etiquetasOpciones: Record<string, string>;
   /** Un botón junto al campo; `depende` es el campo cuyo valor se envía (p. ej. el proveedor elegido). */
   accion: { etiqueta: string; op: string; depende: string } | null;
+  /** Solo en las claves: el campo del proveedor y los proveedores cuya clave ya está guardada. */
+  depende: string;
+  guardadas: string[];
 };
 
 export type BibliotecaOrigen = {
@@ -347,6 +350,8 @@ export type DarkPayload = {
   progress?: ProgressPayload | null;
   /** Intención visible del turno; se limpia al cambiar de estado. */
   intent?: IntentPayload | null;
+  /** Hay una búsqueda en internet en marcha (no la borra el habla). */
+  buscando?: boolean;
   /** La ventana al frente ocupa el monitor entero: el centinela se esconde. */
   fullscreenApp?: boolean;
   /** CPU y RAM (%) para la telemetría del centinela. */
@@ -668,6 +673,10 @@ function normalizeBiblioteca(raw: unknown): BibliotecaData | null {
                   ? { etiqueta: texto(a.etiqueta, "Abrir"), op: a.op, depende: a.depende }
                   : null;
               })(),
+              depende: texto(campo.depende),
+              guardadas: lista(campo.guardadas).filter(
+                (x): x is string => typeof x === "string",
+              ),
             },
           ];
         }),
@@ -1090,6 +1099,34 @@ function normalizeSitios(raw: unknown): Sitio[] | null | undefined {
   return aprovechables;
 }
 
+/** Los estados que dicen «estoy haciendo algo con lo que me pidió». */
+const ESTADOS_DE_TRABAJO: ReadonlySet<DarkState> = new Set([
+  "listening",
+  "thinking",
+  "speaking",
+  "transcribing",
+  "acting",
+]);
+
+/**
+ * Lo que se pinta cuando se cae el puente. Antes el último estado se quedaba
+ * congelado: si el Núcleo moría a mitad de un turno, la interfaz seguía en
+ * «Procesando» o «Respondiendo» sin nadie al otro lado. Se suelta solo el
+ * trabajo; el bloqueo, los menús y las tarjetas se quedan, y al reconectar el
+ * puente manda el estado entero (`_estado_para_nuevo_cliente`).
+ */
+export function estadoSinPuente(payload: DarkPayload): DarkPayload {
+  if (!ESTADOS_DE_TRABAJO.has(payload.state)) return payload;
+  return {
+    ...payload,
+    state: "idle",
+    level: 0,
+    text: undefined,
+    intent: null,
+    progress: null,
+  };
+}
+
 export function parseDarkMessage(raw: string): DarkPayload | null {
   try {
     const data = JSON.parse(raw) as Partial<DarkPayload>;
@@ -1117,11 +1154,14 @@ export function parseDarkMessage(raw: string): DarkPayload | null {
       resultsData: normalizeResultsData(data.resultsData),
       progress: normalizeProgress(data.progress),
       intent: normalizeIntent(data.intent),
+      buscando: data.buscando === true,
       fullscreenApp:
         typeof data.fullscreenApp === "boolean" ? data.fullscreenApp : undefined,
       pulso: normalizePulso(data.pulso),
       centinela: normalizeCentinela(data.centinela),
       arranque: normalizeArranque(data.arranque),
+      espejoGestos:
+        typeof data.espejoGestos === "string" ? data.espejoGestos : undefined,
       desktopShown:
         typeof data.desktopShown === "boolean" ? data.desktopShown : undefined,
       veilLowered:

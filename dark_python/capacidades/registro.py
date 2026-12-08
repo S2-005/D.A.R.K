@@ -117,12 +117,12 @@ def _ia_chat(s: SondasBase) -> Capacidad:
         return Capacidad("ia_chat", nombre, "sin_configurar", NIVEL_ATENCION,
                          f"Ollama funciona, pero falta el modelo «{chat}».",
                          seccion="inteligencia",
-                         arreglo="Descarga el modelo o elige otro en Inteligencia.")
+                         arreglo="Descargue el modelo o elija otro en Modelos de pensamiento.")
     return Capacidad("ia_chat", nombre, "sin_configurar", NIVEL_ATENCION,
-                     "No hay ningún modelo de IA disponible: no encuentro Ollama ni una API configurada. "
+                     "No hay ningún modelo de IA disponible: no encuentro Ollama ni un proveedor configurado. "
                      "D.A.R.K. responde solo a órdenes sencillas.",
                      seccion="inteligencia",
-                     arreglo="Instale modelos locales o agregue una API en Inteligencia.")
+                     arreglo="Instale modelos locales o agregue un proveedor en Modelos de pensamiento.")
 
 
 def _voz_salida(s: SondasBase) -> Capacidad:
@@ -157,7 +157,9 @@ def _voz_salida(s: SondasBase) -> Capacidad:
 def _voz_entrada(s: SondasBase) -> Capacidad:
     nombre = "Voz de entrada"
     micro = s.modulo("pyaudio")
-    reconocimiento = s.puerto_abierto("whisper") or s.modulo("faster_whisper")
+    # El de Windows es el de serie; Whisper es opcional.
+    de_windows = getattr(s, "reconocedor_windows", None)
+    reconocimiento = (de_windows is not None and de_windows()) or s.puerto_abierto("whisper") or s.modulo("faster_whisper")
     if micro and reconocimiento:
         return Capacidad("voz_entrada", nombre, "disponible", NIVEL_OK,
                          "Puedo escucharlo por el micrófono, con reconocimiento local.")
@@ -191,7 +193,7 @@ def _memoria(s: SondasBase) -> Capacidad:
                          seccion="memoria")
     if not s.modulo("sqlcipher3"):
         return Capacidad("memoria", nombre, "error", NIVEL_ERROR,
-                         "Falta el componente que cifra la memoria (SQLCipher).",
+                         "Falta el componente que cifra la memoria.",
                          seccion="memoria")
     if not s.credenciales_disponibles():
         return Capacidad("memoria", nombre, "sin_clave", NIVEL_ATENCION,
@@ -203,7 +205,7 @@ def _memoria(s: SondasBase) -> Capacidad:
                          "La memoria a largo plazo está lista y cifrada, pero todavía no la uso en sus conversaciones.",
                          seccion="memoria")
     return Capacidad("memoria", nombre, "activa", NIVEL_OK,
-                     "Recuerda lo que le cuentas sobre ti, cifrado en este equipo.")
+                     "Recuerdo lo que me cuenta sobre usted, cifrado en este equipo.")
 
 
 def _busqueda_web(s: SondasBase) -> Capacidad:

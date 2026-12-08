@@ -295,6 +295,9 @@ class EspecialistaTareas:
             time.sleep(0.2)
 
     def _investigar_a_fondo(self, tema: str, num_fuentes: int = 4) -> str:
+        from centro import preferencias
+        if not preferencias.busqueda_web_permitida():
+            return f"Error al buscar: {preferencias.AVISO_BUSQUEDA_APAGADA}"
         try:
             from ddgs import DDGS
             resultados = list(DDGS().text(tema, max_results=num_fuentes))
@@ -566,6 +569,9 @@ class EspecialistaTareas:
             )
             print(f"[escribir_documento] Investigando '{tema}'...")
             investigacion = self._investigar_a_fondo(tema)
+            from centro.preferencias import AVISO_BUSQUEDA_APAGADA
+            if investigacion.endswith(AVISO_BUSQUEDA_APAGADA):
+                return AVISO_BUSQUEDA_APAGADA
             if not investigacion:
                 return f"No encontré resultados de investigación para '{tema}'."
 

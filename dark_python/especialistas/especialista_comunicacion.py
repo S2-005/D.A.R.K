@@ -19,8 +19,10 @@ import difflib
 import random
 import subprocess
 import threading
+import webbrowser
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Optional
+from urllib.parse import quote, quote_plus
 
 try:
     import yt_dlp
@@ -102,6 +104,8 @@ class EspecialistaComunicacion:
         self._ddgs = ddgs
         self._vlc_instance = vlc_instance if vlc_instance is not None else crear_instancia(vlc)
         self.music_player = None
+        #: «YouTube» o «Spotify» si, por faltar VLC, la última canción se abrió allí (no la controlamos nosotros).
+        self._musica_externa = None
         self._music_lock = threading.Lock()
         self._music_bucle = False
         self._musica_timer = None
@@ -230,10 +234,80 @@ class EspecialistaComunicacion:
 
         return url, titulo, headers
 
+    def _buscar_video_youtube(self, query):
+        """(url de la página del vídeo, título), o None si no se pudo averiguar cuál es."""
+        if yt_dlp is None:
+            return None
+        opciones = {"quiet": True, "no_warnings": True, "noplaylist": True, "skip_download": True,
+                    "extract_flat": "in_playlist", "default_search": "ytsearch1"}
+        try:
+            with yt_dlp.YoutubeDL(opciones) as ydl:
+                info = ydl.extract_info(query, download=False) or {}
+        except Exception as e:
+            print(f"[Comunicación] no pude buscar el vídeo en YouTube: {e}")
+            return None
+        if "entries" in info:
+            info = next((e for e in (info["entries"] or []) if e), {})
+        ident = str(info.get("id") or "")
+        if not re.fullmatch(r"[\w-]{11}", ident):
+            return None
+        return f"https://www.youtube.com/watch?v={ident}", info.get("title") or query
+
+    def _abrir_externo(self, url):
+        try:
+            return bool(webbrowser.open(url))
+        except Exception as e:
+            print(f"[Comunicación] no pude abrir {url}: {e}")
+            return False
+
+    def _reproducir_sin_vlc(self, query, en_bucle=False, duracion_min=None):
+        """Sin VLC la canción se abre fuera: en YouTube el vídeo exacto, que suena solo. Spotify desde fuera solo
+        deja abrir su búsqueda, así que se usa si la persona lo nombra o si YouTube no dio con la canción."""
+        pedido = re.search(r"\s+(?:en|por|con|desde)\s+(spotify|youtube)\W*$", query, re.IGNORECASE)
+        donde = pedido.group(1).lower() if pedido else ""
+        if pedido:
+            query = query[:pedido.start()].strip() or query
+
+        video = None if donde == "spotify" else self._buscar_video_youtube(query)
+        hay_spotify = (donde == "spotify" or (video is None and donde != "youtube")) \
+            and self.aplicacion_coincide("spotify")
+        mensaje = None
+        if hay_spotify and self._abrir_externo("spotify:search:" + quote(query)):
+            self._musica_externa = "Spotify"
+            mensaje = f"Le busqué {query} en Spotify: falta que pulse reproducir."
+        else:
+            video = video or self._buscar_video_youtube(query)
+            if video is not None:
+                url, titulo = video
+                mensaje = f"VLC no está instalado, así que abrí {titulo} en YouTube."
+            else:
+                url = "https://www.youtube.com/results?search_query=" + quote_plus(query)
+                mensaje = f"VLC no está instalado, así que busqué {query} en YouTube."
+            if not self._abrir_externo(url):
+                return "No pude reproducir la música: falta VLC y tampoco pude abrir el navegador."
+            self._musica_externa = "YouTube"
+        if en_bucle or duracion_min:
+            mensaje += " Ahí no controlo la repetición ni la duración."
+        self._ultima_query_musica = query
+        if self._on_reproduccion_cb is not None:
+            try:
+                self._on_reproduccion_cb(query)
+            except Exception as e:
+                print(f"[Comunicación] callback reproducción falló: {e}")
+        return mensaje
+
     def reproducir_musica(self, query, en_bucle=False, duracion_min=None):
         self._cancelar_timer_musica()
         self._aviso_pendiente = None
         self._avisar_al_fin = False
+        self._musica_externa = None
+        if self._vlc_instance is None:
+            # Puede que lo hayan instalado con D.A.R.K. ya abierto.
+            modulo = cargar_vlc()
+            instancia = crear_instancia(modulo)
+            if instancia is None:
+                return self._reproducir_sin_vlc(query, en_bucle, duracion_min)
+            self.activar_vlc(modulo, instancia)
         try:
             with self._music_lock:
                 self._liberar_player_musica()
@@ -432,6 +506,8 @@ class EspecialistaComunicacion:
         """
         with self._music_lock:
             if self.music_player is None:
+                if self._musica_externa:
+                    return f"La música suena en {self._musica_externa}; su volumen se cambia allí."
                 return "No hay música sonando."
             try:
                 actual = self.music_player.audio_get_volume()
@@ -473,11 +549,16 @@ class EspecialistaComunicacion:
             if self.music_player:
                 self._liberar_player_musica()
                 return "Música detenida."
+            if self._musica_externa:
+                donde, self._musica_externa = self._musica_externa, None
+                return f"La música está en {donde}; deténgala allí."
             return "No había ninguna canción sonando."
 
     def reanudar_musica(self):
         with self._music_lock:
             if self.music_player is None:
+                if self._musica_externa:
+                    return f"La música está en {self._musica_externa}; reanúdela allí."
                 return "No hay ninguna canción pausada para reanudar."
             try:
                 resultado = self.music_player.play()

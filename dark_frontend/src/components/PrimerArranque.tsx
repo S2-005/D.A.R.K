@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BibliotecaPanel } from "@/components/BibliotecaPanel";
 import { ClavesPanel } from "@/components/ClavesPanel";
 import { ResumenCapacidades } from "@/components/ResumenCapacidades";
@@ -62,17 +62,36 @@ const ahoraPose = (m: Motor) => {
   };
 };
 
+export const SIN_CONEXION =
+  "Se cortó la conexión con mi núcleo y la estoy recuperando. Lo que haya escrito sigue aquí.";
+
+/** Escape cierra esté donde esté el foco: al cambiar de pantalla, el botón pulsado desaparece y el foco se pierde. */
+export function useEscape(alPulsar: () => void) {
+  const accion = useRef(alPulsar);
+  accion.current = alPulsar;
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !e.defaultPrevented) accion.current();
+    };
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, []);
+}
+
 export function PrimerArranque({
   datos,
   onConfig,
   onClose,
   hablando = false,
+  conectado = true,
 }: {
   datos: CentroData;
   onConfig: EnviarConfig;
   onClose: () => void;
   /** D.A.R.K. está diciendo la guía en voz alta. */
   hablando?: boolean;
+  /** Hay enlace con el Núcleo. */
+  conectado?: boolean;
 }) {
   const pa = datos.primerArranque!;
   const clave = claveDeEscena(pa.paso, pa.seccion);
@@ -229,6 +248,7 @@ export function PrimerArranque({
   useEffect(() => {
     raizRef.current?.focus({ preventScroll: true });
   }, []);
+  useEscape(onClose);
 
   const v = vista.datos.primerArranque!;
   const seccion = vista.datos.secciones.find((x) => x.id === v.seccion);
@@ -243,12 +263,11 @@ export function PrimerArranque({
   return (
     <section
       aria-label="Primer arranque"
-      className={`dark-pa dark-pa-${fase}`}
+      className={`dark-luz dark-pa dark-pa-${fase}`}
       data-interactive
-      onKeyDown={(e) => {
-        if (e.key === "Escape") onClose();
-      }}
       ref={raizRef}
+      // De dónde sale la luz que reciben fondos y bordes: del núcleo.
+      style={{ "--nx": `${p.x}px`, "--ny": `${p.y}px` } as CSSProperties}
       tabIndex={-1}
     >
       <canvas aria-hidden="true" className="dark-pa-nucleo" ref={lienzoRef} />
@@ -262,11 +281,11 @@ export function PrimerArranque({
         top={p.y + Math.min(tam.w, tam.h) * 0.17 * p.s * 1.25 + 26}
       />
 
-      <button className="dark-pa-salir" onClick={() => paso("salir")} type="button">
+      <button className="dark-pa-salir" onClick={() => (conectado ? paso("salir") : onClose())} type="button">
         Salir del asistente
       </button>
 
-      <div className={`dark-pa-menu is-${pose}`} key={`m:${vista.clave}`}>
+      <div className={`dark-pa-menu is-${pose}`} inert={!conectado} key={`m:${vista.clave}`}>
         {pose !== "centro" && <Marco listo={fase === "listo"} />}
         <div className="dark-pa-contenido" ref={contenidoRef}>
           <p className="dark-pa-etiqueta">
@@ -289,6 +308,11 @@ export function PrimerArranque({
       </div>
 
       <div className="dark-pa-estado">
+        {!conectado && (
+          <p className="dark-sitios-aviso" role="alert">
+            {SIN_CONEXION}
+          </p>
+        )}
         {datos.errores.map((error) => (
           <p className="dark-sitios-aviso" key={error} role="alert">
             {error}
@@ -319,7 +343,7 @@ const TITULO_PASO: Record<string, string> = {
 };
 
 /** Lo que D.A.R.K. dice, descifrándose bajo el núcleo al ritmo de una voz. */
-function Guia({ texto, left, top, hablando, ancha }: { texto: string; left: number; top: number; hablando: boolean; ancha: boolean }) {
+export function Guia({ texto, left, top, hablando, ancha }: { texto: string; left: number; top: number; hablando: boolean; ancha: boolean }) {
   const [visible, setVisible] = useState("");
   useEffect(() => {
     const t0 = performance.now();
@@ -344,7 +368,7 @@ function Guia({ texto, left, top, hablando, ancha }: { texto: string; left: numb
 }
 
 /** El marco chaflanado, que se dibuja línea a línea como las aristas de la ignición. */
-function Marco({ listo }: { listo: boolean }) {
+export function Marco({ listo }: { listo: boolean }) {
   const ref = useRef<SVGSVGElement>(null);
   const [caja, setCaja] = useState({ w: 0, h: 0 });
   useEffect(() => {
@@ -358,7 +382,8 @@ function Marco({ listo }: { listo: boolean }) {
   }, []);
   const { w, h } = caja;
   const c = 16;
-  const puntos = `${c},0.6 ${w - c},0.6 ${w - 0.6},${c} ${w - 0.6},${h - c} ${w - c},${h - 0.6} ${c},${h - 0.6} 0.6,${h - c} 0.6,${c}`;
+  // Empieza por el lado que mira al núcleo: el borde parece salir de él.
+  const puntos = `0.6,${h / 2} 0.6,${c} ${c},0.6 ${w - c},0.6 ${w - 0.6},${c} ${w - 0.6},${h - c} ${w - c},${h - 0.6} ${c},${h - 0.6} 0.6,${h - c}`;
   return (
     <svg aria-hidden="true" className={`dark-pa-marco${listo ? " is-listo" : ""}`} height={h} ref={ref} width={w}>
       <polygon pathLength={1} points={puntos} />
@@ -375,7 +400,6 @@ function Cuerpo({ datos, onConfig }: { datos: CentroData; onConfig: EnviarConfig
     // Una sola línea: el núcleo está solo en el centro y la guía ocupa el resto.
     const detalle = a
       ? `Condiciones aceptadas: versión ${a.version}` +
-        (a.sha256 ? ` · huella ${a.sha256.slice(0, 12)}…` : "") +
         (a.aceptadasEn ? ` · el ${a.aceptadasEn.slice(0, 10)}` : "")
       : "Condiciones: sin registro (instalación de desarrollo)";
     return <p className="dark-pa-datos-linea">Canal Usuario · {detalle}</p>;
@@ -437,8 +461,8 @@ function PasoRuta({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Enviar
       <div className="dark-pa-mitades" data-foco="ruta" role="group" aria-label="Ruta">
         {(
           [
-            ["rapida", "Ruta rápida", "Un paso", "Elige un preset y quedo listo. Se refina después."],
-            ["personalizada", "Ruta personalizada", "Menú por menú", "Claves, modelos, voces, trato y gestos."],
+            ["rapida", "Ruta rápida", "Un paso", "Elija con qué pienso y mi voz. Lo demás se refina después."],
+            ["personalizada", "Ruta personalizada", "Menú por menú", "Todos mis ajustes: claves, modelos, voces, escucha, cámara, trato, gestos, memoria y privacidad."],
           ] as const
         ).map(([id, nombre, grande, detalle]) => (
           <button
@@ -457,7 +481,12 @@ function PasoRuta({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Enviar
       {pa.ruta === "personalizada" && (
         <p className="dark-capacidades-datos">Con «Siguiente» lo llevo por cada menú.</p>
       )}
-      {pa.ruta === "rapida" && pa.presets && (
+      {pa.ruta === "rapida" && pa.presets && !pa.presets.some((p) => p.aplicable) && (
+        <p className="dark-capacidades-datos">
+          Todavía no tengo un modelo con el que pensar. Con «Siguiente» elegimos uno y después mi voz.
+        </p>
+      )}
+      {pa.ruta === "rapida" && pa.presets?.some((p) => p.aplicable) && (
         <ul className="dark-biblioteca-lista">
           {pa.presets.map((preset) => (
             <li className="dark-biblioteca-fila dark-centro-preset" key={preset.id}>
@@ -470,7 +499,7 @@ function PasoRuta({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Enviar
               ))}
               {preset.avisos.map((a) => (
                 <span className="dark-capacidades-datos" key={a}>
-                  Ojo · {a}
+                  Tenga en cuenta · {a}
                 </span>
               ))}
               {preset.usaNube && preset.aplicable && (
@@ -481,7 +510,7 @@ function PasoRuta({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Enviar
                     type="checkbox"
                   />
                   <span>
-                    Entiendo que D.A.R.K. enviará lo que escribas y lo que diga a mis proveedores y los usará
+                    Entiendo que D.A.R.K. enviará lo que escribo y lo que él diga a mis proveedores y los usará
                     automáticamente, también como respaldo.
                   </span>
                 </label>
@@ -492,7 +521,7 @@ function PasoRuta({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Enviar
                 onClick={() => onConfig("preset_aplicar", { datos: { preset: preset.id, aceptado: acepta[preset.id] === true } })}
                 type="button"
               >
-                Usar este preset
+                Usar esta opción
               </button>
             </li>
           ))}

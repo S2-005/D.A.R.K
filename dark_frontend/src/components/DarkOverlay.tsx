@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ResourcesMenu } from "@/components/ResourcesMenu";
-import { ResultsCards } from "@/components/ResultsCards";
+import { CapaDespliegue, ResultsCards } from "@/components/ResultsCards";
 import { ResultsCarousel } from "@/components/ResultsCarousel";
 import { TasksMenu } from "@/components/TasksMenu";
 import { DarkTextInput } from "@/components/DarkTextInput";
@@ -42,6 +42,7 @@ import { escalaDe, estiloAgarrable, giroDe } from "@/lib/gestos/gestos-logica";
 import { URL_GESTOS, useGestos } from "@/lib/gestos/use-gestos";
 import { useEstela } from "@/lib/gestos/use-estela";
 import type { ImageAction } from "@/components/ImageLightbox";
+import { despliegue } from "@/lib/teseracto/despliegue";
 import { useOverlayClickThrough } from "@/hooks/useOverlayClickThrough";
 import { useSecuenciaAcceso } from "@/hooks/useSecuenciaAcceso";
 import { getInterface } from "@/lib/interfaces/registry";
@@ -70,6 +71,11 @@ type Transicion =
   | { tipo: "materializando" }
   | null;
 
+const BUSCANDO_EN_INTERNET: IntentPayload = {
+  titulo: "Buscando en internet",
+  detalle: null,
+};
+
 export function DarkOverlay({
   state,
   level,
@@ -79,6 +85,7 @@ export function DarkOverlay({
   resultsData,
   progress,
   intent,
+  buscando = false,
   fullscreenApp = false,
   pulso = null,
   centinela = null,
@@ -127,6 +134,8 @@ export function DarkOverlay({
   /** Lo que el Núcleo dice que está haciendo («Abriendo aplicación»). */
   intent?: IntentPayload | null | undefined;
   /** Hay una app a pantalla completa: el centinela de reposo se esconde. */
+  /** Busca en internet: el teseracto suelta sus puntos interiores. */
+  buscando?: boolean;
   fullscreenApp?: boolean;
   /** CPU y RAM del equipo para la telemetría del centinela. */
   pulso?: Pulso | null;
@@ -161,10 +170,11 @@ export function DarkOverlay({
    * las cards de resultados también escuchan en `window`.
    */
   interfacesActive?: boolean;
-  onSubmitInput?: (text: string) => void;
+  /** `false` = no llegó al Núcleo: el campo conserva lo escrito y lo dice. */
+  onSubmitInput?: (text: string) => boolean | void;
   onCloseInput?: () => void;
   onOpenFiles?: () => void;
-  onSubmitFiles?: (payload: string) => void;
+  onSubmitFiles?: (payload: string) => boolean | void;
   onCloseFiles?: () => void;
   /**
    * Escribe un sitio en el almacén del usuario por el puente. Devuelve si salió
@@ -313,13 +323,27 @@ export function DarkOverlay({
   // esconda tras el input. Que algo sea agarrable se decide solo por su
   // rectángulo: sin `data-agarrable` desaparece de `leerEntorno` y la mano no
   // lo encuentra, así que no hay que cancelar el agarre a mano.
-  // El espejo pide el cuadro de la cámara al motor: lo mismo que el andamio.
-  const gestos = useGestos(canal, mostrarManos || espejoGestos !== "off", !teleApagada, (e, entorno) => {
+  // El espejo pide el cuadro de la cámara al motor, como el andamio, pero solo
+  // mientras los gestos están activos: es cuando se ve.
+  const [espejoConVideo, setEspejoConVideo] = useState(false);
+  const pideVideo = mostrarManos || (espejoGestos !== "off" && espejoConVideo && !locked);
+  const gestos = useGestos(canal, pideVideo, !teleApagada, (e, entorno) => {
     if (!specialistsHubActive || !hubArmado) return [];
     const ids = reclamoZona(e, entorno);
     if (ids.length > 0) zonaSujetaRef.current = true;
     return ids;
   });
+
+  const gestosActivos = gestos.estado.activo;
+  useEffect(() => {
+    if (gestosActivos) {
+      setEspejoConVideo(true);
+      return;
+    }
+    // La imagen espera a que el espejo termine de desvanecerse.
+    const id = window.setTimeout(() => setEspejoConVideo(false), 1800);
+    return () => window.clearTimeout(id);
+  }, [gestosActivos]);
 
   // La estela de las manos: por dónde han pasado. La leen los lienzos de la
   // nebulosa en su propio bucle, así que vive en una ref y no en el estado —ver
@@ -446,8 +470,15 @@ export function DarkOverlay({
   // contenedor del campo). Con las cards pegajosas de la consulta anterior, un
   // reposo→escuchar le encogía y le subía el input de debajo de las manos. El
   // campo abierto manda: el modo resultados se aplica al cerrar.
+  //
+  // Solo el carrusel lo pide: las cards sueltas nacen de la figura y se colocan
+  // en una columna a su derecha, así que la figura se queda en su sitio y entera.
   const layoutResultados =
-    resultadosActivos && !inputActive && !filesActive && !sitiosActivo;
+    resultadosActivos &&
+    esCarrusel &&
+    !inputActive &&
+    !filesActive &&
+    !sitiosActivo;
 
   // El rótulo del estado, su punto y la figura son DUPLICADO del cubo del reloj,
   // así que con el apagado se van los tres. El nombre se queda: es el ancla de la
@@ -590,19 +621,27 @@ export function DarkOverlay({
     resultadosActivos && !locked ? "resultados" : "",
     specialistsHubActive ? "zona" : "",
   ].filter(Boolean);
+  const buscaCallado = buscando && state === "listening";
   const { linea, tocar, sonarIgnicion, sonarTransformacion } = usePresencia({
     // Desde la esquina no hay turno: ni earcons ni línea de intención.
-    state: hablaEsquina ? "idle" : state,
+    // Buscando, el «Enseguida.» deja el estado en escucha: el rótulo dice la verdad.
+    state: hablaEsquina ? "idle" : buscaCallado ? "thinking" : state,
     level,
     visible,
     superficies,
     progress,
-    intent,
+    intent: buscaCallado ? BUSCANDO_EN_INTERNET : intent,
     sonido,
   });
   tocarRef.current = tocar;
   sonarIgnicionRef.current = sonarIgnicion;
   sonarTransformacionRef.current = sonarTransformacion;
+
+  useEffect(() => {
+    if (!buscando) return;
+    despliegue.buscar(performance.now());
+    return () => despliegue.terminarBusqueda(performance.now());
+  }, [buscando]);
 
   const recentrar = gestos.recentrar;
   useEffect(() => {
@@ -922,7 +961,10 @@ export function DarkOverlay({
                                 : activeSpecialist
                                   ? `MODO ${activeSpecialist.toUpperCase()}`
                                   : inputActive && !locked
-                                    ? rotuloDeBarra(state, escribiendo)
+                                    ? // Sin puente el campo no puede decir «Listo»: nadie lo leería.
+                                      connected
+                                      ? rotuloDeBarra(state, escribiendo)
+                                      : "SIN CONEXIÓN"
                                     : locked
                                       ? ignicion?.activa && ignicion.fase === "marca"
                                         ? "EN LÍNEA"
@@ -1023,6 +1065,7 @@ export function DarkOverlay({
               )}
               {!locked && onCerrarCentro && onConfig && (
                 <CentroConfiguracion
+                  conectado={connected}
                   datos={menuData?.centroData}
                   hablando={state === "speaking"}
                   onClose={onCerrarCentro}
@@ -1162,6 +1205,8 @@ export function DarkOverlay({
         skin={skin}
       />
 
+      {/* Donde viajan los puntos de los resultados entre la figura y su sitio. */}
+      <CapaDespliegue />
       {!locked &&
         resultadosActivos &&
         displayResults &&

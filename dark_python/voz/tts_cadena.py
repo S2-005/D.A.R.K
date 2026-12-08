@@ -161,6 +161,15 @@ class TtsPorCadena:
     def nivel_salida(self) -> float:
         return max(float(self._base("nivel_salida", 0.0) or 0.0), self._salida.nivel_salida)
 
+    @property
+    def nivel_voz(self) -> float:
+        """Lo que suena ahora, para la figura: la base sin el retardo del eco si sabe darlo
+        (Piper), y la salida nativa, que ya se mide en el instante."""
+        base = self._base("nivel_voz", None)
+        if base is None:
+            base = self._base("nivel_salida", 0.0)
+        return max(float(base or 0.0), self._salida.nivel_salida)
+
     def cortar(self) -> None:
         self._salida.cortar()
         if self.base is not None:

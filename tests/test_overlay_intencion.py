@@ -110,6 +110,53 @@ class PruebaPuente(unittest.TestCase):
         self.assertIsNone(b._state["intent"])
 
 
+class PruebaBuscando(unittest.TestCase):
+    """La señal de búsqueda dura toda la búsqueda, aunque D.A.R.K. hable en medio."""
+
+    def test_sobrevive_al_habla_y_no_repite(self):
+        b = bridge_inerte("thinking")
+        b.buscando(True)
+        b.buscando(True)
+        self.assertEqual(len(b.emitidos), 1)
+        b.set("speaking")
+        b.set("listening")
+        self.assertTrue(b._state["buscando"])
+        b.buscando(False)
+        self.assertFalse(b._state["buscando"])
+
+    def test_dos_busquedas_a_la_vez_acaban_con_la_ultima(self):
+        bridge = Mock()
+        f = FachadaOverlay(bridge)
+        for activa in (True, True, False):
+            f.buscando(activa)
+        bridge.buscando.assert_called_once_with(True)
+        f.buscando(False)
+        bridge.buscando.assert_called_with(False)
+
+    def test_el_reposo_espera_a_que_acabe(self):
+        """El «Enseguida» arma el reposo a 4 s: no puede apagar una búsqueda viva."""
+        bridge = Mock()
+        bridge.estado.return_value = "listening"
+        f = FachadaOverlay(bridge, reposo_seg=99)
+        f.buscando(True)
+        f._reposar()
+        bridge.set.assert_not_called()
+        f.buscando(False)
+        self.assertIsNotNone(f._timer_reposo)  # queda armado de nuevo
+        f.cancelar_timers()
+
+    def test_la_busqueda_avisa_aunque_falle(self):
+        from herramientas.internas import ejecutor
+
+        overlay = Mock()
+        clase = next(c for c in vars(ejecutor).values()
+                     if isinstance(c, type) and "buscar_imagenes_texto" in vars(c))
+        dueño = clase(ejecutor.Servicios(overlay_obj=overlay))
+        dueño._buscar_resultados_web = Mock(side_effect=RuntimeError("sin red"))
+        dueño.investigar("clima")
+        self.assertEqual([c.args[0] for c in overlay.buscando.call_args_list], [True, False])
+
+
 class PruebaFachada(unittest.TestCase):
     def test_delega_con_la_politica_de_pintar(self):
         bridge = Mock()

@@ -128,6 +128,7 @@ class PruebaSuperficie(unittest.TestCase):
             "config", "supervisor", "cliente", "micro", "stt", "tts",
             "fabrica_stt", "fabrica_tts", "rms", "crear_transcriptor_local",
             "crear_tts", "crear_tts_por_cadena", "ruta_modelo_whisper", "crear_piper_local", "disponibilidad",
+            "para_voz",
         })
 
 

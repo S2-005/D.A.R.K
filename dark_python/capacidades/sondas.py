@@ -26,6 +26,25 @@ class SondasReales:
         except (ImportError, ValueError):
             return False
 
+    def reconocedor_windows(self) -> bool:
+        """¿Trae Windows un reconocedor de voz en español? Es la misma lista que usa System.Speech."""
+        try:
+            import winreg
+
+            raiz = r"SOFTWARE\Microsoft\Speech\Recognizers\Tokens"
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, raiz) as tokens:
+                for i in range(winreg.QueryInfoKey(tokens)[0]):
+                    try:
+                        with winreg.OpenKey(tokens, winreg.EnumKey(tokens, i) + r"\Attributes") as atributos:
+                            idiomas = str(winreg.QueryValueEx(atributos, "Language")[0]).split(";")
+                        if any(int(codigo, 16) & 0x3FF == 0x0A for codigo in idiomas):  # 0x0A: español, de cualquier país
+                            return True
+                    except (OSError, ValueError):
+                        continue
+        except (ImportError, OSError):
+            pass
+        return False
+
     def vlc_usable(self) -> bool:
         """¿Hay un VLC que funcione (el paquete y la aplicación)? Comprobación real, no solo `find_spec`."""
         from utils.vlc_seguro import vlc_usable

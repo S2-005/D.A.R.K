@@ -210,7 +210,7 @@ class TestSeccionYDirector(ConArchivo):
 
     def test_guardar_voz_avisa_del_consumo(self):
         self.director.operar("clave_guardar", {"proveedor": "elevenlabs", "valor": SECRETO})
-        self.assertIn("consumo", self.carga()["aviso"]["mensaje"])
+        self.assertIn("consumo", self.director.datos()["aviso"]["mensaje"])
         fila = next(p for p in self.carga()["claves"]["proveedores"] if p["id"] == "elevenlabs")
         self.assertIn("consumo", fila["aviso"])
 

@@ -114,6 +114,18 @@ class PruebasIdentidad(unittest.TestCase):
         self.assertNotIn("Samuel", seguro)
         self.assertNotIn("¿en qué puedo ayudarte", seguro.lower())
 
+    def test_guardia_no_convierte_en_imperativo_una_pregunta_de_usted(self):
+        # Visto con el modelo real (2026-12-02): «¿Recuerda el nombre…?» salía dicho como
+        # «¿Recuerde el nombre…?». Tras «¿» estos verbos son presente de usted, no tú.
+        guardia = GuardiaHabla(log=False)
+        for frase in ("¿Recuerda el nombre del documento?",
+                      "¿Sigue en la misma carpeta?",
+                      "¿Toma café a esta hora?"):
+            with self.subTest(frase=frase):
+                self.assertEqual(guardia.filtrar(frase), frase)
+        # El imperativo de tú exclamado se sigue reparando.
+        self.assertEqual(guardia.filtrar("¡Mira el resultado!"), "¡Mire el resultado!")
+
     def test_guardia_permite_usted_y_conserva_los_demas_filtros(self):
         casos = (
             (
@@ -348,6 +360,57 @@ class PruebasIdentidad(unittest.TestCase):
             nucleo.cerebro.perfil_conductual.seriedad = 0.7
             self.assertFalse(DarkNucleo._requiere_cautela_por_horario(
                 nucleo, intencion))
+
+
+class PruebasFormaB(unittest.TestCase):
+    """El resultado de una herramienta no se remata siempre con «señor» y «¿algo más?»."""
+
+    def setUp(self):
+        from nucleo.identidades import personalidad
+        personalidad._ultimo_cierre[0] = float("-inf")
+
+    def test_no_cierra_cada_resultado_con_algo_mas(self):
+        with patch("nucleo.identidades.personalidad.random.random", return_value=0.0):
+            primero = dar_forma_resultado("Ya abrí Chrome.")
+            segundo = dar_forma_resultado("Ya abrí Spotify.")
+        self.assertTrue(primero.endswith("?"), primero)
+        self.assertNotIn("?", segundo)
+
+    def test_casi_siempre_dice_solo_el_resultado(self):
+        with patch("nucleo.identidades.personalidad.random.random", return_value=0.99):
+            self.assertEqual(dar_forma_resultado("Ya abrí Chrome."), "Ya abrí Chrome.")
+            self.assertEqual(dar_forma_resultado("No pude abrir Chrome."), "No pude abrir Chrome.")
+
+    def test_cuando_toca_el_senor_va_con_coma(self):
+        with patch("nucleo.identidades.personalidad.random.random", return_value=0.0):
+            self.assertEqual(dar_forma_resultado("No pude abrir Chrome."),
+                             "No pude abrir Chrome, señor.")
+
+
+class PruebasSaludoDeVuelta(unittest.TestCase):
+    """A un saludo se contesta con el saludo, como haría una persona, no con «dígame»."""
+
+    def _respuesta(self, texto, hora=10):
+        nucleo = DarkNucleo.__new__(DarkNucleo)
+        nucleo.cerebro = SimpleNamespace(
+            responder=Mock(side_effect=lambda clave, **_: clave))
+        with patch.object(dark_nucleo_mod.datetime, "datetime", Mock()) as fecha:
+            fecha.now.return_value.hour = hora
+            return DarkNucleo._respuesta_casual_rapida(nucleo, texto)
+
+    def test_buenos_dias_se_contesta_con_buenos_dias(self):
+        self.assertEqual(self._respuesta("Buenos días"), "saludo_dia")
+        self.assertEqual(self._respuesta("Buenas tardes, Dark."), "saludo_tarde")
+        self.assertEqual(self._respuesta("dark buenas noches"), "saludo_noche")
+
+    def test_hola_se_contesta_segun_la_hora(self):
+        self.assertEqual(self._respuesta("Hola", hora=9), "saludo_dia")
+        self.assertEqual(self._respuesta("hola dark", hora=16), "saludo_tarde")
+        self.assertEqual(self._respuesta("hola", hora=22), "saludo_noche")
+
+    def test_lo_demas_sigue_igual(self):
+        self.assertEqual(self._respuesta("gracias"), "saludo_gracias")
+        self.assertIsNone(self._respuesta("abre chrome"))
 
 
 if __name__ == "__main__":

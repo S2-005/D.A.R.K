@@ -143,6 +143,12 @@ class TestVoz(unittest.TestCase):
         v = por_id(SondasFalsas(modulos={"pyttsx3"}))["voz_salida"]
         self.assertEqual(v.estado, "sistema")
 
+    def test_el_reconocedor_de_windows_basta_sin_whisper(self):
+        c = por_id(SondasFalsas(modulos={"pyaudio"}, reconocedor_windows=lambda: True))["voz_entrada"]
+        self.assertEqual(c.estado, "disponible")
+        c = por_id(SondasFalsas(modulos=set(), reconocedor_windows=lambda: True))["voz_entrada"]
+        self.assertEqual(c.estado, "no_instalada")
+
     def test_entrada_necesita_micro_y_reconocimiento(self):
         self.assertEqual(por_id(SondasFalsas(modulos={"pyaudio"}))["voz_entrada"].estado, "no_instalada")
         self.assertEqual(por_id(SondasFalsas(modulos={"faster_whisper"}))["voz_entrada"].estado, "no_instalada")
@@ -394,6 +400,75 @@ class TestAccionConfig(unittest.TestCase):
         n._director_centro = None
         self._accion(n, {"operacion": "paso"})  # no debe lanzar
 
+    def _con_hilo(self):
+        import queue
+        n = self._nucleo()
+        n._cola_centro = queue.Queue()
+        threading.Thread(target=n._atender_centro, daemon=True).start()
+        self.addCleanup(n._cola_centro.put, None)
+        return n
+
+    def test_una_accion_lenta_no_detiene_a_quien_la_pide(self):
+        """La pide el hilo del WebSocket: si la espera, se congela toda la interfaz."""
+        n = self._con_hilo()
+        soltar, empezo = threading.Event(), threading.Event()
+        self.addCleanup(soltar.set)
+        n._director_centro.operar.side_effect = lambda *_: (empezo.set(), soltar.wait(5))
+        t = threading.Thread(target=self._accion, args=(n, {"operacion": "lenta"}), daemon=True)
+        t.start()
+        t.join(1)
+        self.assertFalse(t.is_alive())
+        self.assertTrue(empezo.wait(2))
+
+    def test_si_se_bloquea_mientras_esperaba_turno_no_se_ejecuta(self):
+        n = self._nucleo()
+        turno = []
+        n._en_hilo_centro = turno.append
+        self._accion(n, {"operacion": "paso"})
+        n._modo_bloqueado = True
+        turno[0]()
+        n._director_centro.operar.assert_not_called()
+
+    def test_un_fallo_no_mata_el_hilo_del_centro(self):
+        n = self._con_hilo()
+        hecho = threading.Event()
+        n._director_centro.operar.side_effect = [RuntimeError("x"), None]
+        self._accion(n, {"operacion": "a"})
+        self._accion(n, {"operacion": "b"})
+        n._en_hilo_centro(hecho.set)
+        self.assertTrue(hecho.wait(2))
+        self.assertEqual(n._director_centro.operar.call_count, 2)
+
+    def test_cambiar_un_ajuste_mientras_otro_hilo_repinta_no_se_interbloquea(self):
+        """Antes: un hilo con el candado del director pedía el de los menús, y otro al revés."""
+        from nucleo.dark_nucleo import DarkNucleo
+        n = self._con_hilo()
+        del n._menu_payload
+        for m in ("recursos", "tareas", "sitios"):
+            setattr(n, f"_menu_{m}_visible", False)
+        director, dentro = threading.RLock(), threading.Event()
+
+        def datos(*_):
+            with director:
+                return {"seccion": "resumen"}
+
+        def operar(*_):
+            with director:
+                dentro.set()
+                threading.Event().wait(0.2)
+                n._refrescar_centro()
+        n._director_centro.datos.side_effect = datos
+        n._director_centro.operar.side_effect = operar
+        self._accion(n, {"operacion": "trato"})
+        self.assertTrue(dentro.wait(2))
+        t = threading.Thread(target=DarkNucleo._estado_guia, args=(n, True), daemon=True)
+        t.start()
+        t.join(2)
+        self.assertFalse(t.is_alive())
+        fin = threading.Event()
+        n._en_hilo_centro(fin.set)
+        self.assertTrue(fin.wait(2))
+
 
 class TestPrimerArranqueAlDesbloquear(unittest.TestCase):
     def test_abre_el_recorrido_si_esta_pendiente(self):
@@ -421,5 +496,3 @@ class TestPrimerArranqueAlDesbloquear(unittest.TestCase):
         DarkNucleo._abrir_primer_arranque(n)
         n._director_centro.abrir_primer_arranque.assert_not_called()
         self.assertFalse(n._menu_centro_visible)
-
-

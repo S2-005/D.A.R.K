@@ -50,6 +50,16 @@ def preferencias_actuales() -> Any:
         return _preferencias
 
 
+def funcion_solo_local(*funciones: str) -> str:
+    """La primera de `funciones` que la persona dejó en «solo local», o ""."""
+    prefs = preferencias_actuales()
+    for funcion in funciones if prefs is not None else ():
+        asignacion = prefs.obtener(f"asignaciones.pensamiento.{funcion}") or {}
+        if asignacion.get("politica") == "solo_local" and asignacion.get("cadena"):
+            return funcion
+    return ""
+
+
 # ------------------------------------------------------------------ orden puro
 def ordenar(politica: str, recursos: Iterable[dict]) -> list[dict]:
     """Aplica la política a una cadena de recursos (cada uno con `origen`)."""
@@ -253,19 +263,34 @@ class ProveedorPorFuncion:
         prefs = preferencias_actuales()
         if prefs is None:
             return None
+        base, tope_nube = self.base, TOPE_PRIMER_TOKEN_SEGUNDOS
+        tope_local = TOPE_LOCAL_POR_DEFECTO
+        solo_local = False
+        # «Solo local» es una promesa: si sus modelos fallan (o no hay ninguno), el último
+        # recurso es el motor de la máquina, nunca el proveedor por defecto, que puede ser la nube.
+        def solo_maquina() -> CadenaProveedores:
+            return CadenaProveedores([], self.respaldo, tope_nube=tope_nube, tope_local=tope_local, log=self._log)
+
         try:
             asignacion = prefs.obtener(f"asignaciones.pensamiento.{self.funcion}") or {}
+            solo_local = bool(funcion_solo_local(self.funcion))
+            if solo_local:
+                base = self.respaldo
             ids = [i for i in asignacion.get("cadena", []) if isinstance(i, str)]
             if not ids:
                 return None
             recursos = {r["id"]: r for r in prefs.obtener("bibliotecas.modelosPensamiento", []) or []}
             elegidos = ordenar(asignacion.get("politica", ""), [recursos[i] for i in ids if i in recursos])
             if not elegidos:
-                return None
+                return solo_maquina() if solo_local else None
             cuentas = sorted({str(r.get("cuenta")) for r in elegidos if r.get("origen") == "nube"})
-            firma = json.dumps([elegidos, [bool(self._clave_de(c)) for c in cuentas]], sort_keys=True, default=str)
             tope_local = float(prefs.obtener("ajustes.tiempoMaximoLocalSeg", TOPE_LOCAL_POR_DEFECTO)
                                or TOPE_LOCAL_POR_DEFECTO)
+            # Todo lo que cambia la cadena va en la firma; de cada clave, su huella: reemplazarla
+            # en Claves vale en la siguiente llamada y la clave no queda escrita aquí.
+            huellas = [hashlib.sha256((self._clave_de(c) or "").encode("utf-8")).hexdigest() for c in cuentas]
+            firma = json.dumps([elegidos, solo_local, asignacion.get("politica"), tope_local, huellas],
+                               sort_keys=True, default=str)
             with self._lock:
                 if self._cache[0] == firma:
                     return self._cache[1]
@@ -273,10 +298,10 @@ class ProveedorPorFuncion:
                     crear_candidato(r, sesion=self._sesion, local_base=self.respaldo,
                                     clave_de=self._clave_de, log=self._log) for r in elegidos) if c]
                 tope_nube = float(os.environ.get("DARK_API_TTFT_TOPE_SEGUNDOS", TOPE_PRIMER_TOKEN_SEGUNDOS))
-                cadena = CadenaProveedores(candidatos, self.base, tope_nube=tope_nube,
+                cadena = CadenaProveedores(candidatos, base, tope_nube=tope_nube,
                                            tope_local=tope_local,
                                            solo_nube=asignacion.get("politica") == "solo_nube",
-                                           log=self._log) if candidatos else None
+                                           log=self._log) if candidatos or solo_local else None
                 if not candidatos and asignacion.get("politica") == "solo_nube":
                     cadena = CadenaProveedores([], self.base, tope_nube=tope_nube, tope_local=tope_local,
                                                solo_nube=True, log=self._log)
@@ -284,7 +309,7 @@ class ProveedorPorFuncion:
                 return cadena
         except Exception as error:  # la configuración nunca debe dejar un turno sin motor
             self._log(f"[cadena] se ignora la configuración de «{self.funcion}»: {type(error).__name__}")
-            return None
+            return solo_maquina() if solo_local else None
 
     def _activo(self) -> Any:
         return self._resolver() or self.base
@@ -298,6 +323,7 @@ class ProveedorPorFuncion:
                     return not candidato.es_nube
             if cadena.solo_nube:
                 return False
+            return primero_es_local(cadena.respaldo)
         return primero_es_local(self.base)
 
     def nube_de_trabajo(self) -> Any:

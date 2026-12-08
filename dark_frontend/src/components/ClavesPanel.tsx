@@ -6,7 +6,7 @@ import type { ClavesData } from "@/lib/dark-state";
  *
  * Nunca se muestra el valor de una clave guardada: solo si existe y cuándo se
  * guardó. Al guardar, el valor viaja una vez al Núcleo (WebSocket local) y se borra
- * del estado de esta pantalla de inmediato, haya salido bien o mal.
+ * del estado de esta pantalla de inmediato.
  */
 type EnviarConfig = (
   operacion: string,
@@ -38,9 +38,8 @@ export function ClavesPanel({
   };
 
   const guardar = (proveedor: string) => {
-    onConfig("clave_guardar", { datos: { proveedor, valor } });
-    // El valor no se queda en pantalla pase lo que pase.
-    cancelar();
+    // Enviada, no se queda en pantalla. Si no salió (sin conexión), no se le hace escribirla otra vez.
+    if (onConfig("clave_guardar", { datos: { proveedor, valor } })) cancelar();
   };
 
   const migracion = datos.migracion;
@@ -54,7 +53,7 @@ export function ClavesPanel({
           onClick={() => onConfig("clave_revisar")}
           type="button"
         >
-          Importar de online_coder.json
+          Importar claves anteriores
         </button>
       </div>
 
@@ -73,9 +72,9 @@ export function ClavesPanel({
         <div className="dark-biblioteca-revision" role="group" aria-label="Importar claves">
           {!migracion.existe || migracion.entradas.length === 0 ? (
             <p>
-              No hay claves en {migracion.archivo || "online_coder.json"} que importar.
+              No encontré claves anteriores que importar.
               {migracion.entorno &&
-                " La variable DARK_CHAT_API_KEY está definida en su sistema: es suya y no la toco desde aquí."}
+                " Su sistema ya tiene una clave propia (DARK_CHAT_API_KEY): no la toco desde aquí."}
             </p>
           ) : (
             <>

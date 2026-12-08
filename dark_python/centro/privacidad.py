@@ -3,7 +3,7 @@
   * **Qué guardo y dónde**: tabla con lo que hay realmente en este equipo y cuánto pesa.
   * **Qué sale de tu equipo**: tabla viva calculada con la configuración **de ahora**
     (modelos y voces de nube, búsqueda web, descargas), incluido el respaldo a la nube.
-  * **Búsqueda web**: interruptor real; el especialista la consulta antes de buscar.
+  * **Búsqueda web**: interruptor real; toda búsqueda lo consulta antes de salir.
   * **Diagnóstico redactado**: un archivo para compartir con soporte, sin claves, sin recuerdos y
     sin rutas ni nombre de usuario.
   * **Restablecer D.A.R.K.** (D1): borra datos, credenciales y contraseña. Solo en una
@@ -51,7 +51,10 @@ class SeccionPrivacidad:
                  borrar_credenciales: Callable[[], int] | None = None,
                  carpeta_diagnosticos: Callable[[], Path] | None = None,
                  ahora: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
-                 al_restablecer: Callable[[], None] = lambda: None) -> None:
+                 al_restablecer: Callable[[], None] = lambda: None,
+                 remoto: Callable[[], tuple[str, bool]] = lambda: ("", False)) -> None:
+        #: (nombre, conversa): proveedor de nube que se usa sin haberlo elegido en el Centro (online_coder.json).
+        self._remoto = remoto
         self._prefs, self._credenciales, self._capacidades = preferencias, credenciales, capacidades
         self._raiz = raiz
         self._borrar_credenciales = borrar_credenciales or self._borrar_credenciales_reales
@@ -84,15 +87,28 @@ class SeccionPrivacidad:
         hay_nube = False
         pensamiento = {r["id"]: r for r in self._prefs.obtener("bibliotecas.modelosPensamiento", []) or []}
         nombres = {"chat": "Conversación", "nucleo": "Órdenes", "codigo": "Código"}
+        remoto, conversa = self._remoto()
+        solo_local = set()
         for funcion, nombre in nombres.items():
             asignacion = self._prefs.obtener(f"asignaciones.pensamiento.{funcion}") or {}
+            politica = asignacion.get("politica") if asignacion.get("cadena") else ""
+            if politica == "solo_local":
+                solo_local.add(funcion)
             nubes = [pensamiento[i] for i in asignacion.get("cadena", []) if i in pensamiento
                      and pensamiento[i].get("origen") == "nube"]
             if nubes and asignacion.get("politica") != "solo_local":
                 destino = ", ".join(f"{r.get('cuenta')} ({r.get('modelo')})" for r in nubes)
                 hay_nube = True
                 filas.append([f"Lo que usted escribe y lo que respondo ({nombre})", destino,
-                              _POLITICA_CUANDO.get(asignacion.get("politica", ""), "según su política")])
+                              _POLITICA_CUANDO.get(asignacion.get("politica", ""), "según la prioridad elegida")])
+            elif remoto and politica != "solo_local" and (conversa or funcion == "codigo"):
+                hay_nube = True
+                filas.append([f"Lo que usted escribe y lo que respondo ({nombre})", remoto,
+                              "si los modelos de su equipo fallan" if politica else "casi siempre"])
+        if remoto and not solo_local & {"nucleo", "chat"}:
+            hay_nube = True
+            filas.append(["Su correo, calendario, documentos y notificaciones de Windows", remoto,
+                          "solo lo que me pida leer o redactar, y sus notificaciones si tiene los avisos activos"])
         voces = {r["id"]: r for r in self._prefs.obtener("bibliotecas.voces", []) or []}
         voz = self._prefs.obtener("asignaciones.vozSalida.principal") or {}
         nubes_voz = [voces[i] for i in voz.get("cadena", []) if i in voces and voces[i].get("origen") == "nube"]
@@ -100,10 +116,10 @@ class SeccionPrivacidad:
             hay_nube = True
             filas.append(["El texto que digo en voz alta",
                           ", ".join(str(r.get("proveedor")) for r in nubes_voz),
-                          _POLITICA_CUANDO.get(voz.get("politica", ""), "según su política")])
+                          _POLITICA_CUANDO.get(voz.get("politica", ""), "según la prioridad elegida")])
         if self._prefs.obtener("ajustes.busquedaWeb", True):
             filas.append(["Sus consultas de búsqueda", "Buscadores web (DuckDuckGo, Bing)",
-                          "solo cuando le pides a D.A.R.K. que busque"])
+                          "solo cuando usted me pide que busque"])
         filas.append(["Descarga de modelos", "ollama.com (a través de su Ollama)", "solo cuando usted lo pide"])
         return filas, hay_nube
 
@@ -225,6 +241,8 @@ class SeccionPrivacidad:
             (raiz / MARCA_REINICIO).write_text("{}", encoding="utf-8")
         except OSError:
             fallidos.append(MARCA_REINICIO)
+        # Lo que sigue en memoria volvería al disco con el próximo cambio de cualquier ajuste.
+        self._prefs.restablecer()
         self._al_restablecer()
         mensaje = (f"Listo: se borraron {borrados} elemento(s) y {credenciales} clave(s). "
                    "Cierre D.A.R.K. y ábralo otra vez: empezaré de cero y tendrá que crear una contraseña nueva.")

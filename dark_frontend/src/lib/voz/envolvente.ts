@@ -1,20 +1,21 @@
 /**
- * Envolvente de habla para la figura de D.A.R.K.
+ * La voz en la figura de D.A.R.K.
  *
- * El puente solo publica el nivel del MICRO (entrada); el RMS de salida del TTS
- * (`voz/reproductor.nivel_salida`) existe pero no viaja al overlay. Para que la
- * figura fluctúe «al hablar» y se relaje «en las pausas» sin tocar el núcleo, el
- * frente genera su propio ritmo de habla.
+ * Voz real. Mientras habla, el Núcleo manda unas 30 veces por segundo el nivel del
+ * bloque que suena (hilo `voz-figura`, `nivel_voz_para_figura`), en un mensaje
+ * corto del puente: `{"level":0.53}`. `useDarkBridge` lo deja aquí
+ * (`publicarNivelVoz`) sin pasar por el estado de React, y la figura lo lee en su
+ * bucle de dibujo (`nivelVoz`). `reaccionarAVoz` lo convierte en las cuatro capas
+ * elegidas en `prototipos/voz-figura/`: respira (crece con el volumen), sílabas
+ * (cada golpe de voz da un pulso), pausas (en comas y puntos toma aire) y ondas
+ * (los acentos fuertes irradian).
  *
- * Como no sabemos cómo está hablando D.A.R.K en cada momento, el ritmo no es un
- * metrónomo: es una sucesión INTERMITENTE de ráfagas y pausas de duración
- * irregular, sorteada con una semilla fija (misma secuencia en cada sesión,
- * probable sin DOM). Cada ráfaga tiene ataque, sílabas y una caída que la
- * devuelve a cero; las pausas —a veces largas, como entre oraciones— dejan la
- * figura en su forma natural un rato antes de la siguiente ráfaga.
- *
- * Sigue siendo una función del tiempo (segundos) con valores en [0, 1] y cero
- * exacto en las pausas.
+ * Envolvente sintética. Si no llega nivel (motor de voz sin audio medible, como el
+ * MP3 por VLC, o sondeo HTTP sin WebSocket), el frente genera su propio ritmo de
+ * habla: una sucesión intermitente de ráfagas y pausas de duración irregular,
+ * sorteada con una semilla fija. Cada ráfaga tiene ataque, sílabas y una caída que
+ * la devuelve a cero. Es una función del tiempo (segundos) con valores en [0, 1] y
+ * cero exacto en las pausas.
  */
 
 /** PRNG chico y determinista (mulberry32): el ritmo no depende del azar real. */
@@ -114,4 +115,94 @@ export function seguir(
   const tau = objetivo > actual ? subida : bajada;
   const k = 1 - Math.exp(-dt / tau);
   return actual + (objetivo - actual) * k;
+}
+
+// ---------------------------------------------------------------------------
+// Voz real
+// ---------------------------------------------------------------------------
+
+/** Cuánto amplifica la figura la voz: la intensidad elegida en el prototipo. */
+export const INTENSIDAD_VOZ = 1.8;
+
+/**
+ * Sin mensajes en este tiempo no hay voz real: el motor no mide su audio. Es largo
+ * a propósito, porque entre dos frases el Núcleo calla un rato y eso sigue siendo
+ * voz real a cero, no motivo para inventar sílabas.
+ */
+const VIGENCIA_NIVEL_MS = 3000;
+
+let ultimoNivel = 0;
+let tUltimoNivel = Number.NEGATIVE_INFINITY;
+
+const recortar = (v: number) => Math.min(1, Math.max(0, v));
+
+/**
+ * El nivel de un mensaje ligero del puente (`{"level":0.53}`), o null si el texto
+ * es otra cosa. Barato a propósito: llegan unos 30 por segundo.
+ */
+export function nivelDeMensaje(texto: string): number | null {
+  if (texto.length > 24 || !texto.startsWith('{"level":')) return null;
+  const valor = Number(texto.slice(9, -1));
+  return Number.isFinite(valor) ? recortar(valor) : null;
+}
+
+/** Guarda el último nivel recibido. `ahora` en ms del reloj de `performance`. */
+export function publicarNivelVoz(
+  valor: number,
+  ahora = performance.now(),
+): void {
+  ultimoNivel = recortar(valor);
+  tUltimoNivel = ahora;
+}
+
+/** El nivel de la voz real, o null si no está llegando (usar la sintética). */
+export function nivelVoz(ahora = performance.now()): number | null {
+  return ahora - tUltimoNivel > VIGENCIA_NIVEL_MS ? null : ultimoNivel;
+}
+
+export type ReaccionVoz = {
+  /** Envolvente: respira con el volumen. */
+  voz: number;
+  /** Media lenta, para notar cuándo la voz sube de golpe. */
+  lento: number;
+  /** Sílaba: salta a 1 con cada golpe de voz y se apaga en ~130 ms. */
+  pulso: number;
+  /** Cuánto está tomando aire (0..1): coma o punto mientras habla. */
+  pausa: number;
+  /** Segundos que lleva casi en silencio. */
+  silencio: number;
+};
+
+export const REACCION_REPOSO: ReaccionVoz = {
+  voz: 0,
+  lento: 0,
+  pulso: 0,
+  pausa: 0,
+  silencio: 0,
+};
+
+/**
+ * Un cuadro de la reacción a la voz. `nivel` en [0, 1], `dt` en segundos y
+ * `hablando` si el estado es `speaking` (fuera de él un silencio no es una coma).
+ * `golpe` marca una sílaba nueva y `onda`, un acento que irradia.
+ */
+export function reaccionarAVoz(
+  previa: ReaccionVoz,
+  nivel: number,
+  dt: number,
+  hablando: boolean,
+): { reaccion: ReaccionVoz; golpe: boolean; onda: boolean } {
+  const n = hablando ? recortar(nivel) : 0;
+  const voz = seguir(previa.voz, n, dt, 0.05, 0.2);
+  const lento = seguir(previa.lento, n, dt, 0.25, 0.25);
+  const golpe = n - lento > 0.11 && previa.pulso < 0.45;
+  const pulso = (golpe ? 1 : previa.pulso) * Math.exp(-dt / 0.13);
+  const silencio = n > 0.12 ? 0 : previa.silencio + dt;
+  const tomaAire = hablando && silencio > 0.16;
+  const pausa = seguir(previa.pausa, tomaAire ? 1 : 0, dt, 0.22, 0.12);
+  return {
+    reaccion: { voz, lento, pulso, pausa, silencio },
+    golpe,
+    onda: golpe && n > 0.62,
+  };
 }

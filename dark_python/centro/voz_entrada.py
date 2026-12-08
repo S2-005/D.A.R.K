@@ -9,8 +9,10 @@ Qué hace de verdad:
     o borrar el modelo cuando quiera.
   * Dice con franqueza si falta el detector de la palabra o el micrófono en esta instalación.
 
-El Núcleo lee estas preferencias al abrir el micrófono: **se aplican la próxima vez que se abre D.A.R.K.**
-Lo que NO hace todavía: elegir micrófono y ver su nivel, y «probar» la palabra de activación.
+  * **Micrófono**: automático o uno concreto; si el elegido no está o no capta, se usa otro.
+
+El Núcleo vigila estas preferencias y reabre la escucha al cambiar (`_firma_voz`): **se aplican al momento**.
+Lo que NO hace todavía: ver el nivel del micrófono y «probar» la palabra de activación.
 """
 from __future__ import annotations
 
@@ -38,7 +40,7 @@ COMPONENTES = (("openwakeword", "detector de la palabra de activación"), ("pyau
 
 AVISO_SIN_PAQUETE = ("A esta instalación le falta algo para escucharlo con voz, así que por ahora puede escribirme. "
                      "Los ajustes de abajo quedan guardados para cuando esté.")
-AVISO_REINICIO = "Los cambios de esta sección se aplican la próxima vez que abra D.A.R.K."
+AVISO_AL_MOMENTO = "Los cambios de esta sección se aplican al momento, sin reabrir D.A.R.K."
 
 MOTOR_WINDOWS = "windows"
 MOTOR_WHISPER = "whisper"
@@ -76,6 +78,21 @@ def motor_guardado(preferencias: Any, descargado: Callable[[str], bool] = mw.des
     return MOTOR_WINDOWS, None
 
 
+def microfono_guardado(preferencias: Any) -> str | None:
+    """Nombre del micrófono que eligió la persona, o None si es automático."""
+    try:
+        nombre = (preferencias.obtener(CLAVE_AJUSTES) or {}).get("microfono")
+    except Exception:
+        return None
+    return nombre if isinstance(nombre, str) and nombre else None
+
+
+def _listar_microfonos() -> list[str]:
+    from voz.micro import listar_microfonos  # perezoso: arrastra PyAudio
+
+    return listar_microfonos()
+
+
 class SeccionVozEntrada:
     id = "voz_entrada"
     titulo = "Voz de entrada"
@@ -87,7 +104,10 @@ class SeccionVozEntrada:
                  hilo: Callable[..., Any] = lambda f: threading.Thread(target=f, daemon=True, name="descarga-whisper").start(),
                  descargar: Callable[[str], Any] = mw.descargar, descargado: Callable[[str], bool] = mw.descargado,
                  borrar: Callable[[str], bool] = mw.borrar, tamano: Callable[[str], int] = mw.tamano_en_disco,
-                 es_windows: Callable[[], bool] = lambda: sys.platform == "win32") -> None:
+                 es_windows: Callable[[], bool] = lambda: sys.platform == "win32",
+                 microfonos: Callable[[], list[str]] = _listar_microfonos) -> None:
+        self._microfonos = microfonos
+        self._microfonos_vistos: list[str] | None = None  # se vuelve a mirar al entrar en la sección
         self._prefs, self._modulo, self._modelo = preferencias, modulo, modelo_reconocimiento
         self._al_cambiar, self._hilo = al_cambiar, hilo
         self._descargar, self._descargado, self._borrar, self._tamano = descargar, descargado, borrar, tamano
@@ -96,6 +116,7 @@ class SeccionVozEntrada:
 
     def limpiar(self) -> None:
         """Un aviso de descarga ya terminada no debe quedar pegado al volver a entrar."""
+        self._microfonos_vistos = None
         if self._trabajo is not None and not self._trabajo.get("ocupado"):
             self._trabajo = None
 
@@ -140,14 +161,38 @@ class SeccionVozEntrada:
         lista.append(s.lista("Con qué lo entiendo", [self._item_windows(motor)] + (
             [self._item_whisper(m, motor, modelo_activo, ocupado) for m in mw.CATALOGO] if self._tiene("faster_whisper") else []),
             ""))
+        if self._tiene("pyaudio"):
+            lista.append(s.lista("Micrófono", self._items_microfono(), ""))
         lista.append(s.interruptor("Despertarme diciendo «Dark»", palabra_activa(self._prefs), "vozentrada_activar",
                                    "Si la apaga, solo lo escucho cuando me escribe."))
         lista.append(s.parrafo("Sensibilidad de la palabra de activación:"))
         lista.append(s.acciones(*[
             s.accion(("✓ " if abs(valor - umbral) < 1e-9 else "") + etiqueta, "vozentrada_sensibilidad", {"valor": valor})
             for valor, etiqueta in SENSIBILIDADES]))
-        lista.append(s.parrafo(AVISO_REINICIO))
+        lista.append(s.parrafo(AVISO_AL_MOMENTO))
         return lista
+
+    def _conectados(self) -> list[str]:
+        if self._microfonos_vistos is None:
+            try:
+                self._microfonos_vistos = list(self._microfonos())
+            except Exception:  # sin audio en el equipo: queda solo «Automático»
+                self._microfonos_vistos = []
+        return self._microfonos_vistos
+
+    def _items_microfono(self) -> list[dict[str, Any]]:
+        elegido, conectados = microfono_guardado(self._prefs), self._conectados()
+
+        def item(nombre: str, titulo: str, detalle: str = "") -> dict[str, Any]:
+            activo = (elegido or "") == nombre
+            return s.item(("✓ " if activo else "") + titulo, detalle,
+                          [] if activo else [s.accion("Usar este", "vozentrada_microfono", {"nombre": nombre})])
+
+        items = [item("", "Automático", "Uso el predeterminado y, si no capta nada, busco otro.")]
+        items += [item(n, n) for n in conectados]
+        if elegido and elegido not in conectados:
+            items.append(item(elegido, f"{elegido} (no conectado)", "Mientras tanto uso otro micrófono."))
+        return items
 
     def _item_windows(self, motor: str) -> dict[str, Any]:
         activo = motor == MOTOR_WINDOWS
@@ -192,13 +237,19 @@ class SeccionVozEntrada:
             motor, modelo = datos.get("motor"), datos.get("modelo")
             if motor == MOTOR_WINDOWS:
                 self._guardar_motor(MOTOR_WINDOWS, None)
-                return "Usaré el reconocedor de Windows. Se aplica al reabrir D.A.R.K."
+                return "Usaré el reconocedor de Windows."
             if motor == MOTOR_WHISPER and isinstance(modelo, str) and mw.modelo_por_id(modelo):
                 if not self._descargado(modelo):
                     raise ErrorSeccion("Ese modelo todavía no está descargado.")
                 self._guardar_motor(MOTOR_WHISPER, modelo)
-                return f"Usaré Whisper ({modelo}). Se aplica al reabrir D.A.R.K."
+                return f"Usaré Whisper ({modelo})."
             raise ErrorSeccion("Ese motor de reconocimiento no existe.")
+        if operacion == "vozentrada_microfono":
+            nombre = datos.get("nombre")
+            if not isinstance(nombre, str) or (nombre and nombre not in self._conectados()):
+                raise ErrorSeccion("Ese micrófono no está conectado.")
+            self._prefs.establecer(CLAVE_AJUSTES, {**(self._prefs.obtener(CLAVE_AJUSTES) or {}), "microfono": nombre or None})
+            return f"Lo escucharé por «{nombre}»." if nombre else "Elegiré el micrófono automáticamente."
         if operacion == "vozentrada_descargar":
             return self._iniciar_descarga(datos)
         if operacion == "vozentrada_borrar":
@@ -220,8 +271,7 @@ class SeccionVozEntrada:
                 raise ErrorSeccion("Falta el valor del interruptor.")
             actual["activa"] = datos["activa"]
             self._prefs.establecer("ajustes.palabraActivacion", actual)
-            return ("Me despertará diciendo «Dark»" if datos["activa"] else "Ya no me despertará por voz") + \
-                   ". Se aplica al reabrir D.A.R.K."
+            return ("Me despertará diciendo «Dark»" if datos["activa"] else "Ya no me despertará por voz") + "."
         if operacion == "vozentrada_sensibilidad":
             valor = datos.get("valor")
             if isinstance(valor, bool) or not isinstance(valor, (int, float)) or \
@@ -229,7 +279,7 @@ class SeccionVozEntrada:
                 raise ErrorSeccion("Esa sensibilidad no existe.")
             actual["sensibilidad"] = float(valor)
             self._prefs.establecer("ajustes.palabraActivacion", actual)
-            return "Sensibilidad guardada. Se aplica al reabrir D.A.R.K."
+            return "Sensibilidad guardada."
         raise ErrorSeccion("Operación de voz de entrada desconocida.")
 
     def _iniciar_descarga(self, datos: dict) -> str | None:
@@ -253,8 +303,7 @@ class SeccionVozEntrada:
             self._descargar(info.id)
             self._guardar_motor(MOTOR_WHISPER, info.id)
             self._trabajo = {"ocupado": False, "error": False,
-                             "mensaje": f"Listo: descargué Whisper «{info.nombre}» y lo usaré para escucharlo. "
-                                        "Se aplica al reabrir D.A.R.K."}
+                             "mensaje": f"Listo: descargué Whisper «{info.nombre}» y lo usaré para escucharlo."}
         except Exception as error:
             detalle = str(error) if isinstance(error, (ValueError, OSError)) and str(error) else \
                 "¿hay conexión a internet y espacio libre?"

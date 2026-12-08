@@ -22,7 +22,8 @@ GUIA = "Aquí está lo técnico: qué versión soy, dónde guardo las cosas y qu
 #: Única dirección que este botón abre (la página oficial de descarga).
 URL_VLC = "https://www.videolan.org/vlc/"
 MULTIMEDIA_FALTA = ("Para reproducir música y vídeo necesito la aplicación VLC y no la encuentro en su equipo. "
-                    "Instálela desde su página oficial; después pulse «Volver a revisar el estado» y yo la activo, sin reiniciar.")
+                    "Instálela desde su página oficial; después pulse «Volver a revisar el estado» y yo la activo, sin reiniciar. "
+                    "Mientras tanto, la música que pida la abro en YouTube o en Spotify.")
 
 SERVICIOS = (("piper", "Voz local (Piper)"), ("whisper", "Reconocimiento de voz local (Whisper)"))
 
@@ -72,7 +73,7 @@ class SeccionSistema:
     def _servicios(self) -> list[list[str]]:
         filas = [["Ollama (modelos en su equipo)", "responde" if self._safe(self._ollama) else "no responde"]]
         for clave, nombre in SERVICIOS:
-            filas.append([nombre, "activo" if self._safe(lambda c=clave: self._puerto(c)) else "no está activo"])
+            filas.append([nombre, "activo" if self._safe(lambda c=clave: self._puerto(c)) else "apagado (opcional)"])
         return filas
 
     @staticmethod
@@ -96,7 +97,7 @@ class SeccionSistema:
                                                          if aceptacion.get("aceptadasEn") else ""))
              if aceptacion and aceptacion.get("version") else "sin registro (instalación de desarrollo)"],
             ["Avisos de software de terceros",
-             f"{sum(1 for _ in avisos.iterdir())} archivo(s) en la carpeta third-party-notices" if avisos.is_dir()
+             f"{sum(1 for _ in avisos.iterdir())} archivo(s) incluidos" if avisos.is_dir()
              else "no incluidos en esta instalación"],
             ["Datos y configuración", "%LOCALAPPDATA%\\DARK" if datos is not None else "dentro de la carpeta del proyecto"],
             ["Espacio libre", dl.legible(libre) if libre else "no se pudo medir"],

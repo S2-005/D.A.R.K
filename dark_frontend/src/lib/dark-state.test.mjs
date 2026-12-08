@@ -27,6 +27,7 @@ import {
   normalizePrueba,
   parseDarkMessage,
   rotuloDeBarra,
+  estadoSinPuente,
   rotuloDeEntrada,
   tamañoLegible,
 } from "./dark-state.ts";
@@ -673,4 +674,48 @@ test("centro: la guía y el foco del recorrido salen del Núcleo", () => {
   assert.equal(pa.foco, "siguiente");
   const sin = normalizeCentro(centro({ primerArranque: pasoPa() })).primerArranque;
   assert.deepEqual([sin.guia, sin.foco], ["", ""]);
+});
+
+test("sin puente no se finge trabajo: lo que estaba haciendo se suelta", () => {
+  for (const state of ["listening", "thinking", "speaking", "transcribing", "acting"]) {
+    const antes = {
+      state,
+      level: 0.7,
+      text: "respuesta a medias",
+      intent: { titulo: "Buscando", detalle: null },
+      progress: { step: 1, total: 3, label: "Abriendo" },
+      menuData: { recursosVisible: true },
+    };
+    const despues = estadoSinPuente(antes);
+    assert.equal(despues.state, "idle", state);
+    assert.equal(despues.level, 0);
+    assert.equal(despues.text, undefined);
+    assert.equal(despues.intent, null);
+    assert.equal(despues.progress, null);
+    // Lo que no es trabajo se conserva: al reconectar el puente manda el estado entero.
+    assert.deepEqual(despues.menuData, { recursosVisible: true });
+  }
+});
+
+test("sin puente el bloqueo y el reposo no cambian", () => {
+  for (const state of ["lock", "idle"]) {
+    const antes = { state, level: 0 };
+    assert.equal(estadoSinPuente(antes), antes, state);
+  }
+});
+
+test("sin puente las tarjetas siguen a la vista", () => {
+  const antes = {
+    state: "showing_results",
+    resultsData: { items: [], carousel: false, intencion: null, query: "" },
+  };
+  assert.equal(estadoSinPuente(antes), antes);
+});
+
+test("el modo del espejo de gestos llega del Núcleo a la interfaz", () => {
+  for (const modo of ["off", "auto", "siempre"]) {
+    const leido = parseDarkMessage(JSON.stringify({ state: "idle", espejoGestos: modo }));
+    assert.equal(leido?.espejoGestos, modo);
+  }
+  assert.equal(parseDarkMessage(JSON.stringify({ state: "idle", espejoGestos: 3 }))?.espejoGestos, undefined);
 });

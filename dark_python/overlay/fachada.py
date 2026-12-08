@@ -57,6 +57,10 @@ class FachadaOverlay:
             config.REPOSO_DIFERIDO_SEG if reposo_seg is None else reposo_seg
         )
         self._oculto = False
+        # Búsquedas en internet vivas (puede haber una de fondo y otra del turno).
+        self._busquedas = 0
+        self._reposo_aplazado = False
+        self._lock_busquedas = threading.Lock()
         self._timer_escucha: threading.Timer | None = None
         self._timer_pensamiento: threading.Timer | None = None
         self._timer_reposo: threading.Timer | None = None
@@ -148,7 +152,31 @@ class FachadaOverlay:
         """Devuelve el overlay a idle si nadie pinta nada antes de `segundos`."""
         self._cancelar("_timer_reposo")
         segundos = self.reposo_seg if segundos is None else segundos
-        self._timer_reposo = self._correr(segundos, lambda: self.pintar("idle"))
+        self._timer_reposo = self._correr(segundos, self._reposar)
+
+    def _reposar(self) -> None:
+        # «Enseguida.» arma el reposo en cuanto termina de sonar; si la búsqueda
+        # que anunciaba sigue viva, apagar la figura diría que D.A.R.K. se fue.
+        with self._lock_busquedas:
+            if self._busquedas:
+                self._reposo_aplazado = True
+                return
+        self.pintar("idle")
+
+    def buscando(self, activa: bool) -> None:
+        """Abre o cierra una búsqueda en internet; solo emiten la primera que
+        empieza y la última que acaba."""
+        with self._lock_busquedas:
+            antes = self._busquedas
+            self._busquedas = max(0, antes + (1 if activa else -1))
+            cambia = bool(antes) != bool(self._busquedas)
+            rearmar = not self._busquedas and self._reposo_aplazado
+            if rearmar:
+                self._reposo_aplazado = False
+            if cambia:
+                self.bridge.buscando(bool(self._busquedas))
+        if rearmar and self.bridge.estado() == "listening":
+            self.armar_reposo()
 
     def cancelar_reposo(self) -> None:
         self._cancelar("_timer_reposo")

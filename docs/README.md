@@ -17,6 +17,7 @@ La documentación describe el código del repositorio en su estado actual. Para 
 
 - `Documento_maestro.md` conserva la visión y hoja de ruta de largo plazo; sus fases son objetivos y deben contrastarse con el código.
 - `specs.md`, `intencion_roadmap.md`, `plan-acceso-v2.md` y `mapa_responsabilidades.md` contienen especificaciones y contexto de evolución. Algunas secciones son históricas; verifica las rutas y estados antes de usarlas como descripción del comportamiento actual.
+- `auditoria_experiencia_usuario.md` recoge la auditoría de experiencia de uso del 2026-12-02 (hallazgos por prioridad, qué se corrigió y qué queda pendiente) y su segunda ronda de presencia y conversación, medida con el modelo real (`dark_python/probar_estilo.py`).
 - `arnes/` contiene decisiones visuales específicas para los glifos; no es documentación del runtime.
 
 Los informes de ejecución, mediciones puntuales y registros cronológicos se consolidaron o retiraron cuando repetían el estado del código. Las observaciones variables de rendimiento deben volver a medirse en el equipo y configuración donde se reproduce el problema.

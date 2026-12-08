@@ -10,11 +10,16 @@ Solo cambia el vocativo. D.A.R.K. sigue hablando de usted (I-TUTEO de la guardia
 inventa, de modo que la regla I-NOMBRE de la guardia (nunca nombre propio) sigue valiendo para todo lo
 que el modelo diga por su cuenta.
 
-Pura librería estándar, sin estado: se prueba sin Núcleo.
+Cuántas veces se dice también se decide aquí (`DosisDeTrato`): de vez en cuando, nunca en dos
+frases seguidas. Es la única pieza con estado; el resto son funciones puras.
+
+Pura librería estándar: se prueba sin Núcleo.
 """
 from __future__ import annotations
 
 import re
+import threading
+import time
 from typing import Any
 
 MODOS = ("senor", "senora", "nombre", "ninguno")
@@ -92,6 +97,82 @@ def aplicar_trato(texto: str, trato: Any) -> str:
     sin = _SENOR_SUELTO.sub("", sin)
     sin = _ESPACIO_ANTES_DE_SIGNO.sub(r"\1", sin).strip()
     return _INICIO_DE_FRASE.sub(lambda m: m.group(1) + m.group(2).upper(), sin)
+
+
+#: Dos frases dichas con menos de esto entre una y otra son «seguidas». Pasado este rato, una frase
+#: nueva empieza otra conversación y puede volver a llamarle «señor».
+RESPIRO_TRATO_S = 45.0
+
+#: «señor» usado como vocativo: lo sigue un signo o el final («Listo, señor.», «Lo siento señor, no»,
+#: «¿Señor?»). «El señor Pérez» o «un señor le llamó» no es llamarle a usted y no se toca.
+_NO_VOCATIVO = r"(?<!\bel)(?<!\bun)(?<!\bal)(?<!\bdel)"   # «el señor», «al señor»: no es llamarle
+_VOCATIVO = re.compile(
+    r"(?<!\bel )(?<!\bun )(?<!\bal )(?<!\bdel )\bseñor\b(?=\s*[,.;:?!…]|\s*$)", re.IGNORECASE)
+# Cómo se quita sin dejar huecos, en este orden:
+_V_COMA_FIN = re.compile(r",\s*señor\b(?=\s*[.;:?!…]|\s*$)", re.IGNORECASE)    # «Listo, señor.»
+_V_ENTRE_COMAS = re.compile(r",\s*señor\s*,", re.IGNORECASE)                     # «Listo, señor, ya»
+# «Señor, ¿está…?» y «¿Señor, está ahí?»: se va y la letra que queda delante sube a mayúscula.
+_V_INICIO = re.compile(r"(^|(?<=[.!?…]\s))([¿¡]?)señor\s*,\s*([¿¡]?)(\w?)", re.IGNORECASE)
+_V_ANTES_DE_COMA = re.compile(_NO_VOCATIVO + r"\s+señor\s*,", re.IGNORECASE)    # «Lo siento señor, no»
+_V_FINAL = re.compile(_NO_VOCATIVO + r"\s+señor\b(?=\s*[.;:?!…]|\s*$)", re.IGNORECASE)  # «Hasta pronto señor.»
+
+
+def sin_vocativos(texto: str) -> str:
+    """`texto` sin el «señor» vocativo, con sus comas en su sitio.
+
+    Solo se toca la mayúscula de la palabra que pasa a abrir la frase al quitar un «Señor, …»
+    inicial: el resto del texto queda como estaba («p. ej. algo» no se convierte en «p. ej. Algo»).
+    """
+    sin = _V_COMA_FIN.sub("", texto)
+    sin = _V_ENTRE_COMAS.sub(",", sin)
+    sin = _V_INICIO.sub(lambda m: m.group(1) + m.group(2) + m.group(3) + m.group(4).upper(), sin)
+    sin = _V_ANTES_DE_COMA.sub(",", sin)
+    sin = _V_FINAL.sub("", sin)
+    return _ESPACIO_ANTES_DE_SIGNO.sub(r"\1", sin)
+
+
+class DosisDeTrato:
+    """Cuándo se le llama «señor»: de vez en cuando, no en cada frase.
+
+    El banco de frases y el modelo lo ponen en casi todo, y oírlo en cada frase es lo que suena a
+    máquina. La regla se aplica al final, sobre lo que de verdad se va a decir, y vale igual para
+    las frases fijas y para lo que escribe el modelo:
+
+    - como mucho un «señor» por frase (se queda el primero);
+    - nunca en dos frases seguidas: si la anterior lo llevaba y se dijo hace menos de
+      `RESPIRO_TRATO_S`, en esta se quita;
+    - una frase que no es más que el vocativo («¿Señor?») no se vacía nunca.
+
+    Se dosifica «señor» antes de cambiarlo por el trato elegido, así que la regla vale también con
+    «señora» o con el nombre. Se llama desde varios hilos (el del turno y el que habla el stream):
+    el estado va bajo un candado.
+    """
+
+    def __init__(self, reloj=time.monotonic, respiro_s: float = RESPIRO_TRATO_S):
+        self._reloj = reloj
+        self._respiro_s = respiro_s
+        self._lock = threading.Lock()
+        self._previa_con_vocativo = False
+        self._t_previa = float("-inf")
+
+    def dosificar(self, frase):
+        if not frase or not isinstance(frase, str):
+            return frase
+        with self._lock:
+            ahora = self._reloj()
+            seguida = self._previa_con_vocativo and ahora - self._t_previa < self._respiro_s
+            primero = _VOCATIVO.search(frase)
+            if primero is None:
+                resultado = frase
+            elif seguida:
+                resultado = sin_vocativos(frase)
+            else:
+                resultado = frase[:primero.end()] + sin_vocativos(frase[primero.end():])
+            if not re.search(r"\w", resultado):
+                resultado = frase          # quitarlo no puede dejar la frase sin nada que decir
+            self._previa_con_vocativo = _VOCATIVO.search(resultado) is not None
+            self._t_previa = ahora
+            return resultado
 
 
 def trato_de_preferencias(preferencias: Any) -> dict[str, str]:

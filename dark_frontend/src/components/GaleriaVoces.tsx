@@ -20,7 +20,12 @@ export function GaleriaVoces({
   pruebas,
   enviar,
   deshabilitado,
+  proveedores,
+  onProveedor,
 }: {
+  /** Proveedores de voz en la nube que se pueden configurar desde aquí. */
+  proveedores: { id: string; nombre: string }[];
+  onProveedor: (id: string) => void;
   voces: BibliotecaVozGaleria[];
   pruebas: Record<string, { ok: boolean; mensaje: string }>;
   enviar: Enviar;
@@ -37,7 +42,9 @@ export function GaleriaVoces({
       </p>
       <ul className="dark-galeria-lista">
         {voces.map((voz) => {
-          const prueba = pruebas[voz.id];
+          // Las que ya agregó (de proveedor, p. ej.) no tienen muestra: suenan probando el recurso.
+          const propia = voz.id.startsWith("propia:") ? voz.id.slice("propia:".length) : null;
+          const prueba = pruebas[propia ?? voz.id];
           const porConfirmar = confirmando === voz.id;
           return (
             <li
@@ -53,7 +60,9 @@ export function GaleriaVoces({
                 <span className="dark-capacidades-datos">
                   {voz.enUso
                     ? "Es mi voz ahora."
-                    : voz.origen === "piper_local"
+                    : voz.origen === "nube"
+                      ? "Ya está configurada."
+                      : voz.origen === "piper_local"
                       ? voz.instalada
                         ? "Ya está en su equipo."
                         : `Se descarga al elegirla (≈${mb(voz.tamanoBytes)}).`
@@ -78,7 +87,11 @@ export function GaleriaVoces({
                 <button
                   className="dark-sitios-cerrar"
                   disabled={deshabilitado}
-                  onClick={() => enviar("bib_escuchar", { galeria: voz.id })}
+                  onClick={() =>
+                    propia
+                      ? enviar("bib_probar", { recurso: propia })
+                      : enviar("bib_escuchar", { galeria: voz.id })
+                  }
                   type="button"
                 >
                   Escuchar
@@ -122,6 +135,26 @@ export function GaleriaVoces({
             </li>
           );
         })}
+        {proveedores.map((p) => (
+          <li className="dark-galeria-voz" key={`proveedor:${p.id}`}>
+            <div className="dark-galeria-texto">
+              <strong>{p.nombre}</strong>
+              <span className="dark-capacidades-datos">
+                Voces en la nube, las más naturales. Necesita internet y una clave de su cuenta.
+              </span>
+            </div>
+            <div className="dark-galeria-acciones">
+              <button
+                className="dark-sitios-guardar"
+                disabled={deshabilitado}
+                onClick={() => onProveedor(p.id)}
+                type="button"
+              >
+                Configurar
+              </button>
+            </div>
+          </li>
+        ))}
       </ul>
     </section>
   );

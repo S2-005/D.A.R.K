@@ -93,6 +93,11 @@ class EstadoPrimerArranque:
             self._datos["wizardVersion"] = WIZARD_VERSION
             self._guardar()
 
+    def restablecer(self) -> None:
+        """Olvida el progreso en memoria (el archivo lo borra «Restablecer D.A.R.K.»)."""
+        with self._lock:
+            self._datos = self._vacio()
+
     def _guardar(self) -> None:
         self._ruta.parent.mkdir(parents=True, exist_ok=True)
         temporal = self._ruta.with_name(self._ruta.name + ".tmp")

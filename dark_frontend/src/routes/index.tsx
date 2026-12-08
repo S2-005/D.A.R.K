@@ -456,61 +456,70 @@ function Index() {
     });
   }, []);
 
-  const handleSubmit = useCallback(
+  const enviarContrasena = useCallback(
     async (text: string) => {
-      if (bridge.state === "lock") {
-        setPasswordError(undefined);
-        const desktop = window.darkDesktop;
-        if (!desktop) {
-          setPasswordError("No está disponible el input seguro del overlay.");
-          return;
-        }
-        try {
-          if (!passwordConfigured) {
-            if (passwordChangeMode) {
-              if (pendingNewPassword === null) {
-                setPendingNewPassword(text);
-                return;
-              }
-              if (text !== pendingNewPassword) {
-                setPendingNewPassword(null);
-                setPasswordError(
-                  "Las contraseñas no coinciden: escríbala de nuevo.",
-                );
-                return;
-              }
-              const result = await desktop.replaceLockPassword(text);
-              setPasswordConfigured(true);
-              setPendingUnlockToken(result.unlockToken);
+      setPasswordError(undefined);
+      const desktop = window.darkDesktop;
+      if (!desktop) {
+        setPasswordError("No está disponible el input seguro del overlay.");
+        return;
+      }
+      try {
+        if (!passwordConfigured) {
+          if (passwordChangeMode) {
+            if (pendingNewPassword === null) {
+              setPendingNewPassword(text);
               return;
             }
-            const result = await desktop.createLockPassword(text);
+            if (text !== pendingNewPassword) {
+              setPendingNewPassword(null);
+              setPasswordError(
+                "Las contraseñas no coinciden: escríbala de nuevo.",
+              );
+              return;
+            }
+            const result = await desktop.replaceLockPassword(text);
             setPasswordConfigured(true);
             setPendingUnlockToken(result.unlockToken);
             return;
           }
-          const result = await desktop.verifyLockPassword(text);
-          if (!result.matches) {
-            setPasswordError(
-              "Contraseña incorrecta, tiene prohibido acceder a este dispositivo hasta que ingrese de una manera valida",
-            );
-            return;
-          }
-          if (result.unlockToken) setPendingUnlockToken(result.unlockToken);
-        } catch (error) {
-          console.error(
-            "[DarkOverlay] No se pudo validar la contraseña:",
-            error,
-          );
-          setPasswordError(
-            "No se pudo validar la contraseña. Inténtalo de nuevo.",
-          );
+          const result = await desktop.createLockPassword(text);
+          setPasswordConfigured(true);
+          setPendingUnlockToken(result.unlockToken);
+          return;
         }
-        return;
+        const result = await desktop.verifyLockPassword(text);
+        if (!result.matches) {
+          setPasswordError(
+            "Contraseña incorrecta, tiene prohibido acceder a este dispositivo hasta que ingrese de una manera valida",
+          );
+          return;
+        }
+        if (result.unlockToken) setPendingUnlockToken(result.unlockToken);
+      } catch (error) {
+        console.error(
+          "[DarkOverlay] No se pudo validar la contraseña:",
+          error,
+        );
+        setPasswordError(
+          "No se pudo validar la contraseña. Inténtalo de nuevo.",
+        );
       }
-      bridge.sendText(text);
     },
-    [bridge, passwordChangeMode, passwordConfigured, pendingNewPassword],
+    [passwordChangeMode, passwordConfigured, pendingNewPassword],
+  );
+
+  // Devuelve si llegó: con el puente caído `sendText` dice `false` y el campo
+  // conserva lo escrito en vez de vaciarse como si se hubiera enviado.
+  const handleSubmit = useCallback(
+    (text: string): boolean => {
+      if (bridge.state === "lock") {
+        void enviarContrasena(text);
+        return true;
+      }
+      return bridge.sendText(text);
+    },
+    [bridge, enviarContrasena],
   );
 
   // Con el campo abierto, Esc lo esconde y devuelve el teseracto. En bloqueo
@@ -610,6 +619,7 @@ function Index() {
         resultsData={bridge.resultsData}
         progress={bridge.progress}
         intent={bridge.intent}
+        buscando={bridge.buscando && bridge.connected}
         fullscreenApp={bridge.fullscreenApp}
         pulso={bridge.pulso}
         centinela={bridge.centinela}
@@ -648,7 +658,14 @@ function Index() {
         especialistaEnfocado={bridge.especialistaEnfocado}
         onFocusSpecialist={bridge.focusSpecialist}
         onAbrirCentro={() => bridge.sendConfig("abrir", { seccion: "resumen" })}
-        onCerrarCentro={() => bridge.sendConfig("cerrar")}
+        onCerrarCentro={() => {
+          if (bridge.sendConfig("cerrar")) return;
+          // Sin conexión nadie respondería al cierre: se cierra aquí.
+          bridge.setLocal({
+            state: bridge.state,
+            menuData: bridge.menuData ? { ...bridge.menuData, centroVisible: false } : bridge.menuData,
+          });
+        }}
         onConfig={(operacion, extra) => bridge.sendConfig(operacion, extra)}
         onSelectResult={(i) =>
           bridge.sendText(JSON.stringify({ action: "select_result", index: i }))

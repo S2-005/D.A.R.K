@@ -18,7 +18,7 @@ from contratos import PuertoOverlay as PuertoExportado  # noqa: E402
 from contratos.overlay import PuertoOverlay  # noqa: E402
 
 MIEMBROS = (
-    "set", "level", "progress", "intencion", "silenciar", "reactivar",
+    "set", "level", "progress", "intencion", "buscando", "silenciar", "reactivar",
     "set_lock_input_ready", "set_cambio_contrasena", "set_error_contrasena",
     "set_capacidades", "set_especialista_enfocado", "set_arranque", "set_espejo_gestos", "set_centinela",
     "iniciar_senal_tv", "fin_senal_tv",

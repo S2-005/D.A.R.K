@@ -119,8 +119,8 @@ class SeccionGestos:
             s.acciones(*[s.accion(("✓ " if actual == m else "") + etiqueta, "gestos_espejo", {"modo": m})
                          for m, etiqueta, _ in MODOS_ESPEJO]),
             s.parrafo(explicacion),
-            s.parrafo("La imagen de la cámara no sale de este equipo ni se guarda. El espejo solo se ve mientras los "
-                      "gestos están activos."),
+            s.parrafo("Para verlo, cierre este menú y muéstreme la palma abierta un momento: así se activan los gestos. "
+                      "La imagen de la cámara no sale de este equipo ni se guarda."),
         ]
 
     def operar(self, operacion: str, datos: dict) -> str | None:
@@ -132,5 +132,5 @@ class SeccionGestos:
         self._prefs.establecer("ajustes.espejoGestos", modo)
         self._al_cambiar()
         return {"off": "El espejo queda apagado.",
-                "auto": "El espejo se verá cuando aparezcan sus manos.",
-                "siempre": "El espejo se queda a la vista."}[modo]
+                "auto": "El espejo se verá cuando active los gestos y aparezcan sus manos.",
+                "siempre": "El espejo se quedará a la vista mientras los gestos estén activos."}[modo]

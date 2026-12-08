@@ -181,6 +181,12 @@ def preguntar(args, plantilla, texto, ctx):
         f"Hora: {hora}. App en primer plano: {app}. Sesión: {sesion}.\n"
         "Modo de esta respuesta: normal."
     )
+    if args.proveedor == "real":
+        return preguntar_real(args, [
+            {"role": "system", "content": plantilla},
+            {"role": "system", "content": dinamico},
+            {"role": "user", "content": texto},
+        ])
     cuerpo = {
         "model": args.modelo,
         "stream": False,
@@ -204,6 +210,149 @@ def preguntar(args, plantilla, texto, ctx):
     return re.sub(r"<think>.*?</think>", "", t, flags=re.DOTALL).strip()
 
 
+# ---------------------------------------------------------------------------
+# Modelo real y charlas de varios turnos
+# ---------------------------------------------------------------------------
+# Un turno suelto no enseña lo que más se nota al hablar con él: que repita «señor»
+# frase tras frase, o que cierre cada respuesta con «¿algo más?». Estas charlas
+# pasan por el mismo camino que la voz: el modelo de chat de D.A.R.K. (el mismo
+# proveedor, p. ej. API primero con el local de respaldo), el troceo del stream,
+# la guardia y el trato del Núcleo antes de «decirse».
+CHARLAS = [
+    ["Buenos días, Dark.", "Hoy tengo examen de cálculo.", "¿Me ayudas a repasar derivadas?",
+     "¿Cuál es la derivada de x al cubo?"],
+    ["Estoy cansado.", "Llevo toda la tarde con un bug.", "Es un error de memoria en C.",
+     "Gracias, ya lo encontré."],
+    ["¿Qué opinas de aprender Rust?", "¿Y es difícil?", "¿Por dónde empiezo?"],
+    ["Hoy me fue bien en la universidad.", "Presenté el proyecto de física.",
+     "Al profesor le gustó mucho."],
+    ["Eso estuvo mal.", "Abriste otra aplicación.", "Vale, no pasa nada."],
+    ["¿Me recomiendas algo para cenar?", "No tengo mucho tiempo.", "Tengo huevos y arroz."],
+    ["Se me borró un archivo importante.", "Era un Word del trabajo.", "¿Se puede recuperar?"],
+    ["Ya regresé.", "Fui a almorzar.", "¿Qué hacíamos?"],
+]
+
+
+def _paquete():
+    """dark_python en el path, para usar las piezas reales del Núcleo."""
+    raiz = os.path.dirname(os.path.abspath(__file__))
+    if raiz not in sys.path:
+        sys.path.insert(0, raiz)
+
+
+#: Qué modelo contestó cada respuesta: con «conmutado», si la API corta por cuota contesta el local,
+#: y una tanda mezclada no mide el prompt contra un solo modelo.
+MODELOS_QUE_CONTESTARON = defaultdict(int)
+
+
+def preguntar_real(args, mensajes, _proveedor=[]):
+    """Una respuesta del proveedor de chat de D.A.R.K., con las opciones del chat de voz."""
+    time.sleep(args.pausa)    # la cuota por minuto de la API es lo primero que se agota
+    _paquete()
+    from proveedores.llm.contrato import ChatRequest, apagar_razonamiento, sin_razonamiento
+    if not _proveedor:
+        from proveedores.llm.fabrica import crear_proveedor_chat
+        _proveedor.append(crear_proveedor_chat(funcion="chat"))
+    peticion = ChatRequest(
+        model=args.modelo, messages=mensajes,
+        reasoning_enabled=apagar_razonamiento(args.modelo),
+        # Las de EspecialistaConversacional._llm_chat: mismo tope y temperatura.
+        options={"context_tokens": 4096, "max_output_tokens": 100,
+                 "temperature": 0.35, "top_p": 0.9,
+                 **({"reasoning_effort": args.esfuerzo} if args.esfuerzo else {})},
+    )
+    resultado = _proveedor[0].complete(peticion, timeout=(10, 90))
+    MODELOS_QUE_CONTESTARON[resultado.model or "?"] += 1
+    return sin_razonamiento(resultado.content).strip()
+
+
+def resumen_modelos():
+    if MODELOS_QUE_CONTESTARON:
+        print("Contestó: " + ", ".join(f"{m} ×{n}" for m, n in MODELOS_QUE_CONTESTARON.items()))
+
+
+def decir_como_el_nucleo(respuesta, voz):
+    """Lo que de verdad se oiría: troceo del stream, guardia y el trato del Núcleo.
+
+    `voz` es la función que el Núcleo aplica en `speak` (o None para ver la frase
+    tal cual sale de la guardia). Devuelve la lista de piezas habladas.
+    """
+    _paquete()
+    from especialistas.especialista_conversacional import EspecialistaConversacional
+    from nucleo.identidades.guardia import GuardiaHabla
+    guardia = GuardiaHabla(log=False)
+    piezas, resto = EspecialistaConversacional._flush_sentences(respuesta + " ")
+    limpias = [guardia.filtrar(pieza) for pieza in piezas]
+    if resto.strip() and not guardia.lleno:
+        limpias.append(guardia.cola(resto.strip()))   # una frase cortada a medias no se dice
+    dichas = []
+    for limpia in limpias:
+        if limpia:
+            dichas.append(voz(limpia) if voz else limpia)
+    return [d for d in dichas if d and d.strip()]
+
+
+def probar_charlas(args, plantilla):
+    """Charlas de varios turnos: cuenta el «señor» seguido y los cierres de asistente."""
+    _paquete()
+    voz = None
+    try:
+        from nucleo.identidades.trato import DosisDeTrato
+        voz = DosisDeTrato().dosificar
+    except ImportError:
+        print("(sin DosisDeTrato: se mide la frase tal cual sale de la guardia)\n")
+    piezas_total = con_senor = seguidos = dobles = cierres = respuestas = 0
+    filas = []
+    for rep in range(args.repeticiones):
+        for charla in CHARLAS:
+            historial, previa_con_senor = [], False
+            print(f"--- charla {CHARLAS.index(charla) + 1} (vuelta {rep + 1})")
+            for texto in charla:
+                ctx = CONTEXTOS[len(historial) // 2 % len(CONTEXTOS)]
+                dinamico = (f"Hora: {ctx[0]}. App en primer plano: {ctx[1]}. "
+                            f"Sesión: {ctx[2]}.\nModo de esta respuesta: normal.")
+                mensajes = ([{"role": "system", "content": plantilla}] + historial
+                            + [{"role": "system", "content": dinamico},
+                               {"role": "user", "content": texto}])
+                cruda = preguntar_real(args, mensajes)
+                dichas = decir_como_el_nucleo(cruda, voz)
+                respuestas += 1
+                marcas = []
+                for pieza in dichas:
+                    piezas_total += 1
+                    n = len(RE_SENOR.findall(pieza))
+                    if n:
+                        con_senor += 1
+                        if previa_con_senor:
+                            seguidos += 1
+                            marcas.append("SENOR_SEGUIDO")
+                        if n > 1:
+                            dobles += 1
+                            marcas.append("SENOR_DOBLE")
+                    previa_con_senor = bool(n)
+                dicho = " ".join(dichas)
+                if frases(dicho) and RE_CIERRE.search(frases(dicho)[-1]):
+                    cierres += 1
+                    marcas.append("CIERRE")
+                if RE_TUTEO.search(dicho):
+                    marcas.append("TUTEO")
+                print(f"  - {texto}\n    → {dicho}" + (f"  [{' '.join(marcas)}]" if marcas else ""))
+                filas.append({"usuario": texto, "cruda": cruda, "dicho": dichas, "flags": marcas})
+                # Al historial va lo que se dijo, como hace _registrar_turno.
+                historial += [{"role": "user", "content": texto},
+                              {"role": "assistant", "content": dicho or cruda}]
+    print("\n=== RESUMEN DE CHARLAS ===")
+    print(f"Piezas habladas: {piezas_total} | con «señor»: {con_senor} "
+          f"({100 * con_senor // max(1, piezas_total)}%)")
+    print(f"«Señor» en dos piezas seguidas: {seguidos} | dos «señor» en una pieza: {dobles}")
+    print(f"Respuestas que cierran con «¿algo más?»: {cierres}/{respuestas}")
+    resumen_modelos()
+    if args.guardar:
+        with open(args.guardar, "w", encoding="utf-8") as f:
+            json.dump(filas, f, ensure_ascii=False, indent=2)
+        print(f"\nGuardado en {args.guardar}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--plantilla", required=True, help="archivo .py con la constante del prompt")
@@ -213,9 +362,21 @@ def main():
     ap.add_argument("--repeat-penalty", type=float, default=1.15)
     ap.add_argument("--repeticiones", type=int, default=2)
     ap.add_argument("--guardar", help="guardar resultados en este JSON")
+    ap.add_argument("--proveedor", choices=("ollama", "real"), default="ollama",
+                    help="real = el proveedor de chat de D.A.R.K. (DARK_LLM_PROVIDER; "
+                         "con «conmutado», API primero y el local de respaldo)")
+    ap.add_argument("--conversacion", action="store_true",
+                    help="charlas de varios turnos con el troceo, la guardia y el trato del Núcleo")
+    ap.add_argument("--esfuerzo", choices=("low", "medium", "high"),
+                    help="reasoning_effort para gpt-oss en la API (por defecto, el del modelo)")
+    ap.add_argument("--pausa", type=float, default=0.0,
+                    help="segundos entre llamadas al proveedor real (para no agotar la cuota de la API)")
     args = ap.parse_args()
 
     plantilla = cargar_plantilla(args.plantilla, args.const)
+    if args.conversacion:
+        probar_charlas(args, plantilla)
+        return
     ng_prompt = ngramas(plantilla)
     fr_prompt = frases_del_prompt(plantilla)
     print(f"Prompt: {len(plantilla)} caracteres | modelo {args.modelo} | "
@@ -286,6 +447,7 @@ def main():
         c = sum(etiqueta in f["flags"] for f in filas)
         print(f"{etiqueta:9} {c:3}/{n}  ({100 * c // n}%)")
     print(f"Tiempo medio por respuesta: {sum(tiempos) / n:.1f} s")
+    resumen_modelos()
     if repetidas:
         print("\nFrases que salieron en escenarios distintos:")
         for k in list(repetidas)[:10]:

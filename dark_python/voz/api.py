@@ -29,9 +29,11 @@ momento en el que antes ocurrían las 7 importaciones.
 """
 import importlib  # stdlib: lo usan la sonda y los proxies
 
+from .pronunciacion import para_voz
 from . import config  # stdlib puro: seguro a nivel de módulo
 
-__all__ = ["config", "supervisor", "cliente", "micro", "stt", "tts",
+__all__ = [
+    "para_voz", "config", "supervisor", "cliente", "micro", "stt", "tts",
            "fabrica_stt", "fabrica_tts", "rms",
            "crear_transcriptor_local", "crear_tts", "crear_tts_por_cadena", "ruta_modelo_whisper", "crear_piper_local",
            "disponibilidad"]

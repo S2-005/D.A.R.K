@@ -61,19 +61,22 @@ export function DarkFilesMenu({
   onClose,
 }: {
   active: boolean;
-  onSubmit: (payload: string) => void;
+  /** `false` = no llegó (sin puente): el trámite se conserva y se dice. */
+  onSubmit: (payload: string) => boolean | void;
   onClose: () => void;
 }) {
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [instruction, setInstruction] = useState("");
   const [dragging, setDragging] = useState(false);
   const [sending, setSending] = useState(false);
+  const [sinEnviar, setSinEnviar] = useState(false);
 
   useEffect(() => {
     if (active) {
       setFiles([]);
       setInstruction("");
       setSending(false);
+      setSinEnviar(false);
     }
   }, [active]);
 
@@ -132,13 +135,19 @@ export function DarkFilesMenu({
   const send = () => {
     if (!files.length || sending) return;
     setSending(true);
-    onSubmit(
+    const enviado = onSubmit(
       JSON.stringify({
         action: "file_task",
         files: files.map((file) => file.path),
         instruction: instruction.trim() || "procesa este archivo",
       }),
     );
+    if (enviado === false) {
+      // Sin puente el trámite no llegó: se queda como estaba para reintentarlo.
+      setSending(false);
+      setSinEnviar(true);
+      return;
+    }
     onClose();
   };
 
@@ -265,7 +274,10 @@ export function DarkFilesMenu({
         <textarea
           disabled={!active || sending}
           id="dark-files-instruction"
-          onChange={(event) => setInstruction(event.target.value)}
+          onChange={(event) => {
+            setInstruction(event.target.value);
+            setSinEnviar(false);
+          }}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && files.length) {
               event.preventDefault();
@@ -278,6 +290,13 @@ export function DarkFilesMenu({
           value={instruction}
         />
       </div>
+
+      {sinEnviar && (
+        <p className="dark-core-input-error" role="alert">
+          No llegó: no hay conexión con el Núcleo. Los archivos siguen aquí para
+          reintentarlo.
+        </p>
+      )}
 
       <div className="dark-files-actions">
         <button className="dark-files-cancel" onClick={onClose} type="button">

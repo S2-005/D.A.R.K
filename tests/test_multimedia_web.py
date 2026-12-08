@@ -161,5 +161,53 @@ class TestActivacionEnVivo(unittest.TestCase):
         self.assertEqual(n.vlc_instance, "ya")
 
 
+class TestMusicaSinVlc(unittest.TestCase):
+    """Sin VLC la canción se abre en YouTube (el vídeo exacto) o en Spotify, y se dice."""
+
+    def especialista(self, video=("https://www.youtube.com/watch?v=abcdefghijk", "Bohemian Rhapsody"), spotify=False):
+        from especialistas import especialista_comunicacion as ec
+        self.ec = ec
+        self.abiertas, pedidas = [], []
+        for p in (mock.patch.object(ec, "cargar_vlc", return_value=None),
+                  mock.patch.object(ec, "crear_instancia", return_value=None),
+                  mock.patch.object(ec.webbrowser, "open", side_effect=lambda u: self.abiertas.append(u) or True)):
+            p.start()
+            self.addCleanup(p.stop)
+        e = ec.EspecialistaComunicacion(http_session=object(), on_reproduccion_cb=pedidas.append)
+        e._buscar_video_youtube = lambda q: video
+        e.aplicacion_coincide = lambda n: spotify
+        self.pedidas = pedidas
+        return e
+
+    def test_abre_el_video_exacto_en_youtube_aunque_haya_spotify(self):
+        r = self.especialista(spotify=True).reproducir_musica("bohemian rhapsody")
+        self.assertEqual(self.abiertas, ["https://www.youtube.com/watch?v=abcdefghijk"])
+        self.assertIn("YouTube", r)
+        self.assertEqual(self.pedidas, ["bohemian rhapsody"])
+
+    def test_si_nombra_spotify_y_esta_instalado_abre_spotify(self):
+        r = self.especialista(spotify=True).reproducir_musica("canción de cuna en Spotify")
+        self.assertEqual(self.abiertas, ["spotify:search:canci%C3%B3n%20de%20cuna"])
+        self.assertIn("Spotify", r)
+
+    def test_si_nombra_spotify_y_no_esta_abre_youtube(self):
+        self.especialista().reproducir_musica("thriller en spotify")
+        self.assertEqual(len(self.abiertas), 1)
+        self.assertIn("youtube.com/watch", self.abiertas[0])
+
+    def test_si_youtube_no_da_con_la_cancion_usa_spotify_o_la_busqueda(self):
+        self.especialista(video=None, spotify=True).reproducir_musica("thriller")
+        self.assertEqual(self.abiertas, ["spotify:search:thriller"])
+        self.especialista(video=None).reproducir_musica("a & b")
+        self.assertEqual(self.abiertas, ["https://www.youtube.com/results?search_query=a+%26+b"])
+
+    def test_detener_no_dice_que_no_sonaba_nada(self):
+        e = self.especialista()
+        e.reproducir_musica("thriller")
+        self.assertIn("YouTube", e.ajustar_volumen_musica(nivel=20))
+        self.assertIn("YouTube", e.detener_musica())
+        self.assertIn("No había", e.detener_musica())
+
+
 if __name__ == "__main__":
     unittest.main()

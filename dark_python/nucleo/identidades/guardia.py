@@ -108,7 +108,8 @@ _IMPERATIVOS = {
     "cuídate": "cuídese", "fíjate": "fíjese", "tranquilízate": "tranquilícese",
     "relájate": "relájese", "descansa": "descanse", "ponte": "póngase", "siéntate": "siéntese",
 }
-# Ambiguos con la 3.ª persona ("mira" / "espera"): solo al inicio de cláusula.
+# Ambiguos con la 3.ª persona ("mira" / "espera"): solo al inicio de cláusula, y nunca tras «¿»:
+# en una pregunta son presente de usted ("¿Recuerda el nombre?", "¿Sigue ahí?").
 _IMP_INICIO = {
     "mira": "mire", "espera": "espere", "repite": "repita", "prueba": "pruebe",
     "recuerda": "recuerde", "revisa": "revise", "intenta": "intente", "piensa": "piense",
@@ -132,7 +133,7 @@ def _mapa_regex(d):
 _RE_VERBOS = _mapa_regex(_VERBOS)
 _RE_IMPERATIVOS = _mapa_regex(_IMPERATIVOS)
 _RE_IMP_INICIO = re.compile(
-    r"(^|[,:;]\s+|[¿¡]\s*)(" + "|".join(_IMP_INICIO) + r")(?!\w)", re.IGNORECASE)
+    r"(^|[,:;]\s+|¡\s*)(" + "|".join(_IMP_INICIO) + r")(?!\w)", re.IGNORECASE)
 _RE_DROP_TU = re.compile(r"(?<!\w)(y|e)\s+tú(?!\w)|(?<!\w)tú\s*[?!.…]*$|(?<!\w)(contigo|vos|ti)(?!\w)",
                          re.IGNORECASE)
 _RE_TU_SUJETO = re.compile(r"(?<!\w)tú\s+", re.IGNORECASE)

@@ -214,7 +214,7 @@ class ClienteOllama:
                     raise ErrorOllama(f"Ollama no pudo descargar «{etiqueta}»: {str(estado['error'])[:160]}")
                 total, hecho = estado.get("total"), estado.get("completed")
                 if isinstance(total, int) and limite_bytes and total > limite_bytes:
-                    raise ErrorOllama("El tamaño que anuncia Ollama supera lo que se te mostró; se detuvo la descarga.")
+                    raise ErrorOllama("El tamaño que anuncia Ollama supera lo que se le mostró; se detuvo la descarga.")
                 if isinstance(total, int) and total > 0 and isinstance(hecho, int):
                     progreso(min(0.95, hecho / total),
                              f"Descargando… {int(100 * hecho / total)} % ({tamano_legible(hecho)} de {tamano_legible(total)})")
@@ -225,10 +225,10 @@ class ClienteOllama:
         except ErrorOllama:
             raise
         except Exception:
-            raise ErrorOllama("Se interrumpió la descarga. Si la agregas de nuevo, Ollama reanuda lo ya descargado.") from None
+            raise ErrorOllama("Se interrumpió la descarga. Si la agrega de nuevo, Ollama reanuda lo ya descargado.") from None
         finally:
             cerrar = getattr(respuesta, "close", None)
             if cerrar:
                 cerrar()
         if not exito and not cancelado():
-            raise ErrorOllama("Ollama terminó sin confirmar la descarga. Inténtalo de nuevo.")
+            raise ErrorOllama("Ollama terminó sin confirmar la descarga. Inténtelo de nuevo.")

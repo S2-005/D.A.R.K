@@ -141,6 +141,10 @@ class PuertoTTS(Protocol):
           * voz/tts.py:85-92  mide el stream de PCM de ReproductorPCM.
         Los motores que reproducen fuera del stream medible (MP3 por VLC, SAPI)
         devuelven 0.0: el detector entiende que no hay salida que cancelar.
+
+        Opcional, fuera del protocolo: `nivel_voz`, lo mismo sin el retardo del eco
+        (voz/reproductor.py, voz/tts.py, voz/tts_cadena.py). La figura del overlay lo prefiere;
+        si un motor no lo tiene, el Núcleo usa este.
         """
         ...
 

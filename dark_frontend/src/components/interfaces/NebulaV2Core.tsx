@@ -5,7 +5,7 @@ import {
   paletaV2De,
   type Punto3D,
 } from "@/lib/interfaces/nebulosav2";
-import { envolventeHabla, seguir } from "@/lib/voz/envolvente";
+import { envolventeHabla, nivelVoz, seguir } from "@/lib/voz/envolvente";
 
 const TOTAL_PUNTOS = 340;
 const RADIO_BASE = 135;
@@ -27,7 +27,6 @@ interface PuntoProyectado {
 export function NebulaV2Core({
   state,
   active,
-  level = 0,
   tumble = 0,
   construccion,
   specialist,
@@ -152,8 +151,12 @@ export function NebulaV2Core({
 
       const paleta = paletaV2De(state, specialist);
 
-      // Suavizado del nivel de voz para respiración orgánica
-      const vozObjetivo = active ? envolventeHabla(level) : 0;
+      // Respira con la voz real que manda el Núcleo; si no llega, con la envolvente
+      // sintética. Solo al hablar (antes pasaba `level` como si fuera el tiempo).
+      const vozObjetivo =
+        state === "speaking"
+          ? (nivelVoz(tiempoActual) ?? envolventeHabla(tiempoActual / 1000))
+          : 0;
       vozSuavizadaRef.current = seguir(vozSuavizadaRef.current, vozObjetivo, dt, 0.12);
       const voz = vozSuavizadaRef.current;
 
@@ -447,7 +450,7 @@ export function NebulaV2Core({
       observador?.disconnect();
       window.removeEventListener("resize", ajustarTamano);
     };
-  }, [state, active, level, tumble, specialist]);
+  }, [state, active, tumble, specialist]);
 
   const opacidadBloqueo =
     construccion !== undefined

@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Voz real en la figura — prototipo</title>
+<!--
+  Prototipo aislado: no importa nada de D.A.R.K. ni lo toca.
+
+  La figura es la de TesseractCore.tsx copiada tal cual (geometría 4D de
+  lib/teseracto/geometria.ts, estilo «speaking» de STATE_STYLE, halo de
+  styles.css). Lo único que cambia es QUÉ la mueve al hablar:
+
+    Hoy        envolventeHabla(t): sílabas inventadas con una semilla fija.
+    Voz real   el nivel de lo que suena, calculado como lo hace el Núcleo
+               (voz/reproductor.py: RMS por bloque de ~23 ms) y pasado por un
+               «puente» simulado con su frecuencia y su retardo.
+
+  Para oír la voz de D.A.R.K. hay que servirlo desde la raíz del repo
+  (el navegador no deja leer audio con file://):
+      python -m http.server 8000
+      http://localhost:8000/prototipos/voz-figura/
+  Sin servidor siguen funcionando «Cargar audio…» y «Micrófono».
+-->
+<style>
+  :root { --texto: rgba(210, 222, 233, 0.82); --tenue: rgba(210, 222, 233, 0.45); }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    color: var(--texto);
+    background: radial-gradient(ellipse at 50% 45%, #1a2433 0%, #0e131b 55%, #07090d 100%);
+  }
+  #escena { position: fixed; inset: 0 0 230px 0; display: grid; place-items: center; }
+  #marco { position: relative; width: min(52vh, 56vw); aspect-ratio: 1; }
+  #marco svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  /* ===== Copia literal de styles.css (.dark-tesseract y sus piezas) ===== */
+  .dark-tesseract {
+    overflow: visible;
+    color: var(--tesseract-color);
+    transform-box: fill-box;
+    transform-origin: center;
+    transform: scale(var(--tesseract-scale));
+    transition:
+      transform 650ms cubic-bezier(0.2, 0.75, 0.25, 1),
+      color 900ms ease-in-out,
+      filter 900ms ease-in-out;
+    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--tesseract-color) var(--tesseract-glow), transparent));
+  }
+  .dark-tesseract-orbit { fill: none; stroke: currentColor; stroke-width: 0.55; opacity: 0.12; stroke-dasharray: 1 7; }
+  .dark-tesseract-edge { stroke: currentColor; stroke-linecap: round; vector-effect: non-scaling-stroke; transition: stroke 400ms ease; }
+  .dark-tesseract-node { fill: currentColor; }
+  /* ===================================================================== */
+  /* En «voz real» el color lo lleva la voz cuadro a cuadro: sin transición
+     de 900 ms, que se comería las sílabas. El cambio de estado sigue suave
+     porque el color de base se interpola aquí, en JS. */
+  .dark-tesseract.vivo { transition: transform 650ms cubic-bezier(0.2, 0.75, 0.25, 1); }
+  .onda { fill: none; stroke: currentColor; vector-effect: non-scaling-stroke; }
+
+  #estado {
+    position: fixed; top: 4vh; left: 0; right: 0; text-align: center;
+    letter-spacing: 0.32em; font-size: 12px; color: var(--tenue); text-transform: uppercase;
+  }
+
+  /* Panel de control: abajo, discreto. */
+  #panel {
+    position: fixed; left: 50%; bottom: 18px; translate: -50% 0;
+    width: min(1100px, 94vw);
+    display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 14px 22px;
+    padding: 14px 18px; font-size: 12px; box-sizing: border-box;
+    background: rgba(10, 14, 20, 0.78); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px;
+    backdrop-filter: blur(6px);
+  }
+  #panel h3 { margin: 0 0 6px; font-size: 10px; letter-spacing: 0.22em; color: var(--tenue); font-weight: 500; }
+  .fila { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 6px; }
+  button, select, label.boton {
+    font: inherit; color: var(--texto); background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; padding: 5px 9px; cursor: pointer;
+  }
+  button:hover, label.boton:hover { background: rgba(255,255,255,0.1); }
+  button.activo { border-color: #9cbbe9; color: #e3edff; background: rgba(156,187,233,0.16); }
+  input[type=file] { display: none; }
+  input[type=range] { width: 110px; accent-color: #9cbbe9; }
+  .capa { display: flex; align-items: center; gap: 6px; cursor: pointer; margin-bottom: 2px; }
+  .capa small { color: var(--tenue); }
+  #medidor { width: 100%; height: 46px; display: block; background: rgba(255,255,255,0.025); border-radius: 4px; }
+  #nota { color: var(--tenue); font-size: 11px; line-height: 1.45; margin-top: 4px; min-height: 1.4em; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 12px; color: var(--tenue); font-size: 10px; margin-top: 3px; }
+  .leyenda i { display: inline-block; width: 10px; height: 2px; vertical-align: middle; margin-right: 4px; }
+</style>
+</head>
+<body>
+<div id="estado">escuchando</div>
+<div id="escena"><div id="marco"></div></div>
+
+<div id="panel">
+  <div>
+    <h3>VOZ</h3>
+    <div class="fila" id="muestras"></div>
+    <div class="fila">
+      <label class="boton">Cargar audio…<input id="archivo" type="file" accept="audio/*" /></label>
+      <button id="micro">Micrófono</button>
+      <button id="parar">■ Parar</button>
+    </div>
+    <h3 style="margin-top:8px">LO QUE «OYE» LA FIGURA</h3>
+    <canvas id="medidor" width="600" height="92"></canvas>
+    <div class="leyenda"><span><i style="background:#4b5d73"></i>bloque de 23 ms</span><span><i style="background:#9cbbe9"></i>lo que llega por el puente</span><span><i style="background:#ffd27a"></i>sílaba detectada</span></div>
+    <div id="nota"></div>
+  </div>
+
+  <div>
+    <h3>QUÉ LA MUEVE</h3>
+    <div class="fila">
+      <button id="modo-hoy">Hoy: sílabas simuladas</button>
+      <button id="modo-real" class="activo">Voz real</button>
+    </div>
+    <h3 style="margin-top:8px">CAPAS (VOZ REAL)</h3>
+    <label class="capa"><input type="checkbox" id="c-respira" checked /> Respira <small>crece y brilla con el volumen</small></label>
+    <label class="capa"><input type="checkbox" id="c-silabas" checked /> Sílabas <small>cada golpe de voz enciende el frente</small></label>
+    <label class="capa"><input type="checkbox" id="c-pausas" checked /> Pausas <small>en comas y puntos toma aire</small></label>
+    <label class="capa"><input type="checkbox" id="c-ondas" /> Ondas <small>los acentos fuertes irradian</small></label>
+    <div class="fila" style="margin-top:6px">Intensidad <input type="range" id="intensidad" min="0.4" max="1.8" step="0.05" value="1" /> <span id="v-int">1,00</span></div>
+  </div>
+
+  <div>
+    <h3>PUENTE NÚCLEO → INTERFAZ</h3>
+    <div class="fila">Mensajes/s
+      <select id="tasa"><option>15</option><option selected>30</option><option>60</option></select>
+      Retardo
+      <select id="retardo"><option value="0">0 ms</option><option value="40" selected>40 ms</option><option value="90">90 ms</option><option value="160">160 ms</option></select>
+    </div>
+    <h3 style="margin-top:8px">DIBUJO</h3>
+    <div class="fila">
+      <button id="fps18">18 fps (hoy)</button>
+      <button id="fpsPantalla" class="activo">A la pantalla</button>
+    </div>
+    <div style="color:var(--tenue);font-size:11px;line-height:1.45;margin-top:6px">
+      El retardo imita lo que tarda el nivel en salir del reproductor, cruzar el
+      WebSocket y pintarse. Por encima de ~90 ms la figura empieza a ir detrás de la voz.
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Geometría: copia de lib/teseracto/geometria.ts
+// ---------------------------------------------------------------------------
+const VERTICES = Array.from({ length: 16 }, (_, i) => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
+const ARISTAS = VERTICES.flatMap((v, i) => [1, 2, 4, 8].filter((b) => !(i & b)).map((b) => [i, i | b]));
+const DISTANCIA_W = 3.1, DISTANCIA_Z = 3.6, PROFUNDIDAD_MAXIMA = 2.0, NORMALIZACION = 4.144;
+function rotar4d([x, y, z, w], a, b) {
+  const r = (p, q, ang) => { const c = Math.cos(ang), s = Math.sin(ang); return [p * c - q * s, p * s + q * c]; };
+  [x, w] = r(x, w, a); [y, z] = r(y, z, b); [x, z] = r(x, z, a * 0.71); [y, w] = r(y, w, b * 0.63);
+  return [x, y, z, w];
+}
+function proyectarUnidad(p, plano, prof) {
+  const [x, y, z, w] = rotar4d(p, plano, prof);
+  const p4 = 1 / (DISTANCIA_W - w), x3 = x * p4, y3 = y * p4, z3 = z * p4, p3 = 1 / (DISTANCIA_Z - z3);
+  return { x: x3 * p3 * NORMALIZACION, y: y3 * p3 * NORMALIZACION, profundidad: w };
+}
+function cerca(prof) {
+  const w = Math.max(-PROFUNDIDAD_MAXIMA, Math.min(PROFUNDIDAD_MAXIMA, prof));
+  return (w / PROFUNDIDAD_MAXIMA + 1) / 2;
+}
+
+// ---------------------------------------------------------------------------
+// «Hoy»: copia de lib/voz/envolvente.ts
+// ---------------------------------------------------------------------------
+function mulberry32(s) { let a = s >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const azar = mulberry32(0x5eed1a); const tramos = []; let finTotal = 0, tocaHabla = true;
+function nuevoTramo() {
+  const ini = finTotal; let tr;
+  if (tocaHabla) { const d = 0.7 + azar() * 1.6; tr = { ini, fin: ini + d, habla: true, amp: 0.8 + azar() * 0.2, sil: 3 + Math.floor(azar() * 5), fase: azar() * Math.PI * 2 }; }
+  else { const d = azar() < 0.18 ? 1.1 + azar() * 0.8 : 0.25 + azar() * 0.7; tr = { ini, fin: ini + d, habla: false, amp: 0, sil: 0, fase: 0 }; }
+  finTotal = tr.fin; tocaHabla = !tocaHabla; tramos.push(tr); return tr;
+}
+const suave = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function envolventeHabla(t) {
+  if (!Number.isFinite(t) || t < 0) return 0;
+  while (finTotal <= t) nuevoTramo();
+  let lo = 0, hi = tramos.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (tramos[m].ini <= t) lo = m; else hi = m - 1; }
+  const tr = tramos[lo]; if (!tr.habla || t >= tr.fin) return 0;
+  const d = (t - tr.ini) / (tr.fin - tr.ini);
+  return Math.min(1, Math.max(0, suave(0, 0.1, d) * (1 - suave(0.82, 1, d)) * (0.6 + 0.4 * (0.5 + 0.5 * Math.sin(d * Math.PI * tr.sil + tr.fase))) * tr.amp));
+}
+function seguir(actual, objetivo, dt, subida = 0.09, bajada = 0.28) {
+  const tau = objetivo > actual ? subida : bajada;
+  return actual + (objetivo - actual) * (1 - Math.exp(-dt / tau));
+}
+
+// ---------------------------------------------------------------------------
+// Estilos de estado (STATE_STYLE): solo los dos que se ven aquí.
+// ---------------------------------------------------------------------------
+const ESTILO = {
+  listening: { color: "#75c9dc", scale: 1, speed: 0.48, tilt: 0.45, glow: 38 },
+  speaking: { color: "#9cbbe9", scale: 1.18, speed: 0.34, tilt: 0.32, glow: 46 },
+};
+const RADIO = 84;
+const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
+const mezcla = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const css = (c) => `rgb(${c.map((v) => Math.round(v)).join(",")})`;
+const BLANCO = [255, 255, 255];
+
+// ---------------------------------------------------------------------------
+// SVG de la figura
+// ---------------------------------------------------------------------------
+const NS = "http://www.w3.org/2000/svg";
+const svg = document.createElementNS(NS, "svg");
+svg.setAttribute("viewBox", "0 0 240 240");
+svg.setAttribute("class", "dark-tesseract vivo");
+const orbita = document.createElementNS(NS, "circle");
+orbita.setAttribute("class", "dark-tesseract-orbit"); orbita.setAttribute("cx", 120); orbita.setAttribute("cy", 120); orbita.setAttribute("r", 87);
+svg.appendChild(orbita);
+const capaOndas = document.createElementNS(NS, "g"); svg.appendChild(capaOndas);
+const lineas = ARISTAS.map(() => { const l = document.createElementNS(NS, "line"); l.setAttribute("class", "dark-tesseract-edge"); svg.appendChild(l); return l; });
+const nodos = VERTICES.map(() => { const c = document.createElementNS(NS, "circle"); c.setAttribute("class", "dark-tesseract-node"); svg.appendChild(c); return c; });
+document.getElementById("marco").appendChild(svg);
+
+// ---------------------------------------------------------------------------
+// Audio
+// ---------------------------------------------------------------------------
+const BLOQUE_S = 1024 / 44100; // ~23 ms, el bloque del reproductor del Núcleo
+let ctx = null;
+let fuente = null;           // AudioBufferSourceNode en curso
+let inicio = 0;              // ctx.currentTime en que empezó
+let niveles = null;          // nivel por bloque, ya en 0..1
+let micro = null;            // { stream, analizador, buf }
+let hablando = false;
+let finHabla = -1e9;
+
+function audio() { if (!ctx) ctx = new AudioContext(); if (ctx.state === "suspended") ctx.resume(); return ctx; }
+
+/** RMS de un bloque llevado a 0..1 en decibelios (-42..-8 dBFS). Medido en las tres
+ *  muestras Piper: mediana -20 dBFS (0,65), percentil 90 -12 (0,88), pico -6,5. */
+function aNivel(rms) {
+  if (rms <= 1e-6) return 0;
+  const db = 20 * Math.log10(rms);
+  return Math.min(1, Math.max(0, (db + 42) / 34));
+}
+
+function nivelesDe(buffer) {
+  const datos = buffer.getChannelData(0);
+  const n = Math.max(1, Math.round(BLOQUE_S * buffer.sampleRate));
+  const out = new Float32Array(Math.ceil(datos.length / n));
+  for (let b = 0; b < out.length; b++) {
+    let s = 0, k = 0;
+    for (let i = b * n; i < Math.min(datos.length, (b + 1) * n); i++, k++) s += datos[i] * datos[i];
+    out[b] = aNivel(Math.sqrt(s / Math.max(1, k)));
+  }
+  return out;
+}
+
+function parar() {
+  if (fuente) { try { fuente.onended = null; fuente.stop(); } catch (e) {} fuente = null; }
+  if (micro) { micro.stream.getTracks().forEach((t) => t.stop()); micro = null; document.getElementById("micro").classList.remove("activo"); }
+  niveles = null;
+  if (hablando) { hablando = false; finHabla = performance.now(); }
+}
+
+function reproducir(buffer, nombre) {
+  parar();
+  const c = audio();
+  niveles = nivelesDe(buffer);
+  fuente = c.createBufferSource();
+  fuente.buffer = buffer;
+  fuente.connect(c.destination);
+  fuente.onended = () => { fuente = null; niveles = null; hablando = false; finHabla = performance.now(); };
+  inicio = c.currentTime + 0.05;
+  fuente.start(inicio);
+  hablando = true;
+  nota(`Sonando: ${nombre} (${buffer.duration.toFixed(1).replace(".", ",")} s)`);
+}
+
+const MUESTRAS = [
+  ["es_ES-davefx-medium", "davefx"],
+  ["es_ES-sharvard-medium", "sharvard"],
+  ["es_ES-carlfm-x_low", "carlfm"],
+];
+const cacheMuestras = {};
+const contMuestras = document.getElementById("muestras");
+for (const [archivo, etiqueta] of MUESTRAS) {
+  const b = document.createElement("button");
+  b.textContent = `▶ ${etiqueta}`;
+  b.title = `Muestra de voz Piper de D.A.R.K. (${archivo}.wav)`;
+  b.onclick = async () => {
+    try {
+      const c = audio();
+      if (!cacheMuestras[archivo]) {
+        const r = await fetch(`../../dark_python/voz/muestras/${archivo}.wav`);
+        if (!r.ok) throw new Error(String(r.status));
+        cacheMuestras[archivo] = await c.decodeAudioData(await r.arrayBuffer());
+      }
+      reproducir(cacheMuestras[archivo], etiqueta);
+    } catch (e) {
+      nota("No pude leer la muestra: sirva el repo con «python -m http.server 8000» y abra http://localhost:8000/prototipos/voz-figura/ (o use «Cargar audio…»).");
+    }
+  };
+  contMuestras.appendChild(b);
+}
+document.getElementById("archivo").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { reproducir(await audio().decodeAudioData(await f.arrayBuffer()), f.name); }
+  catch (err) { nota("Ese archivo no se pudo decodificar como audio."); }
+  e.target.value = "";
+};
+document.getElementById("micro").onclick = async () => {
+  if (micro) { parar(); return; }
+  try {
+    const c = audio();
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true } });
+    parar();
+    const analizador = c.createAnalyser(); analizador.fftSize = 1024;
+    c.createMediaStreamSource(stream).connect(analizador);
+    micro = { stream, analizador, buf: new Float32Array(analizador.fftSize) };
+    hablando = true;
+    document.getElementById("micro").classList.add("activo");
+    nota("Micrófono: hable usted y la figura reacciona como si fuera la voz de D.A.R.K.");
+  } catch (e) { nota("No hay permiso para el micrófono."); }
+};
+document.getElementById("parar").onclick = parar;
+
+/** El nivel del bloque que está sonando ahora (lo que el Núcleo sabe). */
+function nivelAhora() {
+  if (micro) {
+    micro.analizador.getFloatTimeDomainData(micro.buf);
+    let s = 0; for (const v of micro.buf) s += v * v;
+    return aNivel(Math.sqrt(s / micro.buf.length));
+  }
+  if (!niveles || !ctx) return 0;
+  const t = ctx.currentTime - inicio;
+  if (t < 0) return 0;
+  const i = Math.floor(t / BLOQUE_S);
+  return i < niveles.length ? niveles[i] : 0;
+}
+
+// ---------------------------------------------------------------------------
+// El puente simulado: muestrea a N mensajes/s y entrega con retardo.
+// ---------------------------------------------------------------------------
+const cola = [];             // [{ llega, nivel }]
+let ultimoEnvio = 0;
+let nivelPuente = 0;
+function puente(ahora) {
+  const tasa = +document.getElementById("tasa").value;
+  const retardo = +document.getElementById("retardo").value;
+  if (ahora - ultimoEnvio >= 1000 / tasa) {
+    ultimoEnvio = ahora;
+    cola.push({ llega: ahora + retardo, nivel: nivelAhora() });
+  }
+  while (cola.length && cola[0].llega <= ahora) nivelPuente = cola.shift().nivel;
+  return nivelPuente;
+}
+
+// ---------------------------------------------------------------------------
+// Controles
+// ---------------------------------------------------------------------------
+let modo = "real";
+let fps = 0; // 0 = a la pantalla
+const sel = (a, b, on) => { document.getElementById(a).classList.toggle("activo", on); document.getElementById(b).classList.toggle("activo", !on); };
+document.getElementById("modo-hoy").onclick = () => { modo = "hoy"; sel("modo-hoy", "modo-real", true); svg.classList.remove("vivo"); };
+document.getElementById("modo-real").onclick = () => { modo = "real"; sel("modo-hoy", "modo-real", false); svg.classList.add("vivo"); };
+document.getElementById("fps18").onclick = () => { fps = 18; sel("fps18", "fpsPantalla", true); };
+document.getElementById("fpsPantalla").onclick = () => { fps = 0; sel("fps18", "fpsPantalla", false); };
+const capa = (id) => document.getElementById(id).checked;
+const intensidad = document.getElementById("intensidad");
+intensidad.oninput = () => { document.getElementById("v-int").textContent = (+intensidad.value).toFixed(2).replace(".", ","); };
+function nota(t) { document.getElementById("nota").textContent = t; }
+
+// ---------------------------------------------------------------------------
+// Bucle
+// ---------------------------------------------------------------------------
+const giro = { plano: 0, profundidad: 0 };
+let estadoVisible = "listening";
+let mezclaEstado = 0;         // 0 = listening, 1 = speaking (interpolado)
+let voz = 0;                  // envolvente (respira)
+let lento = 0;                // media lenta, para detectar golpes
+let pulso = 0;                // sílaba: salta a 1 y se apaga
+let enPausa = 0;              // 0..1, cuánto «toma aire»
+let silencioDesde = 0;
+const ondas = [];             // { nace }
+const historia = [];          // para el medidor: { bloque, puente, golpe }
+let last = 0;
+
+function tick(now) {
+  requestAnimationFrame(tick);
+  const llega = puente(now);           // el puente corre siempre, se pinte o no
+  if (fps && now - last < 1000 / fps) return;
+  const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+  last = now;
+
+  // Estado: speaking mientras suena y 400 ms después (como el Núcleo, que
+  // vuelve a escuchar al acabar la frase).
+  const objetivoEstado = hablando || now - finHabla < 400 ? "speaking" : "listening";
+  if (objetivoEstado !== estadoVisible) {
+    estadoVisible = objetivoEstado;
+    document.getElementById("estado").textContent = estadoVisible === "speaking" ? "hablando" : "escuchando";
+  }
+  mezclaEstado = seguir(mezclaEstado, estadoVisible === "speaking" ? 1 : 0, dt, 0.35, 0.5);
+  const A = ESTILO.listening, B = ESTILO.speaking, m = mezclaEstado;
+  const speed = A.speed + (B.speed - A.speed) * m;
+  const tilt = A.tilt + (B.tilt - A.tilt) * m;
+
+  // --- Lo que mueve la figura ---
+  const k = +intensidad.value;
+  const bloque = nivelAhora();
+  let golpe = false;
+  if (modo === "hoy") {
+    const objetivo = estadoVisible === "speaking" ? envolventeHabla(now / 1000) : 0;
+    voz = seguir(voz, objetivo, dt);
+    pulso = 0; enPausa = 0;
+  } else {
+    const nivel = estadoVisible === "speaking" ? llega : 0;
+    voz = capa("c-respira") ? seguir(voz, nivel, dt, 0.05, 0.2) : seguir(voz, 0, dt);
+    // Golpe de voz: el nivel sube claramente por encima de su media lenta.
+    lento = seguir(lento, nivel, dt, 0.25, 0.25);
+    if (capa("c-silabas") && nivel - lento > 0.11 && pulso < 0.45) { pulso = 1; golpe = true; }
+    pulso *= Math.exp(-dt / 0.13);
+    if (!capa("c-silabas")) pulso = 0;
+    // Pausa: más de 160 ms casi en silencio mientras habla = coma o punto.
+    if (nivel > 0.12) silencioDesde = now;
+    const pausa = capa("c-pausas") && estadoVisible === "speaking" && hablando && now - silencioDesde > 160;
+    enPausa = seguir(enPausa, pausa ? 1 : 0, dt, 0.22, 0.12);
+    if (capa("c-ondas") && golpe && nivel > 0.62) {
+      ondas.push({ nace: now });
+      if (ondas.length > 4) ondas.shift();
+    }
+  }
+  historia.push({ bloque, puente: llega, golpe });
+  if (historia.length > 300) historia.shift();
+
+  // Giro: en la pausa frena (toma aire); al volver a hablar retoma.
+  const frenoPausa = 1 - 0.55 * enPausa;
+  giro.plano += dt * speed * frenoPausa;
+  giro.profundidad += dt * speed * tilt * frenoPausa;
+
+  const v = Math.min(1.6, voz * k), p = pulso * k;
+  const radio = RADIO * (1 + 0.09 * v + 0.025 * p - 0.03 * enPausa);
+  const pts = VERTICES.map((vx) => {
+    const q = proyectarUnidad(vx, giro.plano, giro.profundidad + 0.4);
+    return { x: 120 + q.x * radio, y: 120 + q.y * radio, profundidad: q.profundidad };
+  });
+
+  const base = mezcla(hex(A.color), hex(B.color), m);
+  const color = mezcla(base, BLANCO, Math.min(0.55, v * 0.3 + p * 0.18));
+  const glow = (A.glow + (B.glow - A.glow) * m) + v * 8 + p * 6 - enPausa * 10;
+  const escala = A.scale + (B.scale - A.scale) * m;
+  svg.style.setProperty("--tesseract-color", css(color));
+  svg.style.setProperty("--tesseract-glow", `${Math.max(10, Math.round(glow))}%`);
+  svg.style.setProperty("--tesseract-scale", escala);
+
+  ARISTAS.forEach(([a, b], i) => {
+    const P = pts[a], Q = pts[b], t = cerca((P.profundidad + Q.profundidad) / 2);
+    // La sílaba enciende sobre todo el frente (lo cercano): la figura «articula».
+    const frente = Math.max(0, (t - 0.45) / 0.55);
+    const l = lineas[i];
+    l.setAttribute("x1", P.x); l.setAttribute("y1", P.y); l.setAttribute("x2", Q.x); l.setAttribute("y2", Q.y);
+    l.style.opacity = Math.min(1, (0.28 + 0.72 * t) * (1 + 0.35 * v + 0.6 * p * frente) * (1 - 0.18 * enPausa));
+    l.style.strokeWidth = (0.75 + 0.7 * t) * (1 + 0.6 * v + 0.7 * p * frente);
+  });
+  pts.forEach((P, i) => {
+    const t = cerca(P.profundidad), frente = Math.max(0, (t - 0.45) / 0.55);
+    nodos[i].setAttribute("cx", P.x); nodos[i].setAttribute("cy", P.y);
+    nodos[i].setAttribute("r", (1.25 + 0.55 * t) * (1 + 0.3 * v + 0.9 * p * frente));
+    nodos[i].style.opacity = Math.min(1, (0.4 + 0.55 * t) * (1 + 0.3 * v + 0.5 * p * frente));
+  });
+  orbita.style.opacity = 0.12 + 0.1 * v - 0.05 * enPausa;
+
+  // Ondas: anillos que salen de la órbita y se desvanecen en 900 ms.
+  for (let i = ondas.length - 1; i >= 0; i--) if (now - ondas[i].nace >= 900) ondas.splice(i, 1);
+  while (capaOndas.childNodes.length < ondas.length) {
+    const c = document.createElementNS(NS, "circle"); c.setAttribute("class", "onda");
+    c.setAttribute("cx", 120); c.setAttribute("cy", 120); capaOndas.appendChild(c);
+  }
+  while (capaOndas.childNodes.length > ondas.length) capaOndas.lastChild.remove();
+  ondas.forEach((o, i) => {
+    const e = (now - o.nace) / 900, c = capaOndas.childNodes[i];
+    c.setAttribute("r", 87 + 46 * (1 - Math.pow(1 - e, 2.2)));
+    c.style.opacity = 0.32 * (1 - e) * Math.min(1, k);
+    c.style.strokeWidth = 1.2 * (1 - e) + 0.2;
+  });
+
+  pintarMedidor();
+}
+
+const lienzo = document.getElementById("medidor"), g = lienzo.getContext("2d");
+function pintarMedidor() {
+  const W = lienzo.width, H = lienzo.height;
+  g.clearRect(0, 0, W, H);
+  const paso = W / 300;
+  historia.forEach((h, i) => {
+    const x = i * paso;
+    g.fillStyle = "#4b5d73"; g.fillRect(x, H - h.bloque * H, Math.max(1, paso - 0.5), h.bloque * H);
+    if (h.golpe) { g.fillStyle = "#ffd27a"; g.fillRect(x, 0, Math.max(1.5, paso), 6); }
+  });
+  g.strokeStyle = "#9cbbe9"; g.lineWidth = 1.6; g.beginPath();
+  historia.forEach((h, i) => { const x = i * paso, y = H - h.puente * H; if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+  g.stroke();
+}
+
+nota("Pulse una muestra para oír a D.A.R.K. Compare «Hoy» y «Voz real» con la misma frase.");
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

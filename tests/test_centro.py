@@ -321,6 +321,13 @@ class TestDirector(Base):
         self.assertEqual(ids, ["resumen", "bib:voces"])
         self.assertTrue(self.d.secciones()[0]["aviso"])  # hay pendientes
 
+    def test_el_estado_lleva_a_la_seccion_real_que_lo_arregla(self):
+        self.capacidades["items"] = [{"id": "a", "seccion": "voz_salida"}, {"id": "b", "seccion": "inteligencia"},
+                                     {"id": "c", "seccion": ""}]
+        items = self.d.datos()["capacidades"]["items"]
+        self.assertEqual([i["seccion"] for i in items], ["bib:voces", "", ""])  # sin biblioteca de modelos no hay a dónde ir
+        self.assertEqual(self.capacidades["items"][0]["seccion"], "voz_salida")  # no toca el registro
+
     def test_sin_bibliotecas_solo_hay_resumen(self):
         d = DirectorCentro(self.prefs, self.estado, capacidades=lambda: None)
         self.assertEqual([s["id"] for s in d.secciones()], ["resumen"])
@@ -350,6 +357,8 @@ class TestDirector(Base):
         self.assertFalse(self.d.operar("paso", {"accion": "siguiente"})["ok"])  # hay que elegir ruta
         self.d.operar("ruta_elegir", {"ruta": "rapida"})
         self.d.operar("paso", {"accion": "siguiente"})  # ruta
+        self.assertEqual(self.d.datos()["seccion"], "bib:voces")
+        self.d.operar("paso", {"accion": "siguiente"})  # la voz
         self.assertEqual(self.d.datos()["primerArranque"]["paso"], "prueba")
         self.d.operar("paso", {"accion": "siguiente"})  # prueba
         self.assertEqual(self.d.datos()["primerArranque"]["paso"], "resumen")
@@ -452,6 +461,24 @@ class TestDirector(Base):
         hilos = [threading.Thread(target=leer) for _ in range(4)]
         [h.start() for h in hilos]; [h.join() for h in hilos]
         self.assertEqual(errores, [])
+
+    def test_el_aviso_no_se_queda_pegado_al_cambiar_de_seccion(self):
+        self.d.operar("operacion_que_no_existe")
+        self.assertTrue(self.d.datos()["aviso"]["error"])
+        self.assertTrue(self.d.datos()["aviso"])  # un repintado no lo borra
+        self.assertIsNone(self.d.datos("resumen")["aviso"])  # abrir una sección, sí
+
+    def test_un_fallo_al_guardar_se_dice_y_no_deja_el_cambio_a_medias(self):
+        from unittest import mock
+        from centro.privacidad import SeccionPrivacidad
+        self.d._extra.append(SeccionPrivacidad(self.prefs, lambda: None, lambda: None))
+        with mock.patch.object(prefs_mod.os, "replace", side_effect=PermissionError("c:\secreto")):
+            r = self.d.operar("privacidad_busqueda", {"activa": False})
+        self.assertFalse(r["ok"])
+        aviso = self.d.datos()["aviso"]
+        self.assertTrue(aviso["error"])
+        self.assertNotIn("secreto", aviso["mensaje"])
+        self.assertTrue(self.prefs.obtener("ajustes.busquedaWeb"))  # lo que se ve es lo que hay en disco
 
 
 if __name__ == "__main__":

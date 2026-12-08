@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Overlay conectado — prototipo</title>
+<!--
+  Prototipo aislado: no importa nada de D.A.R.K. ni lo toca.
+
+  El overlay con el lenguaje visual del instalador y del primer arranque:
+    · un solo cian (#8fdcf2); el estado se lee en la energía, y solo el bloqueo es rojo;
+    · luz aditiva (canvas en modo «lighter»): halo que ilumina el espacio, chispas en
+      los vértices y destellos donde llega la energía;
+    · las piezas nacen del teseracto: las aristas de un vértice interior se desenlazan
+      y lo dejan flotando; luego ese punto sale de la figura hasta su sitio, y a su
+      lado aparece el texto y, debajo del texto, la etiqueta con la información.
+      Al terminar, el punto vuelve a su sitio en la figura y sus aristas se reenlazan;
+    · los rótulos y textos se descifran letra a letra.
+
+  Guion (~22 s, se repite): reposo → escucha → usted pide → pensando → actuando →
+  hablando → resultados → reposo. «Bloqueo» lo pasa todo a rojo y recoge los puntos.
+-->
+<style>
+  :root {
+    --cian: #8fdcf2; --texto: rgba(214, 226, 236, 0.88); --tenue: rgba(169, 190, 206, 0.6);
+    --rojo: #ff6b6b; --acento: var(--cian);
+  }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    font-family: "Segoe UI", system-ui, sans-serif; color: var(--texto);
+    background: radial-gradient(ellipse at 50% 40%, #061019 0%, #020509 60%, #000 100%);
+  }
+  body.bloqueo { --acento: var(--rojo); }
+  canvas#luz { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  .mono { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+
+  #rotulo { position: fixed; top: 7vh; left: 0; right: 0; text-align: center; pointer-events: none; }
+  #rotulo .marca { font-size: 30px; letter-spacing: 0.5em; color: rgba(214,226,236,0.55); margin-left: 0.5em; }
+  #rotulo .estado { margin-top: 8px; font-size: 11px; letter-spacing: 0.32em; color: var(--acento); }
+
+  .pieza { position: fixed; opacity: 0; transition: opacity 450ms ease; }
+  .pieza.viva { opacity: 1; }
+  .chaflan {
+    --c: 9px;
+    clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
+  }
+  .barrido { position: absolute; left: 0; right: 0; height: 2px; top: 0; pointer-events: none;
+    background: linear-gradient(90deg, transparent, var(--acento), transparent); box-shadow: 0 0 18px var(--acento); opacity: 0; }
+  .encendiendo > .barrido { animation: barrer 700ms ease-out; }
+  @keyframes barrer { 0% { top: 0; opacity: 0 } 10% { opacity: 1 } 90% { opacity: 1 } 100% { top: 100%; opacity: 0 } }
+
+  #intencion { left: 50%; top: calc(50% + 175px); translate: -50% 0; font-size: 11px; letter-spacing: 0.28em;
+    color: var(--acento); text-transform: uppercase; white-space: nowrap; }
+  #dicho { left: 50%; top: calc(50% + 205px); translate: -50% 0; width: min(620px, 80vw); text-align: center;
+    font-size: 17px; line-height: 1.55; color: rgba(232,240,246,0.92); text-shadow: 0 0 18px rgba(143,220,242,0.18); }
+
+  #entrada { left: 50%; bottom: 6vh; translate: -50% 0; width: min(560px, 70vw); padding: 13px 18px;
+    background: rgba(8, 20, 30, 0.72); border: 1px solid rgba(143,220,242,0.22); font-size: 14px; color: var(--texto); }
+  #entrada .cursor { display: inline-block; width: 7px; height: 15px; vertical-align: -2px; margin-left: 2px; background: var(--acento); animation: parpadeo 1s steps(1) infinite; }
+  #entrada .vacio { color: var(--tenue); }
+  @keyframes parpadeo { 50% { opacity: 0 } }
+
+  /* Un nodo: el punto lo pinta el canvas; aquí va el texto a su lado y la etiqueta debajo. */
+  .nodo { position: fixed; left: 0; top: 0; pointer-events: auto; cursor: default; }
+  .nodo.izq { text-align: right; }
+  .nodo .nombre { font-size: 12px; letter-spacing: 0.2em; color: #eaf6fb; white-space: nowrap; line-height: 20px; min-height: 20px; }
+  .nodo .nombre small { color: var(--acento); letter-spacing: 0.2em; margin-left: 10px; font-size: 11px; }
+  .nodo .etiqueta { position: relative; margin-top: 8px; display: inline-block; min-width: 210px; padding: 10px 14px 11px;
+    text-align: left; background: linear-gradient(160deg, rgba(14,34,48,0.8), rgba(5,14,22,0.8));
+    border: 1px solid rgba(143,220,242,0.26); opacity: 0; transition: opacity 400ms ease, border-color 200ms; }
+  .nodo .etiqueta.viva { opacity: 1; }
+  .nodo:hover .etiqueta { border-color: rgba(143,220,242,0.6); }
+  .nodo .val { font-size: 18px; color: #eaf4fa; min-height: 1.2em; }
+  .nodo .sub { margin-top: 3px; font-size: 12px; color: var(--tenue); min-height: 1.2em; }
+
+  #panel { position: fixed; bottom: 16px; left: 16px; padding: 12px 14px; font-size: 12px; z-index: 9;
+    background: rgba(6, 12, 18, 0.82); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; width: 260px; }
+  #panel label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; color: var(--tenue); }
+  #panel select, #panel button { font: inherit; color: var(--texto); background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; padding: 4px 7px; }
+  #panel button { cursor: pointer; width: 100%; margin-top: 4px; }
+  #panel button:hover { background: rgba(255,255,255,0.1); }
+  #escena-actual { margin-top: 8px; color: rgba(169,190,206,0.45); font-size: 11px; }
+</style>
+</head>
+<body>
+<canvas id="luz"></canvas>
+
+<div id="rotulo">
+  <div class="marca mono">D.A.R.K.</div>
+  <div class="estado mono" id="estado">EN REPOSO</div>
+</div>
+
+<div class="pieza mono" id="intencion"></div>
+<div class="pieza" id="dicho"></div>
+
+<!-- Nodos que salen del teseracto. data-x/data-y: destino del punto en radios del núcleo. -->
+<div class="pieza nodo izq" id="esp-investigacion" data-x="-2.3" data-y="-0.55">
+  <div class="nombre mono" data-t="INVESTIGACIÓN"></div>
+  <div class="etiqueta chaflan"><div class="barrido"></div><div class="sub" data-t="Buscando vuelos · 3 fuentes"></div></div>
+</div>
+<div class="pieza nodo" id="t0" data-x="2.35" data-y="-1.05">
+  <div class="nombre mono" data-t="VUELO 1"></div>
+  <div class="etiqueta chaflan"><div class="barrido"></div><div class="val" data-t="07:40 · 89 €"></div><div class="sub" data-t="Iberia Express · directo"></div></div>
+</div>
+<div class="pieza nodo" id="t1" data-x="2.6" data-y="-0.05">
+  <div class="nombre mono" data-t="VUELO 2"></div>
+  <div class="etiqueta chaflan"><div class="barrido"></div><div class="val" data-t="11:15 · 104 €"></div><div class="sub" data-t="Vueling · directo"></div></div>
+</div>
+<div class="pieza nodo" id="t2" data-x="2.35" data-y="0.95">
+  <div class="nombre mono" data-t="VUELO 3"></div>
+  <div class="etiqueta chaflan"><div class="barrido"></div><div class="val" data-t="18:50 · 76 €"></div><div class="sub" data-t="Ryanair · directo · el más barato"></div></div>
+</div>
+
+<div class="pieza chaflan" id="entrada"><div class="barrido"></div><span id="escrito" class="vacio">Escriba o hable…</span><span class="cursor"></span></div>
+
+<div id="panel" class="mono">
+  <label>Escena
+    <select id="saltar">
+      <option value="0">reposo</option><option value="1">escucha</option><option value="2">usted pide</option>
+      <option value="3">pensando</option><option value="4">actuando</option><option value="5">hablando</option>
+      <option value="6">resultados</option><option value="7">vuelta al reposo</option>
+    </select>
+  </label>
+  <label>Energía al pensar
+    <select id="energia"><option value="paquetes">paquetes por las aristas</option><option value="ola">ola de encendido</option></select>
+  </label>
+  <label>Lado del texto
+    <select id="lado"><option value="lado">al lado del punto</option><option value="debajo">debajo del punto</option></select>
+  </label>
+  <label>Velocidad <select id="vel"><option value="1">1×</option><option value="0.5">0,5×</option><option value="2">2×</option></select></label>
+  <label>Repetir el guion <input type="checkbox" id="bucle" checked /></label>
+  <button id="reiniciar">↺ Desde el principio</button>
+  <button id="bloquear">Bloqueo</button>
+  <div id="escena-actual">reposo</div>
+</div>
+
+<script>
+"use strict";
+const CIAN = [143, 220, 242], BLANCO = [255, 255, 255], ROJO = [255, 107, 107];
+const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${Math.max(0, Math.min(1, a))})`;
+const mezcla = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const $ = (id) => document.getElementById(id);
+const seguir = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau));
+const suave = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+
+// ---------------------------------------------------------------------------
+// Teseracto (la misma geometría que lib/teseracto/geometria.ts)
+// ---------------------------------------------------------------------------
+const VERT = Array.from({ length: 16 }, (_, i) => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1, i & 8 ? 1 : -1]);
+const ARIST = VERT.flatMap((v, i) => [1, 2, 4, 8].filter((b) => !(i & b)).map((b) => [i, i | b]));
+const VECINOS = VERT.map((_, i) => ARIST.filter(([a, b]) => a === i || b === i).map(([a, b]) => (a === i ? b : a)));
+function proyectar([x, y, z, w], a, b) {
+  const r = (p, q, g) => [p * Math.cos(g) - q * Math.sin(g), p * Math.sin(g) + q * Math.cos(g)];
+  [x, w] = r(x, w, a); [y, z] = r(y, z, b); [x, z] = r(x, z, a * 0.71); [y, w] = r(y, w, b * 0.63);
+  const p4 = 1 / (3.1 - w), p3 = 1 / (3.6 - z * p4);
+  return { x: x * p4 * p3 * 4.144, y: y * p4 * p3 * 4.144, p: (Math.max(-2, Math.min(2, w)) / 2 + 1) / 2 };
+}
+const ORDEN_OLA = VERT.map((v) => (v[0] + v[1] + v[2] + v[3] + 4) / 8);
+
+// ---------------------------------------------------------------------------
+// Estado
+// ---------------------------------------------------------------------------
+const lienzo = $("luz"), ctx = lienzo.getContext("2d");
+let W = 0, H = 0;
+function ajustar() {
+  const dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
+  lienzo.width = W * dpr; lienzo.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+addEventListener("resize", ajustar);
+function nucleo() { return { x: W / 2, y: H / 2 - 20, R: Math.min(W, H) * 0.13 }; }
+
+const E = {
+  estado: "reposo", halo: 0.05, haloObj: 0.05, velGiro: 0.1, velObj: 0.1, latido: -1e9,
+  energia: new Float32Array(16).fill(0.15), energiaObj: new Float32Array(16).fill(0.15),
+  flash: new Float32Array(16).fill(-1e9),
+  enlace: new Float32Array(16).fill(1), enlaceObj: new Float32Array(16).fill(1),
+  voz: 0, vozObj: 0, pulsoVoz: 0, ondas: [], rojo: 0,
+};
+let giroA = 0.35, giroB = 0.2, ultimosP = null;
+const paquetesFigura = [];
+
+// Cada nodo se ata a un vértice mientras está fuera.
+// fase: dentro → desenlace (aristas se sueltan) → saliendo → fuera → volviendo → dentro
+const NODOS = {};
+for (const el of document.querySelectorAll(".nodo")) {
+  NODOS[el.id] = { el, v: -1, fase: "dentro", t0: 0, pos: null, hover: 0, rastro: [] };
+  el.addEventListener("mouseenter", () => (NODOS[el.id].hover = 1));
+  el.addEventListener("mouseleave", () => (NODOS[el.id].hover = 0));
+}
+const DUR_DESENLACE = 550, DUR_VIAJE = 950;
+
+function destinoDe(nodo) {
+  const n = nucleo();
+  return { x: n.x + +nodo.el.dataset.x * n.R, y: n.y + +nodo.el.dataset.y * n.R };
+}
+
+// ---------------------------------------------------------------------------
+// Texto que se descifra (como el instalador)
+// ---------------------------------------------------------------------------
+const SIGNOS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>#*+=";
+const descifrando = new Map();
+function descifrar(el, texto, dur = 700) {
+  const id = Symbol(); descifrando.set(el, id);
+  const t0 = performance.now();
+  return new Promise((listo) => {
+    const paso = () => {
+      if (descifrando.get(el) !== id) return listo();
+      const k = Math.min(1, (performance.now() - t0) / (dur * escala()));
+      const fijas = Math.floor(texto.length * k);
+      let s = texto.slice(0, fijas);
+      for (let i = fijas; i < Math.min(texto.length, fijas + 6); i++) s += texto[i] === " " ? " " : SIGNOS[(Math.random() * SIGNOS.length) | 0];
+      el.textContent = s;
+      if (k < 1) requestAnimationFrame(paso); else { el.textContent = texto; listo(); }
+    };
+    paso();
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Acciones
+// ---------------------------------------------------------------------------
+function destello(v) { E.flash[v] = performance.now(); }
+function latir() { E.latido = performance.now(); }
+function encender(el) {
+  el.classList.add("viva", "encendiendo");
+  setTimeout(() => el.classList.remove("encendiendo"), 800);
+}
+
+/** Saca un punto del teseracto: elige el vértice más interior libre, suelta sus aristas y lo lleva a su sitio. */
+async function desplegar(id) {
+  const nodo = NODOS[id];
+  if (nodo.fase !== "dentro" || !ultimosP) return;
+  const ocupados = new Set(Object.values(NODOS).map((x) => x.v));
+  let v = -1;
+  for (let i = 0; i < 16; i++) if (!ocupados.has(i) && (v < 0 || ultimosP[i].p < ultimosP[v].p)) v = i;
+  nodo.v = v; nodo.fase = "desenlace"; nodo.t0 = performance.now(); nodo.rastro = [];
+  E.enlaceObj[v] = 0; destello(v);
+  await esperar(DUR_DESENLACE);
+  nodo.fase = "saliendo"; nodo.t0 = performance.now();
+  await esperar(DUR_VIAJE);
+  // Llega: el texto al lado del punto, y debajo la etiqueta.
+  nodo.el.querySelectorAll(".nombre small").forEach((s) => s.remove());
+  encender(nodo.el);
+  const nombre = nodo.el.querySelector(".nombre");
+  await descifrar(nombre, nombre.dataset.t, 420);
+  await esperar(120);
+  const et = nodo.el.querySelector(".etiqueta");
+  encender(et);
+  et.querySelectorAll("[data-t]").forEach((x) => descifrar(x, x.dataset.t, 600));
+}
+
+/** Devuelve el punto a la figura y reenlaza sus aristas. */
+function recoger(id) {
+  const nodo = NODOS[id];
+  if (nodo.fase === "dentro" || nodo.fase === "volviendo") return;
+  nodo.el.classList.remove("viva");
+  nodo.el.querySelector(".etiqueta").classList.remove("viva");
+  if (nodo.fase === "desenlace") { E.enlaceObj[nodo.v] = 1; nodo.v = -1; nodo.fase = "dentro"; return; }
+  nodo.desde = nodo.pos ? { ...nodo.pos } : destinoDe(nodo);
+  nodo.fase = "volviendo"; nodo.t0 = performance.now(); nodo.rastro = [];
+}
+
+function soltarTodo() {
+  for (const id in NODOS) {
+    const nodo = NODOS[id];
+    nodo.el.classList.remove("viva"); nodo.el.querySelector(".etiqueta").classList.remove("viva");
+    nodo.el.querySelectorAll("[data-t]").forEach((x) => (x.textContent = ""));
+    if (nodo.v >= 0) { E.enlaceObj[nodo.v] = 1; E.enlace[nodo.v] = 1; }
+    nodo.v = -1; nodo.fase = "dentro"; nodo.pos = null;
+  }
+}
+
+function estado(nombre, rotulo) {
+  E.estado = nombre;
+  const [halo, vel] = {
+    reposo: [0.05, 0.1], escucha: [0.13, 0.22], pensando: [0.15, 0.5],
+    actuando: [0.15, 0.4], hablando: [0.13, 0.22], bloqueo: [0.1, 0.06],
+  }[nombre];
+  E.haloObj = halo; E.velObj = vel;
+  if (rotulo) descifrar($("estado"), rotulo, 600);
+  $("escena-actual").textContent = nombre;
+}
+
+// ---------------------------------------------------------------------------
+// Guion
+// ---------------------------------------------------------------------------
+let corrida = 0;
+const escala = () => 1 / +$("vel").value;
+function esperar(ms) {
+  const mia = corrida;
+  return new Promise((ok, no) => setTimeout(() => (mia === corrida ? ok() : no("cortado")), ms * escala()));
+}
+const suelto = (p) => p.catch((e) => { if (e !== "cortado") throw e; });
+
+const RESPUESTA = "Encontré tres vuelos directos para el viernes. El más barato sale a las 18:50 por 76 euros; el de primera hora, a las 7:40.";
+const PEDIDO = "Búscame vuelos a Madrid para el viernes";
+
+function limpiar() {
+  soltarTodo();
+  for (const id of ["entrada", "intencion", "dicho"]) $(id).classList.remove("viva");
+  $("escrito").textContent = "Escriba o hable…"; $("escrito").className = "vacio";
+  $("dicho").textContent = ""; $("intencion").textContent = "";
+  E.energiaObj.fill(0.15); E.vozObj = 0;
+}
+
+const ESCENAS = [
+  async function reposo() { estado("reposo", "EN REPOSO"); limpiar(); await esperar(1500); },
+  async function escucha() {
+    estado("escucha", "TE ESCUCHO"); latir();
+    encender($("entrada"));
+    await esperar(900);
+  },
+  async function pide() {
+    const el = $("escrito"); el.className = ""; el.textContent = "";
+    for (const ch of PEDIDO) { el.textContent += ch; await esperar(32); }
+    await esperar(300);
+    // Lo que usted pide entra en el núcleo: late y se encienden varios vértices.
+    latir(); for (let k = 0; k < 5; k++) destello((Math.random() * 16) | 0);
+    await esperar(400);
+  },
+  async function pensando() {
+    estado("pensando", "PENSANDO");
+    encender($("intencion")); descifrar($("intencion"), "Buscando vuelos a Madrid · viernes", 800);
+    await desplegar("esp-investigacion");
+    await esperar(1400);
+  },
+  async function actuando() {
+    estado("actuando", "ACTUANDO");
+    descifrar($("intencion"), "Comparando tres vuelos directos", 600);
+    for (const t of ["t0", "t1", "t2"]) { suelto(desplegar(t)); await esperar(450); }
+    await esperar(1500);
+    recoger("esp-investigacion");
+    await esperar(1000);
+  },
+  async function hablando() {
+    estado("hablando", "RESPONDIENDO");
+    descifrar($("intencion"), "", 300);
+    encender($("dicho"));
+    const el = $("dicho"); el.textContent = "";
+    for (const ch of RESPUESTA) {
+      el.textContent += ch;
+      E.vozObj = /[aeiouáéíóú]/i.test(ch) ? 0.75 + Math.random() * 0.25 : /[,;.]/.test(ch) ? 0 : ch === " " ? 0.25 : 0.45;
+      if (/[áéíóú]/i.test(ch)) { E.pulsoVoz = 1; E.ondas.push(performance.now()); }
+      else if (/[aeiou]/i.test(ch) && Math.random() < 0.3) E.pulsoVoz = 1;
+      await esperar(/[,;]/.test(ch) ? 260 : /[.]/.test(ch) ? 420 : 52);
+    }
+    E.vozObj = 0;
+    await esperar(500);
+  },
+  async function resultados() {
+    estado("escucha", "TE ESCUCHO");
+    $("escrito").textContent = "Escriba o hable…"; $("escrito").className = "vacio";
+    await esperar(2600);
+  },
+  async function vuelta() {
+    estado("reposo", "EN REPOSO");
+    $("dicho").classList.remove("viva"); $("intencion").classList.remove("viva");
+    for (const t of ["t2", "t1", "t0"]) { recoger(t); await esperar(220); }
+    await esperar(DUR_VIAJE + 400);
+    $("entrada").classList.remove("viva");
+    await esperar(1000);
+  },
+];
+
+async function correr(desde = 0) {
+  const mia = ++corrida;
+  try {
+    for (let i = desde; ; ) {
+      if (mia !== corrida) return;
+      $("saltar").value = String(i);
+      await ESCENAS[i]();
+      if (++i >= ESCENAS.length) { if (!$("bucle").checked) return; i = 0; }
+    }
+  } catch (e) { if (e !== "cortado") throw e; }
+}
+
+/** Salta a una escena: recorre deprisa las anteriores y sigue desde ahí. */
+async function saltarA(n) {
+  document.body.classList.remove("bloqueo");
+  const vel = $("vel").value; $("vel").value = "2";
+  const mia = ++corrida;
+  estado("reposo"); limpiar();
+  try {
+    for (let i = 1; i < n && i < 6; i++) { await ESCENAS[i](); if (mia !== corrida) return; }
+  } catch (e) { if (e !== "cortado") throw e; return; }
+  $("vel").value = vel;
+  if (mia === corrida) correr(n);
+}
+
+function bloquear() {
+  corrida++;
+  document.body.classList.add("bloqueo");
+  estado("bloqueo", "BLOQUEADO");
+  for (const id in NODOS) recoger(id);
+  for (const id of ["entrada", "intencion", "dicho"]) $(id).classList.remove("viva");
+  E.energiaObj.fill(0.25); E.vozObj = 0; latir();
+}
+
+$("reiniciar").onclick = () => { document.body.classList.remove("bloqueo"); saltarA(0); };
+$("saltar").onchange = (e) => saltarA(+e.target.value);
+$("bloquear").onclick = bloquear;
+
+// ---------------------------------------------------------------------------
+// Dibujo
+// ---------------------------------------------------------------------------
+function chispa(x, y, r, col, f) {
+  if (f <= 0.005) return;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, rgba(BLANCO, 0.95 * f)); g.addColorStop(0.18, rgba(col, 0.6 * f)); g.addColorStop(1, rgba(col, 0));
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+}
+
+/** Coloca el texto del nodo junto a su punto (nunca encima) y la etiqueta debajo del texto. */
+function colocarTexto(nodo) {
+  const el = nodo.el, p = nodo.pos, debajo = $("lado").value === "debajo";
+  const izq = el.classList.contains("izq");
+  if (debajo) {
+    el.style.transform = `translate(${izq ? `calc(${p.x}px - 100% + 12px)` : `${p.x - 12}px`}, ${p.y + 16}px)`;
+  } else {
+    el.style.transform = `translate(${izq ? `calc(${p.x - 20}px - 100%)` : `${p.x + 20}px`}, ${p.y - 10}px)`;
+  }
+}
+
+let ultimo = 0, ultimoPaquete = 0;
+function cuadro(ahora) {
+  requestAnimationFrame(cuadro);
+  const dt = ultimo ? Math.min(0.1, (ahora - ultimo) / 1000) : 0; ultimo = ahora;
+  E.rojo = seguir(E.rojo, E.estado === "bloqueo" ? 1 : 0, dt, 0.3);
+  const COL = mezcla(CIAN, ROJO, E.rojo);
+  E.halo = seguir(E.halo, E.haloObj, dt, 0.5);
+  E.velGiro = seguir(E.velGiro, E.velObj, dt, 0.4);
+  E.voz = seguir(E.voz, E.vozObj, dt, E.vozObj > E.voz ? 0.05 : 0.18);
+  E.pulsoVoz *= Math.exp(-dt / 0.13);
+  giroA += dt * E.velGiro; giroB += dt * E.velGiro * 0.5;
+  for (let v = 0; v < 16; v++) E.enlace[v] = seguir(E.enlace[v], E.enlaceObj[v], dt, 0.16 * escala());
+
+  // Energía de la figura según el estado.
+  const trabaja = E.estado === "pensando" || E.estado === "actuando";
+  if (trabaja && $("energia").value === "paquetes") {
+    if (ahora - ultimoPaquete > 110 * escala()) {
+      ultimoPaquete = ahora;
+      const a = (Math.random() * 16) | 0, b = VECINOS[a][(Math.random() * 4) | 0];
+      if (E.enlaceObj[a] > 0.5 && E.enlaceObj[b] > 0.5) paquetesFigura.push({ a, b, t0: ahora, dur: 380 * escala() });
+    }
+    E.energiaObj.fill(0.3);
+  } else if (trabaja) {
+    const fase = (ahora / 1000) * 1.6;
+    for (let v = 0; v < 16; v++) E.energiaObj[v] = 0.2 + 0.8 * Math.pow(Math.max(0, Math.sin((fase - ORDEN_OLA[v]) * Math.PI)), 3);
+  } else if (E.estado === "escucha" || E.estado === "hablando") {
+    E.energiaObj.fill(0.35 + 0.12 * Math.sin(ahora / 900));
+  }
+  for (let v = 0; v < 16; v++) E.energia[v] = seguir(E.energia[v], E.energiaObj[v], dt, 0.12);
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.globalCompositeOperation = "lighter";
+  const n = nucleo();
+  const pulso = Math.max(0, 1 - (ahora - E.latido) / 600);
+  const respira = E.estado === "escucha" ? 0.04 * Math.sin(ahora / 900) : 0;
+  const media = E.energia.reduce((s, x) => s + x, 0) / 16;
+
+  // Halo: la luz del núcleo ilumina el espacio.
+  const Rh = n.R * (2.6 + 0.4 * E.voz + respira * 4);
+  const halo = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, Rh);
+  halo.addColorStop(0, rgba(COL, E.halo + 0.12 * media + 0.22 * pulso + 0.18 * E.voz + respira));
+  halo.addColorStop(0.45, rgba(COL, (E.halo + 0.08 * E.voz) * 0.35));
+  halo.addColorStop(1, rgba(COL, 0));
+  ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(n.x, n.y, Rh, 0, 7); ctx.fill();
+
+  // La figura.
+  const R = n.R * (1 + 0.09 * E.voz * 1.8 + 0.05 * pulso);
+  const P = VERT.map((v) => { const q = proyectar(v, giroA, giroB); return { x: n.x + q.x * R, y: n.y + q.y * R, p: q.p }; });
+  ultimosP = P;
+  const flashDe = (v) => Math.max(0, 1 - (ahora - E.flash[v]) / 700);
+  for (const [i, j] of ARIST) {
+    // Una arista suelta se retrae hacia sus dos extremos hasta desaparecer.
+    const en = Math.min(E.enlace[i], E.enlace[j]);
+    if (en < 0.02) continue;
+    const a = P[i], b = P[j], prof = (a.p + b.p) / 2;
+    const e = (E.energia[i] + E.energia[j]) / 2, f = Math.max(flashDe(i), flashDe(j));
+    const frente = Math.max(0, (prof - 0.45) / 0.55);
+    const col = f > 0.25 ? mezcla(COL, BLANCO, f) : COL;
+    ctx.strokeStyle = rgba(col, Math.min(1, (0.2 + 0.6 * prof) * (0.25 + 0.75 * e) + f * 0.7 + 0.5 * E.pulsoVoz * frente + 0.25 * E.voz) * (0.4 + 0.6 * en));
+    ctx.lineWidth = 0.7 + 0.8 * prof + f * 1.4 + 1.2 * E.pulsoVoz * frente;
+    ctx.beginPath();
+    if (en > 0.98) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); }
+    else {
+      const h = 0.5 * en, dx = b.x - a.x, dy = b.y - a.y;
+      ctx.moveTo(a.x, a.y); ctx.lineTo(a.x + dx * h, a.y + dy * h);
+      ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - dx * h, b.y - dy * h);
+      // Chispa en la punta que se retira.
+      chispa(a.x + dx * h, a.y + dy * h, 4, col, 0.5 * (1 - en));
+      chispa(b.x - dx * h, b.y - dy * h, 4, col, 0.5 * (1 - en));
+    }
+    ctx.stroke();
+  }
+
+  // Los vértices: los que están en la figura giran con ella; los de un nodo, flotan.
+  const deNodo = new Map();
+  for (const id in NODOS) { const nd = NODOS[id]; if (nd.v >= 0) deNodo.set(nd.v, nd); }
+  for (let v = 0; v < 16; v++) {
+    const f = flashDe(v), e = E.energia[v], nd = deNodo.get(v);
+    if (!nd) { chispa(P[v].x, P[v].y, (4 + 8 * e + 10 * f) * (0.6 + 0.6 * P[v].p), COL, Math.min(1, 0.25 + 0.6 * e + f)); continue; }
+    const k = (ahora - nd.t0) / (DUR_VIAJE * escala());
+    const destino = destinoDe(nd);
+    const flota = { x: destino.x, y: destino.y + Math.sin(ahora / 1300 + v) * 3 };
+    let pos;
+    if (nd.fase === "desenlace") pos = P[v];
+    else if (nd.fase === "saliendo") {
+      if (k >= 1) { nd.fase = "fuera"; destello(v); }
+      const s = suave(k);
+      pos = { x: P[v].x + (flota.x - P[v].x) * s, y: P[v].y + (flota.y - P[v].y) * s };
+    } else if (nd.fase === "fuera") pos = flota;
+    else { // volviendo
+      const s = suave(k);
+      pos = { x: nd.desde.x + (P[v].x - nd.desde.x) * s, y: nd.desde.y + (P[v].y - nd.desde.y) * s };
+      if (k >= 0.8) E.enlaceObj[v] = 1;
+      if (k >= 1) { nd.fase = "dentro"; nd.v = -1; nd.pos = null; destello(v); latir(); continue; }
+    }
+    nd.pos = pos;
+    // Estela mientras viaja.
+    if (nd.fase === "saliendo" || nd.fase === "volviendo") { nd.rastro.push({ ...pos }); if (nd.rastro.length > 14) nd.rastro.shift(); }
+    else if (nd.rastro.length) nd.rastro.shift();
+    nd.rastro.forEach((q, i) => chispa(q.x, q.y, 3 + i * 0.5, COL, 0.05 + 0.03 * i));
+    const viva = nd.fase === "fuera" ? 1 : 0.7;
+    chispa(pos.x, pos.y, 14 + 6 * nd.hover + 10 * f, COL, Math.min(1, viva + 0.3 * nd.hover + f));
+    chispa(pos.x, pos.y, 40, COL, 0.12 * viva + 0.1 * nd.hover);
+    if (nd.fase !== "desenlace") colocarTexto(nd);
+  }
+
+  // Paquetes por las aristas de la figura.
+  for (let i = paquetesFigura.length - 1; i >= 0; i--) {
+    const p = paquetesFigura[i], k = (ahora - p.t0) / p.dur;
+    if (k >= 1) { destello(p.b); paquetesFigura.splice(i, 1); continue; }
+    const a = P[p.a], b = P[p.b];
+    chispa(a.x + (b.x - a.x) * k, a.y + (b.y - a.y) * k, 9, COL, 0.9);
+  }
+  // Ondas de voz en los acentos.
+  for (let i = E.ondas.length - 1; i >= 0; i--) {
+    const k = (ahora - E.ondas[i]) / 900;
+    if (k >= 1) { E.ondas.splice(i, 1); continue; }
+    ctx.strokeStyle = rgba(COL, 0.32 * (1 - k)); ctx.lineWidth = 1.2 * (1 - k) + 0.2;
+    ctx.beginPath(); ctx.arc(n.x, n.y, n.R * (1.05 + 0.6 * (1 - Math.pow(1 - k, 2.2))), 0, 7); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = "source-over";
+}
+
+ajustar();
+requestAnimationFrame(cuadro);
+correr(0);
+</script>
+</body>
+</html>

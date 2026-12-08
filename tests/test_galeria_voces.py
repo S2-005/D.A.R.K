@@ -87,6 +87,15 @@ class Base(unittest.TestCase):
 
 
 class TestGaleria(Base):
+    def test_repintar_la_galeria_no_vuelve_a_preguntar_a_windows(self):
+        from unittest import mock
+        with mock.patch.object(self.adaptador._windows, "listar", wraps=self.adaptador._windows.listar) as listar:
+            self.adaptador._voces_windows = None
+            primera = self.adaptador.galeria()
+            self.assertEqual(self.adaptador.galeria(), primera)
+            self.adaptador.origenes()
+        listar.assert_called_once()
+
     def test_lista_primero_las_de_windows_en_espanol_y_luego_las_de_piper(self):
         g = self.adaptador.galeria()
         self.assertEqual([v["id"] for v in g][:2], ["sistema:Microsoft Helena Desktop", "sistema:Microsoft Zira Desktop"])
@@ -116,6 +125,18 @@ class TestGaleria(Base):
         self.bajadas.add("es_ES-davefx-medium")
         v = next(x for x in self.adaptador.galeria() if x["id"] == "piper:es_ES-davefx-medium")
         self.assertEqual((v["tamanoBytes"], v["consentimiento"], v["instalada"]), (0, "", True))
+
+
+    def test_una_voz_de_proveedor_ya_agregada_se_elige_desde_la_galeria(self):
+        rid = "voz:nube:elevenlabs:abc"
+        self.prefs.reemplazar_biblioteca("voces", [{"id": rid, "origen": "nube", "nombre": "Antonio"}])
+        v = self.adaptador.galeria()[-1]
+        self.assertEqual((v["id"], v["enUso"]), (f"propia:{rid}", False))
+        self.assertEqual(self.adaptador.preparar_eleccion(v["id"])[2], rid)
+        self.adaptador.usar(rid)
+        self.assertTrue(self.adaptador.galeria()[-1]["enUso"])
+        with self.assertRaises(ErrorBiblioteca):
+            self.adaptador.preparar_eleccion("propia:otra")
 
 
 class TestEscuchar(Base):

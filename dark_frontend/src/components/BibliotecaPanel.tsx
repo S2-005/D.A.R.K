@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   BibliotecaAsignacion,
   BibliotecaData,
@@ -46,6 +46,9 @@ export function BibliotecaPanel({
   onConfig: EnviarConfig;
 }) {
   const [agregando, setAgregando] = useState(false);
+  // Con qué se abre «Agregar»: un proveedor elegido desde la galería llega ya puesto.
+  const [inicial, setInicial] = useState<{ origen: string; proveedor: string } | null>(null);
+  const formularioRef = useRef<HTMLDivElement>(null);
   const [aEliminar, setAEliminar] = useState<string | null>(null);
 
   const trabajo = datos.trabajo;
@@ -55,6 +58,19 @@ export function BibliotecaPanel({
   useEffect(() => {
     if (trabajo?.estado === "ok") setAgregando(false);
   }, [trabajo?.estado]);
+
+  // Abierto desde una tarjeta de abajo, el formulario podría quedar fuera de la vista.
+  useEffect(() => {
+    if (agregando && inicial) formularioRef.current?.scrollIntoView({ block: "nearest" });
+  }, [agregando, inicial]);
+
+  // Los proveedores de voz se ofrecen junto a las demás voces, no escondidos en «Agregar».
+  const nube = datos.galeria.length > 0 ? datos.origenes.find((o) => o.id === "nube") : undefined;
+  const campoProveedor = nube?.campos.find((c) => c.id === "proveedor");
+  const proveedores = (campoProveedor?.opciones ?? []).map((id) => ({
+    id,
+    nombre: campoProveedor?.etiquetasOpciones[id] ?? id,
+  }));
 
   const enviar = (operacion: string, extra: Record<string, unknown> = {}) =>
     onConfig(operacion, { datos: { tipo: datos.tipo, ...extra } });
@@ -67,7 +83,10 @@ export function BibliotecaPanel({
           className="dark-sitios-guardar"
           data-foco="agregar"
           disabled={agregando || enCurso || datos.origenes.length === 0}
-          onClick={() => setAgregando(true)}
+          onClick={() => {
+            setInicial(null);
+            setAgregando(true);
+          }}
           type="button"
         >
           Agregar
@@ -110,27 +129,37 @@ export function BibliotecaPanel({
       )}
 
       {agregando && !enCurso && (
-        <AgregarRecurso
-          datos={datos}
-          enviar={enviar}
-          onCerrar={() => {
-            setAgregando(false);
-            enviar("bib_limpiar");
-          }}
-        />
+        <div ref={formularioRef}>
+          <AgregarRecurso
+            datos={datos}
+            enviar={enviar}
+            inicial={inicial}
+            key={inicial?.proveedor ?? ""}
+            onCerrar={() => {
+              setAgregando(false);
+              enviar("bib_limpiar");
+            }}
+          />
+        </div>
       )}
 
       {datos.galeria.length > 0 && (
         <GaleriaVoces
           deshabilitado={enCurso}
           enviar={enviar}
+          onProveedor={(proveedor) => {
+            enviar("bib_limpiar");
+            setInicial({ origen: "nube", proveedor });
+            setAgregando(true);
+          }}
+          proveedores={proveedores}
           pruebas={datos.pruebas}
           voces={datos.galeria}
         />
       )}
 
       {datos.recursos.length === 0 ? (
-        <p className="dark-sitios-vacio">Todavía no hay nada en esta lista.</p>
+        datos.galeria.length === 0 && <p className="dark-sitios-vacio">Todavía no hay nada en esta lista.</p>
       ) : (
         <ul className="dark-biblioteca-lista">
           {datos.recursos.map((recurso) => (
@@ -251,7 +280,7 @@ function Asignacion({
   enviar: (operacion: string, extra?: Record<string, unknown>) => boolean;
 }) {
   const [cadena, setCadena] = useState<string[]>(asignacion?.cadena ?? []);
-  const [politica, setPolitica] = useState(asignacion?.politica ?? "solo_local");
+  const [politica, setPolitica] = useState(asignacion?.politica ?? "local_primero");
   const nombres = useMemo(
     () => new Map(recursos.map((r) => [r.id, r.nombre])),
     [recursos],
@@ -262,7 +291,7 @@ function Asignacion({
   const firma = JSON.stringify(asignacion ?? null);
   useEffect(() => {
     setCadena(asignacion?.cadena ?? []);
-    setPolitica(asignacion?.politica ?? "solo_local");
+    setPolitica(asignacion?.politica ?? "local_primero");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [firma]);
 
@@ -292,7 +321,7 @@ function Asignacion({
         </select>
       </label>
       {cadena.length === 0 ? (
-        <p className="dark-capacidades-datos">Sin recursos asignados.</p>
+        <p className="dark-capacidades-datos">Nada asignado todavía.</p>
       ) : (
         <ol className="dark-biblioteca-cadena">
           {cadena.map((id, i) => (
@@ -334,7 +363,7 @@ function Asignacion({
             }}
             value=""
           >
-            <option value="">Añadir a la cadena…</option>
+            <option value="">Añadir…</option>
             {disponibles.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.nombre}
@@ -357,15 +386,21 @@ function Asignacion({
 function AgregarRecurso({
   datos,
   enviar,
+  inicial,
   onCerrar,
 }: {
   datos: BibliotecaData;
+  inicial: { origen: string; proveedor: string } | null;
   enviar: (operacion: string, extra?: Record<string, unknown>) => boolean;
   onCerrar: () => void;
 }) {
-  const [origenId, setOrigenId] = useState(datos.origenes[0]?.id ?? "");
-  const [valores, setValores] = useState<Record<string, string | string[]>>({});
+  const [origenId, setOrigenId] = useState(inicial?.origen ?? datos.origenes[0]?.id ?? "");
+  const [valores, setValores] = useState<Record<string, string | string[]>>(
+    inicial ? { proveedor: inicial.proveedor } : {},
+  );
   const [aceptados, setAceptados] = useState<Record<number, boolean>>({});
+  // La clave de ese proveedor ya está guardada, pero la persona quiere poner otra.
+  const [otraClave, setOtraClave] = useState(false);
 
   const origen: BibliotecaOrigen | undefined = datos.origenes.find(
     (o) => o.id === origenId,
@@ -389,7 +424,14 @@ function AgregarRecurso({
   // Cambiar cualquier dato anula la revisión y los consentimientos: lo que la persona
   // aceptó era sobre OTRO recurso (otro tamaño, otra licencia, otros datos que salen).
   const cambiar = (campoId: string, valor: string | string[]) => {
-    setValores({ ...valores, [campoId]: valor });
+    const nuevos = { ...valores, [campoId]: valor };
+    // Al cambiar de proveedor, una clave a medio escribir era del anterior: no debe viajar al nuevo.
+    const clave = origen?.campos.find((c) => c.tipo === "clave" && c.depende === campoId);
+    if (clave) {
+      delete nuevos[clave.id];
+      setOtraClave(false);
+    }
+    setValores(nuevos);
     if (revision) {
       setAceptados({});
       enviar("bib_limpiar");
@@ -397,7 +439,7 @@ function AgregarRecurso({
   };
 
   return (
-    <div className="dark-biblioteca-agregar" role="group" aria-label="Agregar un recurso">
+    <div className="dark-biblioteca-agregar" role="group" aria-label="Agregar">
       <label className="dark-sitios-campo">
         <span>Origen</span>
         <select
@@ -405,6 +447,7 @@ function AgregarRecurso({
             setOrigenId(e.target.value);
             setValores({});
             setAceptados({});
+            setOtraClave(false);
             enviar("bib_limpiar");
           }}
           value={origenId}
@@ -425,6 +468,26 @@ function AgregarRecurso({
         const elegida = valores[campo.id];
         const accion = campo.accion;
         const dependeDe = accion ? textoDe(accion.depende) : "";
+        const claveYaGuardada = (proveedor: string) =>
+          !otraClave && origen.campos.some((c) => c.guardadas.includes(proveedor));
+        if (campo.tipo === "clave" && campo.depende) {
+          const proveedor = textoDe(campo.depende);
+          if (!proveedor) return null; // primero el proveedor: sin él no se sabe si hace falta clave
+          if (claveYaGuardada(proveedor)) {
+            return (
+              <div className="dark-biblioteca-clave-lista" key={campo.id} role="status">
+                <span>✓ Ya tengo su clave de este proveedor. No hace falta ponerla otra vez.</span>
+                <button
+                  className="dark-sitios-cerrar"
+                  onClick={() => setOtraClave(true)}
+                  type="button"
+                >
+                  Usar otra
+                </button>
+              </div>
+            );
+          }
+        }
         return campo.tipo === "multiopcion" ? (
           <fieldset className="dark-sitios-campo dark-biblioteca-multiopcion" key={campo.id}>
             <legend>{campo.etiqueta}</legend>
@@ -471,7 +534,7 @@ function AgregarRecurso({
               />
             )}
             {campo.ayuda && <small>{campo.ayuda}</small>}
-            {accion && (
+            {accion && !claveYaGuardada(dependeDe) && (
               <button
                 className="dark-sitios-cerrar"
                 data-foco="abrir-pagina"

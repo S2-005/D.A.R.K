@@ -79,7 +79,10 @@ class PuertoOverlay(Protocol):
         ...
 
     def level(self, value: float) -> None:
-        """Nivel de audio 0.0-1.0 (se recorta por contrato)."""
+        """Nivel de la voz que suena, 0.0-1.0 (se recorta por contrato).
+
+        Lo manda el hilo `voz-figura` del Núcleo unas 30 veces por segundo mientras habla, y la
+        figura del overlay se mueve con él. Viaja en un mensaje corto, no en la instantánea."""
         ...
 
     def progress(self, step: int, total: int, label: str) -> None:
@@ -92,6 +95,11 @@ class PuertoOverlay(Protocol):
         «Discord») sin cambiar de estado. Solo en thinking/acting; fuera de eso
         se ignora. Viaja en el payload como `intent: {titulo, detalle}` y se
         limpia al cambiar de estado. Ver overlay/intencion.py."""
+        ...
+
+    def buscando(self, activa: bool) -> None:
+        """Hay (o ya no hay) una búsqueda en internet en marcha. Viaja como
+        `buscando` y no depende del estado: D.A.R.K. puede hablar mientras busca."""
         ...
 
     def silenciar(self) -> None:

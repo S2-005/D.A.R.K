@@ -41,11 +41,11 @@ def id_desde_nombre(nombre: object) -> str:
 def _validar_valor(valor: object) -> str:
     texto = str(valor or "").strip()
     if not texto:
-        raise ErrorClaves("Escribe la clave antes de guardar.")
+        raise ErrorClaves("Escriba la clave antes de guardar.")
     if len(texto) > MAX_LARGO_CLAVE:
-        raise ErrorClaves("La clave es demasiado larga: revisa que hayas pegado solo la clave.")
+        raise ErrorClaves("La clave es demasiado larga: revise que haya pegado solo la clave.")
     if any(c.isspace() or ord(c) < 32 for c in texto):
-        raise ErrorClaves("La clave no puede tener espacios ni saltos de línea: revisa lo que pegaste.")
+        raise ErrorClaves("La clave no puede tener espacios ni saltos de línea: revise lo que pegó.")
     return texto
 
 

@@ -79,6 +79,40 @@ def crear_proveedor_chat(
     )
 
 
+class _ProveedorDeTextos:
+    """La nube del archivo, salvo que la persona haya elegido «solo local»: se decide en cada llamada."""
+
+    def __init__(self, session: Any = None) -> None:
+        self._session = session
+
+    def complete(self, solicitud: Any, timeout: Any = None) -> Any:
+        from .cadena import funcion_solo_local
+
+        funcion = funcion_solo_local("nucleo", "chat")
+        if funcion:
+            return crear_proveedor_chat(session=self._session, funcion=funcion).complete(solicitud, timeout=timeout)
+        from . import remoto
+
+        return remoto.RemotoChatProvider().complete(solicitud, timeout=timeout)
+
+
+def crear_proveedor_de_textos(session: Any = None) -> Any:
+    """Motor para leer y redactar lo de la persona (correo, calendario, documentos, notificaciones)."""
+    return _ProveedorDeTextos(session)
+
+
+def proveedor_remoto_por_defecto() -> tuple:
+    """(nombre, conversa): el proveedor de nube del archivo ("" si no hay) y si el chat lo usa sin elegirlo."""
+    try:
+        from .remoto import RemotoChatProvider
+
+        remoto = RemotoChatProvider()
+        nombre = remoto.nombre() if remoto.disponible() else ""
+    except Exception:
+        nombre = ""
+    return nombre, os.environ.get("DARK_LLM_PROVIDER", "").strip().lower() == "conmutado"
+
+
 def aviso_de_espera(decir=None, etiqueta: str = "remoto"):
     """Callback `al_esperar` que dice en voz alta las esperas de cuota (ver remoto)."""
     from .remoto import aviso_de_espera as _aviso

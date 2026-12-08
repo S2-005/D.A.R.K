@@ -471,7 +471,7 @@ class EspecialistaConversacional:
 
     def solicitar_creacion_contrasena(self):
         self._speak(
-            "Buenas señor, le solicito que cree una contraseña para acceder a el sistema"
+            "Buenas, señor. Antes de empezar, cree una contraseña para acceder al sistema."
         )
 
     def _anunciar_formulando(self):
@@ -1034,6 +1034,10 @@ class EspecialistaConversacional:
                 "max_output_tokens": _CHAT_NUM_PREDICT,
                 "temperature": 0.35,
                 "top_p": 0.9,
+                # gpt-oss en la API razona dentro del mismo tope: con el esfuerzo por defecto
+                # se comía los 100 tokens y la respuesta llegaba vacía (16 de 25 medidas). Para
+                # charlar basta «low», y responde antes. El local la ignora.
+                "reasoning_effort": "low",
             },
         )
 

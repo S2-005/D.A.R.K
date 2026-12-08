@@ -214,6 +214,15 @@ class ReproductorPCM:
         return (time.monotonic() - self._t_ultimo_audio) < _MARGEN_SONANDO
 
     @property
+    def nivel_voz(self):
+        """RMS del bloque que se acaba de escribir: lo que suena AHORA, sin suavizar ni el
+        retardo del eco. Lo usa la figura del overlay para moverse con la voz; el barge-in
+        sigue con `nivel_salida`. 0.0 si hace más de 100 ms que no se escribe audio."""
+        if time.monotonic() - self._t_ultimo_audio > 0.1:
+            return 0.0
+        return self._nivel
+
+    @property
     def nivel_salida(self):
         """RMS suavizado de lo que estaba sonando hace ~150 ms.
 

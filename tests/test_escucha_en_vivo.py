@@ -62,6 +62,16 @@ class TestFirmaYCambio(ConPrefs):
         with mock.patch.object(dn, "motor_guardado", return_value=("whisper", "tiny")):
             self.assertTrue(n._voz_cambio(firma, cada_s=0))
 
+    def test_cambiar_de_microfono_se_nota_y_se_abre_el_elegido(self):
+        n = doble(_preferencias=self.prefs)
+        firma = n._firma_voz()
+        self.prefs.establecer("ajustes.vozEntrada", {"motor": None, "microfono": "Auriculares USB"})
+        self.assertTrue(n._voz_cambio(firma, cada_s=0))
+        creado = mock.Mock(return_value=SimpleNamespace(abrir=lambda: False))
+        with mock.patch.object(dn, "voz_api", SimpleNamespace(micro=SimpleNamespace(Micro=creado))):
+            self.assertFalse(N._run_con_micro_persistente(n, None))
+        creado.assert_called_once_with(preferido="Auriculares USB")
+
     def test_no_lee_los_ajustes_mas_de_una_vez_por_intervalo(self):
         n = doble(_preferencias=self.prefs)
         firma = n._firma_voz()

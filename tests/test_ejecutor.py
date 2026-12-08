@@ -46,10 +46,10 @@ class FakeDDGS:
         for i in range(12)
     ]
 
-    def images(self, query, max_results=15):
+    def images(self, query, max_results=15, **_opciones):
         return self.imagenes[:max_results]
 
-    def text(self, query, max_results=5):
+    def text(self, query, max_results=5, **_opciones):
         return [{"title": f"resultado {i}", "body": "cuerpo",
                  "href": f"https://x.test/r{i}"} for i in range(max_results)]
 

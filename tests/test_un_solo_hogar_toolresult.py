@@ -90,7 +90,7 @@ class FakeDDGS:
     def __init__(self, *a, **k):
         pass
 
-    def images(self, query, max_results=15):
+    def images(self, query, max_results=15, **_opciones):
         return [
             {"title": f"paisaje {i}", "image": f"https://x.test/{i}.jpg",
              "thumbnail": f"https://x.test/{i}_t.jpg", "url": "https://origen"}

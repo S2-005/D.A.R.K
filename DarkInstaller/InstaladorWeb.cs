@@ -1,9 +1,12 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Net.Http;
 using System.Runtime.InteropServices;
+using System.Security.Cryptography;
 using DarkSetup.Instalacion;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
+using Microsoft.Win32;
 
 namespace DarkInstaller;
 
@@ -146,4 +149,85 @@ internal sealed class IntegracionWindows : IIntegracionSistema
 
     public PlanDesinstalacion PrepararDesinstalacion() => UninstallManager.Preparar();
     public void EjecutarDesinstalacion(PlanDesinstalacion plan, Action<string, string> paso) => UninstallManager.Ejecutar(plan, paso);
+
+    // VLC se descarga de VideoLAN, que reparte a espejos que cambian según el país: lo que da confianza no es el
+    // servidor sino la huella publicada por VideoLAN, fijada aquí. Al subir de versión se cambian las tres juntas.
+    private const string VlcUrl = "https://download.videolan.org/pub/videolan/vlc/3.0.24/win64/vlc-3.0.24-win64.exe";
+    private const string VlcSha256 = "d711e1e1fe52052748c39080c7dce63f6b7e4c315efedf1774a3f1957b782ff3";
+    private const long VlcBytes = 46_269_360;
+
+    /// <summary>Donde lo busca python-vlc: el registro de 64 bits (un VLC de 32 bits no le sirve).</summary>
+    public bool OfrecerVlc
+    {
+        get
+        {
+            foreach (var raiz in new[] { RegistryHive.LocalMachine, RegistryHive.CurrentUser })
+            {
+                using var registro = RegistryKey.OpenBaseKey(raiz, RegistryView.Registry64);
+                using var clave = registro.OpenSubKey(@"Software\VideoLAN\VLC");
+                if (clave?.GetValue("InstallDir") is string carpeta && File.Exists(Path.Combine(carpeta, "libvlc.dll")))
+                    return false;
+            }
+            return true;
+        }
+    }
+
+    public async Task<Func<Task<int>>> DescargarVlcAsync(Action<double> progreso, CancellationToken token)
+    {
+        var carpeta = Directory.CreateTempSubdirectory("DARK-VLC-");
+        var ruta = Path.Combine(carpeta.FullName, "vlc-win64.exe");
+        try
+        {
+            // HttpClient sigue redirecciones, pero nunca de https a http.
+            using var http = new HttpClient();
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("DarkInstaller/1.0");
+            using var respuesta = await http.GetAsync(VlcUrl, HttpCompletionOption.ResponseHeadersRead, token);
+            respuesta.EnsureSuccessStatusCode();
+            await using (var entrada = await respuesta.Content.ReadAsStreamAsync(token))
+            await using (var salida = new FileStream(ruta, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                var bufer = new byte[128 * 1024];
+                long total = 0;
+                int leidos;
+                while ((leidos = await entrada.ReadAsync(bufer, token)) > 0)
+                {
+                    total += leidos;
+                    if (total > VlcBytes) throw new InvalidDataException("la descarga no es la esperada.");
+                    await salida.WriteAsync(bufer.AsMemory(0, leidos), token);
+                    progreso((double)total / VlcBytes);
+                }
+            }
+        }
+        catch
+        {
+            Borrar(carpeta);
+            throw;
+        }
+        return () => EjecutarVlcAsync(carpeta, ruta);
+    }
+
+    private static async Task<int> EjecutarVlcAsync(DirectoryInfo carpeta, string ruta)
+    {
+        try
+        {
+            // El archivo queda bloqueado contra escritura desde que se comprueba su huella hasta que termina: se
+            // ejecuta con permisos de administrador y nadie debe poder cambiarlo en medio.
+            await using var candado = new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var huella = Convert.ToHexString(await SHA256.HashDataAsync(candado));
+            if (!string.Equals(huella, VlcSha256, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("la huella no coincide con la publicada por VideoLAN.");
+            // /S: sin preguntas (la persona ya dijo que sí); Windows pide el permiso de administrador.
+            using var proceso = Process.Start(new ProcessStartInfo(ruta, "/L=1034 /S") { UseShellExecute = true })
+                ?? throw new IOException("no se abrió su instalador.");
+            await proceso.WaitForExitAsync();
+            return proceso.ExitCode;
+        }
+        finally { Borrar(carpeta); }
+    }
+
+    private static void Borrar(DirectoryInfo carpeta)
+    {
+        try { carpeta.Delete(recursive: true); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+    }
 }

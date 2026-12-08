@@ -44,6 +44,11 @@ public interface IIntegracionSistema
     void AbrirDark(string supervisor, string raizApp);
     PlanDesinstalacion PrepararDesinstalacion();
     void EjecutarDesinstalacion(PlanDesinstalacion plan, Action<string, string> paso);
+    /// <summary>True si se puede ofrecer VLC (música y vídeo) porque no está en el equipo.</summary>
+    bool OfrecerVlc => false;
+    /// <summary>Descarga VLC; devuelve una función que abre su instalador y devuelve el código de salida.</summary>
+    Task<Func<Task<int>>> DescargarVlcAsync(Action<double> progreso, CancellationToken token) =>
+        throw new PlatformNotSupportedException();
 }
 
 /// <summary>
@@ -120,6 +125,7 @@ public sealed class SesionInstalador
                 case "cancelar": if (trabajando && !instaladorExternoAbierto) cancellation.Cancel(); break;
                 case "enlace": AbrirEnlace(msg); break;
                 case "avisos": AbrirAvisos(); break;
+                case "vlc": await InstalarVlcAsync(); break;
                 case "abrir": AbrirDark(msg, abrir: true); break;
                 case "cerrar": AbrirDark(msg, abrir: false); break;
                 case "desinstalar": await DesinstalarAsync(); break;
@@ -509,6 +515,7 @@ public sealed class SesionInstalador
                 reinicio = reinicioPendiente,
                 puedeAbrir = appInstalada is not null && File.Exists(Path.Combine(appInstalada, PasosInstalacion.NombreSupervisor)) && !reinicioPendiente,
                 hayAvisos = avisos is not null && File.Exists(avisos),
+                ofrecerVlc = sistema.OfrecerVlc,
                 versionAnterior = versionPrevia,
                 advertencias,
             });
@@ -523,6 +530,46 @@ public sealed class SesionInstalador
         }
         finally
         {
+            trabajando = false;
+            cancellation.EndRun();
+        }
+    }
+
+    // ------------------------------------------------------------------ VLC (opcional, al terminar)
+    /// <summary>La persona pidió VLC en la pantalla final. Si falla, D.A.R.K. ya está instalado: solo se dice.</summary>
+    private async Task InstalarVlcAsync()
+    {
+        if (trabajando || rutaApp is null || !sistema.OfrecerVlc) return;
+        trabajando = true;
+        var token = cancellation.BeginRun();
+        try
+        {
+            var ultimo = -1;
+            var abrirInstalador = await sistema.DescargarVlcAsync(frac =>
+            {
+                var pct = (int)(frac * 100);
+                if (pct == ultimo) return;
+                ultimo = pct;
+                Enviar(new { tipo = "vlc", fase = "descargando", pct });
+            }, token);
+            Enviar(new { tipo = "vlc", fase = "instalando" });
+            instaladorExternoAbierto = true;
+            var codigo = await abrirInstalador();
+            Enviar(sistema.OfrecerVlc
+                ? new { tipo = "vlc", fase = "error", mensaje = $"VLC no quedó instalado (código {codigo})." }
+                : new { tipo = "vlc", fase = "listo", mensaje = "" });
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            Enviar(new { tipo = "vlc", fase = "error", mensaje = "Descarga de VLC cancelada." });
+        }
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            Enviar(new { tipo = "vlc", fase = "error", mensaje = "No se pudo instalar VLC: " + error.Message });
+        }
+        finally
+        {
+            instaladorExternoAbierto = false;
             trabajando = false;
             cancellation.EndRun();
         }

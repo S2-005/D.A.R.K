@@ -471,6 +471,7 @@ function accion(a) {
   else if (a === "cancelar") puente.enviar({ op: "cancelar" });
   else if (a === "reintentar") reintentarReal();
   else if (a === "avisos") puente.enviar({ op: "avisos" });
+  else if (a === "vlc") { vlcReal({ fase: "descargando", pct: 0 }); puente.enviar({ op: "vlc" }); }
   else if (a === "abrirReal") puente.enviar({ op: "abrir", inicio: $("#inicioWin")?.checked !== false });
   else if (a === "cerrarReal") puente.enviar({ op: "cerrar", inicio: $("#inicioWin")?.checked !== false });
 }
@@ -642,6 +643,7 @@ async function alMensaje(m) {
   switch (m.tipo) {
     case "estado": D = m; aplicarEstado(); arrancarReal(); break;
     case "destino": D.destino = m.ruta; { const el = $("#dest"); if (el) el.textContent = m.ruta; } break;
+    case "vlc": vlcReal(m); break;
     case "aviso": document.getElementById("detalle").textContent = m.mensaje; break;
     case "inicio": {
       if (actual !== "instalando") break;
@@ -725,14 +727,28 @@ function reintentarReal() {
 /* Al terminar: abrir D.A.R.K., sus avisos, o cerrar; con la opción de abrirse al encender el equipo. */
 function finReal() {
   const c = document.getElementById("acciones"), f = FIN || {};
-  c.innerHTML = `${(f.advertencias || []).map((a) => `<p class="tenue" style="margin:0 0 6px;color:var(--ambar)">${esc(a)}</p>`).join("")}
+  c.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center">${(f.advertencias || []).map((a) => `<p class="tenue" style="margin:0 0 6px;color:var(--ambar)">${esc(a)}</p>`).join("")}
     ${f.puedeAbrir ? `<label class="tenue" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:10px"><input type="checkbox" id="inicioWin" checked style="accent-color:#8fdcf2" /> Abrir D.A.R.K. al encender el equipo</label>` : ""}
+    ${f.ofrecerVlc ? `<div id="ofertaVlc" class="tenue" role="status" style="display:flex;gap:10px;justify-content:center;align-items:center;margin-bottom:14px"><span id="textoVlc">No encontré VLC. Con él pongo música sin abrir el navegador.</span><button class="boton" data-a="vlc">Instalar VLC (46 MB)</button></div>` : ""}
     <div style="display:flex;gap:10px;justify-content:center">
       ${f.puedeAbrir ? `<button class="boton principal grande" data-a="abrirReal">Abrir D.A.R.K.</button>` : ""}
       ${f.hayAvisos ? `<button class="boton" data-a="avisos">Avisos de terceros</button>` : ""}
       <button class="boton" data-a="cerrarReal">Cerrar</button>
-    </div>`;
+    </div></div>`;
   enlazar(c);
+}
+
+/* VLC, solo si lo pide: mientras se instala, los demás botones esperan. Si falla, D.A.R.K. ya está instalado. */
+function vlcReal(m) {
+  const texto = $("#textoVlc"), boton = $("[data-a=vlc]"); if (!texto || !boton) return;
+  const enCurso = m.fase === "descargando" || m.fase === "instalando";
+  document.querySelectorAll("#acciones button").forEach((b) => (b.disabled = enCurso));
+  boton.hidden = enCurso || m.fase === "listo";
+  boton.style.display = boton.hidden ? "none" : "";
+  boton.textContent = "Reintentar";
+  texto.textContent = m.fase === "descargando" ? `Descargando VLC de videolan.org… ${m.pct} %`
+    : m.fase === "instalando" ? "Instalando VLC. Windows le pedirá permiso…"
+    : m.fase === "listo" ? "VLC quedó instalado." : `${m.mensaje} Sin VLC, abriré la música en YouTube o Spotify.`;
 }
 
 /* Desinstalar: cada tramo del desinstalador es un punto; al acabar, su energía vuelve y se apaga. */

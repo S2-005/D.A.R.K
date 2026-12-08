@@ -39,11 +39,12 @@ OMIT_DIRS = {
 OMIT_STATE_FILES = {
     "_cache_apps.json", "memoria.db", "dark_temas.json", "dark_memoria.json",
     "dark_intenciones.json", "dark_entidades.json", "dark_cache_patrones.json",
-    "dark_perfil_conductual.json", "dark_neuronas.json", "consentimiento_facial.json",
+    "dark_perfil_conductual.json", "dark_neuronas.json", "consentimiento_facial.json", "faces_db.bin", "personas.bin",
 }
 OMIT_SUFFIXES = {".pyc", ".pyo", ".log", ".jsonl", ".db", ".sqlite", ".sqlite3", ".onnx", ".gguf", ".pt"}
 # Compuerta de privacidad: nada de esto puede viajar en el payload propio de DARK.
-FORBIDDEN_NAMES = {".env", ".env.local", "access-password.json", "online_coder.json", "apps.json", "gestos.log"}
+FORBIDDEN_NAMES = {".env", ".env.local", "access-password.json", "online_coder.json", "apps.json", "gestos.log",
+                   "consentimiento_facial.json", "faces_db.bin", "personas.bin"}
 FORBIDDEN_SUFFIXES = {".log", ".jsonl", ".db", ".sqlite", ".sqlite3", ".pem", ".key", ".p12", ".pfx", ".onnx", ".gguf", ".pt"}
 # Carpetas de terceros (runtimes) que se excluyen de la compuerta: traen sus propios .pem, etc.
 THIRD_PARTY_DIRS = ("python/", "node/", "electron/runtime/", "THIRD-PARTY-NOTICES", "third-party-notices/")

@@ -14,7 +14,7 @@ OMIT_DIRS = {".git", ".pytest_cache", "__pycache__", "tests", "pruebas", "_voz_l
 OMIT_STATE_FILES = {
     "_cache_apps.json", "memoria.db", "dark_temas.json", "dark_memoria.json", "dark_intenciones.json",
     "dark_entidades.json", "dark_cache_patrones.json", "dark_perfil_conductual.json", "dark_neuronas.json",
-    "consentimiento_facial.json",
+    "consentimiento_facial.json", "faces_db.bin", "personas.bin",
 }
 OMIT_SUFFIXES = {".pyc", ".pyo", ".log", ".jsonl", ".db", ".sqlite", ".sqlite3", ".onnx", ".gguf", ".pt"}
 PIPER_OPTIONAL_PACKAGES = {

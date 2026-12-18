@@ -243,6 +243,8 @@ export type BibliotecaData = {
   revision: BibliotecaRevision | null;
   trabajo: BibliotecaTrabajo | null;
   pruebas: Record<string, { ok: boolean; mensaje: string; probando?: boolean }>;
+  /** Modelos que respondió el proveedor al pulsar «Listar modelos». */
+  listado?: { cuenta: string; modelos: string[] };
 };
 
 export type CentroData = {
@@ -791,6 +793,14 @@ function normalizeBiblioteca(raw: unknown): BibliotecaData | null {
           }
         : null,
     pruebas,
+    ...(b.listado
+      ? {
+          listado: {
+            cuenta: texto(objeto(b.listado).cuenta),
+            modelos: lista(objeto(b.listado).modelos).filter((x): x is string => typeof x === "string"),
+          },
+        }
+      : {}),
   };
 }
 

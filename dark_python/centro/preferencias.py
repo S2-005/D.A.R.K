@@ -43,6 +43,8 @@ _POR_DEFECTO: dict[str, Any] = {
         "memoriaActiva": True,
         "guiaHablada": True,
         "busquedaWeb": True,
+        # Buscar carpetas y programas: None = sin preguntar aún, True/False = lo que eligió la persona.
+        "carpetasAutorizadas": None,
         "accesoFacialActivo": False,
         "accesoFacial": {"umbral": 0.4, "ausenciaSeg": 7.0},
         "palabraActivacion": {"activa": True, "sensibilidad": 0.8},

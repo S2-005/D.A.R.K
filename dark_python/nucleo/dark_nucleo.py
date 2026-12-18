@@ -62,6 +62,8 @@ from overlay import FachadaOverlay
 from capacidades import ServicioCapacidades
 import credenciales
 import plataforma
+from centro import carpetas
+from centro.carpetas import SeccionCarpetas
 from centro import (AdaptadorPensamiento, AdaptadorVoces, Biblioteca, DescriptorEquipo, DirectorCentro,
                     EstadoPrimerArranque, Preferencias, SeccionClaves, SeccionMemoria, SeccionPrivacidad,
                     SeccionSistema, SeccionVozEntrada)
@@ -2403,6 +2405,7 @@ class DarkNucleo:
             SeccionTrato(self._preferencias, al_cambiar=self._refrescar_centro),
             SeccionGestos(self._preferencias, al_cambiar=self._tras_cambio_espejo),
             SeccionMemoria(self._preferencias),
+            SeccionCarpetas(self._preferencias),
             SeccionPrivacidad(self._preferencias, credenciales.obtener, self._datos_capacidades,
                               al_restablecer=self._primer_arranque.restablecer,
                               remoto=proveedor_remoto_por_defecto),
@@ -6169,6 +6172,8 @@ class DarkNucleo:
         """Lo que la fachada pregunta antes de emitir: dos guardas del núcleo."""
         if self._modo_bloqueado and state != "lock":
             return False
+        if state not in ("idle", "lock") and time.monotonic() < getattr(self, "_apartado_hasta", 0):
+            return False
         return not getattr(self._silenciar_local, "activo", False)
 
     def _trazar_estado_overlay(self, anterior, nuevo):
@@ -6184,6 +6189,11 @@ class DarkNucleo:
             "turn_id": getattr(tracer, "turn_id", None),
             "hidden": bool(getattr(self.overlay, "oculto", False)),
         }, ensure_ascii=True, separators=(",", ":")), flush=True)
+
+    def _apartar_overlay(self, segundos=8.0):
+        """Recoge la figura para que se vea lo recién abierto; la voz sigue."""
+        self._apartado_hasta = time.monotonic() + segundos
+        self._set_overlay("idle")
 
     def _armar_idle_diferido(self, segundos=None):
         self.overlay.armar_reposo(segundos)
@@ -8822,7 +8832,14 @@ class DarkNucleo:
 
         try:
             with self._tracer.measure(STAGE_TOOL_EXEC, note=func_name):
+                if func_name == "abrir_aplicacion":
+                    preferencias = getattr(self, "_preferencias", None)
+                    if preferencias is not None and getattr(self, "esp_comunicacion", None) is not None:
+                        self.esp_comunicacion.puede_escanear = (
+                            lambda: preferencias.obtener(carpetas.PREFERENCIA) is not False)
                 raw = self._banco_herramientas().ejecutar(func_name, args, contexto)
+            if func_name == "abrir_aplicacion" and str(raw).startswith("Abriendo"):
+                self._apartar_overlay()
             if (func_name in {"terminal_diagnostico", "terminal_desarrollo"}
                     and isinstance(raw, dict)
                     and raw.get("codigo") == "operacion_bloqueada"):
@@ -9305,6 +9322,7 @@ class DarkNucleo:
         bandera_interrupcion = getattr(self, "_interrupt_flag", None)
         if bandera_interrupcion is not None:
             bandera_interrupcion.clear()
+        self._apartado_hasta = 0  # una orden nueva vuelve a mostrar la figura
         marca_temas = None   # V6.2: turno de dark_temas al empezar a resolver la orden
         try:
             if not desde_modulo and (self._responder_edicion_correo(text)
@@ -9318,6 +9336,14 @@ class DarkNucleo:
                 self.speak(self._frase_comando_bloqueado())
                 return True
             if self._procesar_decision_cuota_coder(text):
+                return True
+            carpeta = None if desde_modulo else carpetas.atender(
+                text, getattr(self, "_preferencias", None), plataforma.actual().abrir)
+            if carpeta is not None:
+                respuesta, abierta = carpeta
+                self.speak(respuesta)
+                if abierta:
+                    self._apartar_overlay()
                 return True
             intencion_precalculada = None
             coincidencia_negacion = None

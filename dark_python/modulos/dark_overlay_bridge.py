@@ -45,6 +45,8 @@ from __future__ import annotations
 
 import asyncio
 import ipaddress
+from urllib.parse import urlsplit
+import os
 import json
 import threading
 from typing import Any, Callable
@@ -76,6 +78,37 @@ def es_local(direccion: str) -> bool:
         return ipaddress.ip_address(direccion).is_loopback
     except ValueError:
         return direccion == "localhost"
+
+
+def _origen_de_url(url: str) -> str | None:
+    partes = urlsplit(url or "")
+    if partes.scheme not in ("http", "https") or not partes.netloc:
+        return None
+    return f"{partes.scheme}://{partes.netloc}".lower()
+
+
+def origen_permitido(origen: str | None) -> bool:
+    """¿Puede una página con este `Origin` hablarle al puente?
+
+    Sin cabecera es un cliente nativo (no un navegador). Con ella solo entra
+    nuestra propia interfaz: cualquier otra web abierta en el PC llega desde
+    127.0.0.1 y pasaría por «local». `OVERLAY_ORIGENES` (separados por comas)
+    añade orígenes propios.
+    """
+    if origen is None:
+        return True
+    permitidos = {"http://localhost:8080", "http://127.0.0.1:8080"}
+    permitidos.add(_origen_de_url(os.environ.get("DARK_UI_URL", "")))
+    permitidos.update(
+        o.strip().rstrip("/").lower()
+        for o in os.environ.get("OVERLAY_ORIGENES", "").split(","))
+    return origen.lower() in permitidos - {None, ""}
+
+
+def host_es_local(cabecera: str | None) -> bool:
+    """El `Host` pedido nombra a esta máquina (frena el DNS rebinding)."""
+    nombre = urlsplit(f"//{cabecera or ''}").hostname
+    return nombre is not None and es_local(nombre)
 
 
 def _leer_vigilia_de_la_config() -> float:
@@ -756,6 +789,16 @@ class OverlayBridge:
     async def _serve(self):
         async def handler(websocket):
             origen = self._origen_de(websocket)
+            # La tele usa HTTP y el móvil el Hive (con token): por este socket,
+            # que admite órdenes, solo entra este PC.
+            if origen is None or not es_local(origen):
+                await websocket.close(1008, "solo desde este equipo")
+                return
+            peticion = getattr(websocket, "request", None)
+            if peticion is not None and not origen_permitido(
+                    peticion.headers.get("Origin")):
+                await websocket.close(1008, "origen no permitido")
+                return
             self._clients.add(websocket)
             try:
                 await websocket.send(json.dumps(self._estado_para_nuevo_cliente()))
@@ -1576,7 +1619,10 @@ class OverlayBridge:
                 return
 
             def _cors(self):
-                self.send_header("Access-Control-Allow-Origin", "*")
+                origen = self.headers.get("Origin")
+                if origen and origen_permitido(origen):
+                    self.send_header("Access-Control-Allow-Origin", origen)
+                    self.send_header("Vary", "Origin")
                 self.send_header(
                     "Access-Control-Allow-Methods", "GET, POST, OPTIONS")
                 self.send_header("Access-Control-Allow-Headers", "Content-Type")
@@ -1602,7 +1648,9 @@ class OverlayBridge:
                     self.end_headers()
                     return
 
-                if not es_local(self.client_address[0]):
+                if not (es_local(self.client_address[0])
+                        and host_es_local(self.headers.get("Host"))
+                        and origen_permitido(self.headers.get("Origin"))):
                     self.send_response(403)
                     self._cors()
                     self.end_headers()

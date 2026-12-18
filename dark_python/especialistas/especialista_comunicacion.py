@@ -963,6 +963,9 @@ class EspecialistaComunicacion:
             if canon and canon.lower() not in [m.lower() for m in mencionadas]:
                 mencionadas.append(canon)
         return mencionadas
+    #: El Núcleo lo cambia: False si la persona negó buscar en su equipo.
+    puede_escanear = staticmethod(lambda: True)
+
     def _localizar_aplicacion(self, nombre_lower):
         """La única búsqueda de «esto es una app que puedo abrir».
 
@@ -985,6 +988,8 @@ class EspecialistaComunicacion:
                 clave = coincidencias[0]
                 return ("registro", clave, registro[clave])
 
+        if not self.puede_escanear():
+            return None
         resultado = self._buscar_acceso_directo(nombre_lower)
         if resultado is None:
             resultado = self._buscar_app_registrada(nombre_lower)

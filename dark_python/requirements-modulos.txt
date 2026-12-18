@@ -1,4 +1,4 @@
 # Integraciones de reproducción y dispositivos externos.
 yt-dlp
-vlc-python
 vidaa-control
+#vlc-python se comemto por que al hacer pip install, daba problemas de incompatibilidad con python 3.12 se puede instalar manualmente

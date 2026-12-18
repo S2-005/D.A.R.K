@@ -13,6 +13,7 @@ import { EspejoGestos, GestosManos } from "@/components/GestosManos";
 import { modoEspejoDe, type ModoEspejo } from "@/lib/gestos/gestos-logica";
 import { LineaViva } from "@/components/LineaViva";
 import { Centinela } from "@/components/Centinela";
+import { perfilDe } from "@/lib/presencia/ignicion";
 import {
   centinelaVisible,
   hablaDesdeCentinela,
@@ -1065,6 +1066,8 @@ export function DarkOverlay({
               )}
               {!locked && onCerrarCentro && onConfig && (
                 <CentroConfiguracion
+                  perfil={perfilDe(entityId)}
+                  estado={state}
                   conectado={connected}
                   datos={menuData?.centroData}
                   hablando={state === "speaking"}

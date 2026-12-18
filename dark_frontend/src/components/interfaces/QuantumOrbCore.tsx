@@ -14,15 +14,18 @@ interface OrbStyle {
 
 /* Los colores y velocidades de siempre del Orbe; cambia el dibujo, no la
    lengua de estados. */
-const STATE_STYLES: Record<DarkState, OrbStyle> = {
+import { IDENTIDAD } from "@/lib/presencia/identidad";
+
+/* El azul marino es el color del Orbe en todos los estados; solo el bloqueo sigue en rojo. */
+export const STATE_STYLES: Record<DarkState, OrbStyle> = {
   lock: { color: "#ff3333", glow: "#ff1111", speed: 0.4 },
-  listening: { color: "#00f0ff", glow: "#00a8ff", speed: 1.0 },
-  thinking: { color: "#ffb703", glow: "#fb8500", speed: 1.8 },
-  speaking: { color: "#80b9ff", glow: "#3a86ff", speed: 0.8 },
-  transcribing: { color: "#d946ef", glow: "#a855f7", speed: 1.4 },
-  showing_results: { color: "#10b981", glow: "#059669", speed: 0.55 },
-  acting: { color: "#f97316", glow: "#ea580c", speed: 1.35 },
-  idle: { color: "#94a3b8", glow: "#64748b", speed: 0.3 },
+  listening: { color: IDENTIDAD.orbe.color, glow: IDENTIDAD.orbe.brillo, speed: 1.0 },
+  thinking: { color: IDENTIDAD.orbe.color, glow: IDENTIDAD.orbe.brillo, speed: 1.8 },
+  speaking: { color: IDENTIDAD.orbe.color, glow: IDENTIDAD.orbe.brillo, speed: 0.8 },
+  transcribing: { color: IDENTIDAD.orbe.color, glow: IDENTIDAD.orbe.brillo, speed: 1.4 },
+  showing_results: { color: IDENTIDAD.orbe.color, glow: IDENTIDAD.orbe.brillo, speed: 0.55 },
+  acting: { color: IDENTIDAD.orbe.color, glow: IDENTIDAD.orbe.brillo, speed: 1.35 },
+  idle: { color: IDENTIDAD.orbe.color, glow: IDENTIDAD.orbe.brillo, speed: 0.3 },
 };
 
 /**

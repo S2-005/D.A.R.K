@@ -18,15 +18,18 @@ interface ReactorStyle {
 
 /* Los colores y velocidades de siempre del Reactor; cambia el dibujo, no la
    lengua de estados. */
-const REACTOR_STYLES: Record<DarkState, ReactorStyle> = {
+import { IDENTIDAD } from "@/lib/presencia/identidad";
+
+/* El naranja es el color del Reactor en todos los estados; solo el bloqueo sigue en rojo. */
+export const REACTOR_STYLES: Record<DarkState, ReactorStyle> = {
   lock: { primaryColor: "#ff0055", glowColor: "#ff0033", rpm: 0.5 },
-  listening: { primaryColor: "#00f5d4", glowColor: "#00bbf9", rpm: 1.2 },
-  thinking: { primaryColor: "#fee440", glowColor: "#f77f00", rpm: 2.2 },
-  speaking: { primaryColor: "#9d4edd", glowColor: "#7b2cbf", rpm: 0.95 },
-  transcribing: { primaryColor: "#f72585", glowColor: "#b5179e", rpm: 1.7 },
-  showing_results: { primaryColor: "#38b000", glowColor: "#007200", rpm: 0.65 },
-  acting: { primaryColor: "#ff9e00", glowColor: "#e85d04", rpm: 1.6 },
-  idle: { primaryColor: "#4cc9f0", glowColor: "#4361ee", rpm: 0.35 },
+  listening: { primaryColor: IDENTIDAD.reactor.color, glowColor: IDENTIDAD.reactor.brillo, rpm: 1.2 },
+  thinking: { primaryColor: IDENTIDAD.reactor.color, glowColor: IDENTIDAD.reactor.brillo, rpm: 2.2 },
+  speaking: { primaryColor: IDENTIDAD.reactor.color, glowColor: IDENTIDAD.reactor.brillo, rpm: 0.95 },
+  transcribing: { primaryColor: IDENTIDAD.reactor.color, glowColor: IDENTIDAD.reactor.brillo, rpm: 1.7 },
+  showing_results: { primaryColor: IDENTIDAD.reactor.color, glowColor: IDENTIDAD.reactor.brillo, rpm: 0.65 },
+  acting: { primaryColor: IDENTIDAD.reactor.color, glowColor: IDENTIDAD.reactor.brillo, rpm: 1.6 },
+  idle: { primaryColor: IDENTIDAD.reactor.color, glowColor: IDENTIDAD.reactor.brillo, rpm: 0.35 },
 };
 
 /**

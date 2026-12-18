@@ -157,7 +157,7 @@
      misma talla: el reposo se ajusta aquí y se ajusta en las dos. No llevan
      `border` ni halo; el recorte del markup (`dark-recorte`) es el borde. */
   --tecla-reposo: rgba(131, 182, 202, 0.12);
-  --tecla-activa: rgba(131, 182, 202, 0.3);
+  --tecla-activa: rgba(var(--pa-rgb, 131, 182, 202), 0.3);
 
   /* Lo que retira la superficie de atrás cuando hay un selector o una imagen
      abierta delante: el mismo atenuado para el carrusel de interfaces y para el
@@ -1254,7 +1254,7 @@ vive por encima de todo el overlay. */
    escribiendo y nada más. */
 .dark-files-instruction textarea:focus {
   border-color: var(--dark-cyan);
-  box-shadow: 0 0 0 1px rgba(131, 182, 202, 0.32);
+  box-shadow: 0 0 0 1px rgba(var(--pa-rgb, 131, 182, 202), 0.32);
 }
 
 .dark-files-actions {
@@ -1284,7 +1284,7 @@ vive por encima de todo el overlay. */
 .dark-files-send {
   padding: 8px 16px;
   border: 1px solid var(--dark-cyan);
-  background: rgba(131, 182, 202, 0.14);
+  background: rgba(var(--pa-rgb, 131, 182, 202), 0.14);
   color: var(--dark-cyan);
   font: inherit;
   font-size: 11px;
@@ -1298,7 +1298,7 @@ vive por encima de todo el overlay. */
 }
 
 .dark-files-send:hover:not(:disabled) {
-  background: rgba(131, 182, 202, 0.26);
+  background: rgba(var(--pa-rgb, 131, 182, 202), 0.26);
 }
 
 /* Apagado pero legible, y con lo que falta escrito en el propio botón: un botón
@@ -1578,7 +1578,7 @@ vive por encima de todo el overlay. */
 }
 
 .dark-sitios-guardar {
-  border-bottom: 1px solid rgba(131, 182, 202, 0.35);
+  border-bottom: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.35);
 }
 
 .dark-sitios-guardar:disabled {
@@ -2174,7 +2174,7 @@ vive por encima de todo el overlay. */
   letter-spacing: 0.08em;
   color: var(--neb-acento, rgba(169, 214, 232, 0.9));
   background: rgba(6, 10, 16, 0.62);
-  border: 1px solid rgba(131, 182, 202, 0.28);
+  border: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.28);
   border-radius: 999px;
   cursor: pointer;
   pointer-events: auto;
@@ -2205,7 +2205,7 @@ vive por encima de todo el overlay. */
   max-height: min(70vh, 34rem);
   overflow-y: auto;
   scrollbar-width: thin;
-  scrollbar-color: rgba(131, 182, 202, 0.4) transparent;
+  scrollbar-color: rgba(var(--pa-rgb, 131, 182, 202), 0.4) transparent;
 }
 
 .dark-capacidades-lista {
@@ -2219,7 +2219,7 @@ vive por encima de todo el overlay. */
 
 .dark-capacidades-fila {
   padding: 0.5rem 0.7rem;
-  border-left: 2px solid rgba(131, 182, 202, 0.35);
+  border-left: 2px solid rgba(var(--pa-rgb, 131, 182, 202), 0.35);
   background: rgba(8, 12, 20, 0.5);
 }
 
@@ -2327,7 +2327,7 @@ vive por encima de todo el overlay. */
 .dark-biblioteca-agregar,
 .dark-biblioteca-trabajo {
   padding: 0.55rem 0.7rem;
-  border: 1px solid rgba(131, 182, 202, 0.2);
+  border: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.2);
   background: rgba(8, 12, 20, 0.5);
   font-size: 0.78rem;
 }
@@ -2354,7 +2354,7 @@ vive por encima de todo el overlay. */
   padding: 0 0.4rem;
   color: inherit;
   background: transparent;
-  border: 1px solid rgba(131, 182, 202, 0.25);
+  border: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.25);
   cursor: pointer;
 }
 
@@ -2385,7 +2385,7 @@ vive por encima de todo el overlay. */
 .dark-biblioteca input[type="number"] {
   color: inherit;
   background: rgba(4, 6, 10, 0.8);
-  border: 1px solid rgba(131, 182, 202, 0.3);
+  border: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.3);
   padding: 0.3rem 0.5rem;
 }
 
@@ -2394,11 +2394,11 @@ vive por encima de todo el overlay. */
   appearance: none;
   height: 6px;
   border: 0;
-  background: rgba(131, 182, 202, 0.15);
+  background: rgba(var(--pa-rgb, 131, 182, 202), 0.15);
 }
 
 .dark-biblioteca-trabajo progress::-webkit-progress-bar {
-  background: rgba(131, 182, 202, 0.15);
+  background: rgba(var(--pa-rgb, 131, 182, 202), 0.15);
 }
 
 .dark-biblioteca-trabajo progress::-webkit-progress-value {
@@ -2445,8 +2445,8 @@ vive por encima de todo el overlay. */
 
 .dark-claves-formulario input[type="password"],
 .dark-claves-formulario input[type="text"] {
-  background: rgba(131, 182, 202, 0.08);
-  border: 1px solid rgba(131, 182, 202, 0.35);
+  background: rgba(var(--pa-rgb, 131, 182, 202), 0.08);
+  border: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.35);
   border-radius: 4px;
   color: inherit;
   padding: 0.4rem 0.5rem;
@@ -2500,7 +2500,7 @@ vive por encima de todo el overlay. */
   padding: 0.3rem 0.5rem;
   text-align: left;
   vertical-align: top;
-  border-bottom: 1px solid rgba(131, 182, 202, 0.15);
+  border-bottom: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.15);
 }
 
 .dark-bloques-tabla th {
@@ -2530,15 +2530,15 @@ vive por encima de todo el overlay. */
   flex-direction: column;
   gap: 0.4rem;
   padding: 0.5rem;
-  border: 1px solid rgba(131, 182, 202, 0.3);
+  border: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.3);
   border-radius: 4px;
   max-width: 34rem;
 }
 
 .dark-bloques-confirmar input[type="text"],
 .dark-bloques-confirmar input[type="password"] {
-  background: rgba(131, 182, 202, 0.08);
-  border: 1px solid rgba(131, 182, 202, 0.35);
+  background: rgba(var(--pa-rgb, 131, 182, 202), 0.08);
+  border: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.35);
   border-radius: 4px;
   color: inherit;
   padding: 0.4rem 0.5rem;
@@ -2567,7 +2567,7 @@ vive por encima de todo el overlay. */
 .dark-puntero-emblema {
   position: absolute;
   opacity: 0.95;
-  filter: drop-shadow(0 0 8px var(--neb-acento, #a9d6e8));
+  filter: drop-shadow(0 0 8px var(--neb-acento, var(--pa-claro, #a9d6e8)));
 }
 
 .dark-puntero-emblema > svg {
@@ -2581,12 +2581,12 @@ vive por encima de todo el overlay. */
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-dasharray: 6 8;
-  filter: drop-shadow(0 0 4px var(--neb-acento, #a9d6e8));
+  filter: drop-shadow(0 0 4px var(--neb-acento, var(--pa-claro, #a9d6e8)));
 }
 
 .dark-puntero-marco {
   fill: none;
-  stroke: var(--neb-acento, #a9d6e8);
+  stroke: var(--neb-acento, var(--pa-claro, #a9d6e8));
   stroke-width: 1.5;
   opacity: 0.8;
   animation: dark-puntero-late 1.6s ease-in-out infinite;
@@ -2650,7 +2650,7 @@ vive por encima de todo el overlay. */
   justify-content: space-between;
   gap: 0.7rem;
   padding: 0.55rem 0.7rem;
-  border: 1px solid rgba(131, 182, 202, 0.2);
+  border: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.2);
   background: rgba(8, 12, 20, 0.5);
   font-size: 0.78rem;
 }
@@ -2721,7 +2721,7 @@ vive por encima de todo el overlay. */
   gap: 0.4rem 0.9rem;
   padding: 8px 10px;
   border-left: 2px solid var(--dark-cyan);
-  background: rgba(131, 182, 202, 0.1);
+  background: rgba(var(--pa-rgb, 131, 182, 202), 0.1);
   color: var(--color-foreground);
   font-size: 13px;
 }
@@ -2754,7 +2754,7 @@ vive por encima de todo el overlay. */
 .dark-centro-prueba .dark-biblioteca-fila > button {
   flex: none;
   padding: 0.35rem 0.9rem;
-  border: 1px solid rgba(131, 182, 202, 0.45);
+  border: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.45);
   color: var(--dark-cyan);
 }
 
@@ -2846,8 +2846,8 @@ vive por encima de todo el overlay. */
   top: 0;
   height: 2px;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, #8fdcf2, transparent);
-  box-shadow: 0 0 18px #8fdcf2;
+  background: linear-gradient(90deg, transparent, var(--pa-claro, #8fdcf2), transparent);
+  box-shadow: 0 0 18px var(--pa-claro, #8fdcf2);
   opacity: 0;
 }
 
@@ -2888,7 +2888,7 @@ vive por encima de todo el overlay. */
     background: radial-gradient(
       circle,
       #fff 0 18%,
-      #8fdcf2 40%,
+      var(--pa-claro, #8fdcf2) 40%,
       transparent 72%
     );
   }

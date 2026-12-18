@@ -534,7 +534,38 @@ function AgregarRecurso({
               />
             )}
             {campo.ayuda && <small>{campo.ayuda}</small>}
-            {accion && !claveYaGuardada(dependeDe) && (
+            {accion?.op === "bib_listar_modelos" && (
+              <>
+                <button
+                  className="dark-sitios-cerrar"
+                  disabled={!dependeDe}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    enviar(accion.op, { datos: valores });
+                  }}
+                  type="button"
+                >
+                  {accion.etiqueta}
+                </button>
+                {datos.listado &&
+                  datos.listado.cuenta ===
+                    (dependeDe === "otro" ? textoDe("nombre_cuenta").trim().toLowerCase() : dependeDe) && (
+                    <select
+                      aria-label="Modelos del proveedor"
+                      onChange={(e) => cambiar(campo.id, e.target.value)}
+                      value={textoDe(campo.id)}
+                    >
+                      <option value="">Elija de la lista…</option>
+                      {datos.listado.modelos.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+              </>
+            )}
+            {accion && accion.op !== "bib_listar_modelos" && !claveYaGuardada(dependeDe) && (
               <button
                 className="dark-sitios-cerrar"
                 data-foco="abrir-pagina"

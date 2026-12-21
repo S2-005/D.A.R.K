@@ -8,6 +8,12 @@
   background: color-mix(in srgb, var(--figura) 7%, transparent);
 }
 [data-pieza="tarjetas-escenario"] .tarjeta-arte { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Brillo de esquina en el acento: el único sitio de la tarjeta, aparte del botón, con un tercer color. */
+[data-pieza="tarjetas-escenario"] .tarjeta::before {
+  content: ""; position: absolute; right: -15%; top: -15%; width: 55%; aspect-ratio: 1; border-radius: 50%;
+  pointer-events: none; filter: blur(3px);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--acento) 32%, transparent), transparent);
+}
 /* Un velo del color del fondo, por opacidad, para que el texto nunca pelee con el arte. */
 [data-pieza="tarjetas-escenario"] .tarjeta::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -25,7 +31,9 @@
 [data-pieza="tarjetas-escenario"] .tarjeta-titulo span { display: block; }
 [data-pieza="tarjetas-escenario"] .tarjeta-frase { font-size: var(--t-2); line-height: 1.4; color: var(--figura-secundaria); }
 [data-pieza="tarjetas-escenario"] .tarjeta-boton {
-  padding: .95rem 2.2rem; border-radius: var(--radio); background: var(--figura); color: var(--fondo); font-weight: 600;
+  padding: .95rem 2.2rem; border-radius: var(--radio); background: var(--acento); color: var(--sobre-acento); font-weight: 600;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acento) 55%, transparent),
+              0 0 28px 3px color-mix(in srgb, var(--acento) 45%, transparent);
 }
 [data-pieza="tarjetas-escenario"] .tarjeta-panel { max-height: 0; overflow: hidden; }
 [data-pieza="tarjetas-escenario"] .tarjeta-panel p { padding-top: .6rem; font-size: var(--t-1); line-height: 1.6; color: var(--figura-secundaria); }

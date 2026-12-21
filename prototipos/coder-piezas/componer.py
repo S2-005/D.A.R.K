@@ -54,8 +54,10 @@ CRITERIOS_VIDA = {
                   "paneles que se abren, transiciones de Zentry)",
 }
 CRITERIOS_VISION = {
-    "contraste": "contraste, no tonos: dos colores enfrentados (café clarísimo contra negro), nunca tres matices del "
-                 "mismo color",
+    "contraste": "dos colores base enfrentados (nunca tres matices del mismo color) MÁS un acento que de verdad "
+                 "llame la atención en lo interactivo (botón, foco, brillo): un café clarísimo contra negro sin "
+                 "ningún acento visible, o con uno que apenas se note, no basta: se nota el esquema de plantilla. "
+                 "El acento, cuando aparece, debe verse vivo (saturado), no un pastel más",
     "coherencia": "coherencia visual: todo del mismo mundo; la misma esquina suave en todo",
     "espacio_escala": "espacio y escala: pocas cosas por bloque, mucho aire, letra grande sin ser descomunal",
     "tarjetas": "tarjetas sí, pero pocas, grandes y con arte propio (como River); nunca tarjetas como molde de "
@@ -462,13 +464,18 @@ SYS_COMPONER = (
     "Eres director de arte y programador web. A partir del PLAN de una web eliges su dirección de arte y las piezas "
     "de un catálogo que la componen, y escribes el contenido real (textos en español, concretos, sin relleno: nada "
     "de «Bienvenido a…»). Respondes SOLO con un JSON válido:\n"
-    '{"titulo": "...", "direccion": {"fondo": "#rrggbb", "figura": "#rrggbb", "acento": "#rrggbb (opcional)", '
+    '{"titulo": "...", "direccion": {"fondo": "#rrggbb", "figura": "#rrggbb", "acento": "#rrggbb", '
     '"letras": {"titular": "<fuente>", "texto": "<fuente>"}, "radio": <px>, "escala": "contenida"|"amplia", '
     '"juego": "sereno"|"enfatico"}, "bloques": [{"pieza": "<nombre del catálogo>", "contenido": {...}}]}\n'
-    "Reglas de la dirección de arte: DOS colores enfrentados (fondo y figura) con contraste de texto mínimo 4,5:1; "
-    "los matices salen de la opacidad, nunca un tercer tono; el acento, si lo hay, se distingue de los dos por "
-    "tono (más de 25° de matiz) y tiene contraste 3:1 con el fondo; una sola esquina (radio) para todo; fuentes solo "
-    "de la lista. No uses el mismo estilo de siempre: cada web debe tener identidad propia.\n"
+    "Reglas de la dirección de arte: DOS colores base enfrentados (fondo y figura) con contraste de texto mínimo "
+    "4,5:1; los matices del texto y las superficies salen SOLO de su opacidad, nunca de un tercer tono. Además, un "
+    "ACENTO obligatorio, vivo de verdad (no un pastel ni un gris con tinte): más de 25° de matiz respecto a fondo y "
+    "figura, contraste 3:1 con el fondo, saturación mínima 55 % y luminosidad entre 35 % y 70 %. El acento es para "
+    "lo interactivo y lo que debe llamar la atención (el botón principal, un brillo de foco), nunca para texto "
+    "largo ni para teñir toda la página: una web con fondo casi negro, figura casi blanca y un acento que de "
+    "verdad brille (como el morado sobre blanco y negro de zentry.com) se nota; una con dos tonos apagados y nada "
+    "más, no. Una sola esquina (radio) para todo; fuentes solo de la lista. No uses el mismo estilo de siempre: "
+    "cada web debe tener identidad propia.\n"
     "Reglas de composición: pocas piezas (3-6), con aire; las tarjetas, pocas, grandes y con arte propio; cada pieza "
     "con TODAS las claves de contenido que pide (las listas son listas de objetos con los campos indicados). Una "
     "figura 3D solo si el tema lo pide de verdad (cuerpos celestes, objetos que merecen verse de cerca); si no, "

@@ -16,7 +16,7 @@ from ensamblar import ensamblar  # noqa: E402
 from especialistas.revisor_visual import electron_disponible  # noqa: E402
 from proveedores.llm.contrato import ChatResult  # noqa: E402
 
-DIRECCION = {"fondo": "#0b0a09", "figura": "#e8d9c0", "letras": {"titular": "Anton", "texto": "Figtree"},
+DIRECCION = {"fondo": "#0b0a09", "figura": "#e8d9c0", "acento": "#5ce1e6", "letras": {"titular": "Anton", "texto": "Figtree"},
              "radio": 28, "escala": "contenida", "juego": "sereno"}
 CIERRE = {"pieza": "cierre", "contenido": {"frase": "Ven a vernos.", "boton": "Reservar", "nota": "Calle Mayor 1"}}
 WEB_VALIDA = {"titulo": "Prueba", "direccion": DIRECCION, "bloques": [CIERRE]}

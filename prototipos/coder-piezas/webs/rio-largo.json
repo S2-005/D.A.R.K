@@ -3,6 +3,7 @@
   "direccion": {
     "fondo": "#0b0a09",
     "figura": "#e8d9c0",
+    "acento": "#5ce1e6",
     "letras": {
       "titular": "Anton",
       "texto": "Figtree"

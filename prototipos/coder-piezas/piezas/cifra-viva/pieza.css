@@ -17,7 +17,7 @@
   content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
   background: conic-gradient(from calc(var(--fase-luz, 0) * 360deg) at 50% 50%,
     transparent 0deg, transparent 250deg,
-    color-mix(in srgb, var(--figura) 90%, transparent) 335deg, transparent 360deg);
+    color-mix(in srgb, var(--acento) 90%, transparent) 335deg, transparent 360deg);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
 }

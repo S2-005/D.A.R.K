@@ -3,6 +3,7 @@
   "direccion": {
     "fondo": "#0e1013",
     "figura": "#ece6da",
+    "acento": "#5ce1e6",
     "letras": { "titular": "Fraunces", "texto": "IBM Plex Sans" },
     "radio": 12,
     "escala": "contenida",

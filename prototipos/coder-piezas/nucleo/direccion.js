@@ -46,6 +46,21 @@
     return d > 180 ? 360 - d : d;
   }
 
+  // Saturación y luminosidad (HSL, 0-1) de un color #rrggbb: para exigir que el acento se vea VIVO, no un
+  // pastel que de casualidad cae a más de 25° de matiz (ver prototipo salida/contraste-acento).
+  function satLum(hex) {
+    var c = rgb(hex).map(function (v) { return v / 255; });
+    var max = Math.max.apply(null, c), min = Math.min.apply(null, c), l = (max + min) / 2, d = max - min;
+    var s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    return [s, l];
+  }
+
+  // De fondo o figura, el que mejor contraste da sobre un color (para el texto encima de --acento: los
+  // botones no inventan un tercer tono de letra, reusan los dos que ya tiene la dirección).
+  function masContraste(hex, a, b) {
+    return contraste(hex, a) >= contraste(hex, b) ? a : b;
+  }
+
   // Mezcla de dos colores en sRGB, la misma cuenta que hace CSS color-mix(in srgb, a p%, b); arreglos [r,g,b].
   function mezclar(a, b, p) {
     return a.map(function (v, i) { return Math.round(v * p + b[i] * (1 - p)); });
@@ -80,7 +95,8 @@
     ["fondo", "figura"].forEach(function (k) {
       if (!HEX.test(dir[k] || "")) errores.push("«" + k + "» debe ser un color #rrggbb");
     });
-    if (dir.acento !== undefined && !HEX.test(dir.acento)) errores.push("«acento» debe ser un color #rrggbb");
+    if (!HEX.test(dir.acento || "")) errores.push("«acento» debe ser un color #rrggbb (ya no es opcional: toda "
+      + "dirección necesita un tercer color vivo para botones y detalles, no solo fondo/figura)");
     if (!dir.letras || !dir.letras.titular || !dir.letras.texto) errores.push("faltan «letras.titular» y «letras.texto»");
     if (typeof dir.radio !== "number" || dir.radio < 0) errores.push("«radio» debe ser un número de px");
     if (!ESCALAS[dir.escala]) errores.push("«escala» debe ser contenida o amplia");
@@ -89,16 +105,21 @@
 
     var c = contraste(dir.fondo, dir.figura);
     if (c < 4.5) errores.push("contraste texto/fondo " + c.toFixed(2) + ":1, mínimo 4,5:1");
-    if (dir.acento) {
-      var ha = matiz(dir.acento);
-      [["fondo", dir.fondo], ["figura", dir.figura]].forEach(function (par) {
-        var h = matiz(par[1]);
-        if (ha !== null && h !== null && distanciaMatiz(ha, h) < 25)
-          errores.push("el acento se parece demasiado a «" + par[0] + "» (menos de 25° de matiz)");
-      });
-      if (contraste(dir.acento, dir.fondo) < 3)
-        errores.push("el acento no se distingue del fondo (contraste < 3:1)");
-    }
+    var ha = matiz(dir.acento);
+    [["fondo", dir.fondo], ["figura", dir.figura]].forEach(function (par) {
+      var h = matiz(par[1]);
+      if (ha !== null && h !== null && distanciaMatiz(ha, h) < 25)
+        errores.push("el acento se parece demasiado a «" + par[0] + "» (menos de 25° de matiz)");
+    });
+    if (contraste(dir.acento, dir.fondo) < 3)
+      errores.push("el acento no se distingue del fondo (contraste < 3:1)");
+    var sl = satLum(dir.acento);
+    if (sl[0] < 0.55)
+      errores.push("el acento se ve apagado: satura " + Math.round(sl[0] * 100) + " %, hace falta al menos 55 % "
+        + "(si no, aunque cumpla el matiz, es un pastel más, no un color que llame la atención)");
+    if (sl[1] < 0.35 || sl[1] > 0.70)
+      errores.push("el acento es demasiado " + (sl[1] < 0.35 ? "oscuro" : "claro") + " para destacar (luminosidad "
+        + Math.round(sl[1] * 100) + " %, entre 35 % y 70 %)");
     return errores;
   }
 
@@ -109,6 +130,7 @@
     s.setProperty("--fondo", dir.fondo);
     s.setProperty("--figura", dir.figura);
     s.setProperty("--acento", dir.acento || dir.figura);
+    s.setProperty("--sobre-acento", masContraste(dir.acento || dir.figura, dir.fondo, dir.figura));
     s.setProperty("--radio", dir.radio + "px");
     s.setProperty("--letra-titular", '"' + dir.letras.titular + '", sans-serif');
     s.setProperty("--letra-texto", '"' + dir.letras.texto + '", sans-serif');
@@ -117,7 +139,7 @@
   }
 
   var api = { contraste: contraste, validarDireccion: validarDireccion, aplicarDireccion: aplicarDireccion,
-             figuraSecundaria: figuraSecundaria, ESCALAS: ESCALAS };
+             figuraSecundaria: figuraSecundaria, masContraste: masContraste, ESCALAS: ESCALAS };
   global.DARK = global.DARK || {};
   global.DARK.direccion = api;
   if (typeof module !== "undefined") module.exports = api;

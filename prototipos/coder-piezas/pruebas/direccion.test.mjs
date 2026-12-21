@@ -3,10 +3,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 
-const { contraste, validarDireccion, figuraSecundaria } = createRequire(import.meta.url)("../nucleo/direccion.js");
+const { contraste, validarDireccion, figuraSecundaria, masContraste } = createRequire(import.meta.url)("../nucleo/direccion.js");
 
 const base = {
-  fondo: "#0b0a09", figura: "#e8d9c0",
+  fondo: "#0b0a09", figura: "#e8d9c0", acento: "#5ce1e6",
   letras: { titular: "Anton", texto: "Figtree" },
   radio: 28, escala: "contenida", juego: "sereno",
 };
@@ -16,6 +16,26 @@ test("rechaza contraste < 4,5", () => assert.match(validarDireccion({ ...base, f
 test("rechaza acento con el mismo matiz que la figura", () => assert.match(validarDireccion({ ...base, figura: "#e8d9c0", acento: "#c9b48f" }).join(), /acento/));
 test("acepta negro y café clarísimo", () => assert.deepEqual(validarDireccion({ ...base, fondo: "#0b0a09", figura: "#e8d9c0" }), []));
 test("acepta acento cian sobre lavanda", () => assert.deepEqual(validarDireccion({ ...base, fondo: "#050507", figura: "#dfe0f0", acento: "#5ce1e6" }), []));
+
+// El acento ya no es opcional, y tiene que verse vivo, no solo distinto de tono (prototipo salida/contraste-acento).
+test("rechaza dirección sin acento", () => {
+  const { acento, ...sinAcento } = base;
+  assert.match(validarDireccion(sinAcento).join(), /acento/);
+});
+test("rechaza un acento pastel que ya pasaba el matiz y el contraste de antes", () => {
+  // #7A8CA3: 214° de matiz (lejos de fondo 30° y figura 37°) y contraste 5,43:1 contra el fondo — con las
+  // reglas viejas pasaba; satura solo 18 %.
+  assert.match(validarDireccion({ ...base, acento: "#7A8CA3" }).join(), /satura|apagado/);
+});
+test("rechaza un acento demasiado claro para destacar, aunque sea saturado", () => {
+  assert.match(validarDireccion({ ...base, acento: "#f7baf7" }).join(), /claro/);   // H300 S80 L85
+});
+
+// El texto sobre un botón en --acento reusa fondo o figura, el que más contraste dé: ningún tercer tono de letra.
+test("masContraste elige el de los dos que más se ve sobre el acento", () => {
+  assert.equal(masContraste(base.acento, base.fondo, base.figura), base.fondo);   // cian claro: gana el negro
+  assert.equal(masContraste("#1a0033", base.fondo, base.figura), base.figura);    // un acento muy oscuro: gana el claro
+});
 test("rechaza escala y juego desconocidos", () => {
   const e = validarDireccion({ ...base, escala: "x", juego: "y" }).join();
   assert.match(e, /escala/);

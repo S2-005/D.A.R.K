@@ -5,7 +5,7 @@
 [data-pieza="cierre"] .cierre-halo {
   position: absolute; left: 50%; top: 50%; width: min(80vw, 80vh); aspect-ratio: 1; margin: calc(min(80vw, 80vh) / -2) 0 0 calc(min(80vw, 80vh) / -2);
   border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--figura) 16%, transparent), transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--acento) 18%, transparent), transparent);
   opacity: calc(.7 + .3 * sin(var(--fase-resp, 0) * 1turn));
 }
 [data-pieza="cierre"] > * { position: relative; }
@@ -16,7 +16,9 @@
 }
 [data-pieza="cierre"] .cierre-boton {
   display: inline-block; padding: 1.1rem 2.6rem; border-radius: var(--radio);
-  background: var(--figura); color: var(--fondo); text-decoration: none; font-weight: 600; font-size: var(--t-1);
+  background: var(--acento); color: var(--sobre-acento); text-decoration: none; font-weight: 600; font-size: var(--t-1);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acento) 55%, transparent),
+              0 0 32px 4px color-mix(in srgb, var(--acento) 45%, transparent);
 }
 [data-pieza="cierre"] .cierre-nota {
   font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .95rem; letter-spacing: .08em;

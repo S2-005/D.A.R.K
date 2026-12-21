@@ -12,7 +12,7 @@ sys.path.insert(0, RAIZ)
 from ensamblar import ensamblar  # noqa: E402
 
 DIRECCION = {
-    "fondo": "#0b0a09", "figura": "#e8d9c0",
+    "fondo": "#0b0a09", "figura": "#e8d9c0", "acento": "#5ce1e6",
     "letras": {"titular": "Anton", "texto": "Figtree"},
     "radio": 28, "escala": "contenida", "juego": "sereno",
 }

@@ -1,0 +1,26 @@
+{
+  "nombre": "galeria-horizontal",
+  "categoria": "galeria",
+  "frase": "Sección fija cuyo scroll vertical desplaza en horizontal 3-5 paneles casi a pantalla completa, cada uno con una figura 3D, un número grande y un texto corto.",
+  "usar_cuando": "NO usar para tarjetas (decisión del usuario, 2026-12-09: las tarjetas siguen siempre el flujo vertical normal). Solo para secuencias de imágenes a pantalla completa si algún día se pide expresamente.",
+  "necesita_3d": true,
+  "figuras_de": [
+    "paneles.figura"
+  ],
+  "consume": [
+    "--fondo",
+    "--figura",
+    "--acento",
+    "--radio",
+    "--letra-titular",
+    "--letra-texto"
+  ],
+  "edicion": [
+    "rotulo",
+    "paneles (numero, tema, titulo, texto, figura)"
+  ],
+  "contenido": {
+    "rotulo": "texto",
+    "paneles": "lista"
+  }
+}

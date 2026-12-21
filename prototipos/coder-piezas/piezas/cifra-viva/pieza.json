@@ -1,0 +1,9 @@
+{
+  "nombre": "cifra-viva",
+  "categoria": "dato",
+  "frase": "Dos cifras que cambian suavemente dentro de cápsulas cuyo borde recorre un reflejo de luz lento.",
+  "usar_cuando": "Para dar sensación de negocio vivo (turnos, esperas, existencias) sin gráficos.",
+  "consume": ["--fondo", "--figura", "--radio", "--letra-titular", "--t-4", "--t-5"],
+  "edicion": ["frase", "cifras (etiqueta, valores, unidad)", "pie"],
+  "contenido": { "frase": "texto", "cifras": "lista", "pie": "texto" }
+}

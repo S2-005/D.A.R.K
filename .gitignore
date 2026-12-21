@@ -127,6 +127,9 @@ modulos/android-dark/app/src/main/assets/model-es/
 
 config/sitios_web.json
 
+# Claves de emparejamiento de las teles LG
+config/tv_claves.json
+
 # Estado de usuario del Centro de configuración en desarrollo (preferencias, primer arranque)
 dark_python/.estado_usuario/
 
@@ -144,3 +147,6 @@ M0_INVENTORY.md
 
 # Capturas y registros de Playwright MCP
 .playwright-mcp/
+
+# Prototipo coder-piezas: capturas, mosaicos y webs ensambladas, todo regenerable (ensamblar.py/capturar.py)
+prototipos/coder-piezas/salida/

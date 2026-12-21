@@ -1,0 +1,24 @@
+{
+  "nombre": "tarjetas-escenario",
+  "categoria": "tarjetas",
+  "frase": "Tarjetas grandes en vertical, sin borde, cada una con arte propio (canvas procedural o una figura 3D de la biblioteca); al pulsar se abre su detalle.",
+  "usar_cuando": "Para presentar 2-4 ofertas o servicios con peso visual y poco texto.",
+  "consume": [
+    "--fondo",
+    "--figura",
+    "--acento",
+    "--radio",
+    "--letra-titular",
+    "--t-2",
+    "--t-5"
+  ],
+  "edicion": [
+    "tarjetas (etiqueta, titulo_a, titulo_b, texto, boton, detalle, figura opcional)"
+  ],
+  "contenido": {
+    "tarjetas": "lista"
+  },
+  "figuras_de": [
+    "tarjetas.figura"
+  ]
+}

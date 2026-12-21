@@ -1,0 +1,9 @@
+{
+  "nombre": "_prueba",
+  "categoria": "prueba",
+  "frase": "Pieza mínima para probar el ensamblador y la captura.",
+  "usar_cuando": "Solo en pruebas: no es una pieza de producción.",
+  "consume": ["--fondo", "--figura", "--acento", "--radio", "--t-4", "--t-1"],
+  "edicion": ["titular", "lista"],
+  "contenido": { "titular": "texto", "lista": "lista" }
+}

@@ -1,0 +1,12 @@
+<div class="cifra-grid">
+  <p class="cifra-frase" data-ajustar data-vida="aparecer" style="--i:0">{{frase}}</p>
+  <div class="cifra-capsulas">
+    {{#cifras}}<div class="cifra-capsula" data-vida="barrido">
+      <span class="cifra-etiqueta">{{etiqueta}}</span>
+      <span class="cifra-numero"><b data-vida="contar" data-valores="{{valores}}">0</b></span>
+      <span class="cifra-unidad">{{unidad}}</span>
+    </div>
+    {{/cifras}}
+  </div>
+  <p class="cifra-pie" data-vida="aparecer" style="--i:2">{{pie}}</p>
+</div>

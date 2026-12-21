@@ -1,0 +1,24 @@
+[data-pieza="cierre"] {
+  min-height: 92vh; padding: 14vh 4vw; overflow: hidden;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3rem; text-align: center;
+}
+[data-pieza="cierre"] .cierre-halo {
+  position: absolute; left: 50%; top: 50%; width: min(80vw, 80vh); aspect-ratio: 1; margin: calc(min(80vw, 80vh) / -2) 0 0 calc(min(80vw, 80vh) / -2);
+  border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--figura) 16%, transparent), transparent);
+  opacity: calc(.7 + .3 * sin(var(--fase-resp, 0) * 1turn));
+}
+[data-pieza="cierre"] > * { position: relative; }
+[data-pieza="cierre"] > .cierre-halo { position: absolute; }
+[data-pieza="cierre"] .cierre-frase {
+  max-width: 16ch; font-family: var(--letra-titular); font-weight: 400; text-transform: uppercase;
+  font-size: min(calc(var(--t-5) * 1.6), 10vw); line-height: 1; word-break: keep-all; overflow-wrap: normal; hyphens: none;
+}
+[data-pieza="cierre"] .cierre-boton {
+  display: inline-block; padding: 1.1rem 2.6rem; border-radius: var(--radio);
+  background: var(--figura); color: var(--fondo); text-decoration: none; font-weight: 600; font-size: var(--t-1);
+}
+[data-pieza="cierre"] .cierre-nota {
+  font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .95rem; letter-spacing: .08em;
+  color: var(--figura-secundaria);
+}

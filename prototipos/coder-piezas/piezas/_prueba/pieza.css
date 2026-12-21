@@ -1,0 +1,5 @@
+[data-pieza="_prueba"] { padding: 12vh 8vw; min-height: 100vh; }
+[data-pieza="_prueba"] h1 { font-family: var(--letra-titular); font-size: min(var(--t-4), 9vw); line-height: 1; font-weight: 400; margin: 0 0 3rem; }
+[data-pieza="_prueba"] .prueba-lista { list-style: none; padding: 0; margin: 0 0 3rem; display: grid; gap: 1rem; }
+[data-pieza="_prueba"] li { padding: 2rem; border-radius: var(--radio); background: color-mix(in srgb, var(--figura) 8%, transparent); font-size: var(--t-1); }
+[data-pieza="_prueba"] .prueba-pastilla { display: inline-block; padding: .8rem 1.6rem; border-radius: var(--radio); color: var(--acento); background: linear-gradient(100deg, color-mix(in srgb, var(--figura) 6%, transparent) calc(var(--fase-luz, 0) * 100% - 20%), color-mix(in srgb, var(--acento) 35%, transparent) calc(var(--fase-luz, 0) * 100%), color-mix(in srgb, var(--figura) 6%, transparent) calc(var(--fase-luz, 0) * 100% + 20%)); }

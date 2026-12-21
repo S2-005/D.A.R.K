@@ -1,0 +1,60 @@
+[data-pieza="portada-tipografica"] {
+  min-height: 100vh; min-height: 100svh;
+  padding: 5vh 4vw 6vh;
+  display: flex; flex-direction: column; justify-content: flex-start; overflow: hidden;
+}
+[data-pieza="portada-tipografica"] .portada-titular { display: contents; font-weight: 400; }
+[data-pieza="portada-tipografica"] .portada-linea {
+  display: block; max-width: 100%;
+  font-family: var(--letra-titular); font-weight: 400; text-transform: uppercase;
+  font-size: min(9vw, 11rem); line-height: .96; letter-spacing: .005em;
+  word-break: keep-all; overflow-wrap: normal; hyphens: none;
+}
+[data-pieza="portada-tipografica"] .portada-a { order: 1; align-self: flex-start; }
+[data-pieza="portada-tipografica"] .portada-b { order: 3; align-self: flex-end; text-align: right; margin-top: auto; }
+[data-pieza="portada-tipografica"] .portada-bajada {
+  order: 2; max-width: 40ch; margin: 3.5vh 0 0;
+  font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .95rem; line-height: 1.7;
+  color: var(--figura-secundaria);
+}
+[data-pieza="portada-tipografica"] .portada-palabra { display: inline-block; }
+/* El arte de luz va detrás y tenue; la tipografía manda. Dónde se ancla lo decide pieza.js según la disposición. */
+[data-pieza="portada-tipografica"] .portada-arte { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+[data-pieza="portada-tipografica"] > *:not(.portada-arte) { position: relative; z-index: 1; }
+
+/* --- centro: las dos líneas centradas, una sobre otra; la bajada debajo, centrada */
+[data-pieza="portada-tipografica"][data-disposicion="centro"] { justify-content: center; align-items: center; text-align: center; }
+[data-pieza="portada-tipografica"][data-disposicion="centro"] .portada-linea { font-size: min(8vw, 10rem); }
+[data-pieza="portada-tipografica"][data-disposicion="centro"] .portada-a,
+[data-pieza="portada-tipografica"][data-disposicion="centro"] .portada-b { order: 1; align-self: center; text-align: center; margin: 0; }
+[data-pieza="portada-tipografica"][data-disposicion="centro"] .portada-bajada { order: 2; margin: 5vh auto 0; }
+
+/* --- partida: texto en la mitad izquierda, centrado en alto; el arte llena la derecha */
+[data-pieza="portada-tipografica"][data-disposicion="partida"] { justify-content: center; }
+[data-pieza="portada-tipografica"][data-disposicion="partida"] .portada-linea { font-size: min(6.2vw, 8rem); max-width: 48%; }
+[data-pieza="portada-tipografica"][data-disposicion="partida"] .portada-a,
+[data-pieza="portada-tipografica"][data-disposicion="partida"] .portada-b { order: 1; align-self: flex-start; text-align: left; margin: 0; }
+[data-pieza="portada-tipografica"][data-disposicion="partida"] .portada-bajada { order: 2; margin-top: 5vh; max-width: min(40ch, 44%); }
+
+/* --- escalera: cada palabra en su línea, cada una un peldaño más a la derecha (pieza.js pone --peldano) */
+[data-pieza="portada-tipografica"][data-disposicion="escalera"] { justify-content: center; }
+[data-pieza="portada-tipografica"][data-disposicion="escalera"] .portada-linea { font-size: min(7vw, 8.5rem); }
+[data-pieza="portada-tipografica"][data-disposicion="escalera"] .portada-a,
+[data-pieza="portada-tipografica"][data-disposicion="escalera"] .portada-b { order: 1; align-self: stretch; text-align: left; margin: 0; }
+[data-pieza="portada-tipografica"][data-disposicion="escalera"] .portada-palabra {
+  display: block; width: max-content; max-width: 100%; margin-left: calc(var(--peldano, 0) * min(7vw, 7.5rem));
+}
+[data-pieza="portada-tipografica"][data-disposicion="escalera"] .portada-bajada { order: 2; margin-top: 5vh; }
+
+/* --- pie: titular enorme pegado abajo a todo el ancho; arriba la bajada y aire para el arte */
+[data-pieza="portada-tipografica"][data-disposicion="pie"] { justify-content: flex-end; }
+[data-pieza="portada-tipografica"][data-disposicion="pie"] .portada-linea { font-size: min(10vw, 12rem); line-height: .9; }
+[data-pieza="portada-tipografica"][data-disposicion="pie"] .portada-a,
+[data-pieza="portada-tipografica"][data-disposicion="pie"] .portada-b { order: 2; align-self: flex-start; text-align: left; margin: 0; }
+[data-pieza="portada-tipografica"][data-disposicion="pie"] .portada-bajada { order: 0; margin: 0 0 auto; }
+
+@media (max-width: 700px) {
+  [data-pieza="portada-tipografica"][data-disposicion="partida"] .portada-linea { font-size: min(11vw, 8rem); max-width: 100%; }
+  [data-pieza="portada-tipografica"][data-disposicion="partida"] .portada-bajada { max-width: 40ch; }
+  [data-pieza="portada-tipografica"][data-disposicion="escalera"] .portada-palabra { margin-left: calc(var(--peldano, 0) * 5vw); }
+}

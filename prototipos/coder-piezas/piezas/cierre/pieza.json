@@ -1,0 +1,9 @@
+{
+  "nombre": "cierre",
+  "categoria": "cierre",
+  "frase": "Frase final grande y una llamada a la acción que respira sobre un halo de luz.",
+  "usar_cuando": "Última pantalla: un solo paso que dar (reservar, escribir, venir).",
+  "consume": ["--fondo", "--figura", "--radio", "--letra-titular", "--t-5"],
+  "edicion": ["frase", "boton", "nota"],
+  "contenido": { "frase": "texto", "boton": "texto", "nota": "texto" }
+}

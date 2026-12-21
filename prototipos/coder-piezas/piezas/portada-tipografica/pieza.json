@@ -1,0 +1,21 @@
+{
+  "nombre": "portada-tipografica",
+  "categoria": "portada",
+  "frase": "Titular enorme en dos líneas con bajada monoespaciada y un arte de luz tenue detrás; aparece palabra a palabra. Cambia de disposición y de arte con sus opciones.",
+  "usar_cuando": "Primera pantalla de una web sin objeto 3D que quiere que la tipografía sea la protagonista.",
+  "consume": ["--fondo", "--figura", "--letra-titular", "--letra-texto", "--t-0"],
+  "edicion": ["linea_a", "linea_b", "bajada", "disposicion", "arte", "tamaño del titular (tope 9vw)"],
+  "contenido": { "linea_a": "texto", "linea_b": "texto", "bajada": "texto" },
+  "opciones": {
+    "disposicion": {
+      "defecto": "esquinas",
+      "valores": ["esquinas", "centro", "partida", "escalera", "pie"],
+      "frase": "esquinas: una línea arriba a la izquierda y otra abajo a la derecha · centro: las dos centradas con el arte alrededor · partida: texto a la izquierda y arte llenando la mitad derecha · escalera: cada palabra en su línea, desplazándose como peldaños · pie: titular enorme pegado abajo a todo el ancho, arriba aire y la bajada"
+    },
+    "arte": {
+      "defecto": "arcos",
+      "valores": ["arcos", "ondas", "rejilla", "constelacion", "grano", "palpitacion"],
+      "frase": "arcos: anillos de luz que giran despacio · ondas: líneas horizontales que ondulan como relieve o agua · rejilla: retícula de puntos que una luz recorre · constelacion: puntos unidos por líneas que se encienden y apagan · grano: textura que respira y una mancha de luz que se desplaza · palpitacion: un brillo grande de fondo que late como un corazón"
+    }
+  }
+}

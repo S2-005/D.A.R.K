@@ -1,0 +1,91 @@
+{
+  "titulo": "Observatorio Umbral · Sierra de Gredos",
+  "direccion": {
+    "fondo": "#050507",
+    "figura": "#dfe0f0",
+    "acento": "#5ce1e6",
+    "letras": {
+      "titular": "Anton",
+      "texto": "IBM Plex Mono"
+    },
+    "radio": 18,
+    "escala": "amplia",
+    "juego": "enfatico"
+  },
+  "bloques": [
+    {
+      "pieza": "portada-objeto",
+      "contenido": {
+        "figura": "estrella",
+        "linea_a": "Observatorio Umbral",
+        "linea_b": "Cielo sin ciudad",
+        "bajada": "A 1.850 m, en la sierra de Gredos. Visitas nocturnas de jueves a domingo, con telescopio y sin prisa: salimos a las 22:00 desde la Plataforma."
+      }
+    },
+    {
+      "pieza": "tarjetas-escenario",
+      "contenido": {
+        "tarjetas": [
+          {
+            "etiqueta": "Agujero negro",
+            "titulo_a": "Lo que",
+            "titulo_b": "no se ve",
+            "texto": "Sagitario A* no se ve, pero se nota: las estrellas que giran a su alrededor lo delatan. Apuntamos el telescopio a su zona del cielo y lo contamos con calma.",
+            "boton": "Ver más",
+            "detalle": "Está a 26.000 años luz, hacia Sagitario. En verano sale bajo sobre el horizonte sur; desde la Plataforma se ve su zona sin una sola farola delante.",
+            "figura": "agujero_negro"
+          },
+          {
+            "etiqueta": "Planeta",
+            "titulo_a": "Un mundo de",
+            "titulo_b": "mares y nubes",
+            "texto": "Océanos, continentes y una capa de nubes que se mueve: así se vería un mundo con atmósfera desde su órbita. En la visita lo comparamos con lo que enseña el telescopio.",
+            "boton": "Ver más",
+            "detalle": "Hablamos de qué hace falta para que un planeta tenga agua líquida y por qué la Tierra es la referencia con la que medimos todos los demás.",
+            "figura": "planeta"
+          },
+          {
+            "etiqueta": "Nebulosa",
+            "titulo_a": "Cuna de",
+            "titulo_b": "estrellas",
+            "texto": "La nebulosa de Orión se ve a simple vista como una mancha; con el ocular, como un velo con cuatro estrellas jóvenes dentro.",
+            "boton": "Ver más",
+            "detalle": "Está a 1.340 años luz. De octubre a marzo es el objeto estrella de las noches de visita: con el ocular se separan las cuatro estrellas del Trapecio.",
+            "figura": "nebulosa"
+          }
+        ]
+      }
+    },
+    {
+      "pieza": "tarjetas-escenario",
+      "contenido": {
+        "tarjetas": [
+          {
+            "etiqueta": "Noche de visita · 28 €",
+            "titulo_a": "Dos horas bajo",
+            "titulo_b": "el cielo oscuro",
+            "texto": "Grupos de catorce como máximo, un guía y tres telescopios. Chocolate caliente al final.",
+            "boton": "Ver la noche",
+            "detalle": "Jueves a domingo a las 22:00. Dura dos horas. Llevar abrigo: de noche hay cinco grados menos que en el pueblo."
+          },
+          {
+            "etiqueta": "Taller · 65 €",
+            "titulo_a": "Tu primera foto",
+            "titulo_b": "de la Vía Láctea",
+            "texto": "Cámara, trípode y una noche sin luna para sacar la imagen que luego querrás imprimir.",
+            "boton": "Ver el taller",
+            "detalle": "Un sábado al mes, de 22:00 a 02:00. Se puede llevar cámara propia; si no, prestamos una."
+          }
+        ]
+      }
+    },
+    {
+      "pieza": "cierre",
+      "contenido": {
+        "frase": "El cielo abre de jueves a domingo.",
+        "boton": "Reservar noche",
+        "nota": "Catorce plazas por noche · Plataforma de Gredos, Ávila"
+      }
+    }
+  ]
+}

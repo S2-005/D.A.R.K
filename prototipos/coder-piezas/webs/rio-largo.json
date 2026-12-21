@@ -1,0 +1,82 @@
+{
+  "titulo": "Barbería La Zona · Embajadores, Madrid",
+  "direccion": {
+    "fondo": "#0b0a09",
+    "figura": "#e8d9c0",
+    "letras": {
+      "titular": "Anton",
+      "texto": "Figtree"
+    },
+    "radio": 28,
+    "escala": "contenida",
+    "juego": "sereno"
+  },
+  "bloques": [
+    {
+      "pieza": "portada-tipografica",
+      "contenido": {
+        "linea_a": "Barbería La Zona del barrio de",
+        "linea_b": "Lavapiés, desde hace treinta años",
+        "bajada": "Calle Embajadores 41, Madrid. Tres sillas, cita previa y sin prisas: de martes a sábado, de 10:00 a 20:00."
+      }
+    },
+    {
+      "pieza": "cifra-viva",
+      "contenido": {
+        "frase": "Así va la tarde en la tienda.",
+        "cifras": [
+          {
+            "etiqueta": "Turnos libres hoy",
+            "valores": "6,5,5,4,6",
+            "unidad": "de 14"
+          },
+          {
+            "etiqueta": "Espera sin cita",
+            "valores": "25,35,30,20,40",
+            "unidad": "minutos"
+          }
+        ],
+        "pie": "Cifras orientativas de un día normal entre semana."
+      }
+    },
+    {
+      "pieza": "tarjetas-escenario",
+      "contenido": {
+        "tarjetas": [
+          {
+            "etiqueta": "Corte · 18 €",
+            "titulo_a": "Tijera y máquina,",
+            "titulo_b": "sin prisas",
+            "texto": "Cuarenta minutos para dejar el pelo como lo llevas tú y no como sale en la foto. Empezamos hablando de cómo lo peinas por la mañana y de lo que te molesta cuando crece. Luego, lavado, tijera donde hace falta, máquina donde no, patillas y cuello a navaja, y un peinado que puedas repetir en casa.",
+            "boton": "Ver el corte",
+            "detalle": "Corte clásico o degradado, con lavado y peinado incluidos. Para pelo largo se suman 5 € y diez minutos."
+          },
+          {
+            "etiqueta": "Barba · 12 €",
+            "titulo_a": "Navaja y toalla",
+            "titulo_b": "caliente",
+            "texto": "Perfilado a navaja, toalla caliente y aceite de cedro. Sale mejor con la barba de una semana.",
+            "boton": "Ver la barba",
+            "detalle": "Arreglo de barba, 12 €. Con corte, 27 €. Los sábados se pide con 24 horas de margen."
+          },
+          {
+            "etiqueta": "Ritual · 38 €",
+            "titulo_a": "Corte, barba y",
+            "titulo_b": "media hora más",
+            "texto": "El sábado por la mañana, con calma: corte, barba, mascarilla y masaje de cuello.",
+            "boton": "Ver el ritual",
+            "detalle": "Una hora y cuarto en la silla. Solo con cita: sábados de 10:00 a 13:00 y jueves por la tarde."
+          }
+        ]
+      }
+    },
+    {
+      "pieza": "cierre",
+      "contenido": {
+        "frase": "Tu silla te espera, de martes a sábado.",
+        "boton": "Reservar turno",
+        "nota": "Embajadores 41 · 91 555 01 42 · 10:00–20:00"
+      }
+    }
+  ]
+}

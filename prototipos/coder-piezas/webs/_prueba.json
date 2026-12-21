@@ -1,0 +1,12 @@
+{
+  "titulo": "Prueba de piezas",
+  "direccion": {
+    "fondo": "#0b0a09", "figura": "#e8d9c0", "acento": "#5ce1e6",
+    "letras": { "titular": "Anton", "texto": "Figtree" },
+    "radio": 28, "escala": "contenida", "juego": "sereno"
+  },
+  "bloques": [
+    { "pieza": "_prueba", "contenido": { "titular": "Prueba del ensamblador", "lista": ["Primera tarjeta de prueba", "Segunda tarjeta de prueba", "Tercera tarjeta de prueba"] } },
+    { "pieza": "_prueba", "contenido": { "titular": "Segundo bloque", "lista": ["Otra más", "Y otra"] } }
+  ]
+}

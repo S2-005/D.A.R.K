@@ -1,0 +1,31 @@
+{
+  "titulo": "Escaparate de portadas",
+  "direccion": {
+    "fondo": "#0e1013",
+    "figura": "#ece6da",
+    "letras": { "titular": "Fraunces", "texto": "IBM Plex Sans" },
+    "radio": 12,
+    "escala": "contenida",
+    "juego": "sereno"
+  },
+  "bloques": [
+    { "pieza": "portada-tipografica", "contenido": { "disposicion": "esquinas", "arte": "arcos",
+      "linea_a": "Barbería La Zona", "linea_b": "Embajadores, Madrid",
+      "bajada": "esquinas + arcos (la de siempre). Tres sillas, dos barberos y una barbera desde 2014." } },
+    { "pieza": "portada-tipografica", "contenido": { "disposicion": "centro", "arte": "palpitacion",
+      "linea_a": "Cuenca", "linea_b": "Tu dinero, claro",
+      "bajada": "centro + palpitación. La app que te dice cuánto puedes gastar hoy sin romper el mes." } },
+    { "pieza": "portada-tipografica", "contenido": { "disposicion": "partida", "arte": "ondas",
+      "linea_a": "Irene Vallés", "linea_b": "Alta montaña",
+      "bajada": "partida + ondas. Fotografía de expediciones; subo con la cordada a la cumbre." } },
+    { "pieza": "portada-tipografica", "contenido": { "disposicion": "escalera", "arte": "rejilla",
+      "linea_a": "Estudio Norte", "linea_b": "casas de madera",
+      "bajada": "escalera + rejilla. Arquitectura pequeña, pensada despacio." } },
+    { "pieza": "portada-tipografica", "contenido": { "disposicion": "pie", "arte": "constelacion",
+      "linea_a": "Red vecinal", "linea_b": "Lavapiés",
+      "bajada": "pie + constelación. Ciento veinte vecinos que se prestan herramientas, tiempo y favores." } },
+    { "pieza": "portada-tipografica", "contenido": { "disposicion": "partida", "arte": "grano",
+      "linea_a": "Luz del norte", "linea_b": "Revista",
+      "bajada": "partida + grano y luz. Fotografía documental en papel, cuatro números al año." } }
+  ]
+}

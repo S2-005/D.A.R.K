@@ -1,0 +1,13 @@
+{
+ "fecha": "2026-12-11",
+ "web": "salida/rio",
+ "media": 8.1,
+ "medias": {
+  "contraste": 7.33,
+  "coherencia": 8.0,
+  "espacio_escala": 7.17,
+  "tarjetas": 7.67,
+  "vida_sutil": 8.45,
+  "movimiento": 10.0
+ }
+}

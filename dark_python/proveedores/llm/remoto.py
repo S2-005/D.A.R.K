@@ -117,7 +117,7 @@ _CACHE_TTL_SEGUNDOS = 30
 # «vision» manda mensajes con un bloque de imagen (`contrato.mensaje_con_imagen`):
 # solo lo entienden los proveedores compatibles con OpenAI, nunca uno Anthropic.
 CLAVE_MODELO_POR_ROL = {"chat": "chat_model", "codigo": "model", "texto": "text_model",
-                        "vision": "vision_model"}
+                        "vision": "vision_model", "figura": "figura_model"}
 
 # API de mensajes de Anthropic (verificada en su documentación el 24 nov 2026).
 ANTHROPIC_VERSION = "2023-06-01"

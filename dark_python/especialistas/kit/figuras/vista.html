@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; worker-src blob:" />
+<title>Vista previa de una figura</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #05060a; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+<!--
+  Arnés interno del coder para que el evaluador visual (revisor_visual.py) juzgue UNA figura
+  editada, sola, antes de publicarla. Nunca se envía al usuario final: solo lo abre Electron
+  en segundo plano. Por eso usa scripts clásicos (file:// no deja importar módulos ES) en vez
+  del `import()` del banco de pruebas de prototipos/figura-generada/.
+
+  three.vista.min.js empaqueta Three.js + los postprocesos que usa esta vista y, del propio
+  proyecto, kit/figuras/materiales.js. Si materiales.js cambia, hay que rehacerlo (desde una
+  carpeta con `npm install three@0.170.0`):
+    npx esbuild@0.24.0 entrada.js --bundle --minify --format=iife --legal-comments=eof \
+      --outfile=three.vista.min.js
+  donde entrada.js importa de "three", "three/examples/jsm/postprocessing/*.js" y la ruta real
+  de materiales.js, y expone en window.DARK_THREE_VISTA: THREE, EffectComposer, RenderPass,
+  ShaderPass, UnrealBloomPass, OutputPass, crearMateriales.
+
+  ?figura=<ruta o URL del .js ya envuelto con figuras_kit.envolver_figura> — obligatorio.
+  ?t=<segundos>&angulo=<grados> — instante y cámara fijos, para una captura reproducible.
+-->
+<script src="three.vista.min.js"></script>
+</head>
+<body>
+<script>
+window.addEventListener("error", (e) => console.error("error de página: " + e.message));
+window.addEventListener("unhandledrejection", (e) => console.error("promesa rechazada: " + (e.reason && e.reason.message || e.reason)));
+
+const { THREE, EffectComposer, RenderPass, ShaderPass, UnrealBloomPass, OutputPass, crearMateriales } = window.DARK_THREE_VISTA;
+
+const params = new URLSearchParams(location.search);
+const fijo = params.has("t");
+const tFijo = parseFloat(params.get("t") || "0");
+const angulo = parseFloat(params.get("angulo") || "0") * Math.PI / 180;
+const W = innerWidth, H = innerHeight;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.6;
+// Errores con la información que hace falta para repararlos: la pila reducida a líneas de la
+// figura y, en los shaders, las líneas GLSL señaladas por el compilador (con sus vecinas).
+const pila = (e) => {
+  const lineas = String((e && e.stack) || e).split("\n").map((l) => l.replace(/https?:\/\/[^\s)]*?\/([^/\s)]+\.js)/g, "$1"));
+  const propias = lineas.filter((l, i) => i === 0 || /\.js/.test(l));
+  return (propias.length > 1 ? propias : lineas.slice(0, 5)).slice(0, 8).join("\n");
+};
+function lineasGLSL(gl, sombreador, etiqueta) {
+  const log = gl.getShaderInfoLog(sombreador) || "";
+  if (!log.trim()) return "";
+  const fuente = (gl.getShaderSource(sombreador) || "").split("\n");
+  const marcadas = [...new Set([...log.matchAll(/ERROR:\s*\d+:(\d+)/g)].map((m) => +m[1]))].slice(0, 3);
+  let salida = etiqueta + ": " + log.trim().split("\n").slice(0, 4).join(" / ");
+  for (const n of marcadas) {
+    for (let i = Math.max(1, n - 2); i <= Math.min(fuente.length, n + 2); i++)
+      salida += "\n" + (i === n ? "> " : "  ") + "GLSL " + i + ": " + fuente[i - 1].trim().slice(0, 160);
+  }
+  return salida;
+}
+renderer.debug.onShaderError = (gl, programa, vertexShader, fragmentShader) => {
+  const info = gl.getProgramInfoLog(programa) || "";
+  const partes = [lineasGLSL(gl, vertexShader, "vertex"), lineasGLSL(gl, fragmentShader, "fragment")].filter(Boolean);
+  console.error("error de shader: " + (partes.length ? partes.join("\n") : info.slice(0, 600)));
+};
+document.body.appendChild(renderer.domElement);
+
+const fondo = new THREE.Scene();
+fondo.background = new THREE.Color(0x05060a);
+const escena = new THREE.Scene();
+const camara = new THREE.PerspectiveCamera(50, W / H, 0.1, 300);
+camara.position.set(0, 2, 9);
+camara.lookAt(0, 0, 0);
+escena.add(new THREE.AmbientLight(0xffffff, 0.6));
+const sol = new THREE.DirectionalLight(0xffffff, 1.5);
+sol.position.set(5, 8, 6);
+escena.add(sol);
+
+{
+  let s = 12345;
+  const azar = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  const n = 1600, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const u = azar() * 2 - 1, a = azar() * Math.PI * 2, r = Math.sqrt(1 - u * u), d = 90;
+    pos.set([d * r * Math.cos(a), d * u, d * r * Math.sin(a)], i * 3);
+    const b = 0.25 + azar() * 0.75, tinte = azar();
+    col.set([b * (0.8 + 0.2 * tinte), b * 0.9, b * (1 - 0.2 * tinte)], i * 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  const estrellas = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, fog: false }));
+  estrellas.frustumCulled = false;
+  fondo.add(estrellas);
+}
+
+const lentes = [];
+const composer = new EffectComposer(renderer);
+composer.setSize(W, H);
+composer.addPass(new RenderPass(fondo, camara));
+const pasoLente = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uCentro: { value: new THREE.Vector2(0.5, 0.5) }, uRadio: { value: 0.1 },
+              uFuerza: { value: 0 }, uAspecto: { value: W / H } },
+  vertexShader: "varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uCentro; uniform float uRadio; uniform float uFuerza; uniform float uAspecto;
+    varying vec2 vUv;
+    void main(){
+      vec2 d=vUv-uCentro; d.x*=uAspecto; float r=length(d);
+      float R=max(uRadio,1e-4);
+      float def=uFuerza*R*R/(r+R*0.5)*(1.0-smoothstep(R*2.0,R*12.0,r));
+      vec2 dir=d/max(r,1e-4);
+      vec2 off=dir*def; off.x/=uAspecto;
+      gl_FragColor=texture2D(tDiffuse,clamp(vUv-off,0.001,0.999));
+    }`,
+});
+composer.addPass(pasoLente);
+const pasoFigura = new RenderPass(escena, camara);
+pasoFigura.clear = false;
+pasoFigura.clearDepth = true;
+composer.addPass(pasoFigura);
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), 0.25, 0.5, 1.2));
+composer.addPass(new OutputPass());
+
+function actualizarLente() {
+  const l = lentes[0];
+  if (!l) { pasoLente.uniforms.uFuerza.value = 0; return; }
+  camara.updateMatrixWorld();
+  const p0 = l.centro.clone().project(camara);
+  const der = new THREE.Vector3().setFromMatrixColumn(camara.matrixWorld, 0);
+  const p1 = l.centro.clone().addScaledVector(der, l.radio).project(camara);
+  pasoLente.uniforms.uCentro.value.set(p0.x * 0.5 + 0.5, p0.y * 0.5 + 0.5);
+  pasoLente.uniforms.uRadio.value = Math.hypot((p1.x - p0.x) * (W / H), p1.y - p0.y) / 2;
+  pasoLente.uniforms.uFuerza.value = l.fuerza;
+}
+
+// Tamaño: el Box3 de la figura no puede pasar de LIMITE unidades en ningún eje ni tener NaN.
+const LIMITE = 12;
+function revisarTamano(cuando) {
+  escena.updateMatrixWorld(true);
+  const total = new THREE.Box3(), partes = [];
+  escena.traverse((o) => {
+    if (!o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+    if (o.isInstancedMesh) o.computeBoundingBox();
+    else if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const caja = (o.isInstancedMesh ? o.boundingBox : o.geometry.boundingBox).clone().applyMatrix4(o.matrixWorld);
+    const nan = ![caja.min.x, caja.min.y, caja.min.z, caja.max.x, caja.max.y, caja.max.z].every(Number.isFinite)
+      || o.matrixWorld.elements.some((v) => !Number.isFinite(v));
+    const tam = caja.getSize(new THREE.Vector3());
+    partes.push({ o, caja, tam, nan });
+    if (!nan) total.union(caja);
+  });
+  const nombre = (p) => `${p.o.type}${p.o.name ? " «" + p.o.name + "»" : ""} (${p.o.geometry.type}, ` +
+    `${p.o.geometry.attributes.position.count} vértices)`;
+  const medidas = (v) => `${v.x.toFixed(1)} x ${v.y.toFixed(1)} x ${v.z.toFixed(1)}`;
+  const malas = partes.filter((p) => p.nan);
+  if (malas.length) console.error(`defecto de tamaño (${cuando}): NaN en ${malas.slice(0, 3).map(nombre).join("; ")}`);
+  const grandes = partes.filter((p) => !p.nan && Math.max(p.tam.x, p.tam.y, p.tam.z) > LIMITE);
+  const tamTotal = total.isEmpty() ? new THREE.Vector3() : total.getSize(new THREE.Vector3());
+  if (grandes.length) {
+    console.error(`defecto de tamaño (${cuando}): figura de ${medidas(tamTotal)} unidades (límite ${LIMITE} por eje). ` +
+      "Mallas culpables: " + grandes.slice(0, 3).map((p) => `${nombre(p)} mide ${medidas(p.tam)}`).join("; "));
+  } else if (Math.max(tamTotal.x, tamTotal.y, tamTotal.z) > LIMITE) {
+    console.error(`defecto de tamaño (${cuando}): figura de ${medidas(tamTotal)} unidades (límite ${LIMITE} por eje).`);
+  }
+}
+
+const M = crearMateriales({ THREE, camara, renderer, lentes });
+let figura = null;
+let errorActualizar = false;
+
+window.DARK_FIGURA = function (id, version, crearFigura) {
+  try {
+    figura = crearFigura({ THREE, escena, renderer, camara, M });
+    if (!figura || typeof figura.actualizar !== "function") {
+      console.error("crearFigura no devolvió {actualizar}");
+      figura = null;
+    }
+  } catch (e) {
+    console.error("fallo al crear la figura: " + pila(e));
+  }
+  if (figura) try { revisarTamano("al crear"); } catch (e) { console.error("revisión de tamaño: " + e.message); }
+  arrancar();
+};
+
+function paso(t, dt) {
+  if (figura && !errorActualizar) {
+    try { figura.actualizar(t, dt); }
+    catch (e) { errorActualizar = true; console.error("fallo en actualizar: " + pila(e)); }
+  }
+}
+function colocarCamara(ang, t) {
+  camara.position.set(Math.sin(ang) * 9, 2 + Math.sin(ang * 0.7 + t * 0.1) * 0.4, Math.cos(ang) * 9);
+  camara.lookAt(0, 0, 0);
+}
+function dibujar() { actualizarLente(); composer.render(); }
+
+function arrancar() {
+  if (fijo) {
+    const dt = 1 / 30, n = Math.floor(tFijo / dt);
+    for (let i = 1; i <= n; i++) paso(i * dt, dt);
+    paso(tFijo, dt);
+    if (figura) try { revisarTamano(`tras ${tFijo} s`); } catch (e) { console.error("revisión de tamaño: " + e.message); }
+    colocarCamara(angulo, tFijo);
+    dibujar();
+    setInterval(dibujar, 100);
+  } else {
+    const inicio = performance.now();
+    let previo = inicio;
+    const cuadro = () => {
+      const ahora = performance.now(), t = (ahora - inicio) / 1000;
+      const dt = Math.min((ahora - previo) / 1000, 0.1);
+      previo = ahora;
+      colocarCamara(0.25 * t, t);
+      paso(t, dt);
+      dibujar();
+    };
+    setInterval(cuadro, 40);
+    cuadro();
+  }
+  window.__listo = true;
+}
+
+const rutaFigura = params.get("figura");
+if (!rutaFigura) {
+  console.error("falta ?figura= con la ruta de la figura a mostrar");
+} else {
+  const script = document.createElement("script");
+  script.src = rutaFigura;
+  script.onerror = () => console.error("no pude cargar la figura: " + rutaFigura);
+  document.head.appendChild(script);
+}
+</script>
+</body>
+</html>

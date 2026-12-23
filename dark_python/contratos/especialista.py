@@ -632,7 +632,13 @@ def huecos_especificacion(especificacion: Especificacion) -> Tuple[Tuple[str, st
 # modelo sus errores para que los corrija antes de entregar nada.
 
 OBJETOS_INMERSIVOS: Tuple[str, ...] = (
-    "nebulosa", "nucleo", "hipercubo", "cristal", "anillos", "terreno", "fotos", "ninguno")
+    "nebulosa", "nucleo", "hipercubo", "cristal", "anillos", "terreno", "fotos", "figura", "ninguno")
+# Bases de la biblioteca de figuras (kit/figuras/catalogo.json). Los contratos no conocen
+# `especialistas`: una prueba verifica que esta lista coincide con el catálogo.
+BASES_FIGURA: Tuple[str, ...] = ("planeta", "agujero_negro", "estrella", "nebulosa",
+                                  "luna", "bombilla", "arbol", "engranaje",
+                                  "cometa", "galaxia", "taza_cafe", "vela", "reloj_arena", "copo_nieve", "flor", "cristal_roca", "brujula", "llave",
+                                  "robot", "dron", "telefono", "laptop", "auriculares", "lampara", "silla", "libro", "planta_maceta", "reloj_pared")
 # Cada objeto tiene formas distintas: el mismo tipo no se ve igual en dos webs.
 # La primera es la de por defecto.
 VARIANTES: dict = {
@@ -643,6 +649,7 @@ VARIANTES: dict = {
     "anillos": ("giroscopio", "orbitas", "espiral"),
     "terreno": ("colinas", "dunas", "picos"),
     "fotos": ("arco", "pila", "constelacion"),
+    "figura": BASES_FIGURA,   # la «variante» de una figura es su base
     "ninguno": ("ninguno",),
 }
 AMBIENTES: Tuple[str, ...] = ("estrellas", "polvo", "niebla", "aurora")
@@ -655,7 +662,8 @@ _PALETA_POR_DEFECTO = {
     "colores": ["#8fdcf2", "#2b49d6", "#e8736b", "#ffcf8a"],
 }
 _LARGOS = {"consulta": 60, "titulo": 60, "indice": 40, "texto": 320, "descripcion": 200,
-           "ficha_titulo": 30, "breve": 90, "mas": 260, "llamada": 40}
+           "ficha_titulo": 30, "breve": 90, "mas": 260, "llamada": 40,
+           "pedido": 120}
 _RE_HEX = re.compile(r"^#(?:[0-9a-fA-F]{3}){1,2}$")
 _RE_EMOJI = re.compile("[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0001F000-\U0001F2FF]")
 # Lo que delata un texto hecho por IA (decisión del usuario, 25-11-2026): no se arregla
@@ -816,6 +824,18 @@ def validar_mundo(datos: Any) -> Tuple[dict, Tuple[str, ...]]:
             "texto": _texto(e.get("texto"), _LARGOS["texto"]),
             "objeto": {"tipo": tipo},
         }
+        if tipo == "figura":
+            base = objeto.get("base")
+            if base not in BASES_FIGURA:
+                errores.append(f"{donde}: el objeto «figura» necesita «base» ({', '.join(BASES_FIGURA)})")
+                base = BASES_FIGURA[0]
+            estacion["objeto"]["base"] = base
+            objeto = {**objeto, "variante": base}
+            pedido = _texto(objeto.get("pedido"), _LARGOS["pedido"])
+            if pedido:
+                estacion["objeto"]["pedido"] = pedido
+            if isinstance(objeto.get("id"), str) and re.fullmatch(r"[a-z0-9_]{1,30}", objeto["id"]):
+                estacion["objeto"]["id"] = objeto["id"]
         variante = objeto.get("variante") or VARIANTES[tipo][0]
         if variante not in VARIANTES[tipo]:
             errores.append(f"{donde}: la variante «{variante}» no existe para «{tipo}» "

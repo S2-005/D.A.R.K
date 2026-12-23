@@ -1755,6 +1755,29 @@ class PruebaVariedadDelMundo(unittest.TestCase):
         self.assertEqual(errores, ())
         self.assertEqual(mundo["estaciones"][0]["objeto"]["fotos"][1]["consulta"], "glacier blue ice")
 
+    def test_una_figura_pide_una_base_del_catalogo(self):
+        mundo, errores = esp.validar_mundo(self.mundo(
+            self.estacion("figura", base="agujero_negro", pedido="  que el disco sea blanco  "),
+            self.estacion("ninguno")))
+        self.assertEqual(errores, ())
+        objeto = mundo["estaciones"][0]["objeto"]
+        self.assertEqual((objeto["base"], objeto["variante"], objeto["pedido"]),
+                         ("agujero_negro", "agujero_negro", "que el disco sea blanco"))
+        _, errores = esp.validar_mundo(self.mundo(
+            self.estacion("figura", base="dinosaurio"), self.estacion("ninguno")))
+        self.assertTrue(any("necesita «base»" in e for e in errores))
+        _, errores = esp.validar_mundo(self.mundo(self.estacion("figura"), self.estacion("ninguno")))
+        self.assertTrue(any("necesita «base»" in e for e in errores))
+
+    def test_el_pedido_de_una_figura_se_recorta_a_120(self):
+        mundo, _ = esp.validar_mundo(self.mundo(
+            self.estacion("figura", base="planeta", pedido="palabra " * 40), self.estacion("ninguno")))
+        self.assertLessEqual(len(mundo["estaciones"][0]["objeto"]["pedido"]), 121)
+
+    def test_las_bases_del_contrato_coinciden_con_el_catalogo_del_kit(self):
+        from especialistas import figuras_kit
+        self.assertEqual(set(esp.BASES_FIGURA), {b["nombre"] for b in figuras_kit.catalogo()})
+
 
 if __name__ == "__main__":
     unittest.main()

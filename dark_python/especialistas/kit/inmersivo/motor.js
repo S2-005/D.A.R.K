@@ -26,6 +26,8 @@ import { LineSegments2 } from "three/addons/lines/LineSegments2.js";
 import { LineSegmentsGeometry } from "three/addons/lines/LineSegmentsGeometry.js";
 import { LineMaterial } from "three/addons/lines/LineMaterial.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { crearMateriales } from "../figuras/materiales.js";
+import { crearGestorFiguras } from "../figuras/runtime.js";
 
 // Azar con semilla (mulberry32): cada web varía proporciones, cantidades, giros y
 // ruta; la misma web se ve igual cada vez que se abre.
@@ -47,6 +49,12 @@ function huella(texto) {
 
 const SEPARACION = 46;          // distancia entre estaciones a lo largo del viaje
 const ALTO_RECORRIDO_VH = 130;  // scroll por estación
+
+// Revelado de la imagen: exposición y halo (UnrealBloomPass). Las figuras de la biblioteca (kit/figuras) se
+// ajustan en su vista previa con otra luz que los objetos de este motor: con la de aquí salen quemadas.
+// REVELADO_FIGURAS tiene que coincidir con figuras/vista.html (lo vigila tests/test_coder.py).
+const REVELADO_MOTOR = { exposicion: 1, fuerza: 0.95, radio: 0.6, umbral: 0.42 };
+const REVELADO_FIGURAS = { exposicion: 0.6, fuerza: 0.25, radio: 0.5, umbral: 1.2 };
 
 function leerMundo() {
   const nodo = document.getElementById("mundo");
@@ -88,6 +96,10 @@ function iniciar() {
   escena.background = FONDO;
   escena.fog = new THREE.FogExp2(FONDO, 0.011);
   const camara = new THREE.PerspectiveCamera(55, 1, 0.1, 900);
+  // Figuras editables en vivo (kit/figuras): los materiales y el gestor se crean una vez. El motor no tiene
+  // lente de fondo: las lentes que piden las figuras se guardan en una lista que nadie lee.
+  const M = crearMateriales({ THREE, camara, renderer, lentes: [] });
+  const gestorFiguras = crearGestorFiguras({ THREE, renderer, camara, M });
   // Reflejos para los materiales que los necesitan (cristal): una sala neutra.
   const pmrem = new THREE.PMREMGenerator(renderer);
   escena.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -235,7 +247,7 @@ function iniciar() {
     if (crear) {
       const antes = escena.children.length, antesFotos = escenaFotos.children.length;
       const objeto = crear({ THREE, escena, escenaFotos, posicion: p, dato: dato.objeto || {},
-                             color, ACENTO, FONDO, renderer, abrirVisor });
+                             color, ACENTO, FONDO, renderer, abrirVisor, camara, gestorFiguras });
       // Lo que añadió a la escena: para apagarlo cuando queda lejos (ver el bucle).
       objeto.nodos = [...escena.children.slice(antes), ...escenaFotos.children.slice(antesFotos)];
       objeto.estacion = i;
@@ -267,7 +279,8 @@ function iniciar() {
   // ---------------------------------------------------------------- posproceso
   const compositor = new EffectComposer(renderer);
   compositor.addPass(new RenderPass(escena, camara));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.95, 0.6, 0.42);
+  const bloom = new UnrealBloomPass(
+    new THREE.Vector2(1, 1), REVELADO_MOTOR.fuerza, REVELADO_MOTOR.radio, REVELADO_MOTOR.umbral);
   compositor.addPass(bloom);
   const grano = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, uT: { value: 0 } },
@@ -285,9 +298,32 @@ function iniciar() {
   compositor.addPass(grano);
   compositor.addPass(new OutputPass());
 
+  // Mezcla los dos revelados según lo que la cámara tiene delante y cerca: ante una figura manda el suyo, ante
+  // un objeto del motor el de siempre, y entre estaciones pasa de uno a otro sin saltos.
+  const hayFiguras = objetos.some((o) => o.tipo === "figura");
+  const frente = new THREE.Vector3(), haciaObjeto = new THREE.Vector3();
+  function revelar() {
+    if (!hayFiguras) return;
+    camara.getWorldDirection(frente);
+    let figuras = 0, total = 0;
+    for (const o of objetos) {
+      const lejos = Math.max(haciaObjeto.subVectors(o.centro, camara.position).length(), 1);
+      const delante = THREE.MathUtils.smoothstep(haciaObjeto.dot(frente) / lejos, 0.2, 0.8);
+      const peso = (delante + 1e-4) / lejos ** 4;   // el mínimo evita dividir por cero si no hay nada delante
+      total += peso;
+      if (o.tipo === "figura") figuras += peso;
+    }
+    const entre = (clave) => THREE.MathUtils.lerp(REVELADO_MOTOR[clave], REVELADO_FIGURAS[clave], figuras / total);
+    renderer.toneMappingExposure = entre("exposicion");
+    bloom.strength = entre("fuerza");
+    bloom.radius = entre("radio");
+    bloom.threshold = entre("umbral");
+  }
+
   function ajustar() {
     const w = innerWidth, h = innerHeight;
     renderer.setSize(w, h, false);
+    M.reescalar();
     compositor.setSize(w, h);
     bloom.setSize(w / 2, h / 2);
     camara.aspect = w / h;
@@ -516,6 +552,7 @@ function iniciar() {
     if (barra) barra.style.width = `${p * 100}%`;
     if (derivaPolvo) derivaPolvo.uniforms.uT.value = t;
     if (aurora) aurora.uniforms.uT.value = t;
+    revelar();
     compositor.render();
     if (escenaFotos.children.length) {
       renderer.autoClear = false;
@@ -536,6 +573,22 @@ function blancoInvisible(THREE, radio) {
 }
 
 const FABRICA = {
+  // Una figura de la biblioteca (kit/figuras), montada en vivo por el gestor: el coder puede
+  // sustituirla por una versión editada mientras la página está abierta.
+  figura({ THREE, escena, posicion, dato, gestorFiguras }) {
+    const grupo = new THREE.Group();
+    grupo.position.copy(posicion);
+    escena.add(grupo);
+    const figura = gestorFiguras.montar(dato.id, grupo);
+    const blanco = blancoInvisible(THREE, 3.5);
+    grupo.add(blanco);
+    const b = { malla: blanco, clave: "figura", ficha: dato.ficha || null, nota: 220, radio: 3.5, foco: 0 };
+    return {
+      tipo: "figura", centro: posicion.clone(), blancos: dato.ficha ? [b] : [],
+      actualizar(t, dt) { figura.actualizar(t, dt); },
+    };
+  },
+
   // Gas de partículas. Variantes: nube (grumos), espiral (galaxia), columna
   // (pilar de gas) y velo (cortina ondulada).
   nebulosa({ THREE, escena, posicion, dato, color }) {

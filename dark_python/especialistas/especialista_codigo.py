@@ -57,7 +57,7 @@ from typing import Optional
 import requests
 
 from herramientas.internas.model_broker import broker
-from especialistas import revisor_visual
+from especialistas import figuras_edicion, figuras_kit, revisor_visual
 from proveedores.llm.contrato import (HOLGURA_RAZONAMIENTO_TOKENS, MARGEN_TOPE_PETICION,
                                       ChatRequest, estimar_tokens_texto,
                                       salida_que_cabe, sin_razonamiento)
@@ -2183,7 +2183,8 @@ _FORMA_MUNDO = """{
      "objeto": {"tipo": "uno del catálogo", "variante": "una de las de su tipo",
                 "ficha": {"titulo": "...", "breve": "...", "mas": "..."},
                 "satelites": [{"titulo": "...", "breve": "...", "mas": "..."}],
-                "fotos": [{"consulta": "english keywords for a real photo", "titulo": "...", "breve": "..."}]},
+                "fotos": [{"consulta": "english keywords for a real photo", "titulo": "...", "breve": "..."}],
+                "base": "una del catálogo de figura", "pedido": "opcional, solo si tipo es figura"},
      "llamada": {"texto": "solo en la última", "enlace": "#"}}
   ]
 }
@@ -2195,6 +2196,7 @@ Catálogo de objetos (elige por lo que significa) y sus variantes:
 - cristal (racimo | monolito | esquirlas): hielo que refracta la luz. Para lo preciso, lo valioso, el producto estrella.
 - anillos (giroscopio | orbitas | espiral): movimiento ordenado. Para procesos, ciclos, método, sincronía.
 - terreno (colinas | dunas | picos): relieve que se levanta bajo el cursor. Para territorio, montaña, datos, un viaje.
+- figura (planeta | agujero_negro | estrella | nebulosa | luna | bombilla | arbol | engranaje | cometa | galaxia | taza_cafe | vela | reloj_arena | copo_nieve | flor | cristal_roca | brujula | llave | robot | dron | telefono | laptop | auriculares | lampara | silla | libro | planta_maceta | reloj_pared): una figura 3D de la biblioteca del coder, más detallada y cara que las de arriba (su «nebulosa» es una base distinta y más elaborada que el objeto «nebulosa» de más arriba, no lo mismo). Úsala solo cuando el pedido necesite una forma concreta y específica que el catálogo de arriba no cubre bien (un planeta real con anillos, una luna con cráteres, una bombilla, un árbol, un engranaje). Admite «pedido» (hasta 120 letras): qué debe tener de distinto esa figura en concreto, visual y concreto («con un segundo anillo más fino e inclinado»), nunca vago («que impresione»).
 - ninguno: solo el cielo. Para una estación de texto que necesita silencio.
 Ambiente: estrellas (espacio), polvo (motas cálidas), niebla (bruma) o aurora (cortinas de luz).
 Recorrido: avance (de frente), descenso (bajando) o espiral (girando).
@@ -5192,6 +5194,23 @@ class EspecialistaCodigo:
                 "window.FOTOS_DEL_MUNDO = " + json.dumps(fotos) + ";\n")
             script_fotos = '<script src="kit/fotos.js"></script>\n'
 
+        # Figuras de la biblioteca: cada estación con una escribe su script (versión 1) y el estado
+        # que la página sondea. Su id va en el JSON del mundo para que el motor sepa cuál montar.
+        versiones_figuras = {}
+        hay_pedidos = False
+        for i, estacion in enumerate(mundo["estaciones"], 1):
+            objeto = estacion["objeto"]
+            if objeto["tipo"] != "figura":
+                continue
+            objeto["id"] = f"estacion{i}"
+            figuras_kit.escribir_figura(kit, objeto["id"], figuras_kit.codigo_base(objeto["base"]), 1)
+            versiones_figuras[objeto["id"]] = 1
+            hay_pedidos = hay_pedidos or bool(objeto.get("pedido"))
+        if versiones_figuras:
+            # Con pedidos, el editor en segundo plano (lanzado después de entregar la web
+            # en generar_web_inmersiva) es quien decide cuándo está terminado de verdad.
+            figuras_kit.escribir_estado(kit, versiones_figuras, terminado=not hay_pedidos)
+
         origen = os.path.join(_KIT, "inmersivo")
         for nombre in ("inmersivo.min.js", "inmersivo.css"):
             shutil.copyfile(os.path.join(origen, nombre), os.path.join(kit, nombre))
@@ -5296,7 +5315,17 @@ class EspecialistaCodigo:
                 indice = indice_corregido
                 avisos_fotos = avisos_fotos_nuevos
             estado["composicion"] = mundo
-            estado["archivos"] = ["index.html", "kit/inmersivo.css"]
+            pedidos_figuras = [
+                {"id": e["objeto"]["id"], "base": e["objeto"]["base"], "pedido": e["objeto"].get("pedido", "")}
+                for e in mundo["estaciones"] if e["objeto"]["tipo"] == "figura" and e["objeto"].get("id")]
+            ids_en_edicion = [p["id"] for p in pedidos_figuras if p["pedido"]]
+            if ids_en_edicion:
+                figuras_edicion.editar_en_segundo_plano(
+                    os.path.join(carpeta, "kit"), pedidos_figuras, log=print, session=self._http)
+            estado["figuras_en_edicion"] = ids_en_edicion
+            estado["archivos"] = ["index.html", "kit/inmersivo.css"] + [
+                f"kit/figuras/{e['objeto']['id']}.js" for e in mundo["estaciones"]
+                if e["objeto"]["tipo"] == "figura" and e["objeto"].get("id")]
             estado["mapa"] = self._mapa_mundo(mundo)
             estado.update(estado="completo", estaciones=len(mundo["estaciones"]),
                           objetos=[e["objeto"]["tipo"] for e in mundo["estaciones"]],
@@ -5311,6 +5340,8 @@ class EspecialistaCodigo:
                 aviso += f" Ojo: {avisos_fotos[0]}."
             if not revision.get("revisado") and revision.get("motivo_sin_revisar"):
                 aviso += f" No pude completar la revisión visual: {revision['motivo_sin_revisar']}."
+            if ids_en_edicion:
+                aviso += " Alguna figura se va a seguir puliendo sola en segundo plano: ábrala de nuevo en un rato si quiere verla mejorada."
             return (f"Web «{mundo['titulo']}» creada en {carpeta}: "
                     f"{len(mundo['estaciones'])} estaciones. Ábrala con doble clic en {indice}. "
                     f"{self._resumen_supuestos(esp)} "

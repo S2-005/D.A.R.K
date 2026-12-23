@@ -822,6 +822,15 @@ class TestRolesYFabricaDeTrabajo(Casabase):
         self.assertEqual(cfg["por_rol"]["texto"][0]["model"], "qwen-texto")
         self.assertEqual(cfg["por_rol"]["vision"][0]["model"], "llama-vision")
 
+    def test_el_rol_figura_toma_su_modelo_de_nvidia(self):
+        self.config_en_disco({"enabled": True, "providers": [{
+            "name": "nvidia-nemotron", "provider": "nvidia", "api_key": "k",
+            "base_url": "https://integrate.api.nvidia.com/v1",
+            "figura_model": "nvidia/nemotron-3-ultra-550b-a55b"}]})
+        cfg = remoto._leer_config()
+        self.assertEqual(cfg["por_rol"]["figura"][0]["model"], "nvidia/nemotron-3-ultra-550b-a55b")
+        self.assertEqual(cfg["por_rol"]["figura"][0]["base_url"], "https://integrate.api.nvidia.com/v1")
+
     def test_sin_chat_model_el_coder_igual_tiene_motor(self):
         self.config_en_disco({"enabled": True, "providers": [{
             "name": "groq", "provider": "groq", "api_key": "k",

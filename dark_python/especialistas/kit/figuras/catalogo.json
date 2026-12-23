@@ -1,0 +1,102 @@
+[
+  {
+    "nombre": "planeta",
+    "descripcion": "Planeta rocoso con océanos, nubes animadas en una capa aparte y atmósfera con dispersión en el borde.",
+    "capas": ["crearCuerpo", "crearNubes", "crearAtmosfera"]
+  },
+  {
+    "nombre": "agujero_negro",
+    "descripcion": "Agujero negro con disco de acreción, arco lenteado, anillo de fotones y chispas.",
+    "capas": ["crearHorizonte", "crearDisco", "crearArco", "crearAnilloFotones", "crearHalo", "crearChispas"]
+  },
+  {
+    "nombre": "estrella",
+    "descripcion": "Estrella con superficie granulada que hierve, manchas, corona con rayos y llamaradas en arco.",
+    "capas": ["crearSuperficie", "crearCorona", "crearLlamarada"]
+  },
+  {
+    "nombre": "nebulosa",
+    "descripcion": "Nebulosa de emisión con volumen real (raymarching), filamentos, vetas de polvo y estrellas jóvenes dentro.",
+    "capas": ["crearVolumen", "crearPolvoEstelar"]
+  },
+  {
+    "nombre": "luna",
+    "descripcion": "Luna con relieve de verdad: cráteres con borde y sombra propia, mares de lava, cráteres jóvenes con rayos claros, fase marcada y luz cenicienta.",
+    "capas": ["crearSuperficie", "crearHalo"]
+  },
+  {
+    "nombre": "bombilla",
+    "descripcion": "Bombilla antigua tipo Edison: ampolla de vidrio con reflejos, jaula de filamento incandescente, casquillo de latón con rosca de verdad y resplandor cálido.",
+    "capas": ["crearVidrio", "crearFilamento", "crearSoporte", "crearCasquillo", "crearHalo"]
+  },
+  {
+    "nombre": "arbol",
+    "descripcion": "Árbol de la vida (Yggdrasil) a contraluz en una nebulosa: tronco de fibras trenzadas verde y dorado que alumbra, raíces y ramas oscuras y nudosas, y copa en cúpula de nubes azules con vetas rosas.",
+    "capas": ["esqueletoRaices", "esqueletoRamas", "crearMadera", "crearNebulosa", "crearNubes", "crearChispas"]
+  },
+  {
+    "nombre": "engranaje",
+    "descripcion": "Maquinaria de reloj: ruedas de latón, acero y cobre en tres planos que engranan de verdad, ejes con rubí, volante que late y aro con marcas; plantilla para objetos mecánicos con metales de estudio.",
+    "capas": ["formaRueda", "crearRueda", "crearVolante", "crearAro", "crearAmbiente"]
+  },
+  {
+    "nombre": "cometa",
+    "descripcion": "Cometa cerca del sol: núcleo de roca y hielo con relieve, coma verdosa con chorros, cola de iones azul en filamentos y cola de polvo dorada y curvada.",
+    "capas": ["crearNucleo", "crearComa", "crearCola", "crearPolvo"]
+  },
+  {
+    "nombre": "galaxia",
+    "descripcion": "Galaxia espiral: disco de gas con dos brazos y espolones, vetas de polvo oscuro, nebulosas rosas, cúmulos azules, bulbo dorado y miles de estrellas.",
+    "capas": ["crearGas", "crearEstrellas", "crearBulbo"]
+  },
+  {
+    "nombre": "taza_cafe",
+    "descripcion": "Taza de porcelana con bandas azules y filo dorado sobre su plato, café con crema que gira, velos de vapor, cucharilla de acero y granos tostados.",
+    "capas": ["torneado", "crearTaza", "crearPlato", "crearCafe", "crearVapor", "crearDetalles"]
+  },
+  {
+    "nombre": "vela",
+    "descripcion": "Vela de cera en palmatoria de latón: cera que se enciende por dentro, goterones, charco líquido, mecha al rojo y llama con base azul que se mece.",
+    "capas": ["crearCera", "crearCharco", "crearPlato", "crearMecha", "crearLlama", "crearChispas"]
+  },
+  {
+    "nombre": "reloj_arena",
+    "descripcion": "Reloj de arena que funciona: la arena baja en embudo, salpica y forma un montón; al vaciarse se voltea. Vidrio soplado, tapas de nogal y columnas de latón.",
+    "capas": ["crearVidrio", "crearMarco", "crearArena", "crearHilo"]
+  },
+  {
+    "nombre": "copo_nieve",
+    "descripcion": "Cristal de nieve de seis brazos tallado en hielo: ramas facetadas a 60 grados, placas hexagonales, luz fría refractada con destellos y copos que caen alrededor.",
+    "capas": ["piezasBrazo", "crearCopo", "crearHielo", "crearNieve"]
+  },
+  {
+    "nombre": "flor",
+    "descripcion": "Flor de loto rosa sobre su tallo: pétalos translúcidos con vetas en espiral que respiran, corona de estambres dorados, gotas de rocío, dos hojas y polen flotando.",
+    "capas": ["crearPetalo", "crearCorola", "crearCentro", "crearTallo", "crearSepalos", "crearPolen"]
+  },
+  {
+    "nombre": "cristal_roca",
+    "descripcion": "Racimo de amatista y cuarzo sobre basalto: prismas de caras desiguales con luz teñida por dentro, aristas brillantes, costra de cristalitos y motas violetas.",
+    "capas": ["geometriaCristales", "crearMaterialCristal", "crearRoca", "crearRacimo", "crearBrillos"]
+  },
+  {
+    "nombre": "brujula",
+    "descripcion": "Brújula de marino en latón: bisel estriado, grados y rosa de los vientos dibujados, aguja facetada que oscila y se asienta con su sombra, cristal y cadena.",
+    "capas": ["torneado", "dibujarEsfera", "crearEsfera", "crearCaja", "crearCadena", "crearAguja", "crearCristal"]
+  },
+  {
+    "nombre": "llave",
+    "descripcion": "Llave antigua de latón: anilla con filigrana de volutas y gema granate, collares torneados, caña retorcida y paletón calado, entre polvo dorado.",
+    "capas": ["rizo", "crearAnilla", "crearCana", "crearPaleton", "crearPolvo"]
+  },
+  {"nombre": "robot", "descripcion": "Robot ayudante que flota: casco blanco redondeado, visera negra con ojos que miran, parpadean y sonríen, pecho con ecualizador, manos con dedos que saludan y propulsor cian.", "capas": ["volumen", "parche", "crearCabeza", "crearCuerpo", "crearMano", "crearPropulsor", "crearSuelo"]},
+  {"nombre": "dron", "descripcion": "Dron de cámara: carcasa aerodinámica clara, brazos afilados, motores con bobinado de cobre, hélices torcidas con estela y punta naranja, cámara en cardán con lente tratada y patines.", "capas": ["crearCuerpo", "crearCamara", "crearBrazo", "crearPatines"]},
+  {"nombre": "telefono", "descripcion": "Teléfono móvil de metal y cristal que enseña las dos caras: pantalla con aurora viva, hora, tarjetas y aplicaciones; detrás, logotipo y tres cámaras con lentes en profundidad.", "capas": ["rectRedondeado", "dibujarInterfaz", "crearCuerpo", "crearPantalla", "crearLente", "crearTrasera"]},
+  {"nombre": "laptop", "descripcion": "Portátil de aluminio abierto: teclado con letras retroiluminadas, trackpad, pantalla con un editor de código de verdad que avanza y logotipo encendido en la tapa.", "capas": ["rectRedondeado", "placa", "crearTeclado", "crearBase", "dibujarEditor", "dibujarCodigo", "crearTapa"]},
+  {"nombre": "auriculares", "descripcion": "Auriculares de estudio: diadema de cuero cosida, horquillas de acero, tapas de aluminio cepillado con aro de luz cian, almohadillas con pliegues y ondas de sonido que vibran.", "capas": ["crearDiadema", "crearCasco", "crearOndas"]},
+  {"nombre": "lampara", "descripcion": "Lámpara de mesa clásica encendida: pie torneado de latón, pantalla de tela plisada que deja pasar la luz, flecos, cadenita, haces suaves y polvo flotando.", "capas": ["torneado", "crearPie", "crearPantalla", "crearBombilla", "crearLuz", "crearCadena", "crearPolvo"]},
+  {"nombre": "silla", "descripcion": "Silla clásica de nogal con veta: patas torneadas con puntera de latón, respaldo curvado con copete y palillos, asiento tapizado en burdeos con capitoné y tachuelas.", "capas": ["viga", "crearPatas", "crearRespaldo", "crearAsiento", "crearTravesanos", "crearSuelo"]},
+  {"nombre": "libro", "descripcion": "Libro antiguo abierto de piel granate con filete dorado: texto legible con capital iluminada, grabado de un molino, cinta de seda y una página que se pasa doblándose.", "capas": ["curvaHoja", "dibujarTexto", "dibujarLamina", "crearPapel", "crearHoja", "crearBloque", "crearTapas", "crearCinta", "crearMotas"]},
+  {"nombre": "planta_maceta", "descripcion": "Monstera en maceta de barro con plato: hojas grandes con cortes, nervios y translucidez, tallos que arquean, un brote enrollado, tierra con piedrecitas y motas de luz.", "capas": ["geometriaHoja", "torneado", "crearMaceta", "crearTallos", "crearBrote", "crearMotas"]},
+  {"nombre": "reloj_pared", "descripcion": "Reloj de pared con la hora real del equipo: aro de nogal, bisel de latón, esfera con números romanos y guilloché, agujas azuladas con sombra y segundero rojo.", "capas": ["torneado", "dibujarEsfera", "crearEsfera", "crearCaja", "crearAgujas", "crearCristal"]}
+]

@@ -407,6 +407,72 @@ class PruebasWebInmersiva(unittest.TestCase):
         self.assertIsNone(EspecialistaCodigo._es_especificacion(str(contenido)))
         self.assertIsNotNone(EspecialistaCodigo._es_especificacion(str(self.spec)))
 
+    def test_una_figura_de_la_biblioteca_viaja_con_su_script_y_su_estado(self):
+        mundo = json.loads(MUNDO_JSON)
+        mundo["estaciones"][1]["objeto"] = {"tipo": "figura", "base": "estrella"}
+        coder = self.coder(json.dumps(mundo))
+        self.generar(coder)
+        carpeta = Path(coder.ultima_carpeta_proyecto)
+        figura = carpeta / "kit" / "figuras" / "estacion2.js"
+        self.assertTrue(figura.read_text(encoding="utf-8").startswith("// BASE: estrella"))
+        self.assertIn('window.DARK_FIGURA("estacion2", 1, function crearFigura(', figura.read_text(encoding="utf-8"))
+        estado = (carpeta / "kit" / "figuras" / "estado.js").read_text(encoding="utf-8")
+        self.assertEqual(estado, 'window.DARK_FIGURAS_ESTADO({"versiones": {"estacion2": 1}, "terminado": true});\n')
+        self.assertIn('"id": "estacion2"', (carpeta / "index.html").read_text(encoding="utf-8"))
+        self.assertIn("DARK_FIGURA", (carpeta / "kit" / "inmersivo.min.js").read_text(encoding="utf-8"))
+
+    def test_entrega_avisa_de_figuras_en_edicion(self):
+        mundo = json.loads(MUNDO_JSON)
+        mundo["estaciones"][1]["objeto"] = {"tipo": "figura", "base": "estrella", "pedido": "con un anillo"}
+        coder = self.coder(json.dumps(mundo))
+        with patch("especialistas.especialista_codigo.figuras_edicion.editar_en_segundo_plano") as lanzar:
+            mensaje = self.generar(coder)
+        lanzar.assert_called_once()
+        self.assertIn("se va a seguir puliendo sola en segundo plano", mensaje)
+
+    def test_sin_pedido_no_avisa_de_nada(self):
+        coder = self.coder(MUNDO_JSON)
+        with patch("especialistas.especialista_codigo.figuras_edicion.editar_en_segundo_plano") as lanzar:
+            mensaje = self.generar(coder)
+        lanzar.assert_not_called()
+        self.assertNotIn("segundo plano", mensaje)
+
+    def test_fin_a_fin_una_figura_con_pedido_se_edita_y_se_publica_sola(self):
+        """Plan -> composición -> ensamblado -> hilo real de edición -> v2 publicada, sin red ni Electron."""
+        from especialistas import figuras_edicion
+        mundo = json.loads(MUNDO_JSON)
+        mundo["estaciones"][1]["objeto"] = {"tipo": "figura", "base": "estrella", "pedido": "con un anillo"}
+        coder = self.coder(json.dumps(mundo))
+        proveedor = Mock()
+        proveedor.complete.return_value = Mock(content=(
+            "<<<BUSCAR\nexport function crearFigura(\n===\n/* editada */\nexport function crearFigura(\n"
+            ">>>REEMPLAZAR"))
+        hilos = []
+        lanzar_real = figuras_edicion.editar_en_segundo_plano
+
+        def lanzar_y_guardar(*a, **k):
+            hilo = lanzar_real(*a, **k)
+            if hilo:
+                hilos.append(hilo)
+            return hilo
+
+        with patch("especialistas.especialista_codigo.figuras_edicion.editar_en_segundo_plano",
+                  side_effect=lanzar_y_guardar), \
+             patch.object(figuras_edicion, "crear_proveedor_trabajo", return_value=proveedor), \
+             patch.object(figuras_edicion, "_juzgar_edicion", return_value=(True, [])):
+            mensaje = self.generar(coder)
+            # El hilo corre en paralelo: hay que esperarlo con los parches aún activos,
+            # o el hilo se topa con el código real al salir del «with».
+            for hilo in hilos:
+                hilo.join(timeout=5)
+        self.assertIn("se va a seguir puliendo sola en segundo plano", mensaje)
+        kit = Path(coder.ultima_carpeta_proyecto) / "kit" / "figuras"
+        estado = json.loads(
+            (kit / "estado.js").read_text(encoding="utf-8").removeprefix(
+                "window.DARK_FIGURAS_ESTADO(").removesuffix(");\n"))
+        self.assertEqual(estado, {"versiones": {"estacion2": 2}, "terminado": True})
+        self.assertIn("editada", (kit / "estacion2.js").read_text(encoding="utf-8"))
+
     def test_el_motor_empaquetado_corresponde_a_su_fuente(self):
         kit = DARK_PYTHON / "especialistas" / "kit" / "inmersivo"
         fuente = (kit / "motor.js").read_text(encoding="utf-8")
@@ -417,6 +483,74 @@ class PruebasWebInmersiva(unittest.TestCase):
             self.assertIn(marca, fuente)
             self.assertIn(marca, paquete)
         self.assertIn("SPDX-License-Identifier: MIT", paquete)
+
+    def test_las_figuras_se_revelan_igual_en_la_pagina_que_en_su_vista_previa(self):
+        """Con otra exposición u otro halo, una figura aprobada en la vista sale quemada en la web."""
+        kit = DARK_PYTHON / "especialistas" / "kit"
+        motor = (kit / "inmersivo" / "motor.js").read_text(encoding="utf-8")
+        vista = (kit / "figuras" / "vista.html").read_text(encoding="utf-8")
+        numero = r"([\d.]+)"
+        en_motor = re.search(
+            rf"REVELADO_FIGURAS = \{{ exposicion: {numero}, fuerza: {numero}, radio: {numero}, umbral: {numero} \}}",
+            motor).groups()
+        exposicion = re.search(rf"toneMappingExposure = {numero};", vista).group(1)
+        halo = re.search(rf"UnrealBloomPass\(new THREE\.Vector2\(W, H\), {numero}, {numero}, {numero}\)", vista).groups()
+        self.assertEqual([float(v) for v in en_motor], [float(v) for v in (exposicion, *halo)])
+        # El paquete lleva el cambio: el minificador conserva los nombres de las propiedades.
+        self.assertIn("exposicion:", (kit / "inmersivo" / "inmersivo.min.js").read_text(encoding="utf-8"))
+
+
+class PruebasFigurasKit(unittest.TestCase):
+    def setUp(self):
+        self.temporal = tempfile.TemporaryDirectory(dir=RAIZ)
+        self.addCleanup(self.temporal.cleanup)
+        self.kit = self.temporal.name
+
+    def test_el_catalogo_apunta_a_bases_con_sus_capas(self):
+        from especialistas import figuras_kit
+        for base in figuras_kit.catalogo():
+            codigo = figuras_kit.codigo_base(base["nombre"])
+            self.assertTrue(base["descripcion"])
+            for capa in base["capas"]:
+                self.assertIn(f"function {capa}(", codigo)
+        with self.assertRaises(ValueError):
+            figuras_kit.codigo_base("../x")
+
+    def test_envolver_figura_produce_javascript_clasico_valido(self):
+        import shutil as _sh
+        import subprocess
+        from especialistas import figuras_kit
+        if not _sh.which("node"):
+            self.skipTest("sin node")
+        for base in figuras_kit.catalogo():
+            envuelto = figuras_kit.envolver_figura(figuras_kit.codigo_base(base["nombre"]), "estacion3", 2)
+            self.assertIn('window.DARK_FIGURA("estacion3", 2, function crearFigura(', envuelto)
+            self.assertNotIn("export ", envuelto)
+            self.assertTrue(envuelto.rstrip().endswith("});"))
+            ruta = Path(self.kit) / f"{base['nombre']}.js"
+            ruta.write_text(envuelto, encoding="utf-8")
+            self.assertEqual(subprocess.run(["node", "--check", str(ruta)]).returncode, 0)
+
+    def test_envolver_figura_rechaza_mas_exports_o_codigo_roto(self):
+        from especialistas import figuras_kit
+        with self.assertRaises(ValueError):
+            figuras_kit.envolver_figura("export const a = 1;\nexport function crearFigura() {}", "e1", 1)
+        with self.assertRaises(ValueError):
+            figuras_kit.envolver_figura("function otra() {}", "e1", 1)
+
+    def test_escribir_figura_y_estado_son_atomicos(self):
+        from especialistas import figuras_kit
+        codigo = "export function crearFigura({ THREE }) { return { actualizar() {} }; }\n"
+        with patch("os.replace", wraps=os.replace) as reemplazo:
+            figuras_kit.escribir_figura(self.kit, "estacion1", codigo, 3)
+            figuras_kit.escribir_estado(self.kit, {"estacion1": 3}, False)
+        self.assertEqual(reemplazo.call_count, 2)
+        carpeta = Path(self.kit) / "figuras"
+        self.assertEqual(sorted(p.name for p in carpeta.iterdir()), ["estacion1.js", "estado.js"],
+                         "sin temporales sueltos")
+        self.assertIn('("estacion1", 3, function', (carpeta / "estacion1.js").read_text(encoding="utf-8").replace("DARK_FIGURA", ""))
+        self.assertEqual((carpeta / "estado.js").read_text(encoding="utf-8"),
+                         'window.DARK_FIGURAS_ESTADO({"versiones": {"estacion1": 3}, "terminado": false});\n')
 
 
 class _BuscadorFalso:
@@ -535,6 +669,10 @@ class PruebasFotosYVariedad(PruebasWebInmersiva):
             if tipo == "ninguno":
                 continue
             self.assertIn(f"{tipo} ({' | '.join(variantes)})", _FORMA_MUNDO)
+        # La base «nebulosa» de la figura no puede confundirse con el objeto «nebulosa» de siempre.
+        indice_figura = _FORMA_MUNDO.index("figura (")
+        bloque_figura = _FORMA_MUNDO[indice_figura:_FORMA_MUNDO.index("\n", indice_figura)]
+        self.assertTrue("base" in bloque_figura.lower() or "biblioteca" in bloque_figura.lower())
 
     def test_un_hallazgo_de_la_revision_visual_se_dice_en_el_mensaje(self):
         coder = self.coder(MUNDO_JSON, MUNDO_JSON, MUNDO_JSON)

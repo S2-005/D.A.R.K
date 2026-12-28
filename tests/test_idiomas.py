@@ -1,5 +1,4 @@
 """Idioma de conversación: quién lo decide, qué textos tiene y cómo se elige en el Centro."""
-import json
 import os
 import re
 import sys
@@ -10,7 +9,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dark_python"))
 
-from centro import Preferencias, SeccionIdioma, idiomas, rutas
+from centro import SeccionIdioma, idiomas, rutas
 from centro.secciones import ErrorSeccion
 
 
@@ -22,7 +21,6 @@ class Base(unittest.TestCase):
         entorno = mock.patch.dict(os.environ, {"DARK_USER_DATA_DIR": str(self.base / "data")})
         entorno.start()
         self.addCleanup(entorno.stop)
-        self.prefs = Preferencias(self.base / "p.json")
 
     def del_instalador(self, contenido: str):
         ruta = rutas.ruta_idioma_instalador()
@@ -32,36 +30,23 @@ class Base(unittest.TestCase):
 
 class TestIdiomaVigente(Base):
     def test_sin_nada_elegido_es_espanol(self):
-        self.assertEqual(idiomas.idioma_vigente(self.prefs), "es")
-        self.assertEqual(idiomas.idioma_vigente(None), "es")
+        self.assertEqual(idiomas.idioma_vigente(), "es")
 
     def test_vale_lo_que_se_eligio_al_instalar(self):
         self.del_instalador('{"idioma": "en"}')
-        self.assertEqual(idiomas.idioma_vigente(self.prefs), "en")
+        self.assertEqual(idiomas.idioma_vigente(), "en")
 
-    def test_el_centro_manda_sobre_el_instalador(self):
+    def test_manda_lo_ultimo_que_se_eligio(self):
         self.del_instalador('{"idioma": "en"}')
-        self.prefs.establecer("ajustes.idioma", "ur")
-        self.assertEqual(idiomas.idioma_vigente(self.prefs), "ur")
+        SeccionIdioma().operar("idioma_elegir", {"idioma": "ur"})
+        self.assertEqual(idiomas.idioma_vigente(), "ur")
+        self.del_instalador('{"idioma": "es"}')   # reinstalar eligiendo a propósito
+        self.assertEqual(idiomas.idioma_vigente(), "es")
 
-    def test_un_archivo_del_instalador_que_no_sirve_deja_espanol(self):
+    def test_un_archivo_que_no_sirve_deja_espanol(self):
         for contenido in ('{"idioma": "fr"}', "{roto", "[]", '{"idioma": ["en"]}'):
             self.del_instalador(contenido)
-            self.assertEqual(idiomas.idioma_vigente(self.prefs), "es", contenido)
-
-    def test_un_idioma_desconocido_no_se_guarda(self):
-        with self.assertRaises(ValueError):
-            self.prefs.establecer("ajustes.idioma", "fr")
-
-    def test_unas_preferencias_antiguas_siguen_sirviendo(self):
-        self.prefs.establecer("ajustes.guiaHablada", False)
-        ruta = self.base / "p.json"
-        datos = json.loads(ruta.read_text(encoding="utf-8"))
-        del datos["ajustes"]["idioma"]
-        ruta.write_text(json.dumps(datos), encoding="utf-8")
-        antiguas = Preferencias(ruta)
-        self.assertEqual(antiguas.errores_de_carga, [])
-        self.assertIs(antiguas.obtener("ajustes.guiaHablada"), False)
+            self.assertEqual(idiomas.idioma_vigente(), "es", contenido)
 
     def test_solo_el_urdu_va_de_derecha_a_izquierda(self):
         self.assertEqual([i for i in idiomas.IDIOMAS if idiomas.es_rtl(i)], ["ur"])
@@ -89,7 +74,7 @@ class TestCatalogo(unittest.TestCase):
 class TestSeccionIdioma(Base):
     def seccion(self):
         self.avisos = []
-        return SeccionIdioma(self.prefs, al_cambiar=self.avisos.append)
+        return SeccionIdioma(al_cambiar=self.avisos.append)
 
     def botones(self, seccion):
         return [a for b in seccion.bloques() for a in b.get("acciones", [])]
@@ -101,7 +86,7 @@ class TestSeccionIdioma(Base):
     def test_elegir_guarda_avisa_y_contesta_en_el_idioma_nuevo(self):
         s = self.seccion()
         self.assertEqual(s.operar("idioma_elegir", {"idioma": "ur"}), idiomas.texto("idioma.cambiado", "ur"))
-        self.assertEqual(self.prefs.obtener("ajustes.idioma"), "ur")
+        self.assertEqual(idiomas.idioma_vigente(), "ur")
         self.assertEqual(self.avisos, ["ur"])
         self.assertEqual((s.titulo, s.guia), (idiomas.texto("idioma.titulo", "ur"), idiomas.texto("idioma.guia", "ur")))
 
@@ -110,7 +95,7 @@ class TestSeccionIdioma(Base):
         for operacion, datos in (("idioma_elegir", {"idioma": "fr"}), ("idioma_elegir", {}), ("idioma_borrar", {})):
             with self.assertRaises(ErrorSeccion):
                 s.operar(operacion, datos)
-        self.assertEqual((self.prefs.obtener("ajustes.idioma"), self.avisos), (None, []))
+        self.assertEqual((idiomas.idioma_vigente(), self.avisos), ("es", []))
 
 
 if __name__ == "__main__":

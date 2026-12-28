@@ -23,7 +23,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import idiomas, rutas
+from . import rutas
 
 SCHEMA_VERSION = 1
 
@@ -52,8 +52,6 @@ _POR_DEFECTO: dict[str, Any] = {
         "trato": {"modo": "senor", "nombre": ""},
         # El espejo del reconocimiento gestual: "off" | "auto" (al aparecer las manos) | "siempre".
         "espejoGestos": "off",
-        # Idioma de conversación: None = el que se eligió al instalar (ver centro/idiomas.py).
-        "idioma": None,
         "vozEntrada": {"motor": None, "modeloWhisper": None},
     },
 }
@@ -92,8 +90,6 @@ def validar(datos: Any) -> list[str]:
         errores.append("falta «asignaciones»")
     if not isinstance(datos.get("ajustes"), dict):
         errores.append("falta «ajustes»")
-    elif datos["ajustes"].get("idioma") not in (None, *idiomas.IDIOMAS):
-        errores.append("«ajustes.idioma» debe ser " + ", ".join(idiomas.IDIOMAS))
     # Un secreto en preferencias es un defecto grave: se rechaza por nombre.
     if _contiene_secreto(datos):
         errores.append("hay un campo con aspecto de secreto («api_key», «token»…): las claves van al Administrador de credenciales")

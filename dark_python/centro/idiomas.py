@@ -1,11 +1,12 @@
 """Idioma de conversación de D.A.R.K.
 
-Este es el único sitio que decide el idioma vigente: lo elegido en el Centro, si no lo que se
-eligió al instalar (`setup/idioma.json`) y, si no hay nada, español. Solo stdlib.
+Este es el único sitio que decide el idioma vigente. Se guarda en `setup/idioma.json`, que escriben
+el instalador y el Centro: manda lo último que se eligió y, si no hay nada, español. Solo stdlib.
 """
 from __future__ import annotations
 
 import json
+import os
 from typing import Any, Callable
 
 from . import rutas
@@ -46,7 +47,7 @@ def es_rtl(idioma: str) -> bool:
     return idioma in _DERECHA_A_IZQUIERDA
 
 
-def _del_instalador() -> str | None:
+def _guardado() -> str | None:
     try:
         elegido = json.loads(rutas.ruta_idioma_instalador().read_text(encoding="utf-8-sig"))["idioma"]
     except (OSError, ValueError, KeyError, TypeError):
@@ -54,9 +55,16 @@ def _del_instalador() -> str | None:
     return elegido if isinstance(elegido, str) and elegido in IDIOMAS else None
 
 
-def idioma_vigente(preferencias: Any = None) -> str:
-    elegido = preferencias.obtener("ajustes.idioma") if preferencias is not None else None
-    return elegido if elegido in IDIOMAS else _del_instalador() or POR_DEFECTO
+def idioma_vigente() -> str:
+    return _guardado() or POR_DEFECTO
+
+
+def _guardar(idioma: str) -> None:
+    ruta = rutas.ruta_idioma_instalador()
+    ruta.parent.mkdir(parents=True, exist_ok=True)
+    temporal = ruta.with_name(ruta.name + ".tmp")
+    temporal.write_text(json.dumps({"idioma": idioma}), encoding="utf-8")
+    os.replace(temporal, ruta)
 
 
 class SeccionIdioma:
@@ -65,19 +73,19 @@ class SeccionIdioma:
     id = "idioma"
     prefijo = "idioma"
 
-    def __init__(self, preferencias: Any, al_cambiar: Callable[[str], None] = lambda _idioma: None) -> None:
-        self._prefs, self._al_cambiar = preferencias, al_cambiar
+    def __init__(self, al_cambiar: Callable[[str], None] = lambda _idioma: None) -> None:
+        self._al_cambiar = al_cambiar
 
     @property
     def titulo(self) -> str:
-        return texto("idioma.titulo", idioma_vigente(self._prefs))
+        return texto("idioma.titulo", idioma_vigente())
 
     @property
     def guia(self) -> str:
-        return texto("idioma.guia", idioma_vigente(self._prefs))
+        return texto("idioma.guia", idioma_vigente())
 
     def bloques(self) -> list[dict[str, Any]]:
-        vigente = idioma_vigente(self._prefs)
+        vigente = idioma_vigente()
         return [s.parrafo(texto("idioma.actual", vigente, nombre=NOMBRES[vigente])),
                 s.acciones(*(s.accion(NOMBRES[i], "idioma_elegir", {"idioma": i}) for i in IDIOMAS))]
 
@@ -85,7 +93,7 @@ class SeccionIdioma:
         elegido = datos.get("idioma")
         if operacion != "idioma_elegir" or elegido not in IDIOMAS:
             raise s.ErrorSeccion("No reconozco ese idioma.")
-        self._prefs.establecer("ajustes.idioma", elegido)
+        _guardar(elegido)
         self._al_cambiar(elegido)
         return texto("idioma.cambiado", elegido)
 

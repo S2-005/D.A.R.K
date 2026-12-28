@@ -3027,3 +3027,8 @@ vive por encima de todo el overlay. */
 html[dir="rtl"] * {
   unicode-bidi: plaintext;
 }
+
+/* El texto pintado en canvas sigue en español: sin esto «40 %» sale «% 40». */
+html[dir="rtl"] canvas {
+  direction: ltr;
+}

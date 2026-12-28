@@ -113,3 +113,8 @@ El catálogo de textos de la interfaz se crea en la parte 3, con las primeras pa
 - [ ] **Step 4:** Mismo comando → 0 fallos.
 - [ ] **Step 5: Ver** `instalador.html` en el navegador integrado: los tres botones, y `dir="rtl"` al elegir urdu sin que se rompa la escena.
 - [ ] **Step 6:** Commit «Instalador: elegir idioma desde el principio».
+
+## Cambios sobre este plan
+
+- El idioma viaja como campo `idioma` del estado del overlay, no en `menuData`: los menús solo viajan con un panel abierto.
+- No hay preferencia `ajustes.idioma`: el instalador y el Centro escriben el mismo `setup/idioma.json` y manda lo último elegido.

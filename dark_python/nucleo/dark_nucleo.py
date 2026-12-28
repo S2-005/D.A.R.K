@@ -2419,6 +2419,7 @@ class DarkNucleo:
 
     def _iniciar_centro(self):
         """Director del Centro de configuración y del primer arranque."""
+        self._publicar_idioma()
         try:
             self._preferencias = Preferencias()
             # El proveedor de chat lee de aquí en cada llamada: lo que se elige en el Centro
@@ -2450,7 +2451,6 @@ class DarkNucleo:
                 capacidades=self._datos_capacidades,
                 claves=SeccionClaves(credenciales.obtener, ruta_online_coder))
             self._publicar_espejo()
-            self._publicar_idioma()
             # Preguntar a Windows por sus voces lanza un proceso: se hace aparte para no retrasar el arranque.
             threading.Thread(target=self._asegurar_voz_inicial, args=(voces.adaptador,), daemon=True,
                              name="voz-inicial").start()
@@ -2462,7 +2462,7 @@ class DarkNucleo:
         """Memoria, Privacidad y Sistema: secciones de ajustes y datos (centro/secciones.py)."""
         sondas = SondasReales()
         return [
-            SeccionIdioma(self._preferencias, al_cambiar=self._tras_cambio_idioma),
+            SeccionIdioma(al_cambiar=self._tras_cambio_idioma),
             SeccionVozEntrada(
                 self._preferencias, sondas.modulo,
                 lambda: str(getattr(voz_api.config, "WHISPER_MODEL", "")) if VOZ_DISPONIBLE else
@@ -2575,7 +2575,7 @@ class DarkNucleo:
     def _publicar_idioma(self):
         """Le dice al overlay en qué idioma estamos (Centro → Idioma)."""
         try:
-            self.overlay.set_idioma(idioma_vigente(self._preferencias))
+            self.overlay.set_idioma(idioma_vigente())
         except Exception as error:
             print(f"[idioma] no se pudo publicar: {type(error).__name__}: {error}")
 

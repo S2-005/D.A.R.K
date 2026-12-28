@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tahona Elvira, pan a su hora</title>
+<meta name="description" content="Mira qué pan hay ahora mismo en la tahona, qué sale después y pide que te lo guarden.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- La página es una mañana: de arriba abajo pasan las horas y cada pan está puesto en la suya. -->
+<p class="reloj" id="reloj" aria-hidden="true"></p>
+
+<header class="portada">
+  <p class="nombre">Tahona Elvira</p>
+  <h1 id="ahora">El pan sale a su hora</h1>
+  <p id="detalle"></p>
+  <div class="asoma" id="asoma" aria-hidden="true"></div>
+  <button type="button" id="ir">Ver qué hay ahora</button>
+</header>
+
+<ol class="escala" id="escala"></ol>
+
+<footer class="cierre">
+  <h2>A las dos apagamos el horno</h2>
+  <p>Lo que sobra se queda en la cesta de la puerta. Cógelo, no hace falta preguntar.</p>
+  <p>Plaza del Trigo, 3. Abrimos de martes a domingo, de 6:00 a 14:00. El lunes descansa la masa y descansamos nosotras.</p>
+</footer>
+
+<form class="cesta" id="cesta" hidden>
+  <p id="resumen" aria-live="polite" tabindex="-1"></p>
+  <label for="nombre">Tu nombre</label>
+  <input id="nombre" name="nombre" autocomplete="given-name" placeholder="Tu nombre" required pattern=".*\S.*" title="Tu nombre">
+  <button type="submit">Guardar mi pan</button>
+  <button type="button" id="seguir">Seguir mirando</button>
+</form>
+
+<script src="dibujos.js"></script>
+<script src="datos.js"></script>
+<script src="guion.js"></script>
+</body>
+</html>

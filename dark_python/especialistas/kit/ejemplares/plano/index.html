@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mercado de Valdeolmo</title>
+<meta name="description" content="Escribe tu lista de la compra y el plano del mercado te dibuja por dónde ir sin dar vueltas.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- La página es el edificio visto desde arriba. No se baja: se camina por él. -->
+<main>
+  <section class="lista" aria-label="Tu lista de la compra">
+    <h1>Mercado de Valdeolmo</h1>
+    <form id="anadir">
+      <label for="producto">¿Qué te falta en casa?</label>
+      <div class="fila">
+        <input id="producto" name="producto" list="productos" autocomplete="off" required>
+        <button type="submit">Apuntar</button>
+      </div>
+      <datalist id="productos"></datalist>
+      <p id="aviso" role="status"></p>
+    </form>
+    <p id="resumen"></p>
+    <ol id="camino"></ol>
+    <p class="horario">De lunes a sábado, de 8:00 a 15:00. Los viernes también de 17:00 a 20:00.</p>
+  </section>
+
+  <div class="suelo" id="suelo" tabindex="0" role="application" aria-label="Plano del mercado. Arrastra o usa las flechas para moverte">
+    <svg id="mapa" preserveAspectRatio="xMidYMid slice"></svg>
+    <section class="puesto" id="puesto" aria-live="polite" hidden></section>
+    <div class="lupa">
+      <button type="button" id="acercar" aria-label="Acercar">+</button>
+      <button type="button" id="alejar" aria-label="Alejar">−</button>
+      <button type="button" id="todo">Ver todo</button>
+    </div>
+  </div>
+</main>
+
+<script src="dibujos.js"></script>
+<script src="datos.js"></script>
+<script src="guion.js"></script>
+</body>
+</html>

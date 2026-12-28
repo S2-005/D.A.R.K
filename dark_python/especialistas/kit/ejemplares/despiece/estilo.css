@@ -1,0 +1,125 @@
+/* Dos colores enfrentados y nada más: esmalte celeste de cuadro clásico contra cuero granate. */
+@font-face { font-family: Titulo; font-weight: 900; font-display: swap; src: url(../fuentes/overpass-latin-900-normal.woff2) format("woff2"); }
+@font-face { font-family: Overpass; font-weight: 400; font-display: swap; src: url(../fuentes/overpass-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Overpass; font-weight: 700; font-display: swap; src: url(../fuentes/overpass-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Overpass; font-weight: 900; font-display: swap; src: url(../fuentes/overpass-latin-900-normal.woff2) format("woff2"); }
+
+:root {
+  --esmalte: #a9dccf;
+  --cuero: #470d1c;
+  --claro: color-mix(in oklab, var(--esmalte) 25%, #fff);
+  --hueco: var(--esmalte);
+  --margen: clamp(1.1rem, 3.4vw, 3.2rem);
+}
+
+.rotulo h1, .diagnostico h2, .hoja h2, .total { font-family: Titulo, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+[tabindex="-1"]:focus { outline: none; }
+html { scroll-behavior: smooth; }
+body { background: var(--esmalte); color: var(--cuero); font: 400 1.06rem/1.5 Overpass, sans-serif; }
+a { color: inherit; text-underline-offset: .2em; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--cuero); outline-offset: 4px; }
+::view-transition { pointer-events: none; }   /* mientras encoge se puede tocar otra pieza */
+
+/* El banco ocupa la ventana. El dibujo se queda con el espacio que sobra: al abrirse
+   el diagnóstico, la bici encoge sola y las dos cosas siguen a la vista. */
+.banco { height: 100svh; min-height: 42rem; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+.rotulo { display: flex; justify-content: space-between; align-items: start; gap: 2rem; padding: var(--margen) var(--margen) 0; }
+.rotulo h1 { font-weight: 900; font-size: clamp(2.1rem, 5vw, 4.6rem); line-height: .98; letter-spacing: -.03em; max-width: 11ch; }
+.rotulo p { text-align: right; max-width: 26ch; }
+
+.bici { width: 100%; height: calc(100% + 3rem); margin-top: -3rem; min-height: 0; display: block; }
+.pieza { cursor: pointer; transition: opacity .3s; outline: none; }
+.pieza .linea { fill: none; stroke: var(--cuero); stroke-linecap: round; stroke-linejoin: round; }
+.pieza .masa { fill: var(--cuero); }
+.pieza { color: var(--cuero); }
+.pieza .zona { fill: transparent; }
+.bici:not(.desmontada) .zona { pointer-events: none; }
+.pieza text { font: 700 var(--rotulo, 23px) Overpass, sans-serif; fill: var(--cuero); }
+.bici:not(.elegida):has(.pieza:hover) .pieza:not(:hover) { opacity: .4; }
+.pieza:hover text, .pieza:focus-visible text { text-decoration: underline; text-underline-offset: 5px; }
+.pieza:focus-visible .zona { stroke: var(--cuero); stroke-width: 3; stroke-dasharray: 9 7; }
+/* Se apaga el dibujo, no el rótulo: las demás piezas siguen siendo el menú. */
+.pieza :is(.linea, .masa, .suelta) { transition: opacity .3s; }
+.bici.elegida .pieza:not(.activa, :hover, :focus-visible) :is(.linea, .masa, .suelta) { opacity: .22; }
+.pieza:focus-visible text { opacity: 1 !important; }
+/* Con el panel abierto queda poco alto: el título se aparta y el dibujo no se mete debajo. */
+@media (min-width: 821px) {
+  .banco:has(.elegida) .rotulo h1 { font-size: 1.5rem; max-width: none; }
+  .banco:has(.elegida) .bici { height: 100%; margin-top: 0; }
+}
+
+.palanca { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.2rem; align-items: center; padding: .6rem var(--margen) 1.4rem; font-weight: 700; }
+#tirador { appearance: none; height: 2.75rem; background: transparent; cursor: grab; width: 100%; }
+#tirador:active { cursor: grabbing; }
+#tirador::-webkit-slider-runnable-track { height: 6px; background: var(--cuero); }
+#tirador::-moz-range-track { height: 6px; background: var(--cuero); }
+#tirador::-webkit-slider-thumb { appearance: none; width: 74px; height: 34px; margin-top: -14px; background: var(--cuero); border: 6px solid var(--esmalte); outline: 3px solid var(--cuero); }
+#tirador::-moz-range-thumb { width: 62px; height: 22px; border-radius: 0; background: var(--cuero); border: 6px solid var(--esmalte); outline: 3px solid var(--cuero); }
+
+/* En pantallas estrechas el rótulo dentro del dibujo no se leería: lo sustituye esta lista. */
+.lista { display: none; }
+
+.diagnostico { background: var(--cuero); color: var(--esmalte); padding: 1.8rem var(--margen) 2rem; display: grid; grid-template-columns: 1.3fr 1fr 1fr auto; gap: 1.2rem 2.4rem; align-items: start; }
+.diagnostico h2 { font-weight: 900; font-size: clamp(2rem, 3.8vw, 3.6rem); line-height: .95; letter-spacing: -.03em; }
+.diagnostico p { max-width: 34ch; }
+.precio { display: grid; gap: .7rem; justify-items: start; }
+.precio strong { font-size: 1.5rem; line-height: 1.1; }
+.precio button { min-height: 2.75rem; padding: .5rem 1.1rem .35rem; border: 0; background: var(--esmalte); color: var(--cuero); font-weight: 700; cursor: pointer; }
+.precio button:hover { text-decoration: underline; text-underline-offset: .25em; }
+.precio .cerrar { background: none; color: inherit; padding-inline: 0; text-decoration: underline; text-underline-offset: .25em; }
+.precio .cerrar:hover { text-decoration-thickness: 3px; }
+.diagnostico :focus-visible { outline-color: var(--esmalte); }
+
+.hoja { padding: clamp(4rem, 9vw, 8rem) var(--margen); max-width: 68rem; }
+.hoja h2 { font-weight: 900; font-size: clamp(2rem, 4.4vw, 4rem); letter-spacing: -.03em; line-height: 1; margin-bottom: 1.6rem; }
+.hoja ul { list-style: none; padding: 0; }
+.hoja li { display: grid; grid-template-columns: 1fr auto auto; gap: 1.5rem; align-items: baseline; padding: .55rem 0; font-size: clamp(1.15rem, 2vw, 1.55rem); }
+.hoja li button { border: 0; background: none; padding: .6rem 0; text-decoration: underline; text-underline-offset: .25em; cursor: pointer; font-size: 1rem; }
+.total { font-weight: 900; font-size: clamp(1.5rem, 3vw, 2.4rem); line-height: 1.15; margin-top: 1.4rem; }
+.consejo { margin-top: .8rem; max-width: 52ch; }
+
+form { margin-top: 2.8rem; display: grid; gap: .9rem; justify-items: start; }
+fieldset { border: 0; padding: 0; margin-bottom: .8rem; }
+legend, form > label { font-weight: 700; }
+#dias { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; padding-top: .5rem; }
+#dias label { display: flex; gap: .55rem; align-items: center; min-height: 2.75rem; cursor: pointer; }
+#dias input { accent-color: var(--cuero); width: 1.25rem; height: 1.25rem; }
+#nombre, #hora { width: min(100%, 24rem); min-height: 3rem; padding: .5rem .8rem .35rem; border: 3px solid var(--cuero); background: transparent; }
+#hora { background: var(--esmalte); color: var(--cuero); font: inherit; }
+#enviar { min-height: 3.2rem; padding: .7rem 1.6rem .55rem; border: 0; background: var(--cuero); color: var(--esmalte); font-weight: 700; font-size: 1.15rem; cursor: pointer; }
+#enviar:hover { text-decoration: underline; text-underline-offset: .25em; }
+
+.taller { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.4rem; padding: 0 var(--margen) clamp(3rem, 6vw, 5rem); }
+.taller p { max-width: 36ch; }
+
+@media (max-width: 820px) {
+  .rotulo { flex-direction: column; gap: 1rem; }
+  .rotulo p { text-align: left; }
+  .banco { height: auto; min-height: 0; }
+  .bici { height: auto; margin-top: 0; }
+  .pieza text { display: none; }
+  .desmontada .pieza .zona { stroke: transparent; stroke-width: 56; }   /* agranda lo que se puede tocar con el dedo */
+  .lista { display: flex; flex-wrap: wrap; gap: 0 1.3rem; padding: 0 var(--margen) 1.6rem; }
+  .rotulo a { display: inline-block; padding: .65rem 0; }
+  .lista button { min-height: 2.75rem; min-width: 2.75rem; text-align: left; border: 0; padding: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: .3em; cursor: pointer; }
+  .lista [aria-pressed="true"] { background: var(--cuero); color: var(--esmalte); padding-inline: .5rem; text-decoration: none; }
+  .diagnostico, .taller { grid-template-columns: 1fr; }
+  .hoja li { grid-template-columns: 1fr auto; }
+  .hoja li button { grid-column: 1 / -1; justify-self: start; padding-top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .pieza { transition: none; }
+}
+.botones { display: flex; gap: 1.2rem; }
+.preguntas, .opcion > div { display: grid; gap: .7rem; width: 100%; text-align: left; }
+.preguntas label { position: static; display: grid; gap: .3rem; width: auto; height: auto; clip-path: none; font-weight: 600; }
+.preguntas input[type="text"] { width: 100%; min-height: 2.9rem; padding: .4rem .8rem; border: 2px solid currentColor; background: transparent; color: inherit; font: inherit; }
+.preguntas .opcion > label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
+.preguntas .opcion input[type="checkbox"] { appearance: none; flex: none; width: 1.5rem; height: 1.5rem; min-height: 0; margin: 0; padding: 3px; border: 2px solid currentColor; border-radius: 0; background: none; color: inherit; }
+.preguntas .opcion input:checked { background: currentColor content-box; }
+.opcion:not(:has(:checked)) > div { display: none; }

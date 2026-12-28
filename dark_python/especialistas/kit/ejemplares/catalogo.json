@@ -1,0 +1,584 @@
+{
+  "nota": "Páginas completas escritas a mano. Se estudian y se reescriben: nunca se rellenan ni se copian. «firma» es lo que haría reconocible una copia y tiene que cambiar siempre.",
+  "ejemplares": [
+    {
+      "nombre": "despiece",
+      "hace": "Un dibujo grande de un objeto. Un tirador lo separa en piezas; al tocar una se lee qué le pasa, qué se hace y cuánto cuesta, y se añade a una lista que se manda por correo.",
+      "pide": "se trabaja sobre un objeto o un cuerpo con partes, y cada servicio o producto es de una de esas partes",
+      "negocio": "Taller de bicicletas",
+      "recorrido": "una ventana con un dibujo que se desarma; debajo, el encargo",
+      "estructura": "Un único dibujo a pantalla completa hace de menú: cada pieza es un servicio. Al elegir una, el dibujo cede sitio y se abre su diagnóstico sin taparlo.",
+      "interaccion": "Tirar para montar o desmontar; tocar una pieza apaga el resto.",
+      "lleva": "de cinco a nueve servicios o productos",
+      "sirve_para": [
+        "reparaciones y mantenimiento",
+        "productos con partes",
+        "dentista, mecánico, sastre, cerrajero"
+      ],
+      "no_sirve_para": [
+        "negocios sin un objeto que se divida en partes"
+      ],
+      "aprende": [
+        "El objeto del negocio es el menú: dibujo, texto y precio viven en el mismo dato.",
+        "Se entra por el síntoma que nota el cliente, no por el nombre del servicio."
+      ],
+      "firma": [
+        "la bicicleta",
+        "celeste contra granate",
+        "la banda inferior de cuatro columnas"
+      ],
+      "tintas": [
+        "#a9dccf",
+        "#470d1c"
+      ],
+      "opcionales": [
+        "precio",
+        "minutos",
+        "sale",
+        "rotulo",
+        "dibujo"
+      ],
+      "prueba": [
+        [
+          "clic",
+          ".pieza"
+        ],
+        [
+          "clic",
+          "#d-anadir"
+        ],
+        [
+          "escribe",
+          "#nombre",
+          "Ana"
+        ],
+        [
+          "clic",
+          "#enviar"
+        ],
+        [
+          "movil"
+        ],
+        [
+          "clic",
+          "#lista button"
+        ],
+        [
+          "clic",
+          "#d-anadir"
+        ]
+      ]
+    },
+    {
+      "nombre": "horno",
+      "hace": "Se baja por una escala (horas, meses) y cada cosa está en su punto de ella. Arriba se dice qué toca ahora. Con más y menos se aparta lo que se quiera y se manda por correo.",
+      "pide": "cada cosa que se ofrece tiene su propia hora (o su mes, su fecha, su temporada), distinta de las demás, y al cliente le importa cuál toca ahora",
+      "negocio": "Panadería de barrio",
+      "recorrido": "vertical, y bajar es dejar pasar las horas",
+      "estructura": "Cada producto está colocado a la altura de su hora. No hay secciones ni rejilla: la hora, enorme, queda detrás y el color de todo es la luz de ese momento.",
+      "interaccion": "La página sabe qué hora es y dice qué hay, qué falta y cuándo recoger lo apartado.",
+      "lleva": "de cuatro a ocho cosas, cada una con su momento",
+      "sirve_para": [
+        "negocios con horario o turnos",
+        "cocina, mareas, transporte, clases, riego",
+        "contar un proceso que dura horas o días"
+      ],
+      "no_sirve_para": [
+        "servicios disponibles siempre igual"
+      ],
+      "aprende": [
+        "Un dato real del negocio decide a la vez posición, color y texto.",
+        "La primera frase cambia con el estado real en lugar de ser un eslogan."
+      ],
+      "firma": [
+        "el reloj gigante de fondo",
+        "el cielo que cambia de color",
+        "los panes dibujados"
+      ],
+      "tintas": [
+        "#16234a",
+        "#ffb5c5"
+      ],
+      "opcionales": [
+        "precio",
+        "dibujo",
+        "dura"
+      ],
+      "prueba": [
+        [
+          "clic",
+          "#ir"
+        ],
+        [
+          "clic",
+          ".cosa button[data-n=\"1\"]"
+        ],
+        [
+          "escribe",
+          "#nombre",
+          "Ana"
+        ],
+        [
+          "clic",
+          "#cesta button[type=submit]"
+        ],
+        [
+          "movil"
+        ],
+        [
+          "clic",
+          ".cosa button[data-n=\"1\"]"
+        ]
+      ]
+    },
+    {
+      "nombre": "cajon",
+      "hace": "Se pasan las cosas una a una con la rueda, arrastrando o con las flechas; el nombre de la que asoma se lee en gigante. Al tocarla sale de su funda; un botón la aparta en la bolsa, con cuántas se quieren, y la bolsa se manda por correo.",
+      "pide": "hay de seis a quince cosas con nombre propio que apetece mirar una por una: productos, obras, modelos, platos",
+      "negocio": "Tienda de discos de segunda mano",
+      "recorrido": "una ventana sin desplazamiento; se hojea en profundidad",
+      "estructura": "Un cajón visto de frente con las fundas una detrás de otra. El nombre del artista ocupa todo el ancho y cambia con la funda que asoma.",
+      "interaccion": "Rueda, arrastre o flechas pasan las fundas; el disco sale, gira y suena.",
+      "lleva": "de seis a quince cosas",
+      "sirve_para": [
+        "colecciones que se hojean",
+        "de 8 a 40 objetos con portada",
+        "librerías, láminas, vinos, plantas, conservas, tartas"
+      ],
+      "no_sirve_para": [
+        "servicios sin objeto visible",
+        "comparar precios de un vistazo"
+      ],
+      "aprende": [
+        "El gesto físico del negocio es la navegación.",
+        "Un único estado, la posición, mueve a la vez objetos, titular y datos."
+      ],
+      "firma": [
+        "el cajón de fundas",
+        "el titular gigante que cambia",
+        "rosa contra verde botella"
+      ],
+      "tintas": [
+        "#f3a9c4",
+        "#0d3a2d"
+      ],
+      "opcionales": [
+        "precio",
+        "son",
+        "dentro",
+        "dibujo",
+        "anio",
+        "base",
+        "bpm",
+        "notas",
+        "onda"
+      ],
+      "prueba": [
+        [
+          "clic",
+          "#despues"
+        ],
+        [
+          "clic",
+          "#llevar"
+        ],
+        [
+          "clic",
+          "#bolsa summary"
+        ],
+        [
+          "movil"
+        ],
+        [
+          "clic",
+          "#despues"
+        ],
+        [
+          "clic",
+          "#llevar"
+        ]
+      ]
+    },
+    {
+      "nombre": "frase",
+      "hace": "Una frase con huecos que se eligen en desplegables. Al rellenarla, debajo cambian el color, la respuesta y lo que se puede hacer.",
+      "pide": "quien llega sabe qué le pasa o qué quiere, pero no qué servicio le toca, y con tres o cuatro datos suyos se le puede orientar",
+      "negocio": "Clínica veterinaria",
+      "recorrido": "una ventana partida en dos; no hay menú",
+      "estructura": "La interfaz es una frase enorme con huecos. Debajo, una mesa cuyo color es la respuesta, y un personaje que asoma entre las dos.",
+      "interaccion": "Rellenar la frase cambia el veredicto, el consejo y lo que se puede hacer a continuación.",
+      "lleva": "tres o cuatro preguntas con sus opciones, ni una más",
+      "sirve_para": [
+        "orientar antes de reservar",
+        "clínicas, seguros, asesorías, presupuestos, viajes",
+        "sustituir un formulario largo"
+      ],
+      "no_sirve_para": [
+        "enseñar productos",
+        "negocios donde no hay nada que decidir"
+      ],
+      "aprende": [
+        "Un formulario puede ser una frase que se lee en voz alta.",
+        "El color informa: solo cambia cuando cambia la respuesta."
+      ],
+      "firma": [
+        "la frase con huecos oscuros",
+        "el animal que asoma",
+        "la mesa verde, amarilla o roja"
+      ],
+      "tintas": [
+        "#dbe6ff",
+        "#1d1145"
+      ],
+      "opcionales": [
+        "salvo",
+        "mientras",
+        "peso"
+      ],
+      "prueba": [
+        [
+          "elige",
+          "#frase select"
+        ],
+        [
+          "elige",
+          "#frase select"
+        ],
+        [
+          "movil"
+        ],
+        [
+          "elige",
+          "#frase select"
+        ]
+      ]
+    },
+    {
+      "nombre": "plano",
+      "hace": "Un plano que se arrastra y se acerca. Se escribe o se elige lo que se busca, se apunta en una lista y se dibuja el camino entre los sitios.",
+      "pide": "el cliente entra en un lugar grande y tiene que encontrar dentro sitios distintos, o el negocio reparte por zonas; un local pequeño de una sola sala no",
+      "negocio": "Mercado de abastos",
+      "recorrido": "en todas direcciones, arrastrando un lugar visto desde arriba",
+      "estructura": "Un plano que se arrastra y se acerca, con cada sitio en su lugar: puestos con toldo en un edificio, salas con sus muros y puertas, o parcelas a la orilla de un camino. Al lado, la lista de lo que se busca, que dibuja la ruta.",
+      "interaccion": "Apuntar un producto traza la ruta; tocar un puesto se acerca a él.",
+      "lleva": "de seis a doce sitios con lo que hay en cada uno",
+      "sirve_para": [
+        "lugares con sitios dentro",
+        "mercados, campings, museos, coworkings, fincas, ferias",
+        "eventos con zonas"
+      ],
+      "no_sirve_para": [
+        "negocios de un solo servicio",
+        "contenido que se lee de corrido",
+        "una tienda de productos sueltos: sin sitios de verdad no hay plano que recorrer",
+        "un bar o un restaurante: lo que se elige es la comida, no el rincón"
+      ],
+      "aprende": [
+        "El espacio real del negocio es la página.",
+        "La tarea del cliente (su lista) manda sobre el catálogo."
+      ],
+      "firma": [
+        "los toldos a rayas rojas",
+        "la columna roja lateral",
+        "la línea de puntos numerada"
+      ],
+      "tintas": [
+        "#ffffff",
+        "#c8102e"
+      ],
+      "oscuro": "figura",
+      "opcionales": [
+        "forma",
+        "dibujo",
+        "color"
+      ],
+      "prueba": [
+        [
+          "elige",
+          "#producto"
+        ],
+        [
+          "clic",
+          "#anadir button[type=submit]"
+        ],
+        [
+          "clic",
+          ".tienda"
+        ],
+        [
+          "clic",
+          ".cerrar"
+        ],
+        [
+          "movil"
+        ],
+        [
+          "elige",
+          "#producto"
+        ],
+        [
+          "clic",
+          "#anadir button[type=submit]"
+        ]
+      ]
+    },
+    {
+      "nombre": "indice",
+      "hace": "Una lista grande que se ordena y se filtra con botones; cada línea se abre en el sitio y enseña su dibujo.",
+      "pide": "hay muchos trabajos hechos o casos que se comparan por un número: metros, años, invitados, kilómetros",
+      "negocio": "Estudio de arquitectura",
+      "recorrido": "vertical por una lista que se reordena y se abre en el sitio",
+      "estructura": "La portada ya es el archivo completo: una lista tipográfica donde el cuerpo de letra de cada obra sale de sus metros cuadrados.",
+      "interaccion": "Ordenar y filtrar mueve las filas a su sitio nuevo; pasar el ratón enseña la planta a escala.",
+      "lleva": "de seis a quince trabajos o casos",
+      "sirve_para": [
+        "portafolios y archivos",
+        "abogados, inmobiliarias, estudios, investigadores, editoriales",
+        "contenido con una magnitud comparable"
+      ],
+      "no_sirve_para": [
+        "negocios con dos o tres servicios",
+        "servicios que se reservan: barbería, peluquería, clínica",
+        "ventas por impulso"
+      ],
+      "aprende": [
+        "El tamaño de la letra es un dato, no una jerarquía decorativa.",
+        "No hace falta portada si el contenido ya es fuerte."
+      ],
+      "firma": [
+        "azul de cianotipo con línea blanca",
+        "las plantas dibujadas",
+        "el correo gigante del pie"
+      ],
+      "tintas": [
+        "#1338c4",
+        "#ffffff"
+      ],
+      "opcionales": [
+        "salas",
+        "dentro",
+        "entradas",
+        "dibujo",
+        "nota",
+        "escala",
+        "g"
+      ],
+      "prueba": [
+        [
+          "clic?",
+          "#orden button:nth-of-type(2)"
+        ],
+        [
+          "clic?",
+          "#filtro button:nth-of-type(2)"
+        ],
+        [
+          "clic",
+          ".obra .titulo"
+        ],
+        [
+          "movil"
+        ],
+        [
+          "clic",
+          ".obra .titulo"
+        ]
+      ]
+    },
+    {
+      "nombre": "parrilla",
+      "hace": "Un horario que se mueve de lado. Lo que se toca sube a un cartel, que avisa de lo que coincide y suma el precio.",
+      "pide": "hay ocho o más sesiones con día y hora fijos, y el cliente elige varias",
+      "negocio": "Festival de música",
+      "recorrido": "horizontal por las horas; arriba, el resultado",
+      "estructura": "Abajo, un horario por escenarios que se desplaza de lado. Arriba, un cartel tipográfico que se recompone con lo elegido.",
+      "interaccion": "Elegir un pase lo sube al cartel, avisa de lo que se pisa y calcula la entrada.",
+      "lleva": "ocho cosas o más, cada una con su hora",
+      "sirve_para": [
+        "programas y agendas",
+        "gimnasios, congresos, cines, academias, menús por días",
+        "elegir varias cosas que pueden chocar"
+      ],
+      "no_sirve_para": [
+        "contenido sin fecha ni hora",
+        "menos de ocho elementos"
+      ],
+      "aprende": [
+        "La elección del usuario es la imagen principal de la página.",
+        "La página detecta los problemas (choques, prisas) antes que el usuario."
+      ],
+      "firma": [
+        "lima contra violeta",
+        "el cartel que llena el ancho",
+        "los nombres en negativo"
+      ],
+      "tintas": [
+        "#c9f158",
+        "#3a0c74"
+      ],
+      "opcionales": [],
+      "prueba": [
+        [
+          "clic",
+          ".pase"
+        ],
+        [
+          "clic",
+          "#noches button:nth-of-type(2)"
+        ],
+        [
+          "clic",
+          "#comprar"
+        ],
+        [
+          "movil"
+        ],
+        [
+          "clic",
+          ".pase"
+        ]
+      ]
+    },
+    {
+      "nombre": "descenso",
+      "hace": "Se baja por un solo dibujo continuo y cada cosa está en su nivel. Los colores se apagan al bajar y una luz sigue al ratón y los devuelve.",
+      "pide": "lo que se ofrece va de menos a más en algo que se puede medir: altura, profundidad, nivel, picante, dificultad",
+      "negocio": "Escuela de buceo",
+      "recorrido": "vertical por un solo dibujo continuo, sin secciones",
+      "estructura": "Cuarenta metros de agua dibujados de una vez. Cada curso está a la profundidad a la que lleva y un cabo da la medida.",
+      "interaccion": "El color de todo se apaga con una ley física; una linterna sigue al puntero y lo devuelve.",
+      "lleva": "de tres a seis paradas",
+      "sirve_para": [
+        "experiencias, viajes, naturaleza",
+        "algo con niveles: montaña, cata, idioma, quesos por meses de cura, plantas de la ventana al rincón oscuro",
+        "explicar un fenómeno"
+      ],
+      "no_sirve_para": [
+        "compras rápidas",
+        "páginas que se consultan a diario"
+      ],
+      "aprende": [
+        "Una sola regla del tema gobierna color, orden y sorpresa.",
+        "Se demuestra una idea en lugar de contarla."
+      ],
+      "firma": [
+        "el fondo marino",
+        "la linterna redonda",
+        "el cabo con boya y marcas"
+      ],
+      "tintas": [
+        "#08708a",
+        "#f2fdff"
+      ],
+      "oscuro": "fondo",
+      "opcionales": [
+        "que",
+        "dibujo",
+        "color",
+        "tope",
+        "precio"
+      ],
+      "prueba": [
+        [
+          "rueda",
+          "900"
+        ],
+        [
+          "rueda",
+          "900"
+        ],
+        [
+          "clic",
+          "#cursos a"
+        ],
+        [
+          "clic",
+          "#subir"
+        ],
+        [
+          "movil"
+        ],
+        [
+          "rueda",
+          "900"
+        ]
+      ]
+    },
+    {
+      "nombre": "mesa",
+      "hace": "Una carta en letra enorme. Lo que se toca cae en una mesa redonda que gira; se dice cuántos son y sale el total y lo que toca a cada uno. Se puede quitar de la carta lo que lleva algo, enseñar el pedido a pantalla completa o escribir un correo con él.",
+      "pide": "se come o se bebe allí, o se monta un conjunto con varias cosas de una carta con precios: tapas, menús, cestas de regalo, desayunos a domicilio",
+      "negocio": "Bar de tapas",
+      "recorrido": "hacia abajo por un muro de nombres, con la mesa siempre a la vista",
+      "estructura": "La carta entera es texto corrido en letra gigante, con el precio como un superíndice. Una mesa enorme asoma por el borde de la ventana y se va llenando de platos; después, la cuenta.",
+      "interaccion": "Tocar un nombre lo pone en la mesa; tocar un plato lo quita; la mesa se gira con la mano.",
+      "lleva": "de diez a veinticuatro platos o cosas, en dos a cinco apartados",
+      "sirve_para": [
+        "bares, restaurantes, cafeterías, comida para llevar",
+        "caterings, desayunos, cestas y lotes de regalo",
+        "precio que depende de cuántos sois"
+      ],
+      "no_sirve_para": [
+        "servicios que se reservan de uno en uno",
+        "menos de diez cosas en la carta",
+        "objetos que se compran por cómo son"
+      ],
+      "aprende": [
+        "La carta no necesita cajas ni fotos: el nombre del plato es lo que abre el apetito.",
+        "Se contesta a lo que la gente pregunta antes de ir: cuánto nos va a salir."
+      ],
+      "firma": [
+        "el amarillo y el añil de azulejo",
+        "los platos de taberna",
+        "las sillas alrededor de la mesa"
+      ],
+      "tintas": [
+        "#ffce3d",
+        "#17347a"
+      ],
+      "opcionales": [
+        "precio",
+        "lleva",
+        "cunde",
+        "dibujo"
+      ],
+      "prueba": [
+        [
+          "clic",
+          ".pide"
+        ],
+        [
+          "clic?",
+          "#mas"
+        ],
+        [
+          "clic",
+          ".plato"
+        ],
+        [
+          "clic",
+          ".pide"
+        ],
+        [
+          "movil"
+        ],
+        [
+          "clic",
+          ".pide:nth-of-type(2)"
+        ],
+        [
+          "clic",
+          "#ver"
+        ],
+        [
+          "clic?",
+          "#ensenar"
+        ],
+        [
+          "clic?",
+          "#cerrar"
+        ]
+      ]
+    }
+  ]
+}

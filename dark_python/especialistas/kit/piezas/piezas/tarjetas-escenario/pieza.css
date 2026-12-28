@@ -1,0 +1,59 @@
+[data-pieza="tarjetas-escenario"] { padding: 6vh 4vw 12vh; }
+[data-pieza="tarjetas-escenario"] .tarjetas { display: grid; gap: 3vh; }
+[data-pieza="tarjetas-escenario"] .tarjeta {
+  position: relative; overflow: hidden; border-radius: var(--radio);
+  min-height: clamp(540px, 76vh, 880px);
+  display: flex; flex-direction: column; justify-content: flex-end;
+  padding: clamp(1.5rem, 4vw, 4.5rem);
+  background: color-mix(in srgb, var(--figura) 7%, transparent);
+}
+[data-pieza="tarjetas-escenario"] .tarjeta-arte { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Brillo de esquina en el acento: el único sitio de la tarjeta, aparte del botón, con un tercer color. */
+[data-pieza="tarjetas-escenario"] .tarjeta::before {
+  content: ""; position: absolute; right: -15%; top: -15%; width: 55%; aspect-ratio: 1; border-radius: 50%;
+  pointer-events: none; filter: blur(3px);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--acento) 32%, transparent), transparent);
+}
+/* Un velo del color del fondo, por opacidad, para que el texto nunca pelee con el arte. */
+[data-pieza="tarjetas-escenario"] .tarjeta::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(to top, color-mix(in srgb, var(--fondo) 78%, transparent) 0%, color-mix(in srgb, var(--fondo) 45%, transparent) 28%, transparent 58%);
+}
+[data-pieza="tarjetas-escenario"] .tarjeta-texto { position: relative; z-index: 1; max-width: 36rem; display: flex; flex-direction: column; align-items: flex-start; gap: 1.4rem; }
+[data-pieza="tarjetas-escenario"] .tarjeta-etiqueta {
+  font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .82rem; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--figura-secundaria);
+}
+[data-pieza="tarjetas-escenario"] .tarjeta-titulo {
+  font-family: var(--letra-titular); font-weight: 400; text-transform: uppercase;
+  font-size: min(var(--t-5), 9vw); line-height: 1; word-break: keep-all; overflow-wrap: normal; hyphens: none;
+}
+[data-pieza="tarjetas-escenario"] .tarjeta-titulo span { display: block; }
+[data-pieza="tarjetas-escenario"] .tarjeta-frase { font-size: var(--t-2); line-height: 1.4; color: var(--figura-secundaria); }
+[data-pieza="tarjetas-escenario"] .tarjeta-boton {
+  padding: .95rem 2.2rem; border-radius: var(--radio); background: var(--acento); color: var(--sobre-acento); font-weight: 600;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acento) 55%, transparent),
+              0 0 28px 3px color-mix(in srgb, var(--acento) 45%, transparent);
+}
+[data-pieza="tarjetas-escenario"] .tarjeta-panel { max-height: 0; overflow: hidden; }
+[data-pieza="tarjetas-escenario"] .tarjeta-panel p { padding-top: .6rem; font-size: var(--t-1); line-height: 1.6; color: var(--figura-secundaria); }
+/* Sin WebGL, la tarjeta con figura muestra la imagen de la figura (si existe) sobre un resplandor. */
+[data-pieza="tarjetas-escenario"] .tarjeta-respaldo {
+  display: none; position: absolute; right: 6%; top: 50%; width: min(44%, 34rem); aspect-ratio: 1; transform: translateY(-50%); border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--figura) 30%, transparent), color-mix(in srgb, var(--figura) 7%, transparent) 62%, transparent);
+}
+[data-pieza="tarjetas-escenario"] .tarjeta-respaldo img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+[data-pieza="tarjetas-escenario"] .tarjeta.sin-webgl .tarjeta-respaldo { display: block; }
+[data-pieza="tarjetas-escenario"] .tarjeta.sin-webgl .tarjeta-arte { display: none; }
+@media (max-width: 700px) {
+  [data-pieza="tarjetas-escenario"] .tarjeta-respaldo { right: 50%; top: calc(37vw + .5rem); transform: translate(50%, -50%); width: 62%; }
+}
+/* Con figura y por encima del móvil, el texto se queda en su mitad: a anchos medios (~1000 px) el
+   titular invadía la figura, que ocupa la mitad derecha. */
+@media (min-width: 701px) {
+  [data-pieza="tarjetas-escenario"] .tarjeta[data-figura]:not([data-figura=""]) .tarjeta-texto { max-width: min(36rem, 46%); }
+}
+@media (max-width: 700px) {
+  /* Con figura, el cuadro de arriba (80 % del ancho de la tarjeta) es de la figura; el texto va debajo. */
+  [data-pieza="tarjetas-escenario"] .tarjeta[data-figura]:not([data-figura=""]) { padding-top: calc(74vw + 1rem); min-height: 0; }
+}

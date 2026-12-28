@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boga, escuela de buceo</title>
+<meta name="description" content="Baja cuarenta metros y mira cómo el agua se come los colores. Cada curso está a la profundidad a la que te lleva.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- Un solo dibujo continuo de 0 a 40 metros. Bajar la página es bajar de verdad: no hay secciones. -->
+<div class="agua" id="agua">
+  <div class="capa" id="mar" aria-hidden="true"></div>
+  <div class="capa luz" id="luz" aria-hidden="true"></div>
+
+  <header>
+    <p class="casa">Boga, escuela de buceo</p>
+    <h1>Bajo el agua el rojo se acaba a los cinco metros</h1>
+    <p>Baja y compruébalo. Al sumergirte se enciende una linterna que enseña el color de verdad. Cada curso te espera a la profundidad a la que llega.</p>
+  </header>
+  <main id="cursos"></main>
+</div>
+
+<aside class="ordenador" id="ordenador" aria-hidden="true"></aside>
+
+<footer id="fondo">
+  <h2>Cuarenta metros. Toca subir</h2>
+  <p>Boga, escuela de buceo. Muelle de Levante, amarre 12. Salimos a las 9:30 y a las 15:00 si el viento quiere.</p>
+  <div class="botones">
+    <a id="preguntar">Preguntar por un curso</a>
+    <button type="button" id="subir">Subir con parada de seguridad</button>
+  </div>
+</footer>
+
+<script src="dibujos.js"></script>
+<script src="datos.js"></script>
+<script src="guion.js"></script>
+</body>
+</html>

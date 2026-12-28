@@ -20,6 +20,24 @@ from proveedores.llm.contrato import ChatResult  # noqa: E402
 from proveedores.llm.remoto import ErrorRemoto  # noqa: E402
 
 
+def setUpModule():
+    """Ninguna prueba de aquí llega a un modelo de verdad ni toca lo que el coder recuerda del usuario."""
+    casa = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    unittest.addModuleCleanup(casa.cleanup)
+    iniciar = EspecialistaCodigo.__init__
+
+    def aislado(coder, *args, **kwargs):
+        iniciar(coder, *args, **kwargs)
+        coder._ruta_ultimo_proyecto = str(Path(casa.name) / "ultimo.json")
+        coder._ruta_paginas = str(Path(casa.name) / "paginas.json")
+
+    for cambio in (patch.object(EspecialistaCodigo, "__init__", aislado),
+                   patch.object(EspecialistaCodigo, "_trabajar_con_agente",
+                                side_effect=AssertionError("esta prueba iba a llamar a un modelo de verdad"))):
+        cambio.start()
+        unittest.addModuleCleanup(cambio.stop)
+
+
 class PruebasPipelineCoder(unittest.TestCase):
     def _plan(self):
         return {
@@ -36,6 +54,23 @@ class PruebasPipelineCoder(unittest.TestCase):
                 }],
             }],
         }
+
+    def test_un_documento_viaja_entero_en_el_encargo_del_agente(self):
+        with tempfile.TemporaryDirectory(dir=RAIZ) as temporal:
+            ruta_md = Path(temporal) / "_contenido.md"
+            ruta_md.write_text("## Vida temprana\nEinstein nació en Ulm en 1879.", encoding="utf-8")
+            coder = EspecialistaCodigo()
+            coder.crear_con_agente = Mock(return_value="hecho")
+            coder.generar_proyecto_completo = Mock(return_value="por partes")
+            pedir = lambda: coder.tool_escribir_codigo(
+                tarea="Crea una web sobre la biografía de Einstein", nombre_archivo="einstein",
+                extension="html", ruta_destino=temporal, contenido_md=str(ruta_md))
+            self.assertEqual(pedir(), "hecho")
+            encargo, nombre, _destino, tipo = coder.crear_con_agente.call_args.args
+            self.assertIn("Einstein nació en Ulm en 1879", encargo)
+            self.assertEqual((nombre, tipo), ("einstein", "web"))
+            ruta_md.write_text("Einstein nació en Ulm en 1879. " * 1500, encoding="utf-8")
+            self.assertEqual(pedir(), "por partes", "lo que no cabe en una petición se reparte por secciones")
 
     def test_inyecta_markdown_aunque_el_planner_no_asigne_encabezado(self):
         with tempfile.TemporaryDirectory(dir=RAIZ) as temporal:
@@ -61,13 +96,9 @@ class PruebasPipelineCoder(unittest.TestCase):
             coder._liberar_coder = Mock()
 
             with patch("builtins.print"):
-                resultado = coder.tool_escribir_codigo(
-                    tarea="Crea una web sobre la biografía de Einstein",
-                    nombre_archivo="einstein",
-                    extension="html",
-                    ruta_destino=str(raiz / "salida"),
-                    contenido_md=str(ruta_md),
-                )
+                resultado = coder.generar_proyecto_completo(
+                    "Crea una web sobre la biografía de Einstein", "einstein",
+                    str(raiz / "salida"), contenido_md_path=str(ruta_md))
 
             self.assertIn("Proyecto 'biografia_web' generado", resultado)
             self.assertEqual(len(prompts), 1)
@@ -91,13 +122,9 @@ class PruebasPipelineCoder(unittest.TestCase):
             coder._llamar_online = generar_online
             coder._liberar_coder = Mock()
             with patch("builtins.print"):
-                resultado = coder.tool_escribir_codigo(
-                    tarea="Crea un sitio web sobre la biografía de Einstein",
-                    nombre_archivo="einstein",
-                    extension="html",
-                    ruta_destino=temporal,
-                    contenido_md=str(Path(temporal) / "no_existe.md"),
-                )
+                resultado = coder.generar_proyecto_completo(
+                    "Crea un sitio web sobre la biografía de Einstein", "einstein",
+                    temporal, contenido_md_path=str(Path(temporal) / "no_existe.md"))
             self.assertIn("Proyecto 'biografia_web' generado", resultado)
             self.assertEqual(coder._planificar_proyecto.call_args.kwargs["contenido_md"], {})
             self.assertIn("biografía de Einstein", prompts[0])
@@ -378,8 +405,8 @@ class PruebasWebInmersiva(unittest.TestCase):
         self.assertFalse(resultado["ok"])
         self.assertFalse((Path(coder.ultima_carpeta_proyecto) / "index.html").exists())
 
-    def test_un_plan_vanilla_o_python_sigue_el_camino_generico_como_encargo(self):
-        for stack in ("Vanilla, sin framework.", "Python, sin framework."):
+    def test_un_plan_vanilla_o_python_lo_construye_el_agente_con_el_plan_entero(self):
+        for stack, tipo in (("Vanilla, sin framework.", "web"), ("Python, sin framework.", "programa")):
             with self.subTest(stack=stack):
                 self.spec.write_text(SPEC_INMERSIVA.replace(
                     "Inmersivo: un mundo 3D recorrido con el scroll.", stack),
@@ -387,19 +414,14 @@ class PruebasWebInmersiva(unittest.TestCase):
                 coder = EspecialistaCodigo(chat_provider=Mock())
                 coder.generar_web_inmersiva = Mock()
                 coder.generar_app_react = Mock()
-                coder.generar_proyecto_completo = Mock(return_value="hecho")
-                coder._es_proyecto = Mock(return_value=True)
-                # El camino de siempre imprime «→», que una consola cp1252 no sabe pintar.
-                with patch("builtins.print"):
-                    coder.tool_escribir_codigo(
-                        tarea="Construye «Cumbre»", ruta_destino=str(self.raiz),
-                        contenido_md=str(self.spec))
+                coder.crear_con_agente = Mock(return_value="hecho")
+                self.generar(coder)
                 coder.generar_web_inmersiva.assert_not_called()
                 coder.generar_app_react.assert_not_called()
-                self.assertIsNone(
-                    coder.generar_proyecto_completo.call_args.kwargs["contenido_md_path"],
-                    "una especificación es un encargo, no un documento para volcar",
-                )
+                encargo, nombre, _destino, clase = coder.crear_con_agente.call_args.args
+                self.assertIn("Agencias y revistas de viaje.", encargo)
+                self.assertIn("cumbre", nombre)
+                self.assertEqual(clase, tipo)
 
     def test_un_documento_de_contenido_no_se_confunde_con_una_especificacion(self):
         contenido = self.raiz / "contenido.md"
@@ -1689,7 +1711,7 @@ class PruebasRevisionVisual(unittest.TestCase):
         funcional = {"ok": False, "hallazgos": ["el formulario no guardó"]}
         salida = str(self.raiz / "escritorio.png")
 
-        def ejecutar(comando, **_opciones):
+        def ejecutar(comando, _segundos):
             trabajo = json.loads(Path(comando[2]).read_text(encoding="utf-8"))
             self.assertEqual(trabajo["app"], app)
             Path(comando[3]).write_text(json.dumps({
@@ -1698,10 +1720,10 @@ class PruebasRevisionVisual(unittest.TestCase):
                               "comprobaciones": {}, "error": None}],
                 "funcional": funcional,
             }), encoding="utf-8")
-            return Mock(returncode=0, stderr="")
+            return ""
 
         with patch("especialistas.revisor_visual.electron_disponible", return_value=True), \
-                patch("especialistas.revisor_visual.subprocess.run", side_effect=ejecutar):
+                patch("especialistas.revisor_visual.ejecutar_electron", side_effect=ejecutar):
             capturas, error = revisor_visual.capturar_pantallas(
                 "http://localhost", str(self.raiz), app=app)
 
@@ -2691,6 +2713,126 @@ class PruebasRevisionVisual(unittest.TestCase):
         coder = EspecialistaCodigo(chat_provider=Mock())
         with self.assertRaises(ValueError):
             coder._comando_npm(str(self.raiz), "ejecutar_script_del_modelo", 1)
+
+
+class PruebasCompositorWeb(unittest.TestCase):
+    """La opción `compositor_piezas` lleva las webs inmersivas a las piezas del kit; apagada, todo sigue igual."""
+
+    def setUp(self):
+        self.temporal = tempfile.TemporaryDirectory(dir=RAIZ)
+        self.addCleanup(self.temporal.cleanup)
+        self.raiz = Path(self.temporal.name)
+        self.spec = self.raiz / "cumbre.md"
+        self.spec.write_text(SPEC_INMERSIVA, encoding="utf-8")
+
+    def coder(self):
+        coder = EspecialistaCodigo(chat_provider=Mock())
+        coder._ruta_variedad = str(self.raiz / "variedad.json")
+        coder._liberar_coder = Mock()
+        coder.generar_web_inmersiva = Mock(return_value="inmersiva")
+        return coder
+
+    def generar(self, coder):
+        return coder.tool_escribir_codigo(
+            tarea="(plan)", ruta_destino=str(self.raiz), contenido_md=str(self.spec))
+
+    def test_el_mundo_3d_conserva_su_kit_y_no_se_monta_con_piezas(self):
+        coder = self.coder()
+        coder.generar_web_compuesta = Mock()
+        with patch.object(EspecialistaCodigo, "_compositor_piezas_activo", return_value=True):
+            self.assertEqual(self.generar(coder), "inmersiva")
+        coder.generar_web_compuesta.assert_not_called()
+
+    def test_una_app_de_react_nunca_va_al_compositor(self):
+        self.spec.write_text(SPEC_REACT, encoding="utf-8")
+        coder = self.coder()
+        coder.generar_app_react = Mock(return_value="app")
+        coder.generar_web_compuesta = Mock()
+        with patch.object(EspecialistaCodigo, "_compositor_piezas_activo", return_value=True):
+            self.assertEqual(self.generar(coder), "app")
+        coder.generar_web_compuesta.assert_not_called()
+
+    def test_sin_3d_la_escribe_el_agente(self):
+        self.spec.write_text(SPEC_INMERSIVA.replace("Agencias y revistas de viaje.",
+                                                    "Agencias y revistas de viaje. Sin 3D."), encoding="utf-8")
+        coder = self.coder()
+        coder.generar_web_compuesta = Mock()
+        coder.crear_con_agente = Mock(return_value="del agente")
+        self.assertEqual(self.generar(coder), "del agente")
+        coder.generar_web_compuesta.assert_not_called()
+        coder.generar_web_inmersiva.assert_not_called()
+
+    def test_la_opcion_se_lee_de_online_coder_y_por_defecto_esta_apagada(self):
+        config = self.raiz / "online_coder.json"
+        with patch("proveedores.llm.remoto._ruta_config", return_value=str(config)):
+            self.assertFalse(EspecialistaCodigo._compositor_piezas_activo())   # sin archivo
+            config.write_text(json.dumps({"enabled": True}), encoding="utf-8")
+            self.assertFalse(EspecialistaCodigo._compositor_piezas_activo())
+            config.write_text(json.dumps({"compositor_piezas": "webs"}), encoding="utf-8")
+            self.assertTrue(EspecialistaCodigo._compositor_piezas_activo())
+            config.write_text("{roto", encoding="utf-8")
+            self.assertFalse(EspecialistaCodigo._compositor_piezas_activo())
+
+    def _compositor_falso(self, entrega_ok=True, parada="APROBADA"):
+        """Un CompositorWeb que deja una web hecha donde se le pide, sin modelos ni Electron."""
+        class Falso:
+            def __init__(self, *a, **k):
+                pass
+
+            def componer(self, plan, destino):
+                web = os.path.join(destino, "ronda_1", "web")
+                os.makedirs(os.path.join(web, "fuentes"))
+                os.makedirs(os.path.join(web, "capturas"))
+                os.makedirs(os.path.join(destino, "ronda_1", "piezas_editadas", "cierre"))
+                for nombre in ("index.html", "estilos.css", "pagina.js"):
+                    Path(web, nombre).write_text("x", encoding="utf-8")
+                Path(web, "fuentes", "a.woff2").write_text("x", encoding="utf-8")
+                Path(web, "capturas", "1.png").write_text("x", encoding="utf-8")
+                Path(destino, "web.json").write_text(json.dumps(
+                    {"titulo": "Cumbre", "bloques": [{"pieza": "cierre"}]}), encoding="utf-8")
+                return {"parada": parada, "entrega": web if entrega_ok else None, "rondas": [
+                    {"n": 1, "evaluacion": {"media": 8.2}}], "peticiones": {"escritor": 2}, "avisos": []}
+        return Falso
+
+    def test_la_web_compuesta_se_guarda_en_el_proyecto_con_lo_necesario_para_editarla(self):
+        coder = EspecialistaCodigo(chat_provider=Mock())
+        coder._ruta_variedad = str(self.raiz / "variedad.json")
+        coder._liberar_coder = Mock()
+        coder._ruta_ultimo_proyecto = str(self.raiz / "ultimo.json")
+        esp = coder._es_especificacion(str(self.spec))
+        with patch("especialistas.compositor_web.CompositorWeb", self._compositor_falso()):
+            mensaje = coder.generar_web_compuesta(esp, str(self.spec), str(self.raiz))
+        carpeta = Path(coder.ultima_carpeta_proyecto)
+        self.assertIn("Ábrala con doble clic", mensaje)
+        self.assertTrue((carpeta / "index.html").is_file())
+        self.assertTrue((carpeta / "fuentes" / "a.woff2").is_file())
+        self.assertFalse((carpeta / "capturas").exists())      # las capturas de la evaluación no viajan
+        self.assertFalse((carpeta / ".composicion").exists())  # el trabajo temporal se limpia
+        self.assertTrue((carpeta / ".piezas" / "web.json").is_file())
+        self.assertTrue((carpeta / ".piezas" / "piezas_editadas" / "cierre").is_dir())
+        estado = json.loads((carpeta / ".dark_project.json").read_text(encoding="utf-8"))
+        self.assertEqual(estado["estado"], "completo")
+        self.assertEqual(estado["composicion_piezas"]["media"], 8.2)
+
+    def test_si_la_composicion_no_entrega_nada_devuelve_none_y_lo_anota(self):
+        coder = EspecialistaCodigo(chat_provider=Mock())
+        coder._ruta_variedad = str(self.raiz / "variedad.json")
+        coder._liberar_coder = Mock()
+        esp = coder._es_especificacion(str(self.spec))
+        with patch("especialistas.compositor_web.CompositorWeb", self._compositor_falso(entrega_ok=False)):
+            self.assertIsNone(coder.generar_web_compuesta(esp, str(self.spec), str(self.raiz)))
+        carpeta = Path(coder.ultima_carpeta_proyecto)
+        estado = json.loads((carpeta / ".dark_project.json").read_text(encoding="utf-8"))
+        self.assertEqual(estado["estado"], "fallido")
+        self.assertFalse((carpeta / ".composicion").exists())
+
+    def test_un_error_inesperado_tampoco_rompe_la_entrega(self):
+        coder = EspecialistaCodigo(chat_provider=Mock())
+        coder._ruta_variedad = str(self.raiz / "variedad.json")
+        coder._liberar_coder = Mock()
+        esp = coder._es_especificacion(str(self.spec))
+        with patch("especialistas.compositor_web.CompositorWeb", side_effect=RuntimeError("boom")):
+            self.assertIsNone(coder.generar_web_compuesta(esp, str(self.spec), str(self.raiz)))
 
 
 if __name__ == "__main__":

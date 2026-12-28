@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lindes, estudio de arquitectura</title>
+<meta name="description" content="Todas nuestras obras en una lista, de la parada de autobús al centro de salud.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- La portada ya es el archivo completo. El cuerpo de letra de cada obra sale de sus metros cuadrados. -->
+<header>
+  <h1>Lindes</h1>
+  <p>Estudio de arquitectura. Hacemos edificios donde el terreno pone condiciones. La letra de cada obra crece con sus metros.</p>
+  <div class="mandos">
+    <div role="group" aria-label="Ordenar las obras" id="orden"></div>
+    <div role="group" aria-label="Filtrar las obras" id="filtro"></div>
+  </div>
+</header>
+
+<main>
+  <ol class="obras" id="obras"></ol>
+  <p class="cuenta" id="cuenta" role="status"></p>
+</main>
+
+<figure class="planta" id="planta" aria-hidden="true">
+  <svg id="dibujo"></svg>
+  <figcaption>5 metros</figcaption>
+</figure>
+
+<footer>
+  <p>¿Tienes un sitio difícil?</p>
+  <a id="escribir">Cuéntanoslo por correo</a>
+  <p class="donde">Cuesta de San Gil, 5, segundo. Ven a ver las maquetas cualquier jueves por la tarde.</p>
+</footer>
+
+<script src="dibujos.js"></script>
+<script src="datos.js"></script>
+<script src="guion.js"></script>
+</body>
+</html>

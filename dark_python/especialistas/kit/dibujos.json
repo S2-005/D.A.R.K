@@ -1,0 +1,990 @@
+{
+ "navaja": {
+  "para": "barbería afeitado peluquería",
+  "svg": "<g id=\"hoja\"><path d=\"M118 118 L196 26 Q212 14 226 24 L230 58 L146 150 Z\"/><path d=\"M140 126 L214 40\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M150 132 L222 54\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"mango\"><path d=\"M96 128 Q112 112 134 126 Q150 142 134 160 Q96 202 40 226 Q16 232 10 212 Q8 196 26 188 Q68 166 96 128 Z\"/><circle cx=\"122\" cy=\"142\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"46\" cy=\"204\" r=\"6\" fill=\"var(--hueco)\"/><path d=\"M104 152 Q76 184 62 194\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "tijeras": {
+  "para": "barbería peluquería costura papelería sastre",
+  "svg": "<g id=\"hoja1\"><path d=\"M108 128 L186 10 Q200 14 198 30 L134 144 Z\"/><path d=\"M130 128 L188 28\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"hoja2\"><path d=\"M132 128 L54 10 Q40 14 42 30 L106 144 Z\"/><path d=\"M110 128 L52 28\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"asas\"><path fill-rule=\"evenodd\" d=\"M104 132 L126 148 Q112 160 106 178 Q106 220 70 224 Q34 224 34 188 Q38 154 74 154 Q92 152 104 132 Z M70 172 Q52 172 52 190 Q54 206 70 206 Q88 204 88 188 Q86 172 70 172 Z\"/><path fill-rule=\"evenodd\" d=\"M136 132 L114 148 Q128 160 134 178 Q134 220 170 224 Q206 224 206 188 Q202 154 166 154 Q148 152 136 132 Z M170 172 Q188 172 188 190 Q186 206 170 206 Q152 204 152 188 Q154 172 170 172 Z\"/><circle cx=\"120\" cy=\"134\" r=\"7\" fill=\"var(--hueco)\"/></g>"
+ },
+ "sillon": {
+  "para": "barbería peluquería estética dentista",
+  "svg": "<g id=\"respaldo\"><path d=\"M82 22 Q120 10 158 22 L166 112 Q120 122 74 112 Z\"/><path d=\"M96 38 L92 100 M120 34 L120 104 M144 38 L148 100\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"asiento\"><path d=\"M54 120 Q120 106 186 120 L190 146 Q120 160 50 146 Z\"/><path d=\"M36 86 Q50 80 58 90 L60 130 L44 132 Z M204 86 Q190 80 182 90 L180 130 L196 132 Z\"/><path d=\"M58 132 Q120 144 182 132\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"pie\"><path d=\"M108 154 L132 154 L136 196 L104 196 Z M70 206 Q120 186 170 206 L176 224 L64 224 Z M84 164 L60 194 L40 194 L40 204 L68 204 L94 170 Z\"/><path d=\"M106 172 L134 172 M105 184 L135 184\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "brocha_de_afeitar": {
+  "para": "barbería afeitado maquillaje",
+  "svg": "<g id=\"cerdas\"><path d=\"M76 104 Q58 60 86 24 Q120 6 154 24 Q182 60 164 104 Z\"/><path d=\"M94 96 L86 48 M108 98 L104 36 M120 98 L120 30 M132 98 L136 36 M146 96 L154 48\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"mango\"><path d=\"M82 110 L158 110 L154 130 Q138 142 140 158 Q170 172 164 204 Q160 226 120 226 Q80 226 76 204 Q70 172 100 158 Q102 142 86 130 Z\"/><path d=\"M88 120 L152 120\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M94 190 Q96 176 108 172\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "hogaza": {
+  "para": "panadería horno pan obrador masa",
+  "svg": "<path d=\"M14 146 Q16 78 86 62 Q160 46 206 86 Q234 114 226 152 Q218 184 120 186 Q22 186 14 146 Z\"/><path d=\"M60 92 Q88 104 90 142 M100 76 Q130 92 132 138 M144 72 Q174 90 174 132\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M34 164 Q120 178 208 162\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "cruasan": {
+  "para": "panadería pastelería cafetería desayuno bollería",
+  "svg": "<path d=\"M20 172 Q8 150 28 128 Q32 86 74 80 Q92 48 132 56 Q174 54 188 90 Q222 104 222 144 Q232 168 212 178 Q190 176 184 156 Q160 130 120 134 Q84 132 62 158 Q48 182 20 172 Z\"/><path d=\"M30 130 Q50 136 60 156 M76 82 Q74 112 92 136 M134 58 Q118 92 124 132 M188 92 Q166 112 162 140 M222 142 Q200 144 186 156\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "espiga": {
+  "para": "panadería harina molino campo cerveza cereal",
+  "svg": "<path d=\"M116 236 L124 236 L124 96 L116 96 Z\"/><path d=\"M118 194 Q78 186 74 150 Q112 154 118 194 Z M122 194 Q162 186 166 150 Q128 154 122 194 Z\"/><path d=\"M118 160 Q78 152 74 116 Q112 120 118 160 Z M122 160 Q162 152 166 116 Q128 120 122 160 Z\"/><path d=\"M118 126 Q78 118 74 82 Q112 86 118 126 Z M122 126 Q162 118 166 82 Q128 86 122 126 Z\"/><path d=\"M118 92 Q78 84 74 48 Q112 52 118 92 Z M122 92 Q162 84 166 48 Q128 52 122 92 Z\"/><path d=\"M120 56 Q100 34 120 4 Q140 34 120 56 Z\"/>"
+ },
+ "taza": {
+  "para": "café cafetería té desayuno",
+  "svg": "<g id=\"vapor\"><path d=\"M88 20 q-14 16 0 32 t0 32 M120 12 q-14 18 0 36 t0 36 M152 20 q-14 16 0 32 t0 32\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\"/></g><g id=\"cuerpo\"><path fill-rule=\"evenodd\" d=\"M46 98 L186 98 L185 112 Q226 108 226 142 Q222 176 174 176 Q160 200 136 204 L96 204 Q50 190 46 98 Z M183 128 Q182 146 178 160 Q206 160 210 142 Q210 126 183 128 Z\"/><path d=\"M28 212 L204 212 Q200 228 180 228 L52 228 Q32 228 28 212 Z\"/><path d=\"M64 116 Q68 160 92 184\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "cafetera": {
+  "para": "café cafetería tostador",
+  "svg": "<g id=\"tapa\"><path d=\"M84 56 L156 56 L164 76 L76 76 Z\"/><circle cx=\"120\" cy=\"44\" r=\"12\"/></g><g id=\"arriba\"><path d=\"M74 80 L166 80 L150 132 L90 132 Z M74 82 L46 78 L60 104 L82 112 Z M160 84 L206 84 Q220 88 216 104 L202 150 L186 146 L198 104 L156 104 Z\"/><path d=\"M96 90 L104 126 M120 90 L120 126 M144 90 L136 126\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"abajo\"><path d=\"M88 138 L152 138 L174 222 L66 222 Z\"/><circle cx=\"120\" cy=\"178\" r=\"7\" fill=\"var(--hueco)\"/><path d=\"M100 146 L88 212 M140 146 L152 212\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "botella": {
+  "para": "vino bodega aceite licor bar",
+  "svg": "<path d=\"M100 8 L140 8 L140 74 Q172 92 172 126 L172 224 Q172 234 160 234 L80 234 Q68 234 68 224 L68 126 Q68 92 100 74 Z\"/><path d=\"M80 134 L160 134 L160 194 L80 194 Z\" fill=\"var(--hueco)\"/><path d=\"M92 146 L148 146 L148 152 L92 152 Z M104 162 L136 162 L136 182 L104 182 Z\"/><path d=\"M100 26 L140 26 M100 40 L140 40\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "copa": {
+  "para": "vino bodega bar restaurante cata",
+  "svg": "<path d=\"M66 14 L174 14 Q190 112 126 132 L126 206 Q168 208 172 226 L68 226 Q72 208 114 206 L114 132 Q50 112 66 14 Z\"/><path d=\"M78 26 L162 26 L165 60 Q120 76 75 58 Z\" fill=\"var(--hueco)\"/><path d=\"M86 84 Q92 106 108 114\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "sarten": {
+  "para": "restaurante cocina huevos comida bar",
+  "svg": "<path fill-rule=\"evenodd\" d=\"M12 122 A78 78 0 1 1 168 122 A78 78 0 1 1 12 122 Z M28 122 A62 62 0 1 0 152 122 A62 62 0 1 0 28 122 Z\"/><path d=\"M160 104 L232 92 Q238 104 234 116 L164 138 Z\"/><g id=\"huevo\"><path d=\"M54 118 Q52 88 82 90 Q108 78 122 104 Q138 130 114 146 Q90 164 70 148 Q48 142 54 118 Z\"/><circle cx=\"92\" cy=\"120\" r=\"15\" fill=\"var(--hueco)\"/></g><circle cx=\"220\" cy=\"104\" r=\"4\" fill=\"var(--hueco)\"/>"
+ },
+ "cuchillo": {
+  "para": "cocina carnicería restaurante cuchillería",
+  "svg": "<g id=\"hoja\"><path d=\"M20 176 Q84 60 190 14 L196 20 L204 90 L96 196 Z\"/><path d=\"M52 168 Q110 84 186 40\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"mango\"><path d=\"M92 190 L112 170 Q136 178 128 200 L64 236 Q46 236 48 216 Z\"/><circle cx=\"104\" cy=\"196\" r=\"4\" fill=\"var(--hueco)\"/><circle cx=\"80\" cy=\"212\" r=\"4\" fill=\"var(--hueco)\"/></g>"
+ },
+ "pez": {
+  "para": "pescadería mar restaurante acuario pesca",
+  "svg": "<path d=\"M10 120 Q54 58 124 66 Q168 72 190 108 L232 74 Q222 120 232 166 L190 132 Q168 170 124 174 Q54 182 10 120 Z M96 64 Q118 34 156 42 Q148 60 150 76 Z M100 176 Q116 200 144 200 Q138 184 140 170 Z\"/><circle cx=\"48\" cy=\"110\" r=\"8\" fill=\"var(--hueco)\"/><path d=\"M78 78 Q96 120 78 164 M112 90 q14 14 0 28 M112 124 q14 14 0 28 M138 92 q14 14 0 28 M138 124 q14 14 0 26 M162 106 q12 14 0 28\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "gamba": {
+  "para": "marisquería pescadería restaurante arrocería",
+  "svg": "<path d=\"M176 40 Q214 74 202 128 Q186 188 122 194 L74 214 Q62 206 68 192 L46 196 Q42 182 56 176 L118 160 Q160 150 158 112 Q150 88 118 90 Q90 92 76 74 Q90 44 130 34 Q156 28 176 40 Z\"/><path d=\"M84 66 Q40 60 16 84 M92 54 Q50 34 14 48 M124 96 L112 122 M140 104 L134 134 M150 120 L156 146\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\"/><circle cx=\"112\" cy=\"64\" r=\"6\" fill=\"var(--hueco)\"/><path d=\"M150 40 Q154 66 140 88 M188 60 Q178 84 156 96 M204 104 Q182 112 160 112 M194 150 Q176 142 158 126 M158 184 Q152 166 140 152\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "pimiento": {
+  "para": "huerta frutería restaurante verdura mexicano",
+  "svg": "<path d=\"M112 66 Q74 48 52 78 Q28 112 56 168 Q78 218 106 224 Q120 216 132 224 Q166 214 188 164 Q212 108 186 78 Q164 50 126 66 Z\"/><g id=\"rabo\"><path d=\"M108 70 Q112 40 96 18 L118 10 Q132 36 130 70 Z\"/></g><path d=\"M100 72 Q80 130 106 214 M138 72 Q160 130 134 214\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "tomate": {
+  "para": "huerta frutería pizza ensalada verdura",
+  "svg": "<path d=\"M120 60 Q60 38 28 88 Q8 142 48 188 Q84 224 120 216 Q156 224 192 188 Q232 142 212 88 Q180 38 120 60 Z\"/><g id=\"hojas\"><path d=\"M120 72 L88 92 L98 66 L64 58 L102 48 L112 14 L128 14 L134 48 L176 58 L142 66 L152 92 Z\" fill=\"var(--hueco)\"/><path d=\"M120 62 L102 74 L108 60 L86 56 L110 52 L116 22 L124 22 L130 52 L154 56 L132 60 L138 74 Z\"/></g><path d=\"M48 118 Q44 154 72 178\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "limon": {
+  "para": "frutería bar limonada heladería huerta",
+  "svg": "<path d=\"M16 120 Q28 108 36 92 Q62 48 120 48 Q178 48 204 92 Q212 108 226 116 Q232 122 226 130 Q210 136 202 150 Q176 194 120 194 Q62 194 36 148 Q28 132 16 120 Z\"/><path d=\"M62 122 Q66 74 120 70 Q174 74 178 122 Q174 168 120 172 Q66 168 62 122 Z\" fill=\"var(--hueco)\"/><path d=\"M114 114 L76 96 Q90 80 112 78 Z M126 114 L128 78 Q150 80 164 96 Z M116 122 L72 128 Q70 114 72 106 Z M124 122 L168 106 Q172 116 168 130 Z M114 130 L112 164 Q90 160 78 142 Z M126 130 L162 142 Q150 160 128 164 Z\"/>"
+ },
+ "uvas": {
+  "para": "bodega vino frutería viñedo",
+  "svg": "<path d=\"M112 54 Q118 26 104 8 L122 4 Q136 28 130 54 Z M132 40 Q168 4 214 30 Q206 74 156 66 Q140 60 132 40 Z\"/><path d=\"M146 42 Q172 34 196 38\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"72\" cy=\"84\" r=\"20\"/><path d=\"M62 80 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"118\" cy=\"78\" r=\"20\"/><path d=\"M108 74 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"164\" cy=\"88\" r=\"20\"/><path d=\"M154 84 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"50\" cy=\"122\" r=\"20\"/><path d=\"M40 118 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"95\" cy=\"120\" r=\"20\"/><path d=\"M85 116 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"141\" cy=\"122\" r=\"20\"/><path d=\"M131 118 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"186\" cy=\"126\" r=\"20\"/><path d=\"M176 122 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"72\" cy=\"160\" r=\"20\"/><path d=\"M62 156 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"118\" cy=\"160\" r=\"20\"/><path d=\"M108 156 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"162\" cy=\"162\" r=\"20\"/><path d=\"M152 158 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"95\" cy=\"198\" r=\"20\"/><path d=\"M85 194 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"140\" cy=\"200\" r=\"20\"/><path d=\"M130 196 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "helado": {
+  "para": "heladería postres verano",
+  "svg": "<g id=\"bola\"><path d=\"M58 108 Q46 26 120 14 Q194 26 182 108 Q176 124 160 112 Q146 130 130 114 Q116 134 100 114 Q82 128 74 114 Q62 122 58 108 Z\"/><path d=\"M82 70 Q88 44 112 36\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"cono\"><path d=\"M72 130 L168 130 L120 234 Z\"/><path d=\"M88 132 L132 206 M116 132 L144 180 M152 132 L108 206 M124 132 L96 180\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "tarta": {
+  "para": "pastelería repostería cumpleaños postres boda",
+  "svg": "<path d=\"M22 120 L120 66 L218 104 L218 188 L22 188 Z\"/><path d=\"M22 128 L218 128\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M22 156 q16 12 32 0 t33 0 t33 0 t33 0 t33 0 t32 0\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g id=\"guinda\"><circle cx=\"132\" cy=\"48\" r=\"18\"/><path d=\"M136 32 Q142 14 160 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M122 46 q2 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M8 196 L232 196 Q226 214 206 214 L34 214 Q14 214 8 196 Z\"/>"
+ },
+ "tulipan": {
+  "para": "floristería flores jardín primavera",
+  "svg": "<g id=\"flor\"><path d=\"M120 118 Q66 118 62 64 Q60 36 70 18 Q88 28 98 44 Q106 22 120 8 Q134 22 142 44 Q152 28 170 18 Q180 36 178 64 Q174 118 120 118 Z\"/><path d=\"M98 46 Q92 82 112 112 M142 46 Q148 82 128 112\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"tallo\"><path d=\"M115 116 L125 116 L125 236 L115 236 Z M118 220 Q60 214 42 138 Q96 146 118 204 Z M122 214 Q176 200 198 128 Q146 140 122 194 Z\"/><path d=\"M62 158 Q84 186 106 206 M178 148 Q158 176 134 198\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "girasol": {
+  "para": "floristería flores jardín aceite verano campo",
+  "svg": "<g id=\"petalos\"><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(0 120 100)\"/><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(30 120 100)\"/><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(60 120 100)\"/><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(90 120 100)\"/><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(120 120 100)\"/><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(150 120 100)\"/><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(180 120 100)\"/><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(210 120 100)\"/><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(240 120 100)\"/><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(270 120 100)\"/><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(300 120 100)\"/><path d=\"M120 84 Q100 50 120 12 Q140 50 120 84 Z\" transform=\"rotate(330 120 100)\"/></g><circle cx=\"120\" cy=\"100\" r=\"36\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"100\" r=\"30\"/><path d=\"M106 88 l6 6 M124 82 l6 6 M138 96 l-6 6 M112 106 l6 6 M128 112 l6 6 M102 106 l0 4\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M114 178 L126 178 L126 236 L114 236 Z M122 226 Q156 230 176 196 Q138 188 122 214 Z\"/>"
+ },
+ "maceta": {
+  "para": "plantas vivero jardinería interiorismo",
+  "svg": "<g id=\"hojas\"><path d=\"M116 132 Q60 122 40 62 Q98 62 118 118 Z M124 132 Q180 122 200 62 Q142 62 122 118 Z M120 126 Q88 74 120 14 Q152 74 120 126 Z\"/><path d=\"M62 78 Q92 92 110 122 M178 78 Q148 92 130 122 M120 38 L120 110\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"tiesto\"><path d=\"M52 138 L188 138 L184 164 L56 164 Z M64 170 L176 170 L162 232 L78 232 Z\"/><path d=\"M82 184 L90 220\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "ramo": {
+  "para": "floristería flores boda regalo",
+  "svg": "<path d=\"M84 118 L156 118 L128 162 L156 232 L84 232 L112 162 Z\"/><path d=\"M98 160 L142 160 M96 128 L118 156 M144 128 L122 156\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g transform=\"translate(66 78) rotate(10)\"><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(0)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(72)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(144)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(216)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(288)\"/><circle cx=\"0\" cy=\"0\" r=\"8\" fill=\"var(--hueco)\"/></g><g transform=\"translate(120 46) rotate(0)\"><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(0)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(72)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(144)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(216)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(288)\"/><circle cx=\"0\" cy=\"0\" r=\"8\" fill=\"var(--hueco)\"/></g><g transform=\"translate(174 78) rotate(30)\"><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(0)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(72)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(144)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(216)\"/><ellipse cx=\"0\" cy=\"-17\" rx=\"11\" ry=\"16\" transform=\"rotate(288)\"/><circle cx=\"0\" cy=\"0\" r=\"8\" fill=\"var(--hueco)\"/></g><path d=\"M92 116 Q80 100 90 88 Q104 98 104 116 Z M148 116 Q160 100 150 88 Q136 98 136 116 Z\"/>"
+ },
+ "perro": {
+  "para": "veterinaria mascotas paseo adiestramiento peluquería canina",
+  "svg": "<path d=\"M66 60 Q40 48 26 78 Q18 118 40 132 Q54 128 60 108 Q62 160 88 178 Q92 210 120 212 Q148 210 152 178 Q178 160 180 108 Q186 128 200 132 Q222 118 214 78 Q200 48 174 60 Q120 28 66 60 Z\"/><path d=\"M66 62 Q62 84 60 106 M174 62 Q178 84 180 106\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"92\" cy=\"108\" r=\"9\" fill=\"var(--hueco)\"/><circle cx=\"148\" cy=\"108\" r=\"9\" fill=\"var(--hueco)\"/><path d=\"M100 142 Q120 130 140 142 Q136 160 120 164 Q104 160 100 142 Z\" fill=\"var(--hueco)\"/><path d=\"M120 164 L120 182 M120 182 Q108 194 98 184 M120 182 Q132 194 142 184\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "gato": {
+  "para": "veterinaria mascotas",
+  "svg": "<path d=\"M44 18 L94 58 Q120 50 146 58 L196 18 Q210 72 204 118 Q200 186 120 212 Q40 186 36 118 Q30 72 44 18 Z\"/><path d=\"M58 44 L82 64 Q68 70 60 82 Q54 62 58 44 Z M182 44 L158 64 Q172 70 180 82 Q186 62 182 44 Z M70 116 Q88 98 106 118 Q88 132 70 116 Z M170 116 Q152 98 134 118 Q152 132 170 116 Z M110 150 L130 150 L120 162 Z\" fill=\"var(--hueco)\"/><path d=\"M88 108 q6 8 0 18 M152 108 q6 8 0 18\" stroke=\"currentColor\" stroke-width=\"7\" fill=\"none\"/><path d=\"M120 162 L120 172 Q112 184 100 178 M120 172 Q128 184 140 178\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M52 150 L10 142 M54 164 L14 172 M188 150 L230 142 M186 164 L226 172\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "conejo": {
+  "para": "veterinaria mascotas granja niños",
+  "svg": "<path d=\"M88 96 Q54 50 70 8 Q98 12 112 86 L128 86 Q142 12 170 8 Q186 50 152 96 Q196 116 192 164 Q184 222 120 224 Q56 222 48 164 Q44 116 88 96 Z\"/><path d=\"M80 30 Q92 50 98 84 Q78 60 80 30 Z M160 30 Q148 50 142 84 Q162 60 160 30 Z\" fill=\"var(--hueco)\"/><circle cx=\"92\" cy=\"150\" r=\"9\" fill=\"var(--hueco)\"/><circle cx=\"148\" cy=\"150\" r=\"9\" fill=\"var(--hueco)\"/><path d=\"M110 172 L130 172 L120 184 Z\" fill=\"var(--hueco)\"/><path d=\"M120 184 L120 196 M120 196 Q110 206 100 200 M120 196 Q130 206 140 200\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "hueso": {
+  "para": "veterinaria mascotas perro",
+  "svg": "<g transform=\"rotate(-35 120 120)\"><path d=\"M52 100 Q20 96 24 72 Q34 48 58 62 Q66 72 64 88 L64 104 L176 104 L176 88 Q174 72 182 62 Q206 48 216 72 Q220 96 188 100 L188 120 L188 140 Q220 144 216 168 Q206 192 182 178 Q174 168 176 152 L176 136 L64 136 L64 152 Q66 168 58 178 Q34 192 24 168 Q20 144 52 140 Z\"/><path d=\"M84 116 L150 116\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "huella": {
+  "para": "veterinaria mascotas protectora montaña rastro",
+  "svg": "<path d=\"M120 116 Q170 124 182 176 Q184 216 148 208 Q120 196 92 208 Q56 216 58 176 Q70 124 120 116 Z\"/><ellipse cx=\"44\" cy=\"112\" rx=\"20\" ry=\"28\" transform=\"rotate(-24 44 112)\"/><ellipse cx=\"90\" cy=\"62\" rx=\"21\" ry=\"32\" transform=\"rotate(-8 90 62)\"/><ellipse cx=\"150\" cy=\"62\" rx=\"21\" ry=\"32\" transform=\"rotate(8 150 62)\"/><ellipse cx=\"196\" cy=\"112\" rx=\"20\" ry=\"28\" transform=\"rotate(24 196 112)\"/>"
+ },
+ "zapato": {
+  "para": "zapatería calzado cuero moda",
+  "svg": "<path d=\"M20 84 Q50 96 78 70 Q96 96 128 120 Q160 140 206 144 Q228 150 228 176 L20 176 Z M16 184 L230 184 Q230 204 214 204 L112 204 L100 194 L78 194 L74 206 L26 206 Q16 202 16 184 Z\"/><path d=\"M92 102 L110 86 M108 118 L126 102 M126 132 L142 116 M184 146 Q176 160 180 176 M34 104 Q40 140 36 170\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "zapatilla": {
+  "para": "zapatería deporte correr calzado",
+  "svg": "<path d=\"M18 92 Q26 72 44 76 Q56 92 78 90 L94 62 Q110 60 118 74 Q140 118 188 130 Q226 138 226 168 L18 168 Z M14 176 L230 176 Q230 206 202 206 L36 206 Q14 204 14 176 Z\"/><path d=\"M112 82 L94 94 M124 100 L104 112 M138 114 L118 128 M28 124 Q70 116 92 146 M34 192 L212 192 M182 132 Q168 148 172 166\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "camiseta": {
+  "para": "ropa moda serigrafía deporte lavandería",
+  "svg": "<path d=\"M84 24 Q120 54 156 24 L226 60 L204 108 L178 96 L178 218 L62 218 L62 96 L36 108 L14 60 Z\"/><path d=\"M76 32 Q120 74 164 32 M178 96 L178 118 M62 96 L62 118 M74 204 L166 204\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "vestido": {
+  "para": "ropa moda boda costura",
+  "svg": "<path d=\"M86 14 L98 14 Q100 48 120 52 Q140 48 142 14 L154 14 L160 58 L150 100 L200 218 Q120 240 40 218 L90 100 L80 58 Z\"/><path d=\"M90 98 L150 98 M106 116 L84 212 M120 116 L120 218 M134 116 L156 212\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "percha": {
+  "para": "ropa tintorería lavandería moda",
+  "svg": "<path fill-rule=\"evenodd\" d=\"M126 84 L228 158 Q238 176 218 184 L22 184 Q2 176 12 158 L114 84 Q112 72 124 66 Q142 58 134 42 Q122 28 108 42 L98 34 Q112 14 136 24 Q158 42 140 68 Q130 74 126 84 Z M120 98 L36 162 L204 162 Z\"/>"
+ },
+ "hilo": {
+  "para": "costura sastre arreglos bordado mercería",
+  "svg": "<path d=\"M52 20 L148 20 L148 44 L52 44 Z M52 196 L148 196 L148 220 L52 220 Z M64 50 L136 50 L136 190 L64 190 Z\"/><path d=\"M66 70 L134 60 M66 90 L134 80 M66 110 L134 100 M66 130 L134 120 M66 150 L134 140 M66 170 L134 160 M66 186 L134 178\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g id=\"aguja\"><path d=\"M136 176 Q176 200 176 150 Q176 96 200 60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path fill-rule=\"evenodd\" d=\"M196 22 Q208 14 210 30 L204 206 L198 232 L192 206 Z M200 34 L198 62 L204 62 L204 34 Z\"/></g>"
+ },
+ "llave_inglesa": {
+  "para": "taller mecánico fontanería reparación coche",
+  "svg": "<g transform=\"rotate(42 120 120)\"><path d=\"M104 92 Q76 78 78 46 Q80 20 100 10 L100 46 L120 58 L140 46 L140 10 Q160 20 162 46 Q164 78 136 92 L136 200 Q136 228 120 230 Q104 228 104 200 Z\"/><circle cx=\"120\" cy=\"208\" r=\"8\" fill=\"var(--hueco)\"/><path d=\"M112 104 L112 184\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "martillo": {
+  "para": "carpintería reformas ferretería obra",
+  "svg": "<g transform=\"rotate(38 120 120)\"><g id=\"cabeza\"><path d=\"M58 26 L146 26 Q180 26 198 56 Q168 48 146 62 L58 62 Z M36 20 L54 20 L54 68 L36 68 Z\"/><path d=\"M96 26 L96 62 M128 26 L128 62\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"mango\"><path d=\"M102 68 L122 68 L128 226 Q112 238 96 226 Z\"/><path d=\"M112 150 L112 216\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></g>"
+ },
+ "destornillador": {
+  "para": "ferretería electricista reparación montaje",
+  "svg": "<g transform=\"rotate(40 120 120)\"><path d=\"M112 122 L128 122 L128 216 L134 234 L106 234 L112 216 Z M96 100 L144 100 L138 120 L102 120 Z M94 20 Q120 2 146 20 L150 96 L90 96 Z\"/><path d=\"M108 28 L106 86 M120 24 L120 86 M132 28 L134 86\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "rueda": {
+  "para": "taller neumáticos coche bicicleta",
+  "svg": "<path fill-rule=\"evenodd\" d=\"M120 10 A110 110 0 1 0 121 10 Z M120 48 A72 72 0 1 1 119 48 Z\"/><circle cx=\"120\" cy=\"120\" r=\"18\"/><circle cx=\"120\" cy=\"120\" r=\"7\" fill=\"var(--hueco)\"/><path d=\"M116 106 L112 46 L128 46 L124 106 Z\" transform=\"rotate(0 120 120)\"/><path d=\"M116 106 L112 46 L128 46 L124 106 Z\" transform=\"rotate(45 120 120)\"/><path d=\"M116 106 L112 46 L128 46 L124 106 Z\" transform=\"rotate(90 120 120)\"/><path d=\"M116 106 L112 46 L128 46 L124 106 Z\" transform=\"rotate(135 120 120)\"/><path d=\"M116 106 L112 46 L128 46 L124 106 Z\" transform=\"rotate(180 120 120)\"/><path d=\"M116 106 L112 46 L128 46 L124 106 Z\" transform=\"rotate(225 120 120)\"/><path d=\"M116 106 L112 46 L128 46 L124 106 Z\" transform=\"rotate(270 120 120)\"/><path d=\"M116 106 L112 46 L128 46 L124 106 Z\" transform=\"rotate(315 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(0 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(20 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(40 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(60 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(80 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(100 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(120 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(140 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(160 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(180 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(200 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(220 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(240 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(260 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(280 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(300 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(320 120 120)\"/><path d=\"M120 12 L120 26\" stroke=\"var(--hueco)\" stroke-width=\"6\" transform=\"rotate(340 120 120)\"/>"
+ },
+ "coche": {
+  "para": "taller concesionario autoescuela alquiler coche",
+  "svg": "<path d=\"M12 150 Q12 122 40 116 L60 78 Q68 62 88 62 L148 62 Q164 62 174 74 L198 110 Q230 114 230 146 L230 172 L212 172 A28 28 0 0 0 156 172 L90 172 A28 28 0 0 0 34 172 L12 172 Z\"/><path d=\"M72 112 L86 82 Q88 76 96 76 L114 76 L114 112 Z M126 76 L146 76 Q156 76 162 84 L180 112 L126 112 Z\" fill=\"var(--hueco)\"/><circle cx=\"62\" cy=\"176\" r=\"22\"/><circle cx=\"184\" cy=\"176\" r=\"22\"/><circle cx=\"62\" cy=\"176\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"184\" cy=\"176\" r=\"8\" fill=\"var(--hueco)\"/><path d=\"M124 130 L138 130 M216 136 L228 138\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "furgoneta": {
+  "para": "mudanzas reparto transporte camper",
+  "svg": "<path d=\"M10 58 L148 58 L148 172 L98 172 A28 28 0 0 0 42 172 L10 172 Z M154 84 L194 84 L230 126 L230 172 L212 172 A28 28 0 0 0 156 172 L154 172 Z\"/><path d=\"M166 96 L188 96 L212 126 L166 126 Z\" fill=\"var(--hueco)\"/><circle cx=\"70\" cy=\"176\" r=\"22\"/><circle cx=\"184\" cy=\"176\" r=\"22\"/><circle cx=\"70\" cy=\"176\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"184\" cy=\"176\" r=\"8\" fill=\"var(--hueco)\"/><path d=\"M28 78 L130 78 M28 92 L96 92\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "camion": {
+  "para": "transporte obra juego mudanzas camión",
+  "svg": "<path d=\"M10 96 L130 96 L112 160 L28 160 Z M142 74 L188 74 Q200 74 206 86 L218 116 L230 122 L230 168 L142 168 Z M10 168 L230 168 L230 178 L10 178 Z\"/><path d=\"M156 88 L184 88 L198 118 L156 118 Z\" fill=\"var(--hueco)\"/><circle cx=\"48\" cy=\"188\" r=\"24\"/><circle cx=\"48\" cy=\"188\" r=\"9\" fill=\"var(--hueco)\"/><circle cx=\"104\" cy=\"188\" r=\"24\"/><circle cx=\"104\" cy=\"188\" r=\"9\" fill=\"var(--hueco)\"/><circle cx=\"190\" cy=\"188\" r=\"24\"/><circle cx=\"190\" cy=\"188\" r=\"9\" fill=\"var(--hueco)\"/><path d=\"M22 90 Q30 66 50 74 Q62 52 84 66 Q108 56 118 90 Z\"/><path d=\"M38 106 L46 150 M64 106 L68 150 M92 106 L88 150\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "bicicleta": {
+  "para": "bicicletas taller rutas reparto",
+  "svg": "<path fill-rule=\"evenodd\" d=\"M58 104 A48 48 0 1 0 59 104 Z M58 114 A38 38 0 1 1 57 114 Z M184 104 A48 48 0 1 0 185 104 Z M184 114 A38 38 0 1 1 183 114 Z\"/><path d=\"M58 152 L92 86 L160 86 L118 152 Z M118 152 L82 66 M184 152 L154 58 M160 86 L118 152\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M62 56 Q82 50 104 60 Q100 70 82 68 L66 68 Z\"/><path d=\"M142 58 L160 56 Q176 58 172 72\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"118\" cy=\"152\" r=\"12\"/><circle cx=\"118\" cy=\"152\" r=\"4\" fill=\"var(--hueco)\"/><circle cx=\"58\" cy=\"152\" r=\"6\"/><circle cx=\"184\" cy=\"152\" r=\"6\"/>"
+ },
+ "guitarra": {
+  "para": "música concierto luthier academia",
+  "svg": "<g transform=\"rotate(35 120 120)\"><path d=\"M110 6 L130 6 L134 30 L128 36 L128 116 L112 116 L112 36 L106 30 Z M120 106 Q158 100 160 130 Q160 146 150 156 Q176 174 172 204 Q164 236 120 236 Q76 236 68 204 Q64 174 90 156 Q80 146 80 130 Q82 100 120 106 Z\"/><circle cx=\"120\" cy=\"156\" r=\"17\" fill=\"var(--hueco)\"/><path d=\"M96 204 L144 204 L144 212 L96 212 Z\" fill=\"var(--hueco)\"/><path d=\"M116 40 L116 138 M124 40 L124 138 M116 174 L116 202 M124 174 L124 202\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "vinilo": {
+  "para": "música discos discográfica bar",
+  "svg": "<circle cx=\"120\" cy=\"120\" r=\"110\"/><circle cx=\"120\" cy=\"120\" r=\"98\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"2.5\" stroke-dasharray=\"420 60\"/><circle cx=\"120\" cy=\"120\" r=\"86\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"2.5\" stroke-dasharray=\"300 50\"/><circle cx=\"120\" cy=\"120\" r=\"74\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"2.5\" stroke-dasharray=\"380 40\"/><circle cx=\"120\" cy=\"120\" r=\"62\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"2.5\" stroke-dasharray=\"240 50\"/><circle cx=\"120\" cy=\"120\" r=\"42\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"120\" r=\"36\"/><circle cx=\"120\" cy=\"120\" r=\"7\" fill=\"var(--hueco)\"/><path d=\"M100 104 Q110 94 122 94\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "microfono": {
+  "para": "podcast música radio karaoke teatro",
+  "svg": "<g id=\"cabeza\"><path d=\"M80 64 Q80 12 120 12 Q160 12 160 64 L160 76 L80 76 Z M80 82 L160 82 L160 104 Q160 140 120 140 Q80 140 80 104 Z\"/><path d=\"M92 40 L148 40 M88 56 L152 56 M104 22 L104 72 M120 18 L120 72 M136 22 L136 72\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M60 92 L60 106 Q60 162 120 162 Q180 162 180 106 L180 92\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M114 160 L126 160 L126 204 L166 210 L166 226 L74 226 L74 210 L114 204 Z\"/>"
+ },
+ "piano": {
+  "para": "música academia concierto",
+  "svg": "<path d=\"M14 44 L226 44 L226 196 L14 196 Z\"/><path d=\"M26 88 L214 88 L214 184 L26 184 Z\" fill=\"var(--hueco)\"/><path d=\"M51 88 L55 88 L55 184 L51 184 Z\"/><path d=\"M78 88 L82 88 L82 184 L78 184 Z\"/><path d=\"M105 88 L109 88 L109 184 L105 184 Z\"/><path d=\"M132 88 L136 88 L136 184 L132 184 Z\"/><path d=\"M159 88 L163 88 L163 184 L159 184 Z\"/><path d=\"M186 88 L190 88 L190 184 L186 184 Z\"/><path d=\"M44 88 L62 88 L62 146 L44 146 Z\"/><path d=\"M71 88 L89 88 L89 146 L71 146 Z\"/><path d=\"M125 88 L143 88 L143 146 L125 146 Z\"/><path d=\"M152 88 L170 88 L170 146 L152 146 Z\"/><path d=\"M179 88 L197 88 L197 146 L179 146 Z\"/><path d=\"M30 66 L90 66\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "camara": {
+  "para": "fotografía estudio boda viaje",
+  "svg": "<path d=\"M20 72 L72 72 L86 46 L154 46 L168 72 L220 72 Q232 72 232 84 L232 188 Q232 200 220 200 L20 200 Q8 200 8 188 L8 84 Q8 72 20 72 Z\"/><circle cx=\"120\" cy=\"134\" r=\"50\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"134\" r=\"42\"/><circle cx=\"120\" cy=\"134\" r=\"24\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"134\" r=\"18\"/><path d=\"M108 126 Q112 118 122 118\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M190 88 L214 88 L214 102 L190 102 Z\" fill=\"var(--hueco)\"/><path d=\"M28 58 L58 58 L58 68 L28 68 Z\"/>"
+ },
+ "libro": {
+  "para": "librería biblioteca editorial escuela lectura",
+  "svg": "<path d=\"M116 58 Q70 30 14 44 L14 198 Q70 186 116 210 Z M124 58 Q170 30 226 44 L226 198 Q170 186 124 210 Z\"/><path d=\"M34 76 Q68 72 98 86 M34 100 Q68 96 98 110 M34 124 Q68 120 98 134 M34 148 Q60 146 78 152 M206 76 Q172 72 142 86 M206 100 Q172 96 142 110 M206 124 Q172 120 142 134\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "lapiz": {
+  "para": "dibujo escuela papelería diseño arquitectura",
+  "svg": "<g transform=\"rotate(40 120 120)\"><g id=\"punta\"><path d=\"M96 180 L144 180 L120 234 Z\"/><path d=\"M108 184 L132 184 L124 206 L116 206 Z\" fill=\"var(--hueco)\"/></g><path d=\"M96 40 L144 40 L144 174 L96 174 Z M96 8 Q120 -4 144 8 L144 22 L96 22 Z M96 26 L144 26 L144 36 L96 36 Z\"/><path d=\"M112 46 L112 170 M128 46 L128 170\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "reloj": {
+  "para": "relojería horario tiempo joyería",
+  "svg": "<circle cx=\"120\" cy=\"120\" r=\"110\"/><circle cx=\"120\" cy=\"120\" r=\"92\" fill=\"var(--hueco)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(0 120 120)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(30 120 120)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(60 120 120)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(90 120 120)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(120 120 120)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(150 120 120)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(180 120 120)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(210 120 120)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(240 120 120)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(270 120 120)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(300 120 120)\"/><path d=\"M116 34 L124 34 L124 52 L116 52 Z\" transform=\"rotate(330 120 120)\"/><g id=\"horas\"><path d=\"M113 124 L116 70 L124 70 L127 124 Z\"/></g><g id=\"minutos\"><path d=\"M118 126 L172 148 L176 140 L124 114 Z\"/></g><circle cx=\"120\" cy=\"120\" r=\"11\"/>"
+ },
+ "gafas": {
+  "para": "óptica moda sol",
+  "svg": "<path fill-rule=\"evenodd\" d=\"M10 92 L100 92 Q120 82 140 92 L230 92 L230 108 L220 112 Q220 168 180 168 Q140 168 134 112 Q120 102 106 112 Q100 168 60 168 Q20 168 20 112 L10 108 Z M34 108 Q36 154 62 154 Q90 154 92 108 Z M148 108 Q150 154 178 154 Q204 154 206 108 Z\"/><path d=\"M46 124 L58 114 M160 124 L172 114\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "diente": {
+  "para": "dentista clínica dental ortodoncia",
+  "svg": "<path d=\"M120 40 Q88 14 56 30 Q26 52 38 108 Q46 130 50 162 Q56 222 78 224 Q96 222 98 184 Q102 154 120 154 Q138 154 142 184 Q144 222 162 224 Q184 222 190 162 Q194 130 202 108 Q214 52 184 30 Q152 14 120 40 Z\"/><path d=\"M58 92 Q52 62 74 50 M92 40 Q118 66 146 44\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "mancuerna": {
+  "para": "gimnasio entrenador fuerza salud",
+  "svg": "<g transform=\"rotate(-28 120 120)\"><path d=\"M88 108 L152 108 L152 132 L88 132 Z M54 58 L84 58 L84 182 L54 182 Z M156 58 L186 58 L186 182 L156 182 Z M28 78 L50 78 L50 162 L28 162 Z M190 78 L212 78 L212 162 L190 162 Z M12 104 L24 104 L24 136 L12 136 Z M216 104 L228 104 L228 136 L216 136 Z\"/><path d=\"M64 74 L64 166 M166 74 L166 166\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "balon": {
+  "para": "fútbol deporte club escuela",
+  "svg": "<circle cx=\"120\" cy=\"120\" r=\"108\"/><path d=\"M120 78 L158 106 L144 150 L96 150 L82 106 Z\" fill=\"var(--hueco)\"/><path d=\"M120 86 L150 108 L139 143 L101 143 L90 108 Z\"/><path d=\"M120 78 L120 40 M158 106 L196 92 M144 150 L168 186 M96 150 L72 186 M82 106 L44 92\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M96 16 L144 16 L120 42 Z M206 64 L228 116 L194 94 Z M196 194 L152 222 L168 184 Z M44 194 L88 222 L72 184 Z M34 64 L12 116 L46 94 Z\" fill=\"var(--hueco)\"/>"
+ },
+ "casa": {
+  "para": "inmobiliaria reformas arquitectura alquiler hogar",
+  "svg": "<path d=\"M120 16 L232 112 L214 132 L200 120 L200 224 L40 224 L40 120 L26 132 L8 112 Z M172 28 L196 28 L196 70 L172 50 Z\"/><g id=\"puerta\"><path d=\"M100 146 L140 146 L140 224 L100 224 Z\" fill=\"var(--hueco)\"/><circle cx=\"130\" cy=\"186\" r=\"4\"/></g><path d=\"M58 128 L84 128 L84 158 L58 158 Z M156 128 L182 128 L182 158 L156 158 Z M104 78 L136 78 L136 108 L104 108 Z\" fill=\"var(--hueco)\"/><path d=\"M71 128 L71 158 M169 128 L169 158 M120 78 L120 108\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "llave": {
+  "para": "cerrajería inmobiliaria hotel seguridad",
+  "svg": "<g transform=\"rotate(-40 120 120)\"><path fill-rule=\"evenodd\" d=\"M58 72 A48 48 0 1 0 104 132 L176 132 L176 156 L192 156 L192 132 L204 132 L204 162 L222 162 L222 108 L104 108 A48 48 0 0 0 58 72 Z M56 96 A24 24 0 1 1 55 96 Z\"/><path d=\"M116 120 L196 120\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "bombilla": {
+  "para": "electricista luz ideas iluminación energía",
+  "svg": "<path d=\"M120 10 Q190 14 194 84 Q192 122 162 148 L158 172 L82 172 L78 148 Q48 122 46 84 Q50 14 120 10 Z M84 178 L156 178 L154 194 L86 194 Z M88 200 L152 200 L146 216 L94 216 Z M106 222 L134 222 L128 234 L112 234 Z\"/><path d=\"M104 168 L96 104 L110 92 L120 106 L130 92 L144 104 L136 168 M72 82 Q74 46 104 36\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "brocha": {
+  "para": "pintor pintura reformas decoración",
+  "svg": "<g transform=\"rotate(35 120 120)\"><g id=\"mango\"><path d=\"M108 8 Q120 0 132 8 L136 84 L104 84 Z\"/><circle cx=\"120\" cy=\"22\" r=\"6\" fill=\"var(--hueco)\"/></g><path d=\"M76 88 L164 88 L164 124 L76 124 Z\"/><g id=\"cerdas\"><path d=\"M78 130 L162 130 Q170 176 158 214 L146 196 L136 228 L124 202 L112 230 L100 200 L86 220 Q70 176 78 130 Z\"/><path d=\"M98 138 L96 186 M120 138 L120 190 M142 138 L144 186\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M86 106 L154 106\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "grifo": {
+  "para": "fontanería agua baño",
+  "svg": "<path d=\"M88 58 L88 40 L56 40 L56 22 L148 22 L148 40 L116 40 L116 58 L136 58 Q206 62 210 134 L210 150 L166 150 L166 138 Q164 104 136 104 L68 104 L68 118 L36 118 L36 44 L68 44 L68 58 Z\"/><g id=\"gota\"><path d=\"M188 164 Q214 200 188 216 Q162 200 188 164 Z\"/><path d=\"M178 196 Q180 206 188 206\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M52 58 L52 104 M84 82 L136 82 Q180 88 186 132\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "vela": {
+  "para": "velas aromas cera regalo spa",
+  "svg": "<g id=\"llama\"><path d=\"M120 8 Q154 48 142 78 Q134 94 120 94 Q106 94 98 78 Q88 48 120 8 Z\"/><path d=\"M120 48 Q134 66 128 80 Q120 88 112 80 Q106 66 120 48 Z\" fill=\"var(--hueco)\"/></g><path d=\"M116 92 L124 92 L124 108 L116 108 Z M82 108 L158 108 L158 206 L82 206 Z M50 212 L190 212 Q186 232 160 232 L80 232 Q54 232 50 212 Z\"/><path d=\"M82 124 Q92 118 96 134 L96 156 M110 110 Q114 130 126 126 Q132 122 134 146\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "barco": {
+  "para": "pesca vela mar puerto excursión",
+  "svg": "<g id=\"velas\"><path d=\"M114 14 L114 160 L30 160 Q88 104 114 14 Z M126 36 Q190 92 204 160 L126 160 Z\"/><path d=\"M106 72 L78 116 M108 110 L60 146 M138 82 L176 146\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g id=\"casco\"><path d=\"M12 170 L228 170 Q210 212 172 214 L66 214 Q28 212 12 170 Z\"/><path d=\"M42 188 L198 188\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M14 228 q14 -10 28 0 t28 0 t28 0 t28 0 t28 0 t28 0 t28 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "avion": {
+  "para": "viajes agencia aeropuerto vuelo",
+  "svg": "<g transform=\"rotate(40 120 120)\"><path d=\"M120 6 Q136 26 136 62 L136 92 L228 146 L228 166 L136 142 L132 196 L162 216 L162 230 L120 220 L78 230 L78 216 L108 196 L104 142 L12 166 L12 146 L104 92 L104 62 Q104 26 120 6 Z\"/><path d=\"M112 48 Q120 40 128 48 M120 70 L120 180\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "montana": {
+  "para": "montaña senderismo escalada refugio esquí viaje",
+  "svg": "<path fill-rule=\"evenodd\" d=\"M4 204 L60 98 L72 94 L84 108 L94 92 L108 98 L122 122 L133 104 L144 104 L152 118 L162 106 L174 108 L236 204 Z\"/><path d=\"M84 52 L104 88 L92 82 L84 96 L74 84 L66 86 Z M152 74 L168 98 L158 96 L152 106 L146 94 L139 94 Z\"/><path d=\"M58 144 L42 182 M112 148 L98 186 M178 152 L190 184\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"192\" cy=\"44\" r=\"20\"/>"
+ },
+ "brujula": {
+  "para": "viajes aventura rutas orientación",
+  "svg": "<circle cx=\"120\" cy=\"120\" r=\"110\"/><circle cx=\"120\" cy=\"120\" r=\"94\" fill=\"var(--hueco)\"/><path d=\"M116 32 L124 32 L124 50 L116 50 Z\" transform=\"rotate(0 120 120)\"/><path d=\"M116 32 L124 32 L124 42 L116 42 Z\" transform=\"rotate(30 120 120)\"/><path d=\"M116 32 L124 32 L124 42 L116 42 Z\" transform=\"rotate(60 120 120)\"/><path d=\"M116 32 L124 32 L124 50 L116 50 Z\" transform=\"rotate(90 120 120)\"/><path d=\"M116 32 L124 32 L124 42 L116 42 Z\" transform=\"rotate(120 120 120)\"/><path d=\"M116 32 L124 32 L124 42 L116 42 Z\" transform=\"rotate(150 120 120)\"/><path d=\"M116 32 L124 32 L124 50 L116 50 Z\" transform=\"rotate(180 120 120)\"/><path d=\"M116 32 L124 32 L124 42 L116 42 Z\" transform=\"rotate(210 120 120)\"/><path d=\"M116 32 L124 32 L124 42 L116 42 Z\" transform=\"rotate(240 120 120)\"/><path d=\"M116 32 L124 32 L124 50 L116 50 Z\" transform=\"rotate(270 120 120)\"/><path d=\"M116 32 L124 32 L124 42 L116 42 Z\" transform=\"rotate(300 120 120)\"/><path d=\"M116 32 L124 32 L124 42 L116 42 Z\" transform=\"rotate(330 120 120)\"/><g id=\"aguja\"><g transform=\"rotate(35 120 120)\"><path d=\"M120 46 L140 120 L100 120 Z\"/><path d=\"M120 194 L139 121 L101 121 Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\"/></g><circle cx=\"120\" cy=\"120\" r=\"8\" fill=\"var(--hueco)\"/></g>"
+ },
+ "cesta": {
+  "para": "mercado frutería compra picnic huerta",
+  "svg": "<path d=\"M56 108 Q60 20 120 20 Q180 20 184 108\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M16 100 L224 100 L220 126 L20 126 Z M28 132 L212 132 L190 222 L50 222 Z\"/><path d=\"M34 152 L206 152 M40 174 L200 174 M46 198 L194 198 M74 134 L84 220 M104 134 L108 220 M136 134 L132 220 M166 134 L156 220\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "regalo": {
+  "para": "regalos tienda navidad cumpleaños",
+  "svg": "<path d=\"M18 84 L222 84 L222 122 L18 122 Z M32 128 L208 128 L208 226 L32 226 Z\"/><path fill-rule=\"evenodd\" d=\"M118 80 Q56 78 58 44 Q66 16 96 32 Q116 48 120 78 Q124 48 144 32 Q174 16 182 44 Q184 78 122 80 Z M106 68 Q98 46 84 42 Q72 44 74 54 Q80 66 106 68 Z M134 68 Q142 46 156 42 Q168 44 166 54 Q160 66 134 68 Z\"/><path d=\"M106 84 L106 226 M134 84 L134 226\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "paraguas": {
+  "para": "lluvia tiempo seguros complementos",
+  "svg": "<g id=\"tela\"><path d=\"M120 26 Q218 32 228 128 Q206 108 192 128 Q176 106 156 128 Q140 106 120 128 Q100 106 84 128 Q64 106 48 128 Q34 108 12 128 Q22 32 120 26 Z M116 8 L124 8 L124 28 L116 28 Z\"/><path d=\"M120 34 Q88 72 84 122 M120 34 Q152 72 156 122 M112 32 Q56 58 48 122 M128 32 Q184 58 192 122\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M120 126 L120 200 Q120 226 142 226 Q162 224 162 204\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "abeja": {
+  "para": "miel apicultura campo jardín",
+  "svg": "<g id=\"alas\"><path d=\"M112 86 Q50 6 30 54 Q28 96 108 100 Z M128 86 Q190 6 210 54 Q212 96 132 100 Z\"/><path d=\"M98 82 Q66 48 46 58 M142 82 Q174 48 194 58\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M120 78 Q168 84 168 140 Q166 194 120 230 Q74 194 72 140 Q72 84 120 78 Z\"/><circle cx=\"120\" cy=\"66\" r=\"24\"/><path d=\"M110 46 Q100 24 84 22 M130 46 Q140 24 156 22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M76 118 Q120 134 164 118 M72 146 Q120 164 168 146 M80 176 Q120 192 160 176\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"111\" cy=\"64\" r=\"4\" fill=\"var(--hueco)\"/><circle cx=\"129\" cy=\"64\" r=\"4\" fill=\"var(--hueco)\"/>"
+ },
+ "gallina": {
+  "para": "granja huevos carnicería campo",
+  "svg": "<path d=\"M70 60 Q60 40 74 38 Q74 22 88 28 Q98 16 106 32 Q120 34 114 48 Q128 66 128 92 Q160 118 196 92 Q212 60 226 70 Q236 116 214 156 Q190 198 138 200 L104 200 Q52 188 48 138 Q46 108 66 92 L42 80 L66 72 Z\"/><circle cx=\"92\" cy=\"66\" r=\"6\" fill=\"var(--hueco)\"/><path d=\"M108 134 Q146 160 176 126 M118 154 Q148 172 170 148 M74 92 Q82 108 72 116\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M112 200 L112 226 L98 232 M112 226 L126 232 M146 198 L146 226 L132 232 M146 226 L160 232\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "dinosaurio": {
+  "para": "juego niños museo juguetería",
+  "svg": "<path d=\"M150 20 Q214 16 218 52 L214 76 L178 82 L206 90 Q200 104 172 102 L166 128 L190 140 L184 150 L160 146 Q158 178 144 190 L148 218 L164 218 L164 230 L132 230 L122 196 L108 196 L104 218 L118 218 L118 230 L86 230 L82 190 Q46 178 8 118 Q60 146 96 116 Q124 92 128 48 Q132 24 150 20 Z\"/><circle cx=\"166\" cy=\"44\" r=\"7\" fill=\"var(--hueco)\"/><path d=\"M200 46 l4 0 M186 82 L212 74 M112 128 Q130 144 122 168 M138 60 l-6 4 M132 82 l-8 2 M120 104 l-8 0\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "cohete": {
+  "para": "espacio juego niños ciencia lanzamiento",
+  "svg": "<path d=\"M120 4 Q168 48 164 128 L156 172 L84 172 L76 128 Q72 48 120 4 Z M70 116 L36 166 L36 204 L80 176 Z M170 116 L204 166 L204 204 L160 176 Z\"/><circle cx=\"120\" cy=\"86\" r=\"24\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"86\" r=\"15\"/><path d=\"M86 146 L154 146 M88 158 L152 158\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><g id=\"fuego\"><path d=\"M94 180 L146 180 Q148 206 134 214 Q130 226 120 238 Q110 226 106 214 Q92 206 94 180 Z\"/><path d=\"M110 184 L130 184 Q132 202 120 214 Q108 202 110 184 Z\" fill=\"var(--hueco)\"/></g>"
+ },
+ "mando": {
+  "para": "videojuegos juego tienda consola",
+  "svg": "<path d=\"M64 70 Q90 58 102 74 L138 74 Q150 58 176 70 Q206 84 224 156 Q230 196 204 198 Q184 196 164 156 L76 156 Q56 196 36 198 Q10 196 16 156 Q34 84 64 70 Z\"/><path d=\"M62 96 L76 96 L76 108 L88 108 L88 122 L76 122 L76 134 L62 134 L62 122 L50 122 L50 108 L62 108 Z\" fill=\"var(--hueco)\"/><circle cx=\"172\" cy=\"94\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"172\" cy=\"128\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"155\" cy=\"111\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"189\" cy=\"111\" r=\"8\" fill=\"var(--hueco)\"/><path d=\"M108 108 L132 108 L132 116 L108 116 Z\" fill=\"var(--hueco)\"/>"
+ },
+ "maleta": {
+  "para": "viajes hotel agencia equipaje",
+  "svg": "<path fill-rule=\"evenodd\" d=\"M82 60 L82 34 Q82 18 98 18 L142 18 Q158 18 158 34 L158 60 L142 60 L142 34 L98 34 L98 60 Z\"/><path d=\"M18 64 L222 64 Q232 64 232 76 L232 204 Q232 216 222 216 L18 216 Q8 216 8 204 L8 76 Q8 64 18 64 Z\"/><path d=\"M52 64 L52 216 M188 64 L188 216\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M88 108 L152 108 L152 152 L88 152 Z\" fill=\"var(--hueco)\"/><path d=\"M96 116 L144 116 L144 122 L96 122 Z M96 130 L126 130 L126 136 L96 136 Z\"/>"
+ },
+ "rosa": {
+  "para": "floristería flores amor regalo jardín",
+  "svg": "<path d=\"M120 20 Q168 16 184 56 Q200 100 164 128 Q120 152 76 128 Q40 100 56 56 Q72 16 120 20 Z\"/><path d=\"M120 48 Q148 46 150 72 Q148 96 120 94 Q94 90 98 68 Q106 56 120 62 Q130 68 122 78\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M58 70 Q72 112 118 122 M182 70 Q172 106 142 118 M80 40 Q98 28 122 32\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M115 138 L125 138 L125 236 L115 236 Z M125 196 Q160 150 206 160 Q190 206 125 206 Z M115 222 Q84 180 44 190 Q56 230 115 232 Z\"/><path d=\"M140 194 Q168 180 190 170 M100 220 Q78 206 60 200\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "peonia": {
+  "para": "floristería flores bodas ramo jardín",
+  "svg": "<path d=\"M120 18 Q150 4 168 30 Q200 30 200 64 Q226 84 206 110 Q208 144 174 146 Q150 168 120 154 Q90 168 66 146 Q32 144 34 110 Q14 84 40 64 Q40 30 72 30 Q90 4 120 18 Z\"/><path d=\"M120 44 Q142 34 154 54 Q176 58 172 82 Q178 104 154 110 Q142 128 120 118 Q98 128 86 110 Q62 104 68 82 Q64 58 86 54 Q98 34 120 44 Z\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 68 Q138 62 142 80 Q142 98 120 98 Q98 98 98 80 Q102 62 120 68 Z\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M115 156 L125 156 L125 236 L115 236 Z M125 214 Q170 172 212 190 Q186 228 125 224 Z M115 206 Q70 168 28 186 Q54 220 115 216 Z\"/>"
+ },
+ "margarita": {
+  "para": "floristería flores campo primavera infantil",
+  "svg": "<ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\"/><ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\" transform=\"rotate(30 120 88)\"/><ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\" transform=\"rotate(60 120 88)\"/><ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\" transform=\"rotate(90 120 88)\"/><ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\" transform=\"rotate(120 120 88)\"/><ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\" transform=\"rotate(150 120 88)\"/><ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\" transform=\"rotate(180 120 88)\"/><ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\" transform=\"rotate(210 120 88)\"/><ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\" transform=\"rotate(240 120 88)\"/><ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\" transform=\"rotate(270 120 88)\"/><ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\" transform=\"rotate(300 120 88)\"/><ellipse cx=\"120\" cy=\"44\" rx=\"14\" ry=\"36\" transform=\"rotate(330 120 88)\"/><circle cx=\"120\" cy=\"88\" r=\"27\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"88\" r=\"20\"/><path d=\"M115 168 L125 168 L125 236 L115 236 Z M125 220 Q150 186 192 190 Q176 224 125 230 Z\"/>"
+ },
+ "lavanda": {
+  "para": "floristería flores aroma campo jabón",
+  "svg": "<path d=\"M120 236 L120 96\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"110\" cy=\"26\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"26\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"40\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"40\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"54\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"54\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"68\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"68\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"82\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"82\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"96\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"96\" rx=\"10\" ry=\"7\"/><ellipse cx=\"120\" cy=\"14\" rx=\"8\" ry=\"9\"/><g transform=\"rotate(-22 120 236)\"><path d=\"M120 236 L120 96\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"110\" cy=\"26\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"26\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"40\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"40\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"54\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"54\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"68\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"68\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"82\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"82\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"96\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"96\" rx=\"10\" ry=\"7\"/><ellipse cx=\"120\" cy=\"14\" rx=\"8\" ry=\"9\"/></g><g transform=\"rotate(22 120 236)\"><path d=\"M120 236 L120 96\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"110\" cy=\"26\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"26\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"40\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"40\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"54\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"54\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"68\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"68\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"82\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"82\" rx=\"10\" ry=\"7\"/><ellipse cx=\"110\" cy=\"96\" rx=\"10\" ry=\"7\"/><ellipse cx=\"130\" cy=\"96\" rx=\"10\" ry=\"7\"/><ellipse cx=\"120\" cy=\"14\" rx=\"8\" ry=\"9\"/></g><path d=\"M98 186 L142 186 L142 204 L98 204 Z\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linejoin=\"round\"/>"
+ },
+ "eucalipto": {
+  "para": "floristería ramo hojas verde follaje bodas",
+  "svg": "<path d=\"M120 234 Q110 130 124 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><ellipse cx=\"84\" cy=\"52\" rx=\"32\" ry=\"21\" transform=\"rotate(24 84 52)\"/><ellipse cx=\"156\" cy=\"52\" rx=\"32\" ry=\"21\" transform=\"rotate(-24 156 52)\"/><ellipse cx=\"84\" cy=\"100\" rx=\"32\" ry=\"21\" transform=\"rotate(24 84 100)\"/><ellipse cx=\"156\" cy=\"100\" rx=\"32\" ry=\"21\" transform=\"rotate(-24 156 100)\"/><ellipse cx=\"84\" cy=\"148\" rx=\"32\" ry=\"21\" transform=\"rotate(24 84 148)\"/><ellipse cx=\"156\" cy=\"148\" rx=\"32\" ry=\"21\" transform=\"rotate(-24 156 148)\"/><ellipse cx=\"84\" cy=\"196\" rx=\"32\" ry=\"21\" transform=\"rotate(24 84 196)\"/><ellipse cx=\"156\" cy=\"196\" rx=\"32\" ry=\"21\" transform=\"rotate(-24 156 196)\"/><ellipse cx=\"124\" cy=\"18\" rx=\"14\" ry=\"18\"/><path d=\"M100 56 L64 38 M140 56 L176 38 M100 104 L64 86 M140 104 L176 86 M100 152 L64 134 M140 152 L176 134 M100 200 L64 182 M140 200 L176 182 \" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "hortensia": {
+  "para": "floristería flores jardín bodas azul",
+  "svg": "<path d=\"M115 150 L125 150 L125 236 L115 236 Z M122 206 Q160 140 222 160 Q204 214 122 216 Z M118 206 Q80 140 18 160 Q36 214 118 216 Z\"/><path d=\"M140 198 Q172 176 200 172 M100 198 Q68 176 40 172\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"91\" cy=\"30\" r=\"9.5\"/><circle cx=\"109\" cy=\"30\" r=\"9.5\"/><circle cx=\"100\" cy=\"21\" r=\"9.5\"/><circle cx=\"100\" cy=\"39\" r=\"9.5\"/><circle cx=\"100\" cy=\"30\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"131\" cy=\"30\" r=\"9.5\"/><circle cx=\"149\" cy=\"30\" r=\"9.5\"/><circle cx=\"140\" cy=\"21\" r=\"9.5\"/><circle cx=\"140\" cy=\"39\" r=\"9.5\"/><circle cx=\"140\" cy=\"30\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"53\" cy=\"62\" r=\"9.5\"/><circle cx=\"71\" cy=\"62\" r=\"9.5\"/><circle cx=\"62\" cy=\"53\" r=\"9.5\"/><circle cx=\"62\" cy=\"71\" r=\"9.5\"/><circle cx=\"62\" cy=\"62\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"91\" cy=\"62\" r=\"9.5\"/><circle cx=\"109\" cy=\"62\" r=\"9.5\"/><circle cx=\"100\" cy=\"53\" r=\"9.5\"/><circle cx=\"100\" cy=\"71\" r=\"9.5\"/><circle cx=\"100\" cy=\"62\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"131\" cy=\"62\" r=\"9.5\"/><circle cx=\"149\" cy=\"62\" r=\"9.5\"/><circle cx=\"140\" cy=\"53\" r=\"9.5\"/><circle cx=\"140\" cy=\"71\" r=\"9.5\"/><circle cx=\"140\" cy=\"62\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"169\" cy=\"62\" r=\"9.5\"/><circle cx=\"187\" cy=\"62\" r=\"9.5\"/><circle cx=\"178\" cy=\"53\" r=\"9.5\"/><circle cx=\"178\" cy=\"71\" r=\"9.5\"/><circle cx=\"178\" cy=\"62\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"37\" cy=\"96\" r=\"9.5\"/><circle cx=\"55\" cy=\"96\" r=\"9.5\"/><circle cx=\"46\" cy=\"87\" r=\"9.5\"/><circle cx=\"46\" cy=\"105\" r=\"9.5\"/><circle cx=\"46\" cy=\"96\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"73\" cy=\"96\" r=\"9.5\"/><circle cx=\"91\" cy=\"96\" r=\"9.5\"/><circle cx=\"82\" cy=\"87\" r=\"9.5\"/><circle cx=\"82\" cy=\"105\" r=\"9.5\"/><circle cx=\"82\" cy=\"96\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"111\" cy=\"96\" r=\"9.5\"/><circle cx=\"129\" cy=\"96\" r=\"9.5\"/><circle cx=\"120\" cy=\"87\" r=\"9.5\"/><circle cx=\"120\" cy=\"105\" r=\"9.5\"/><circle cx=\"120\" cy=\"96\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"149\" cy=\"96\" r=\"9.5\"/><circle cx=\"167\" cy=\"96\" r=\"9.5\"/><circle cx=\"158\" cy=\"87\" r=\"9.5\"/><circle cx=\"158\" cy=\"105\" r=\"9.5\"/><circle cx=\"158\" cy=\"96\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"185\" cy=\"96\" r=\"9.5\"/><circle cx=\"203\" cy=\"96\" r=\"9.5\"/><circle cx=\"194\" cy=\"87\" r=\"9.5\"/><circle cx=\"194\" cy=\"105\" r=\"9.5\"/><circle cx=\"194\" cy=\"96\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"57\" cy=\"130\" r=\"9.5\"/><circle cx=\"75\" cy=\"130\" r=\"9.5\"/><circle cx=\"66\" cy=\"121\" r=\"9.5\"/><circle cx=\"66\" cy=\"139\" r=\"9.5\"/><circle cx=\"66\" cy=\"130\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"93\" cy=\"130\" r=\"9.5\"/><circle cx=\"111\" cy=\"130\" r=\"9.5\"/><circle cx=\"102\" cy=\"121\" r=\"9.5\"/><circle cx=\"102\" cy=\"139\" r=\"9.5\"/><circle cx=\"102\" cy=\"130\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"129\" cy=\"130\" r=\"9.5\"/><circle cx=\"147\" cy=\"130\" r=\"9.5\"/><circle cx=\"138\" cy=\"121\" r=\"9.5\"/><circle cx=\"138\" cy=\"139\" r=\"9.5\"/><circle cx=\"138\" cy=\"130\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"165\" cy=\"130\" r=\"9.5\"/><circle cx=\"183\" cy=\"130\" r=\"9.5\"/><circle cx=\"174\" cy=\"121\" r=\"9.5\"/><circle cx=\"174\" cy=\"139\" r=\"9.5\"/><circle cx=\"174\" cy=\"130\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"91\" cy=\"160\" r=\"9.5\"/><circle cx=\"109\" cy=\"160\" r=\"9.5\"/><circle cx=\"100\" cy=\"151\" r=\"9.5\"/><circle cx=\"100\" cy=\"169\" r=\"9.5\"/><circle cx=\"100\" cy=\"160\" r=\"4.5\" fill=\"var(--hueco)\"/><circle cx=\"131\" cy=\"160\" r=\"9.5\"/><circle cx=\"149\" cy=\"160\" r=\"9.5\"/><circle cx=\"140\" cy=\"151\" r=\"9.5\"/><circle cx=\"140\" cy=\"169\" r=\"9.5\"/><circle cx=\"140\" cy=\"160\" r=\"4.5\" fill=\"var(--hueco)\"/>"
+ },
+ "cactus": {
+  "para": "plantas vivero desierto decoración jardín",
+  "svg": "<path d=\"M98 200 L98 60 Q98 22 120 22 Q142 22 142 60 L142 118 L160 118 Q166 118 166 110 L166 84 Q166 70 178 70 Q190 70 190 84 L190 122 Q190 142 168 142 L142 142 L142 200 Z M98 166 L74 166 Q50 166 50 142 L50 108 Q50 94 62 94 Q74 94 74 108 L74 136 Q74 142 80 142 L98 142 Z\"/><path d=\"M120 42 L120 180 M62 110 L62 140 M178 86 L178 124\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M58 188 L182 188 L182 204 L170 204 L160 236 L80 236 L70 204 L58 204 Z\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linejoin=\"round\"/>"
+ },
+ "arbol": {
+  "para": "jardinería parque naturaleza madera huerto",
+  "svg": "<path d=\"M120 10 Q160 10 170 44 Q206 48 206 86 Q220 120 186 140 Q160 160 132 150 L134 226 L156 236 L84 236 L106 226 L108 150 Q80 160 54 140 Q20 120 34 86 Q34 48 70 44 Q80 10 120 10 Z\"/><path d=\"M120 156 L120 92 M120 130 L90 102 M120 114 L148 86\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "hoja": {
+  "para": "naturaleza ecológico plantas té vegetariano",
+  "svg": "<path d=\"M46 190 Q22 84 120 42 Q176 18 218 22 Q226 74 200 130 Q156 218 62 198 L36 230 L22 218 Z\"/><path d=\"M54 196 Q110 120 192 52 M94 150 L90 98 M126 118 L126 66 M98 150 L154 156 M132 112 L186 112\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "seta": {
+  "para": "bosque setas campo restaurante naturaleza",
+  "svg": "<path d=\"M20 124 Q24 30 120 26 Q216 30 220 124 Q170 140 120 140 Q70 140 20 124 Z M92 148 Q120 154 148 148 Q144 190 158 226 L82 226 Q96 190 92 148 Z\"/><circle cx=\"86\" cy=\"78\" r=\"15\" fill=\"var(--hueco)\"/><circle cx=\"142\" cy=\"60\" r=\"12\" fill=\"var(--hueco)\"/><circle cx=\"174\" cy=\"98\" r=\"13\" fill=\"var(--hueco)\"/><circle cx=\"118\" cy=\"108\" r=\"9\" fill=\"var(--hueco)\"/>"
+ },
+ "regadera": {
+  "para": "jardinería vivero huerto plantas riego",
+  "svg": "<path d=\"M66 96 L166 96 L176 222 L56 222 Z M168 176 L208 82 L222 90 L176 206 Z M190 62 L236 88 L228 100 L184 76 Z\"/><path d=\"M82 96 Q70 34 122 34 Q160 38 152 96\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M78 124 L74 200\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "sol": {
+  "para": "verano playa vacaciones energía solar helados",
+  "svg": "<circle cx=\"120\" cy=\"120\" r=\"50\"/><path d=\"M190 120 L214 120 M180.6 155 L210.1 172 M155 180.6 L167 201.4 M120 190 L120 224 M85 180.6 L73 201.4 M59.4 155 L29.9 172 M50 120 L26 120 M59.4 85 L29.9 68 M85 59.4 L73 38.6 M120 50 L120 16 M155 59.4 L167 38.6 M180.6 85 L210.1 68 \" fill=\"none\" stroke=\"currentColor\" stroke-width=\"12\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "luna": {
+  "para": "noche sueño hotel dormir astrología",
+  "svg": "<path d=\"M150 20 Q72 44 72 120 Q72 196 150 220 Q58 236 28 156 Q6 66 90 26 Q120 14 150 20 Z M184 56 L193 83 L220 92 L193 101 L184 128 L175 101 L148 92 L175 83 Z M196 150 L201 165 L216 170 L201 175 L196 190 L191 175 L176 170 L191 165 Z\"/>"
+ },
+ "nube": {
+  "para": "tiempo lluvia clima meteorología",
+  "svg": "<path d=\"M62 156 Q20 156 20 118 Q20 84 56 82 Q64 36 112 36 Q156 36 168 74 Q220 72 220 116 Q220 156 178 156 Z\"/><path d=\"M76 180 L62 214 M124 180 L110 214 M172 180 L158 214\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 118 Q52 104 72 104\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "gota": {
+  "para": "agua fontanería aceite limpieza piscina",
+  "svg": "<path d=\"M120 14 Q196 112 196 156 Q196 226 120 226 Q44 226 44 156 Q44 112 120 14 Z\"/><path d=\"M72 154 Q74 194 112 202\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "llama": {
+  "para": "fuego brasa parrilla calefacción barbacoa",
+  "svg": "<path d=\"M126 10 Q136 60 172 92 Q204 124 196 168 Q184 228 120 230 Q54 228 44 168 Q40 128 72 96 Q78 122 94 128 Q86 60 126 10 Z\"/><path d=\"M122 214 Q84 210 84 174 Q86 148 114 128 Q116 150 134 158 Q142 148 140 138 Q162 160 156 182 Q150 212 122 214 Z\" fill=\"var(--hueco)\"/>"
+ },
+ "ola": {
+  "para": "mar playa surf buceo piscina natación",
+  "svg": "<path d=\"M8 162 Q34 58 124 54 Q188 56 204 108 Q164 84 138 108 Q120 132 146 152 Q190 174 232 150 L232 214 L8 214 Z\"/><path d=\"M34 188 Q60 168 88 188 T144 188 T206 186 M50 134 Q72 90 116 82\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "manzana": {
+  "para": "frutería fruta salud colegio nutrición",
+  "svg": "<path d=\"M120 72 Q150 48 186 62 Q222 82 210 140 Q196 216 152 224 Q134 226 120 216 Q106 226 88 224 Q44 216 30 140 Q18 82 54 62 Q90 48 120 72 Z M136 46 Q150 12 194 18 Q182 54 136 46 Z\"/><path d=\"M120 70 Q118 44 128 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M52 104 Q46 146 66 180\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "zanahoria": {
+  "para": "verdulería huerto verdura ecológico",
+  "svg": "<path d=\"M150 84 Q156 50 138 22 M158 88 Q178 62 190 26 M162 98 Q192 90 218 66\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M94 78 Q128 58 160 88 Q176 112 156 132 Q104 192 30 224 Q20 224 24 212 Q50 140 94 78 Z\"/><path d=\"M90 112 L112 128 M68 148 L92 164 M124 98 L140 112\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "platano": {
+  "para": "frutería fruta batidos mercado",
+  "svg": "<path d=\"M40 44 L62 30 Q74 116 142 152 Q184 170 214 160 L222 178 Q174 222 108 196 Q34 158 40 44 Z\"/><path d=\"M60 76 Q82 154 166 184\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "fresa": {
+  "para": "frutería fruta mermelada pastelería postre",
+  "svg": "<path d=\"M120 64 Q176 40 206 78 Q220 120 176 176 Q144 218 120 226 Q96 218 64 176 Q20 120 34 78 Q64 40 120 64 Z\"/><ellipse cx=\"70\" cy=\"112\" rx=\"4\" ry=\"6\" fill=\"var(--hueco)\"/><ellipse cx=\"106\" cy=\"104\" rx=\"4\" ry=\"6\" fill=\"var(--hueco)\"/><ellipse cx=\"142\" cy=\"104\" rx=\"4\" ry=\"6\" fill=\"var(--hueco)\"/><ellipse cx=\"176\" cy=\"114\" rx=\"4\" ry=\"6\" fill=\"var(--hueco)\"/><ellipse cx=\"88\" cy=\"142\" rx=\"4\" ry=\"6\" fill=\"var(--hueco)\"/><ellipse cx=\"124\" cy=\"136\" rx=\"4\" ry=\"6\" fill=\"var(--hueco)\"/><ellipse cx=\"160\" cy=\"146\" rx=\"4\" ry=\"6\" fill=\"var(--hueco)\"/><ellipse cx=\"106\" cy=\"172\" rx=\"4\" ry=\"6\" fill=\"var(--hueco)\"/><ellipse cx=\"140\" cy=\"174\" rx=\"4\" ry=\"6\" fill=\"var(--hueco)\"/><ellipse cx=\"122\" cy=\"202\" rx=\"4\" ry=\"6\" fill=\"var(--hueco)\"/><path d=\"M120 74 L80 66 Q62 50 56 28 Q88 26 108 38 L112 10 L128 10 L132 38 Q152 26 184 28 Q178 50 160 66 Z\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linejoin=\"round\"/>"
+ },
+ "huevo": {
+  "para": "granja gallinas desayuno mercado",
+  "svg": "<path d=\"M120 20 Q188 40 196 140 Q192 222 120 224 Q48 222 44 140 Q52 40 120 20 Z\"/><path d=\"M74 138 Q76 86 104 58\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "queso": {
+  "para": "quesería charcutería mercado tienda gourmet",
+  "svg": "<path d=\"M20 132 L176 48 Q218 66 222 120 L222 132 Z M20 144 L222 144 L222 204 L20 204 Z\"/><circle cx=\"72\" cy=\"176\" r=\"13\" fill=\"var(--hueco)\"/><circle cx=\"128\" cy=\"164\" r=\"9\" fill=\"var(--hueco)\"/><circle cx=\"178\" cy=\"184\" r=\"14\" fill=\"var(--hueco)\"/><circle cx=\"150\" cy=\"104\" r=\"11\" fill=\"var(--hueco)\"/><circle cx=\"196\" cy=\"98\" r=\"8\" fill=\"var(--hueco)\"/>"
+ },
+ "pizza": {
+  "para": "pizzería restaurante italiano horno",
+  "svg": "<path d=\"M24 56 Q120 8 216 56 L206 82 Q120 42 34 82 Z M40 94 Q120 56 200 94 L124 226 Q120 232 116 226 Z\"/><circle cx=\"100\" cy=\"108\" r=\"13\" fill=\"var(--hueco)\"/><circle cx=\"146\" cy=\"114\" r=\"12\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"160\" r=\"12\" fill=\"var(--hueco)\"/><path d=\"M122 86 L130 90 M92 142 L98 148 M146 146 L142 154\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "hamburguesa": {
+  "para": "hamburguesería restaurante comida rápida",
+  "svg": "<path d=\"M28 100 Q32 34 120 30 Q208 34 212 100 Z M20 110 L220 110 L220 120 Q200 142 184 124 Q164 146 146 124 Q126 146 108 124 Q88 146 70 124 Q44 144 20 120 Z M28 150 L212 150 L212 174 L28 174 Z M28 184 L212 184 Q212 214 184 214 L56 214 Q28 214 28 184 Z\"/><ellipse cx=\"78\" cy=\"70\" rx=\"7\" ry=\"4\" transform=\"rotate(-20 78 70)\" fill=\"var(--hueco)\"/><ellipse cx=\"112\" cy=\"54\" rx=\"7\" ry=\"4\" fill=\"var(--hueco)\"/><ellipse cx=\"148\" cy=\"62\" rx=\"7\" ry=\"4\" transform=\"rotate(20 148 62)\" fill=\"var(--hueco)\"/><ellipse cx=\"176\" cy=\"82\" rx=\"7\" ry=\"4\" transform=\"rotate(30 176 82)\" fill=\"var(--hueco)\"/><ellipse cx=\"108\" cy=\"82\" rx=\"7\" ry=\"4\" transform=\"rotate(10 108 82)\" fill=\"var(--hueco)\"/>"
+ },
+ "cerveza": {
+  "para": "bar cervecería taberna pub",
+  "svg": "<path d=\"M44 88 L168 88 L164 226 L48 226 Z M174 104 L196 104 Q222 106 222 130 L220 164 Q216 190 190 190 L170 190 L171 174 L188 174 Q203 172 204 156 L205 134 Q205 120 190 120 L173 120 Z\" fill-rule=\"evenodd\"/><path d=\"M36 80 Q22 46 58 42 Q70 14 104 24 Q134 8 150 34 Q188 34 176 80 Z\"/><path d=\"M78 112 L80 206 M106 112 L106 206 M134 112 L132 206\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "coctel": {
+  "para": "bar copas fiesta terraza hotel",
+  "svg": "<path d=\"M24 40 L216 40 L128 138 L128 206 L112 206 L112 138 Z M70 210 L170 210 Q170 226 156 226 L84 226 Q70 226 70 210 Z\"/><path d=\"M58 64 L182 64\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M152 40 L116 88\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"112\" cy=\"94\" r=\"10\" fill=\"var(--hueco)\"/><path d=\"M168 14 L152 38\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "filete": {
+  "para": "carnicería parrilla restaurante carne",
+  "svg": "<path d=\"M30 120 Q24 60 90 46 Q150 34 196 64 Q232 96 212 146 Q192 204 128 204 Q90 202 78 180 Q34 170 30 120 Z\"/><path d=\"M46 124 Q44 76 96 62 Q150 52 184 78 Q210 104 194 142\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"88\" cy=\"116\" r=\"18\" fill=\"var(--hueco)\"/><circle cx=\"88\" cy=\"116\" r=\"9\"/><path d=\"M128 110 Q144 100 158 112 M126 144 Q144 134 164 146\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "jamon": {
+  "para": "charcutería carnicería jamón tapas mercado",
+  "svg": "<path d=\"M28 150 Q22 90 80 70 Q140 56 174 76 L204 46 Q200 26 216 24 Q226 24 226 36 Q240 40 234 52 Q224 64 212 58 L190 92 Q200 140 160 172 Q110 210 64 196 Q32 184 28 150 Z\"/><path d=\"M56 152 Q58 112 98 100 M82 172 Q88 132 134 120\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "sushi": {
+  "para": "japonés sushi restaurante arroz",
+  "svg": "<path d=\"M36 112 Q36 76 120 76 Q204 76 204 112 L204 176 Q204 214 120 214 Q36 214 36 176 Z\"/><ellipse cx=\"120\" cy=\"112\" rx=\"68\" ry=\"24\" fill=\"var(--hueco)\"/><ellipse cx=\"106\" cy=\"112\" rx=\"24\" ry=\"11\"/><ellipse cx=\"142\" cy=\"112\" rx=\"14\" ry=\"9\"/><path d=\"M24 44 L222 58 M40 20 L226 36\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "taco": {
+  "para": "mexicano taquería restaurante comida callejera",
+  "svg": "<path d=\"M12 204 Q18 102 120 98 Q222 102 228 204 Z M22 128 Q12 92 44 90 Q50 56 86 66 Q108 38 138 60 Q174 44 188 78 Q226 80 218 128 Q176 84 120 84 Q64 84 22 128 Z\"/><circle cx=\"66\" cy=\"168\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"104\" cy=\"146\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"154\" cy=\"154\" r=\"7\" fill=\"var(--hueco)\"/><circle cx=\"134\" cy=\"182\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"90\" cy=\"188\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"184\" cy=\"184\" r=\"6\" fill=\"var(--hueco)\"/>"
+ },
+ "secador": {
+  "para": "peluquería estética salón belleza",
+  "svg": "<path d=\"M24 60 Q24 34 52 34 L150 34 Q180 36 192 56 L226 46 L226 122 L192 110 Q180 128 150 130 L140 130 L152 216 L108 216 L96 130 L52 130 Q24 130 24 104 Z\"/><circle cx=\"84\" cy=\"82\" r=\"28\" fill=\"var(--hueco)\"/><circle cx=\"84\" cy=\"82\" r=\"15\"/><path d=\"M122 152 L128 188\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "peine": {
+  "para": "peluquería barbería estética salón",
+  "svg": "<path d=\"M24 50 L216 50 Q228 50 228 64 L228 92 L12 92 L12 64 Q12 50 24 50 Z M12 90 L20 90 L18 190 L14 190 Z M25 90 L33 90 L31 182 L27 182 Z M38 90 L46 90 L44 182 L40 182 Z M51 90 L59 90 L57 182 L53 182 Z M64 90 L72 90 L70 182 L66 182 Z M77 90 L85 90 L83 182 L79 182 Z M90 90 L98 90 L96 182 L92 182 Z M103 90 L111 90 L109 182 L105 182 Z M116 90 L124 90 L122 182 L118 182 Z M129 90 L137 90 L135 182 L131 182 Z M142 90 L150 90 L148 182 L144 182 Z M155 90 L163 90 L161 182 L157 182 Z M168 90 L176 90 L174 182 L170 182 Z M181 90 L189 90 L187 182 L183 182 Z M194 90 L202 90 L200 182 L196 182 Z M207 90 L215 90 L213 182 L209 182 Z M220 90 L228 90 L226 190 L222 190 Z \"/><path d=\"M32 70 L120 70\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "pintalabios": {
+  "para": "maquillaje cosmética belleza estética",
+  "svg": "<path d=\"M82 130 L158 130 L158 224 L82 224 Z M92 92 L148 92 L148 122 L92 122 Z M98 84 L98 50 Q100 28 142 14 L142 84 Z\"/><path d=\"M100 150 L100 206\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M110 56 Q114 42 130 34\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "esmalte": {
+  "para": "manicura uñas estética belleza",
+  "svg": "<path d=\"M100 12 L140 12 L148 96 L92 96 Z M88 104 L152 104 Q196 116 196 160 L190 214 Q188 226 174 226 L66 226 Q52 226 50 214 L44 160 Q44 116 88 104 Z\"/><path d=\"M68 158 Q70 190 76 204\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M112 30 L109 80\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "espejo": {
+  "para": "belleza peluquería decoración antigüedades",
+  "svg": "<circle cx=\"120\" cy=\"86\" r=\"66\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\"/><path d=\"M92 98 L128 58 M110 112 L148 70\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M108 158 L132 158 L138 226 Q120 238 102 226 Z\"/><path d=\"M120 178 L120 214\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "perfume": {
+  "para": "perfumería regalo belleza cosmética",
+  "svg": "<path d=\"M96 16 L144 16 L144 48 L96 48 Z M104 54 L136 54 L136 72 L104 72 Z M64 80 L176 80 Q200 82 200 108 L200 206 Q200 224 180 224 L60 224 Q40 224 40 206 L40 108 Q40 82 64 80 Z\"/><path d=\"M76 122 L164 122 L164 186 L76 186 Z\" fill=\"var(--hueco)\"/><path d=\"M94 140 L146 140 L146 148 L94 148 Z M94 160 L128 160 L128 168 L94 168 Z\"/>"
+ },
+ "jabon": {
+  "para": "jabón artesanal higiene spa cosmética",
+  "svg": "<path d=\"M26 134 Q26 106 54 106 L186 106 Q214 106 214 134 L214 178 Q214 206 186 206 L54 206 Q26 206 26 178 Z\"/><path d=\"M58 130 L180 130 Q192 130 192 142 L192 168\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"72\" cy=\"62\" r=\"22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\"/><circle cx=\"126\" cy=\"44\" r=\"14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7\"/><circle cx=\"164\" cy=\"72\" r=\"11\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\"/>"
+ },
+ "corazon": {
+  "para": "amor salud boda regalo cardiología ong",
+  "svg": "<path d=\"M120 216 Q20 146 20 84 Q24 32 74 28 Q106 30 120 62 Q134 30 166 28 Q216 32 220 84 Q220 146 120 216 Z\"/><path d=\"M48 88 Q50 58 76 54\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "estetoscopio": {
+  "para": "médico clínica salud consulta enfermería",
+  "svg": "<path d=\"M62 22 L50 22 L50 84 Q54 130 92 132 Q130 130 134 84 L134 22 L122 22\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"12\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M92 132 L92 164 Q94 216 140 216 Q186 214 186 164 L186 130\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"12\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"186\" cy=\"106\" r=\"26\"/><circle cx=\"186\" cy=\"106\" r=\"12\" fill=\"var(--hueco)\"/>"
+ },
+ "pastilla": {
+  "para": "farmacia medicina salud",
+  "svg": "<g transform=\"rotate(-38 120 120)\"><path d=\"M70 82 L115 82 L115 158 L70 158 Q26 154 26 120 Q26 86 70 82 Z M125 82 L170 82 Q214 86 214 120 Q214 154 170 158 L125 158 Z\"/><path d=\"M46 114 Q50 100 72 98\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><circle cx=\"52\" cy=\"52\" r=\"20\"/><path d=\"M38 52 L66 52\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "raqueta": {
+  "para": "tenis pádel club deporte",
+  "svg": "<g transform=\"rotate(-35 98 88)\"><ellipse cx=\"98\" cy=\"88\" rx=\"56\" ry=\"68\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"14\"/><path d=\"M66 37.1 L66 138.9 M87 27.2 L87 148.8 M109 27.2 L109 148.8 M130 37.1 L130 138.9 M56.6 48 L139.4 48 M47.2 74 L148.8 74 M47.2 102 L148.8 102 M56.6 128 L139.4 128 \" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M140 148 L206 218\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"20\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M170 180 L182 168 M184 196 L196 184\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"200\" cy=\"62\" r=\"21\"/><path d=\"M186 50 Q200 62 192 80\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "guante_de_boxeo": {
+  "para": "boxeo gimnasio lucha deporte",
+  "svg": "<path d=\"M60 62 Q64 20 122 18 Q190 22 198 86 Q202 134 172 160 L82 160 Q62 140 62 116 Q26 120 24 88 Q28 62 60 62 Z M80 170 L174 170 L174 224 L80 224 Z\"/><path d=\"M64 116 Q98 112 102 78\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M98 196 L156 196\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "tabla_de_surf": {
+  "para": "surf playa escuela mar verano",
+  "svg": "<g transform=\"rotate(14 120 120)\"><path d=\"M120 6 Q168 70 164 150 Q160 216 120 234 Q80 216 76 150 Q72 70 120 6 Z\"/><path d=\"M120 26 L120 218\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M80 104 Q120 126 160 104 M78 132 Q120 154 162 132\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "tienda_de_campana": {
+  "para": "camping montaña acampada aventura",
+  "svg": "<path d=\"M120 30 L134 10 M120 30 L106 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 26 L234 208 L6 208 Z\"/><path d=\"M120 92 L162 208 L78 208 Z\" fill=\"var(--hueco)\"/><path d=\"M120 118 L150 208 L120 208 Z\"/><path d=\"M4 220 L236 220\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "ancla": {
+  "para": "barco puerto mar pesca náutica",
+  "svg": "<circle cx=\"120\" cy=\"36\" r=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"12\"/><path d=\"M120 58 L120 216\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M74 88 L166 88\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M34 142 Q44 212 120 218 Q196 212 206 142\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M10 164 L34 116 L62 154 Z M230 164 L206 116 L178 154 Z\"/>"
+ },
+ "palmera": {
+  "para": "playa vacaciones viajes caribe hotel",
+  "svg": "<path d=\"M112 226 Q104 150 128 84\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M128 88 Q90 40 22 62 Q82 72 128 88 Z M128 88 Q70 76 26 134 Q82 108 128 88 Z M128 88 Q112 24 60 10 Q92 50 128 88 Z M128 88 Q150 22 210 22 Q162 50 128 88 Z M128 88 Q192 58 232 104 Q172 96 128 88 Z M128 88 Q178 106 188 168 Q148 124 128 88 Z M30 232 Q110 200 200 232 Z\"/><circle cx=\"114\" cy=\"98\" r=\"10\"/><circle cx=\"140\" cy=\"100\" r=\"10\"/>"
+ },
+ "corona": {
+  "para": "premios lujo joyería juegos rey",
+  "svg": "<path d=\"M22 78 L76 122 L120 44 L164 122 L218 78 L198 204 L42 204 Z\"/><path d=\"M50 178 L190 178\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"22\" cy=\"64\" r=\"12\"/><circle cx=\"120\" cy=\"30\" r=\"13\"/><circle cx=\"218\" cy=\"64\" r=\"12\"/>"
+ },
+ "trofeo": {
+  "para": "premios club competición deporte torneo",
+  "svg": "<path d=\"M70 20 L170 20 L166 96 Q156 142 129 148 L129 184 L111 184 L111 148 Q84 142 74 96 Z M78 190 L162 190 L172 226 L68 226 Z\"/><path d=\"M72 42 L34 42 Q34 104 82 110 M168 42 L206 42 Q206 104 158 110\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M94 44 Q94 90 108 114\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "globo": {
+  "para": "fiesta cumpleaños infantil celebración",
+  "svg": "<path d=\"M120 12 Q194 16 196 92 Q192 150 130 174 L142 192 L98 192 L110 174 Q48 150 44 92 Q46 16 120 12 Z\"/><path d=\"M120 192 Q102 208 122 220 Q138 230 124 238\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M74 88 Q76 50 108 42\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "claqueta": {
+  "para": "cine vídeo productora rodaje",
+  "svg": "<path d=\"M24 104 L216 104 L216 218 L24 218 Z M18 82 L204 28 L212 56 L26 110 Z\"/><path d=\"M58 72 L78 94 M102 60 L122 82 M146 46 L166 68\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M100 138 L150 162 L100 186 Z\" fill=\"var(--hueco)\"/>"
+ },
+ "silla": {
+  "para": "muebles carpintería restaurante decoración",
+  "svg": "<path d=\"M58 14 L78 14 L84 122 L182 122 L190 142 L190 228 L172 228 L170 150 L82 150 L80 228 L62 228 L64 134 Z M88 26 L160 26 L161 46 L89 46 Z M90 60 L162 60 L163 80 L91 80 Z M166 14 L182 14 L180 114 L170 114 Z\"/>"
+ },
+ "sofa": {
+  "para": "muebles tapicería decoración hogar",
+  "svg": "<path d=\"M46 102 L46 62 Q48 40 74 40 L166 40 Q192 40 194 62 L194 102 Q176 106 176 134 L64 134 Q64 106 46 102 Z M14 128 Q16 110 36 110 Q54 112 54 130 L54 144 L186 144 L186 130 Q186 112 204 110 Q224 110 226 128 L220 192 L20 192 Z M34 200 L56 200 L50 220 L40 220 Z M184 200 L206 200 L200 220 L190 220 Z\"/><path d=\"M120 50 L120 124 M120 150 L120 184\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "lampara": {
+  "para": "iluminación decoración electricista muebles",
+  "svg": "<path d=\"M82 16 L158 16 L206 120 L34 120 Z M112 128 L128 128 L128 206 L112 206 Z M68 210 L172 210 Q174 228 156 228 L84 228 Q66 228 68 210 Z\"/><path d=\"M92 38 L64 100\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M168 128 L168 158\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"168\" cy=\"166\" r=\"7\"/>"
+ },
+ "cama": {
+  "para": "hotel descanso colchones dormitorio alojamiento",
+  "svg": "<path d=\"M10 62 L28 62 L28 132 L212 132 Q230 134 230 154 L230 204 L212 204 L212 184 L28 184 L28 204 L10 204 Z M38 124 Q36 92 62 90 L92 90 Q112 92 110 124 Z M120 124 L120 98 Q122 86 136 86 L194 86 Q216 90 216 124 Z\"/><path d=\"M36 158 L224 158\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "puerta": {
+  "para": "cerrajería carpintería inmobiliaria casa",
+  "svg": "<path d=\"M52 12 L188 12 L188 228 L52 228 Z\"/><path d=\"M76 36 L164 36 L164 100 L76 100 Z M76 132 L164 132 L164 206 L76 206 Z\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"168\" cy=\"116\" r=\"8\" fill=\"var(--hueco)\"/>"
+ },
+ "ventana": {
+  "para": "ventanas cristalería reformas casa",
+  "svg": "<path d=\"M36 20 L204 20 L204 196 L36 196 Z M52 36 L112 36 L112 100 L52 100 Z M128 36 L188 36 L188 100 L128 100 Z M52 116 L112 116 L112 180 L52 180 Z M128 116 L188 116 L188 180 L128 180 Z\" fill-rule=\"evenodd\"/><path d=\"M18 204 L222 204 L222 224 L18 224 Z\"/><path d=\"M64 78 L88 54 M140 158 L164 134\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "sierra": {
+  "para": "carpintería madera taller herramientas",
+  "svg": "<path d=\"M12 96 L176 56 L190 132 L181 122 L172 134 L163 125.4 L154 137.2 L145 128.8 L136 140.4 L127 132.2 L118 143.6 L109 135.6 L100 146.8 L91 139 L82 150 L73 142.4 L64 153.2 L55 145.8 L46 156.4 L37 149.2 L28 159.6 Z\"/><path d=\"M182 44 Q230 48 232 98 Q230 146 198 152 Z M200 74 Q214 80 214 100 Q212 122 206 124 Z\" fill-rule=\"evenodd\"/>"
+ },
+ "taladro": {
+  "para": "obra reformas herramientas ferretería",
+  "svg": "<path d=\"M24 72 L54 70 L54 56 L164 52 Q206 54 208 90 Q206 126 164 126 L154 126 L164 192 L182 192 L182 224 L102 224 L102 192 L114 192 L106 126 L54 120 L54 106 L24 104 Z\"/><path d=\"M4 88 L22 88\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M76 72 L76 106 M94 70 L94 108\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"172\" cy=\"88\" r=\"11\" fill=\"var(--hueco)\"/><path d=\"M124 146 L130 176\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "casco": {
+  "para": "obra construcción reformas seguridad",
+  "svg": "<path d=\"M24 160 Q26 62 120 56 Q214 62 216 160 Z M8 170 L232 170 L232 192 L8 192 Z\"/><path d=\"M94 62 L88 152 M146 62 L152 152\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M106 44 L134 44 L134 60 L106 60 Z\"/>"
+ },
+ "engranaje": {
+  "para": "taller mecánica industria reparación",
+  "svg": "<path d=\"M195.3 99.8 L222.7 103.7 L222.7 136.3 L195.3 140.2 L187.5 159 L204.1 181.1 L181.1 204.1 L159 187.5 L140.2 195.3 L136.3 222.7 L103.7 222.7 L99.8 195.3 L81 187.5 L58.9 204.1 L35.9 181.1 L52.5 159 L44.7 140.2 L17.3 136.3 L17.3 103.7 L44.7 99.8 L52.5 81 L35.9 58.9 L58.9 35.9 L81 52.5 L99.8 44.7 L103.7 17.3 L136.3 17.3 L140.2 44.7 L159 52.5 L181.1 35.9 L204.1 58.9 L187.5 81 Z\"/><circle cx=\"120\" cy=\"120\" r=\"34\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"120\" r=\"14\"/>"
+ },
+ "rayo": {
+  "para": "electricista energía rápido luz carga",
+  "svg": "<path d=\"M144 8 L46 136 L108 136 L88 232 L196 98 L130 98 Z\"/>"
+ },
+ "escoba": {
+  "para": "limpieza hogar servicios",
+  "svg": "<path d=\"M120 10 L120 120\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M92 118 L148 118 L156 146 L84 146 Z M80 152 L160 152 L186 230 L54 230 Z\"/><path d=\"M96 166 L82 226 M120 166 L120 226 M144 166 L158 226\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "pulverizador": {
+  "para": "limpieza jardinería productos hogar",
+  "svg": "<path d=\"M84 96 L156 96 Q178 112 178 140 L178 214 Q178 228 164 228 L76 228 Q62 228 62 214 L62 140 Q62 112 84 96 Z M96 62 L144 62 L144 90 L96 90 Z M86 16 L176 16 L176 28 L196 28 L196 40 L176 40 L176 54 L104 54 L92 84 L76 78 L88 48 Z\"/><path d=\"M82 148 L158 148 L158 200 L82 200 Z\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M210 22 L226 14 M212 34 L230 34 M210 46 L226 54\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "jarron": {
+  "para": "cerámica alfarería antigüedades decoración",
+  "svg": "<path d=\"M86 14 L154 14 L146 44 Q144 64 166 88 Q208 126 186 186 Q178 214 158 228 L82 228 Q62 214 54 186 Q32 126 74 88 Q96 64 94 44 Z\"/><path d=\"M58 122 Q120 142 182 122 M52 164 Q120 186 188 164\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M66 142 L82 160 L98 146 L112 166 L128 148 L142 166 L158 146 L174 160\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "movil": {
+  "para": "teléfono reparación tecnología app contacto",
+  "svg": "<path d=\"M74 8 L166 8 Q186 10 186 30 L186 210 Q186 230 166 232 L74 232 Q54 230 54 210 L54 30 Q54 10 74 8 Z\"/><path d=\"M68 38 L172 38 L172 194 L68 194 Z\" fill=\"var(--hueco)\"/><path d=\"M82 56 L142 56 L142 82 L82 82 Z M98 98 L158 98 L158 124 L98 124 Z M82 140 L128 140 L128 166 L82 166 Z\"/><circle cx=\"120\" cy=\"213\" r=\"9\" fill=\"var(--hueco)\"/><path d=\"M104 23 L136 23\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "portatil": {
+  "para": "informática programación oficina tecnología",
+  "svg": "<path d=\"M44 36 L196 36 Q210 36 210 50 L210 162 L30 162 L30 50 Q30 36 44 36 Z M8 172 L232 172 L228 190 Q224 202 208 202 L32 202 Q16 202 12 190 Z\"/><path d=\"M48 54 L192 54 L192 146 L48 146 Z\" fill=\"var(--hueco)\"/><path d=\"M70 80 L94 100 L70 120 M108 122 L144 122\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "auriculares": {
+  "para": "música radio podcast sonido",
+  "svg": "<path d=\"M38 150 L38 122 Q42 36 120 32 Q198 36 202 122 L202 150\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M28 130 L62 130 Q76 130 76 144 L76 200 Q76 214 62 214 L46 214 Q18 208 18 172 Q18 138 28 130 Z M212 130 L178 130 Q164 130 164 144 L164 200 Q164 214 178 214 L194 214 Q222 208 222 172 Q222 138 212 130 Z\"/><path d=\"M58 148 L58 196 M182 148 L182 196\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "mochila": {
+  "para": "colegio viajes senderismo tienda infantil",
+  "svg": "<path d=\"M86 40 Q88 10 120 10 Q152 10 154 40 L138 40 Q136 26 120 26 Q104 26 102 40 Z M76 46 L164 46 Q196 52 198 96 L202 206 Q202 228 180 228 L60 228 Q38 228 38 206 L42 96 Q44 52 76 46 Z\"/><path d=\"M66 138 L174 138 L174 208 L66 208 Z M66 164 L174 164\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M82 72 Q84 104 120 104 Q156 104 158 72\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"120\" cy=\"164\" r=\"8\" fill=\"var(--hueco)\"/>"
+ },
+ "globo_terraqueo": {
+  "para": "viajes idiomas colegio geografía agencia",
+  "svg": "<circle cx=\"112\" cy=\"98\" r=\"78\"/><path d=\"M112 20 Q66 58 66 98 Q66 138 112 176 M112 20 Q158 58 158 98 Q158 138 112 176 M34 98 L190 98 M48 58 L176 58 M48 138 L176 138\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M172 24 Q230 92 184 162 Q158 194 114 194\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M106 192 L122 192 L122 212 L160 212 L160 230 L68 230 L68 212 L106 212 Z\"/>"
+ },
+ "microscopio": {
+  "para": "laboratorio ciencia colegio análisis",
+  "svg": "<g transform=\"rotate(-20 110 70)\"><path d=\"M92 6 L128 6 L128 24 L92 24 Z M86 30 L134 30 L134 104 L86 104 Z M98 110 L122 110 L122 132 L98 132 Z\"/><path d=\"M98 48 L98 88\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M146 58 Q206 92 190 156 Q180 188 146 198\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M44 200 L206 200 L206 224 L44 224 Z M74 150 L158 150 L158 166 L74 166 Z\"/>"
+ },
+ "paleta": {
+  "para": "pintura arte academia taller infantil",
+  "svg": "<path d=\"M120 24 Q218 28 224 112 Q224 162 176 158 Q146 156 150 184 Q152 220 112 218 Q20 206 16 120 Q20 30 120 24 Z\"/><circle cx=\"72\" cy=\"92\" r=\"16\" fill=\"var(--hueco)\"/><circle cx=\"116\" cy=\"62\" r=\"14\" fill=\"var(--hueco)\"/><circle cx=\"166\" cy=\"80\" r=\"16\" fill=\"var(--hueco)\"/><circle cx=\"60\" cy=\"146\" r=\"14\" fill=\"var(--hueco)\"/><circle cx=\"104\" cy=\"180\" r=\"18\" fill=\"var(--hueco)\"/>"
+ },
+ "sobre": {
+  "para": "correo contacto carta invitación papelería",
+  "svg": "<path d=\"M16 54 L224 54 L224 192 L16 192 Z\"/><path d=\"M22 62 L120 138 L218 62 M22 186 L92 118 M218 186 L148 118\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "calendario": {
+  "para": "citas agenda reservas eventos",
+  "svg": "<path d=\"M28 40 L212 40 L212 218 L28 218 Z\"/><path d=\"M44 86 L196 86 L196 202 L44 202 Z\" fill=\"var(--hueco)\"/><path d=\"M90 98 L114 98 L114 120 L90 120 Z M126 98 L150 98 L150 120 L126 120 Z M162 98 L186 98 L186 120 L162 120 Z M54 132 L78 132 L78 154 L54 154 Z M90 132 L114 132 L114 154 L90 154 Z M126 132 L150 132 L150 154 L126 154 Z M162 132 L186 132 L186 154 L162 154 Z M54 166 L78 166 L78 188 L54 188 Z M90 166 L114 166 L114 188 L90 188 Z M126 166 L150 166 L150 188 L126 188 Z \"/><path d=\"M66 22 L82 22 L82 58 L66 58 Z M158 22 L174 22 L174 58 L158 58 Z\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linejoin=\"round\"/>"
+ },
+ "moneda": {
+  "para": "dinero ahorro finanzas precio gestoría",
+  "svg": "<circle cx=\"120\" cy=\"120\" r=\"100\"/><circle cx=\"120\" cy=\"120\" r=\"82\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path d=\"M120 68 L134.1 104.6 L173.3 106.7 L142.8 131.4 L152.9 169.3 L120 148 L87.1 169.3 L97.2 131.4 L66.7 106.7 L105.9 104.6 Z\" fill=\"var(--hueco)\"/>"
+ },
+ "bolso": {
+  "para": "moda bolsos cuero tienda complementos",
+  "svg": "<path d=\"M76 100 Q74 26 120 26 Q166 26 164 100\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M34 94 L206 94 L224 206 Q224 224 206 224 L34 224 Q16 224 16 206 Z\"/><path d=\"M32 132 L208 132\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"120\" cy=\"132\" r=\"12\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"132\" r=\"5\"/>"
+ },
+ "sombrero": {
+  "para": "moda sombrerería verano complementos",
+  "svg": "<path d=\"M6 168 Q40 150 70 156 L82 70 Q90 40 120 50 Q150 40 158 70 L170 156 Q200 150 234 168 Q192 208 120 208 Q48 208 6 168 Z\"/><path d=\"M72 138 Q120 156 168 138\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "anillo": {
+  "para": "joyería boda compromiso regalo",
+  "svg": "<circle cx=\"120\" cy=\"154\" r=\"60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"18\"/><path d=\"M82 14 L158 14 L184 46 L120 100 L56 46 Z\"/><path d=\"M58 46 L182 46 M100 16 L92 46 L120 94 L148 46 L140 16\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "violin": {
+  "para": "música clases conservatorio luthier",
+  "svg": "<g transform=\"rotate(12 120 120)\"><path d=\"M110 94 Q84 90 82 120 Q90 138 92 148 Q66 158 66 190 Q72 232 120 232 Q168 232 174 190 Q174 158 148 148 Q150 138 158 120 Q156 90 130 94 L128 28 L112 28 Z M108 6 L132 6 L132 26 L108 26 Z\"/><path d=\"M96 14 L144 14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 34 L120 200\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M96 152 Q90 166 98 182 M144 152 Q150 166 142 182 M102 204 L138 204\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M212 30 L196 222\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "tambor": {
+  "para": "música percusión fiesta banda infantil",
+  "svg": "<path d=\"M88 84 L34 16 M152 84 L204 14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"34\" cy=\"16\" r=\"11\"/><circle cx=\"204\" cy=\"14\" r=\"11\"/><path d=\"M24 96 Q24 60 120 60 Q216 60 216 96 L210 192 Q200 226 120 226 Q40 226 30 192 Z\"/><ellipse cx=\"120\" cy=\"96\" rx=\"80\" ry=\"22\" fill=\"var(--hueco)\"/><path d=\"M92 90 L66 60 M148 90 L170 60\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M34 132 L70 214 L98 130 L122 220 L146 130 L174 212 L206 130\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "pajaro": {
+  "para": "tienda de animales naturaleza canto aves",
+  "svg": "<path d=\"M12 132 Q58 126 74 90 Q92 42 138 42 Q176 44 184 78 L224 90 L186 106 Q184 170 122 182 Q56 186 12 132 Z\"/><circle cx=\"150\" cy=\"76\" r=\"8\" fill=\"var(--hueco)\"/><path d=\"M66 134 Q104 156 138 118\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M110 180 L104 220 M136 176 L138 218 M90 220 L116 220 M126 218 L152 218\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "tortuga": {
+  "para": "acuario animales infantil naturaleza",
+  "svg": "<path d=\"M34 144 Q40 64 118 60 Q194 64 200 144 Z M202 122 Q202 92 222 94 Q240 102 236 124 Q230 146 202 146 Z M46 152 L84 152 L78 188 L50 188 Z M150 152 L188 152 L184 188 L156 188 Z M32 142 L6 158 L36 154 Z\"/><path d=\"M98 66 L82 104 L102 142 M138 66 L154 104 L134 142 M82 104 L154 104 M82 104 L42 116 M154 104 L196 116\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"222\" cy=\"112\" r=\"5\" fill=\"var(--hueco)\"/>"
+ },
+ "caballo": {
+  "para": "hípica equitación granja campo",
+  "svg": "<path d=\"M66 230 Q62 172 104 142 Q80 148 62 164 Q32 168 28 138 Q50 94 88 60 L90 18 L118 44 Q180 46 200 116 Q210 170 200 230 Z\"/><circle cx=\"104\" cy=\"84\" r=\"8\" fill=\"var(--hueco)\"/><path d=\"M136 62 Q176 96 172 208 M118 146 Q134 134 136 112\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M44 142 L50 148\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "oveja": {
+  "para": "granja lana quesería campo punto",
+  "svg": "<path d=\"M92 160 L92 218 M166 160 L166 218\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M70 56 Q84 28 114 40 Q144 18 166 46 Q202 44 204 80 Q232 100 212 128 Q212 164 176 160 Q154 182 126 166 Q98 182 80 160 Q46 162 46 130 Q22 108 44 84 Q42 58 70 56 Z\"/><path d=\"M12 88 Q34 66 66 84 Q76 122 48 140 Q18 128 12 88 Z\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linejoin=\"round\"/><circle cx=\"36\" cy=\"104\" r=\"5\" fill=\"var(--hueco)\"/><path d=\"M112 76 Q126 66 138 78 M150 104 Q164 94 176 106 M108 124 Q122 114 134 126\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "vaca": {
+  "para": "granja leche quesería carnicería campo",
+  "svg": "<path d=\"M58 74 Q24 66 14 92 Q30 114 56 106 Q52 150 78 176 Q82 224 120 226 Q158 224 162 176 Q188 150 184 106 Q210 114 226 92 Q216 66 182 74 Q176 60 162 52 Q176 40 170 16 Q152 22 146 44 Q120 38 94 44 Q88 22 70 16 Q64 40 78 52 Q64 60 58 74 Z\"/><circle cx=\"88\" cy=\"108\" r=\"9\" fill=\"var(--hueco)\"/><circle cx=\"152\" cy=\"108\" r=\"9\" fill=\"var(--hueco)\"/><path d=\"M84 180 Q88 156 120 156 Q152 156 156 180 Q152 212 120 212 Q88 212 84 180 Z\" fill=\"var(--hueco)\"/><circle cx=\"104\" cy=\"182\" r=\"7\"/><circle cx=\"136\" cy=\"182\" r=\"7\"/><path d=\"M150 58 Q176 66 176 92 Q160 90 150 58 Z\" fill=\"var(--hueco)\"/>"
+ },
+ "cadena": {
+  "para": "bicicletas motos taller ferretería",
+  "svg": "<path d=\"M28 150 L74 112 L128 96 L182 112 L218 158\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"18\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"28\" cy=\"150\" r=\"21\"/><circle cx=\"74\" cy=\"112\" r=\"21\"/><circle cx=\"128\" cy=\"96\" r=\"21\"/><circle cx=\"182\" cy=\"112\" r=\"21\"/><circle cx=\"218\" cy=\"158\" r=\"21\"/><circle cx=\"28\" cy=\"150\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"74\" cy=\"112\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"128\" cy=\"96\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"182\" cy=\"112\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"218\" cy=\"158\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"51\" cy=\"131\" r=\"3.5\" fill=\"var(--hueco)\"/><circle cx=\"101\" cy=\"104\" r=\"3.5\" fill=\"var(--hueco)\"/><circle cx=\"155\" cy=\"104\" r=\"3.5\" fill=\"var(--hueco)\"/><circle cx=\"200\" cy=\"135\" r=\"3.5\" fill=\"var(--hueco)\"/>"
+ },
+ "sillin": {
+  "para": "bicicletas taller ciclismo",
+  "svg": "<path d=\"M14 82 Q86 40 166 60 L228 72 Q226 106 160 98 Q100 96 58 124 Q12 126 14 82 Z\"/><path d=\"M70 122 L104 152 L176 104\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M100 148 L132 142 L146 228 L114 232 Z\"/><path d=\"M40 84 Q88 62 146 70\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "manillar": {
+  "para": "bicicletas motos taller ciclismo",
+  "svg": "<path d=\"M20 92 Q70 90 92 124 L148 124 Q170 90 220 92\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M16 92 L58 93 M182 93 L224 92\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"28\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M22 82 L22 102 M36 82 L36 102 M50 82 L50 102 M190 82 L190 102 M204 82 L204 102 M218 82 L218 102\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M100 108 L140 108 L136 224 L104 224 Z\"/><circle cx=\"120\" cy=\"124\" r=\"7\" fill=\"var(--hueco)\"/><path d=\"M178 110 Q160 140 136 146\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "pedal": {
+  "para": "bicicletas taller ciclismo",
+  "svg": "<path d=\"M20 76 L32 60 L44 76 L70 60 L82 76 L108 60 L120 76 L146 60 L158 76 L158 164 L146 180 L120 164 L108 180 L82 164 L70 180 L44 164 L32 180 L20 164 Z M42 98 L42 142 L136 142 L136 98 Z\" fill-rule=\"evenodd\"/><path d=\"M20 110 L190 110 L190 130 L20 130 Z M188 78 Q188 62 206 62 Q224 62 224 78 L230 220 L182 220 Z\"/><circle cx=\"206\" cy=\"120\" r=\"8\" fill=\"var(--hueco)\"/>"
+ },
+ "disco_de_freno": {
+  "para": "taller coches motos bicicletas",
+  "svg": "<circle cx=\"116\" cy=\"124\" r=\"78\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"26\"/><circle cx=\"194\" cy=\"124\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"179.1\" cy=\"169.8\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"140.1\" cy=\"198.2\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"91.9\" cy=\"198.2\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"52.9\" cy=\"169.8\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"38\" cy=\"124\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"52.9\" cy=\"78.2\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"91.9\" cy=\"49.8\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"140.1\" cy=\"49.8\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"179.1\" cy=\"78.2\" r=\"6\" fill=\"var(--hueco)\"/><path d=\"M142 124 L178 146.6 M129 146.5 L127.4 189 M103 146.5 L65.4 166.4 M90 124 L54 101.4 M103 101.5 L104.6 59 M129 101.5 L166.6 81.6 \" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"116\" cy=\"124\" r=\"30\"/><circle cx=\"116\" cy=\"124\" r=\"11\" fill=\"var(--hueco)\"/><path d=\"M148 22 L204 30 Q232 62 226 104 L178 104 Q172 74 142 64 Z\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linejoin=\"round\"/><circle cx=\"196\" cy=\"60\" r=\"7\" fill=\"var(--hueco)\"/>"
+ },
+ "candado": {
+  "para": "seguridad cerrajería privacidad llaves",
+  "svg": "<path d=\"M74 110 L74 72 Q76 24 120 24 Q164 24 166 72 L166 110\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"18\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M52 104 L188 104 Q204 104 204 120 L204 208 Q204 224 188 224 L52 224 Q36 224 36 208 L36 120 Q36 104 52 104 Z\"/><circle cx=\"120\" cy=\"152\" r=\"14\" fill=\"var(--hueco)\"/><path d=\"M114 156 L126 156 L132 192 L108 192 Z\" fill=\"var(--hueco)\"/>"
+ },
+ "pulpo": {
+  "para": "acuario mar buceo pescadería restaurante",
+  "svg": "<path d=\"M80 120 Q74 168 36 172 Q14 170 18 150 M96 130 Q96 196 60 212 Q38 218 34 200 M114 134 Q116 200 100 228 M128 134 Q126 200 142 228 M146 130 Q146 196 182 212 Q204 218 208 200 M162 120 Q168 168 206 172 Q228 170 224 150\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M62 116 Q40 18 120 14 Q200 18 180 116 Q152 146 120 144 Q88 146 62 116 Z\"/><ellipse cx=\"94\" cy=\"104\" rx=\"13\" ry=\"11\" fill=\"var(--hueco)\"/><ellipse cx=\"148\" cy=\"104\" rx=\"13\" ry=\"11\" fill=\"var(--hueco)\"/><circle cx=\"94\" cy=\"106\" r=\"5\"/><circle cx=\"148\" cy=\"106\" r=\"5\"/><path d=\"M80 54 Q92 34 116 32\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "estrella": {
+  "para": "mar buceo premios infantil noche",
+  "svg": "<path d=\"M120 34 L144.7 92 L207.5 97.6 L159.9 139 L174.1 200.4 L120 168 L65.9 200.4 L80.1 139 L32.5 97.6 L95.3 92 Z\" stroke=\"currentColor\" stroke-width=\"20\" stroke-linejoin=\"round\"/><circle cx=\"120\" cy=\"102\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"78\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"54\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"142.8\" cy=\"118.6\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"165.7\" cy=\"111.2\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"188.5\" cy=\"103.8\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"134.1\" cy=\"145.4\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"148.2\" cy=\"164.8\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"162.3\" cy=\"184.2\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"105.9\" cy=\"145.4\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"91.8\" cy=\"164.8\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"77.7\" cy=\"184.2\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"97.2\" cy=\"118.6\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"74.3\" cy=\"111.2\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"51.5\" cy=\"103.8\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"126\" r=\"5\" fill=\"var(--hueco)\"/>"
+ },
+ "cangrejo": {
+  "para": "marisquería mar playa restaurante",
+  "svg": "<path d=\"M70 152 L26 168 M74 172 L34 198 M88 188 L58 222 M170 152 L214 168 M166 172 L206 198 M152 188 L182 222 M66 124 L46 92 M174 124 L194 92 M102 108 L98 80 M138 108 L142 80\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M56 146 Q58 104 120 104 Q182 104 184 146 Q178 200 120 200 Q62 200 56 146 Z M50 98 Q8 92 14 46 Q22 30 34 26 L40 56 L62 28 Q80 60 50 98 Z M190 98 Q232 92 226 46 Q218 30 206 26 L200 56 L178 28 Q160 60 190 98 Z\"/><circle cx=\"98\" cy=\"74\" r=\"10\"/><circle cx=\"142\" cy=\"74\" r=\"10\"/><path d=\"M96 164 Q120 182 144 164\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "caja": {
+  "para": "mudanzas envíos almacén reparto tienda",
+  "svg": "<path d=\"M20 78 L120 118 L120 230 L20 186 Z M220 78 L128 118 L128 230 L220 186 Z M124 20 L216 62 L124 104 L24 62 Z\"/><path d=\"M74 40 L172 82 L172 122\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M40 158 L70 172\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "rodillo": {
+  "para": "pintura reformas decoración",
+  "svg": "<path d=\"M20 24 L188 24 Q196 24 196 32 L196 80 Q196 88 188 88 L20 88 Q12 88 12 80 L12 32 Q12 24 20 24 Z\"/><path d=\"M198 56 L224 56 L224 122 L120 122 L120 146\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M106 142 L134 142 L138 228 L102 228 Z\"/><path d=\"M30 44 L120 44\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "enchufe": {
+  "para": "electricista energía reformas",
+  "svg": "<path d=\"M56 92 L184 92 L184 130 Q184 184 132 186 L132 204 L108 204 L108 186 Q56 184 56 130 Z M80 24 L100 24 L100 82 L80 82 Z M140 24 L160 24 L160 82 L140 82 Z\"/><path d=\"M120 200 Q120 232 160 228 L214 224\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M78 116 L78 134 Q80 156 100 162\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "ovillo": {
+  "para": "punto lana mercería tejer manualidades",
+  "svg": "<circle cx=\"112\" cy=\"124\" r=\"88\"/><path d=\"M42 92 Q112 60 184 92 M32 124 Q112 86 194 122 M40 158 Q108 124 186 156 M78 46 Q46 128 82 202 M112 40 Q86 124 118 208 M146 46 Q130 124 154 200\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M176 184 Q206 214 232 196\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M150 82 L226 14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"226\" cy=\"14\" r=\"9\"/>"
+ },
+ "autobus": {
+  "para": "transporte viajes excursiones colegio",
+  "svg": "<path d=\"M34 34 L206 34 Q226 34 226 54 L226 180 L14 180 L14 54 Q14 34 34 34 Z\"/><path d=\"M30 58 L74 58 L74 104 L30 104 Z M84 58 L128 58 L128 104 L84 104 Z M138 58 L176 58 L176 104 L138 104 Z M186 58 L214 58 L214 164 L186 164 Z\" fill=\"var(--hueco)\"/><path d=\"M42 182 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z M146 182 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0 Z\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linejoin=\"round\"/><circle cx=\"66\" cy=\"182\" r=\"9\" fill=\"var(--hueco)\"/><circle cx=\"170\" cy=\"182\" r=\"9\" fill=\"var(--hueco)\"/><path d=\"M30 132 L172 132\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "moto": {
+  "para": "taller motos transporte reparto",
+  "svg": "<circle cx=\"50\" cy=\"168\" r=\"34\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\"/><circle cx=\"192\" cy=\"168\" r=\"34\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"15\"/><path d=\"M44 118 Q82 92 116 112 L148 112 L166 78 L186 84 L176 128 L150 172 L92 172 Q80 134 44 134 Z M40 98 Q74 78 112 100 L112 108 Q76 96 40 112 Z\"/><path d=\"M150 62 L182 62 L194 166\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M104 134 L136 134 L126 156 L100 156\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M70 188 L20 204\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "tren": {
+  "para": "viajes transporte infantil",
+  "svg": "<path d=\"M60 20 L180 20 Q204 22 204 50 L204 172 Q202 192 180 192 L60 192 Q38 192 36 172 L36 50 Q36 22 60 20 Z\"/><path d=\"M56 54 L112 54 L112 108 L56 108 Z M128 54 L184 54 L184 108 L128 108 Z M92 32 L148 32 L148 42 L92 42 Z\" fill=\"var(--hueco)\"/><circle cx=\"72\" cy=\"150\" r=\"14\" fill=\"var(--hueco)\"/><circle cx=\"168\" cy=\"150\" r=\"14\" fill=\"var(--hueco)\"/><path d=\"M104 150 L136 150\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M76 198 L48 232 M164 198 L192 232 M64 214 L176 214\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "maquina_de_coser": {
+  "para": "costura taller moda arreglos",
+  "svg": "<path d=\"M22 48 L188 48 Q216 48 216 78 L216 176 L168 176 L168 106 L86 106 L86 124 L70 124 L70 146 L62 146 L62 124 L42 124 L42 106 L22 106 Z M10 184 L230 184 L230 212 L10 212 Z\"/><path d=\"M66 146 L66 176\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"226\" cy=\"96\" r=\"13\"/><circle cx=\"192\" cy=\"76\" r=\"9\" fill=\"var(--hueco)\"/><path d=\"M44 72 L150 72\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 44 L120 28 M106 26 L134 26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "chupete": {
+  "para": "bebés infantil guardería juguetes",
+  "svg": "<path d=\"M120 20 Q160 20 158 60 Q156 84 142 96 L98 96 Q84 84 82 60 Q80 20 120 20 Z M40 104 Q120 88 200 104 Q214 146 170 146 L70 146 Q26 146 40 104 Z\"/><circle cx=\"120\" cy=\"184\" r=\"34\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"13\"/><path d=\"M102 46 Q106 36 118 34\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M66 122 L174 122\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "barra": {
+  "para": "panadería pan horno desayuno bocadillos",
+  "svg": "<g transform=\"rotate(-24 120 120)\"><path d=\"M6 124 Q20 88 74 84 L166 84 Q220 88 234 124 Q220 158 166 160 L74 160 Q20 158 6 124 Z\"/><path d=\"M56 104 L78 138 M96 100 L118 138 M136 100 L158 138 M176 104 L194 134\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "empanada": {
+  "para": "panadería horno restaurante comida para llevar",
+  "svg": "<circle cx=\"216\" cy=\"166\" r=\"14\"/><circle cx=\"212.7\" cy=\"140.6\" r=\"14\"/><circle cx=\"203.1\" cy=\"117\" r=\"14\"/><circle cx=\"187.9\" cy=\"96.7\" r=\"14\"/><circle cx=\"168\" cy=\"81.1\" r=\"14\"/><circle cx=\"144.8\" cy=\"71.3\" r=\"14\"/><circle cx=\"120\" cy=\"68\" r=\"14\"/><circle cx=\"95.2\" cy=\"71.3\" r=\"14\"/><circle cx=\"72\" cy=\"81.1\" r=\"14\"/><circle cx=\"52.1\" cy=\"96.7\" r=\"14\"/><circle cx=\"36.9\" cy=\"117\" r=\"14\"/><circle cx=\"27.3\" cy=\"140.6\" r=\"14\"/><circle cx=\"24\" cy=\"166\" r=\"14\"/><path d=\"M14 166 A106 104 0 0 1 226 166 Q226 184 208 184 L32 184 Q14 184 14 166 Z\"/><path d=\"M46 164 A74 74 0 0 1 194 164\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M96 132 L108 150 M116 122 L130 144 M140 128 L150 148\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "tarro": {
+  "para": "mermelada conserva miel encurtidos casero despensa",
+  "svg": "<path d=\"M62 14 L178 14 Q186 14 186 22 L186 46 Q186 54 178 54 L62 54 Q54 54 54 46 L54 22 Q54 14 62 14 Z M64 64 L176 64 Q206 82 206 112 L206 204 Q206 230 180 230 L60 230 Q34 230 34 204 L34 112 Q34 82 64 64 Z\"/><path d=\"M56 112 L184 112 L184 184 L56 184 Z\" fill=\"var(--hueco)\"/><path d=\"M120 172 Q88 150 92 134 Q96 122 108 126 Q116 128 120 136 Q124 128 132 126 Q144 122 148 134 Q152 150 120 172 Z\"/><path d=\"M74 34 L166 34\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "miel": {
+  "para": "miel apicultura abeja colmena desayuno",
+  "svg": "<path d=\"M70 60 L170 60 Q214 92 206 146 Q198 200 164 226 L76 226 Q42 200 34 146 Q26 92 70 60 Z M66 26 L174 26 L174 50 L66 50 Z\"/><path d=\"M120 96 L158 118 L158 162 L120 184 L82 162 L82 118 Z\" fill=\"var(--hueco)\"/><path d=\"M120 114 L142 127 L142 153 L120 166 L98 153 L98 127 Z\"/>"
+ },
+ "naranja": {
+  "para": "naranja frutería zumo mermelada cítricos",
+  "svg": "<circle cx=\"120\" cy=\"134\" r=\"94\"/><path d=\"M124 54 Q138 18 190 22 Q180 60 124 54 Z\"/><path d=\"M114 48 L126 48 L126 62 L114 62 Z\" fill=\"var(--hueco)\"/><path d=\"M52 128 Q58 92 86 74\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"150\" cy=\"160\" r=\"4\" fill=\"var(--hueco)\"/><circle cx=\"172\" cy=\"132\" r=\"4\" fill=\"var(--hueco)\"/><circle cx=\"132\" cy=\"190\" r=\"4\" fill=\"var(--hueco)\"/><circle cx=\"98\" cy=\"168\" r=\"4\" fill=\"var(--hueco)\"/><circle cx=\"168\" cy=\"184\" r=\"4\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"126\" r=\"4\" fill=\"var(--hueco)\"/>"
+ },
+ "melocoton": {
+  "para": "melocotón durazno albaricoque nectarina frutería mermelada",
+  "svg": "<path d=\"M120 62 Q176 40 206 92 Q230 156 178 206 Q148 228 120 222 Q92 228 62 206 Q10 156 34 92 Q64 40 120 62 Z\"/><path d=\"M122 50 Q134 12 192 12 Q184 54 122 50 Z\"/><path d=\"M122 66 Q88 128 120 214\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M56 108 Q50 140 66 168\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "cereza": {
+  "para": "cereza guinda frutería mermelada pastelería",
+  "svg": "<circle cx=\"72\" cy=\"172\" r=\"50\"/><circle cx=\"172\" cy=\"182\" r=\"46\"/><path d=\"M76 122 Q92 60 150 22 Q152 88 168 138\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M150 24 Q184 -2 226 26 Q196 62 150 24 Z\"/><path d=\"M44 164 Q48 146 62 140\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M146 176 Q150 160 162 154\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "pera": {
+  "para": "pera frutería huerta compota",
+  "svg": "<path d=\"M120 48 Q152 48 156 88 Q160 112 184 138 Q214 186 176 216 Q152 234 120 230 Q88 234 64 216 Q26 186 56 138 Q80 112 84 88 Q88 48 120 48 Z M126 36 Q142 6 190 12 Q178 48 126 36 Z\"/><path d=\"M120 52 Q118 28 108 14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M66 156 Q54 180 72 200\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "sandia": {
+  "para": "sandía melón verano frutería",
+  "svg": "<path d=\"M10 84 L230 84 Q226 144 188 182 Q160 208 120 208 Q80 208 52 182 Q14 144 10 84 Z\"/><path d=\"M30 100 Q38 144 66 168 Q90 190 120 190 Q150 190 174 168 Q202 144 210 100\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M72 104 q7 10 0 18 q-7 -8 0 -18 Z\" fill=\"var(--hueco)\"/><path d=\"M104 100 q7 10 0 18 q-7 -8 0 -18 Z\" fill=\"var(--hueco)\"/><path d=\"M136 100 q7 10 0 18 q-7 -8 0 -18 Z\" fill=\"var(--hueco)\"/><path d=\"M168 104 q7 10 0 18 q-7 -8 0 -18 Z\" fill=\"var(--hueco)\"/><path d=\"M88 136 q7 10 0 18 q-7 -8 0 -18 Z\" fill=\"var(--hueco)\"/><path d=\"M120 132 q7 10 0 18 q-7 -8 0 -18 Z\" fill=\"var(--hueco)\"/><path d=\"M152 136 q7 10 0 18 q-7 -8 0 -18 Z\" fill=\"var(--hueco)\"/><path d=\"M120 160 q7 10 0 18 q-7 -8 0 -18 Z\" fill=\"var(--hueco)\"/>"
+ },
+ "arandanos": {
+  "para": "arándanos moras frutos del bosque mermelada",
+  "svg": "<circle cx=\"80\" cy=\"150\" r=\"48\"/><circle cx=\"160\" cy=\"146\" r=\"48\"/><circle cx=\"120\" cy=\"190\" r=\"44\"/><path d=\"M118 92 Q88 40 32 48 Q48 104 118 92 Z M124 90 Q140 32 200 34 Q194 92 124 90 Z\"/><path d=\"M50 58 Q82 66 108 86\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M184 46 Q154 60 132 82\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M80 133 l4 8 l9 1 l-6 7 l2 9 l-9 -4 l-9 4 l2 -9 l-6 -7 l9 -1 Z\" fill=\"var(--hueco)\"/><path d=\"M160 129 l4 8 l9 1 l-6 7 l2 9 l-9 -4 l-9 4 l2 -9 l-6 -7 l9 -1 Z\" fill=\"var(--hueco)\"/><path d=\"M120 181 l4 8 l9 1 l-6 7 l2 9 l-9 -4 l-9 4 l2 -9 l-6 -7 l9 -1 Z\" fill=\"var(--hueco)\"/>"
+ },
+ "frambuesa": {
+  "para": "frambuesa mora zarzamora frutos del bosque mermelada",
+  "svg": "<circle cx=\"78\" cy=\"98\" r=\"22\"/><circle cx=\"120\" cy=\"92\" r=\"22\"/><circle cx=\"162\" cy=\"98\" r=\"22\"/><circle cx=\"64\" cy=\"132\" r=\"22\"/><circle cx=\"100\" cy=\"130\" r=\"22\"/><circle cx=\"140\" cy=\"130\" r=\"22\"/><circle cx=\"176\" cy=\"132\" r=\"22\"/><circle cx=\"80\" cy=\"166\" r=\"22\"/><circle cx=\"120\" cy=\"168\" r=\"22\"/><circle cx=\"160\" cy=\"166\" r=\"22\"/><circle cx=\"100\" cy=\"200\" r=\"22\"/><circle cx=\"140\" cy=\"200\" r=\"22\"/><circle cx=\"120\" cy=\"216\" r=\"22\"/><path d=\"M68 95 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M110 89 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M152 95 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M54 129 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M90 127 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M130 127 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M166 129 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M70 163 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M110 165 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M150 163 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M90 197 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M130 197 q3 -8 10 -9\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 76 L72 78 L92 56 L70 34 L108 44 L120 12 L132 44 L170 34 L148 56 L168 78 Z\"/>"
+ },
+ "higo": {
+  "para": "higo breva ciruela frutería mermelada",
+  "svg": "<path d=\"M112 14 L132 14 L134 52 Q148 74 178 104 Q222 156 184 202 Q160 228 120 228 Q80 228 56 202 Q18 156 62 104 Q94 74 108 52 Z\"/><path d=\"M96 96 Q58 136 68 184\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 88 Q112 146 120 210\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M146 96 Q182 136 172 184\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "calabaza": {
+  "para": "calabaza huerta otoño crema verdulería",
+  "svg": "<path d=\"M120 74 Q92 52 62 72 Q14 90 18 146 Q24 210 78 216 Q100 226 120 216 Q140 226 162 216 Q216 210 222 146 Q226 90 178 72 Q148 52 120 74 Z M108 66 Q112 34 92 20 L120 10 Q136 34 134 66 Z\"/><path d=\"M84 78 Q54 142 88 206\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M156 78 Q186 142 152 206\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 84 L120 206\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "cebolla": {
+  "para": "cebolla ajo huerta verdulería guiso",
+  "svg": "<path d=\"M112 10 Q124 40 118 66 Q126 40 140 14 Q144 52 136 74 Q212 100 212 154 Q208 206 132 214 L138 232 L120 220 L102 232 L108 214 Q32 206 28 154 Q28 100 104 74 Q92 44 112 10 Z\"/><path d=\"M112 84 Q62 112 64 156 Q68 190 104 202\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M128 84 Q178 112 176 156 Q172 190 136 202\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 92 Q108 146 120 202\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "berenjena": {
+  "para": "berenjena huerta verdulería",
+  "svg": "<path d=\"M150 66 Q206 84 212 146 Q208 214 140 226 Q62 232 30 184 Q14 150 44 138 Q92 132 112 96 Q124 68 150 66 Z\"/><path d=\"M112 86 Q118 46 158 44 L176 10 L196 22 L184 52 Q212 68 208 104 Q186 84 170 92 Q160 74 144 82 Q126 72 112 86 Z\"/><path d=\"M190 140 Q184 182 144 198\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "aguacate": {
+  "para": "aguacate guacamole mexicano brunch ensalada",
+  "svg": "<path d=\"M120 12 Q158 14 166 66 Q170 92 190 120 Q216 172 180 208 Q156 230 120 230 Q84 230 60 208 Q24 172 50 120 Q70 92 74 66 Q82 14 120 12 Z\"/><path d=\"M120 36 Q142 38 146 74 Q150 100 170 130 Q190 168 164 194 Q146 210 120 210 Q94 210 76 194 Q50 168 70 130 Q90 100 94 74 Q98 38 120 36 Z\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"156\" r=\"36\"/><path d=\"M100 146 Q104 134 116 132\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "pina": {
+  "para": "piña tropical zumo cóctel frutería",
+  "svg": "<path d=\"M120 88 Q184 90 184 158 Q182 230 120 232 Q58 230 56 158 Q56 90 120 88 Z M120 82 L84 78 L98 60 L60 44 L98 40 L84 10 L114 28 L120 2 L126 28 L156 10 L142 40 L180 44 L142 60 L156 78 Z\"/><path d=\"M72 116 L170 206 M104 96 L182 168 M58 148 L136 224 M168 116 L70 206 M136 96 L58 168 M182 148 L104 224\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "galleta": {
+  "para": "galletas repostería obrador merienda",
+  "svg": "<path d=\"M120 18 Q150 14 168 34 Q160 58 184 66 Q196 84 220 88 Q236 150 190 196 Q144 236 88 220 Q30 200 20 140 Q14 70 70 34 Q94 18 120 18 Z\"/><circle cx=\"84\" cy=\"86\" r=\"13\" fill=\"var(--hueco)\"/><circle cx=\"138\" cy=\"112\" r=\"14\" fill=\"var(--hueco)\"/><circle cx=\"76\" cy=\"146\" r=\"14\" fill=\"var(--hueco)\"/><circle cx=\"126\" cy=\"176\" r=\"13\" fill=\"var(--hueco)\"/><circle cx=\"176\" cy=\"148\" r=\"12\" fill=\"var(--hueco)\"/><circle cx=\"128\" cy=\"60\" r=\"9\" fill=\"var(--hueco)\"/>"
+ },
+ "cuello": {
+  "para": "cuello cervicales nuca tortícolis fisioterapia masaje",
+  "svg": "<ellipse cx=\"120\" cy=\"62\" rx=\"44\" ry=\"54\"/><path d=\"M94 96 L94 134 Q90 158 42 170 Q12 180 10 232 L230 232 Q228 180 198 170 Q150 158 146 134 L146 96 Z\"/><circle cx=\"120\" cy=\"146\" r=\"24\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\"/><circle cx=\"120\" cy=\"146\" r=\"8.64\" fill=\"var(--hueco)\"/>"
+ },
+ "hombro": {
+  "para": "hombro clavícula manguito rotador fisioterapia masaje entrenador",
+  "svg": "<path d=\"M92 8 L148 8 L150 42 Q156 64 196 74 Q230 86 230 138 L230 232 L188 232 L184 158 L174 232 L66 232 L56 158 L52 232 L10 232 L10 138 Q10 86 44 74 Q84 64 90 42 Z\"/><circle cx=\"194\" cy=\"112\" r=\"26\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\"/><circle cx=\"194\" cy=\"112\" r=\"9.36\" fill=\"var(--hueco)\"/>"
+ },
+ "espalda": {
+  "para": "espalda lumbar columna ciática contractura fisioterapia masaje quiropráctico",
+  "svg": "<path d=\"M92 8 L148 8 L150 42 Q156 64 196 74 Q230 86 230 138 L230 232 L188 232 L184 158 L174 232 L66 232 L56 158 L52 232 L10 232 L10 138 Q10 86 44 74 Q84 64 90 42 Z\"/><path d=\"M112 56 L128 56\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M112 75 L128 75\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M112 94 L128 94\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M112 113 L128 113\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M112 132 L128 132\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M78 92 Q64 112 78 136\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M162 92 Q176 112 162 136\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"120\" cy=\"188\" r=\"24\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\"/><circle cx=\"120\" cy=\"188\" r=\"8.64\" fill=\"var(--hueco)\"/>"
+ },
+ "rodilla": {
+  "para": "rodilla menisco ligamento pierna fisioterapia deporte",
+  "svg": "<path d=\"M8 40 L146 34 Q208 34 210 92 Q210 120 198 152 L188 232 L120 232 L128 146 Q126 128 104 126 L8 134 Z\"/><circle cx=\"160\" cy=\"86\" r=\"28\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\"/><circle cx=\"160\" cy=\"86\" r=\"10.08\" fill=\"var(--hueco)\"/>"
+ },
+ "pie": {
+  "para": "pie tobillo talón esguince podología pedicura",
+  "svg": "<path d=\"M66 8 L136 8 Q130 70 146 104 Q170 136 212 148 Q236 158 232 186 Q230 206 206 206 L60 206 Q26 204 34 164 Q58 116 66 8 Z\"/><circle cx=\"94\" cy=\"140\" r=\"24\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\"/><circle cx=\"94\" cy=\"140\" r=\"8.64\" fill=\"var(--hueco)\"/><path d=\"M198 168 L196 184 M178 162 L176 178\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "mano": {
+  "para": "mano muñeca dedos manicura fisioterapia",
+  "svg": "<path d=\"M82 132 L72 56\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M112 124 L112 30\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M142 126 L152 40\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M170 138 L188 72\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"23\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M80 186 L32 138\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"25\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M69 122 L182 128 L180 192 Q172 232 126 232 Q84 232 70 190 Z\"/><path d=\"M96 168 Q128 150 158 168\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "codo": {
+  "para": "codo brazo tenista epicondilitis fisioterapia",
+  "svg": "<path d=\"M52 34 L88 182 L196 92\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"52\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"204\" cy=\"72\" r=\"28\"/><circle cx=\"86\" cy=\"182\" r=\"17\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\"/><circle cx=\"86\" cy=\"182\" r=\"6.12\" fill=\"var(--hueco)\"/>"
+ },
+ "cadera": {
+  "para": "cadera pelvis suelo pélvico glúteo ingle embarazo fisioterapia",
+  "svg": "<path d=\"M64 8 L176 8 Q172 58 198 104 Q214 142 208 232 L130 232 L120 166 L110 232 L32 232 Q26 142 42 104 Q68 58 64 8 Z\"/><circle cx=\"120\" cy=\"110\" r=\"26\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\"/><circle cx=\"120\" cy=\"110\" r=\"9.36\" fill=\"var(--hueco)\"/>"
+ },
+ "mandibula": {
+  "para": "mandíbula atm bruxismo cabeza migraña cefalea",
+  "svg": "<path d=\"M70 232 L72 186 Q30 160 34 102 Q40 22 116 18 Q184 18 192 84 L212 124 Q214 134 200 136 L198 166 Q196 184 170 182 L150 180 L154 232 Z\"/><circle cx=\"136\" cy=\"140\" r=\"22\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\"/><circle cx=\"136\" cy=\"140\" r=\"7.92\" fill=\"var(--hueco)\"/>"
+ },
+ "cabeza": {
+  "para": "cabeza mente psicología terapia memoria persona retrato",
+  "svg": "<path d=\"M70 232 L72 186 Q30 160 34 102 Q40 22 116 18 Q184 18 192 84 L212 124 Q214 134 200 136 L198 166 Q196 184 170 182 L150 180 L154 232 Z\"/><path d=\"M84 122 Q64 96 88 78 Q92 50 122 56 Q152 48 158 78 Q172 104 142 116 Q118 128 118 104 Q120 88 134 90\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "cuerpo": {
+  "para": "cuerpo entero persona postura ejercicio pilates yoga readaptación",
+  "svg": "<circle cx=\"120\" cy=\"32\" r=\"25\"/><path d=\"M84 66 L156 66 Q178 66 180 90 L188 152 L166 154 L154 104 L154 232 L125 232 L122 160 L118 160 L115 232 L86 232 L86 104 L74 154 L52 152 L60 90 Q62 66 84 66 Z\"/>"
+ },
+ "masaje": {
+  "para": "masaje camilla terapia manual osteopatía relajación spa",
+  "svg": "<circle cx=\"34\" cy=\"142\" r=\"22\"/><path d=\"M66 124 Q150 112 226 132 Q236 144 226 160 L66 160 Q54 142 66 124 Z M8 172 L232 172 L232 188 L8 188 Z M36 188 L54 188 L54 232 L36 232 Z M186 188 L204 188 L204 232 L186 232 Z\"/><path d=\"M84 20 L104 74 L122 104\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"19\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M168 20 L152 74 L144 104\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"19\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "ojo": {
+  "para": "ojo vista óptica gafas lentillas oftalmología pestañas",
+  "svg": "<path d=\"M8 120 Q62 42 120 42 Q178 42 232 120 Q178 198 120 198 Q62 198 8 120 Z\"/><circle cx=\"120\" cy=\"120\" r=\"54\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"120\" r=\"34\"/><circle cx=\"132\" cy=\"106\" r=\"10\" fill=\"var(--hueco)\"/>"
+ },
+ "oreja": {
+  "para": "oreja oído audífono pendientes piercing",
+  "svg": "<path d=\"M124 10 Q206 12 208 92 Q208 136 176 162 Q158 180 152 204 Q140 234 106 230 Q74 224 74 190 L74 176 Q34 150 34 96 Q36 12 124 10 Z\"/><path d=\"M78 108 Q72 50 124 48 Q172 50 170 96 Q168 122 144 138 Q124 150 120 174\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"11\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M104 122 Q92 88 122 84 Q140 86 138 104\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "labios": {
+  "para": "labios boca sonrisa estética relleno",
+  "svg": "<path d=\"M8 112 Q62 58 92 62 Q110 64 120 76 Q130 64 148 62 Q178 58 232 112 Q184 182 120 182 Q56 182 8 112 Z\"/><path d=\"M30 114 Q78 104 120 116 Q162 104 210 114\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "croquetas": {
+  "para": "croquetas tapas raciones frito bar",
+  "svg": "<rect x=\"28\" y=\"122\" width=\"112\" height=\"66\" rx=\"33\" transform=\"rotate(-14 84.0 155.0)\"/><rect x=\"116\" y=\"128\" width=\"104\" height=\"62\" rx=\"31\" transform=\"rotate(16 168.0 159.0)\"/><rect x=\"72\" y=\"54\" width=\"110\" height=\"64\" rx=\"32\" transform=\"rotate(-6 127.0 86.0)\"/><path d=\"M52 146 Q64 134 80 134\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M140 146 Q158 144 172 152\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M96 78 Q110 68 128 70\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M14 206 L226 206 Q218 226 196 226 L44 226 Q22 226 14 206 Z\"/>"
+ },
+ "tortilla": {
+  "para": "tortilla de patatas pincho tapas bar desayuno huevo",
+  "svg": "<path d=\"M12 118 Q12 72 120 60 Q228 72 228 118 L228 152 Q228 198 120 206 Q12 198 12 152 Z\"/><path d=\"M12 120 Q30 162 120 166 Q210 162 228 120\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 114 L120 206\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 114 L224 134\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M52 98 Q66 88 84 86 M150 86 Q168 88 182 96\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "aceitunas": {
+  "para": "aceitunas olivas encurtidos vermut aperitivo tapas aceite",
+  "svg": "<path d=\"M76 110 Q124 96 138 140 Q146 190 104 208 Q58 216 40 172 Q32 126 76 110 Z M176 84 Q222 92 220 136 Q212 180 172 176 Q136 166 142 124 Q150 86 176 84 Z\"/><path d=\"M82 112 Q100 58 158 28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M178 86 Q172 50 158 28\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M150 32 Q120 -2 70 22 Q100 58 150 32 Z M162 28 Q196 2 230 34 Q196 58 162 28 Z\"/><circle cx=\"86\" cy=\"166\" r=\"13\" fill=\"var(--hueco)\"/><circle cx=\"182\" cy=\"134\" r=\"12\" fill=\"var(--hueco)\"/>"
+ },
+ "patatas": {
+  "para": "patatas bravas fritas papas tapas guarnición",
+  "svg": "<rect x=\"50\" y=\"20\" width=\"24\" height=\"120\" rx=\"4\" transform=\"rotate(-12 62.0 80.0)\"/><rect x=\"82\" y=\"10\" width=\"24\" height=\"120\" rx=\"4\" transform=\"rotate(-4 94.0 70.0)\"/><rect x=\"112\" y=\"16\" width=\"24\" height=\"120\" rx=\"4\" transform=\"rotate(3 124.0 76.0)\"/><rect x=\"142\" y=\"12\" width=\"24\" height=\"120\" rx=\"4\" transform=\"rotate(9 154.0 72.0)\"/><rect x=\"168\" y=\"28\" width=\"24\" height=\"120\" rx=\"4\" transform=\"rotate(16 180.0 88.0)\"/><path d=\"M34 106 Q120 142 206 106 L186 226 Q184 234 176 234 L64 234 Q56 234 54 226 Z\"/><path d=\"M34 106 Q120 142 206 106\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "calamares": {
+  "para": "calamares aros bocadillo tapas marisco frito",
+  "svg": "<circle cx=\"66\" cy=\"84\" r=\"46\"/><circle cx=\"66\" cy=\"84\" r=\"20\" fill=\"var(--hueco)\"/><path d=\"M32 74 Q40 54 58 49\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"172\" cy=\"76\" r=\"46\"/><circle cx=\"172\" cy=\"76\" r=\"20\" fill=\"var(--hueco)\"/><path d=\"M138 66 Q146 46 164 41\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"120\" cy=\"168\" r=\"46\"/><circle cx=\"120\" cy=\"168\" r=\"20\" fill=\"var(--hueco)\"/><path d=\"M86 158 Q94 138 112 133\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M196 150 Q236 160 226 206 Q196 212 178 188 Z\"/>"
+ },
+ "pincho": {
+  "para": "pincho brocheta espeto montadito banderilla barbacoa",
+  "svg": "<path d=\"M20 220 L220 20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"50\" y=\"140\" width=\"52\" height=\"52\" rx=\"14\" transform=\"rotate(-45 76.0 166.0)\"/><rect x=\"88\" y=\"102\" width=\"52\" height=\"52\" rx=\"26\" transform=\"rotate(-45 114.0 128.0)\"/><rect x=\"126\" y=\"64\" width=\"52\" height=\"52\" rx=\"14\" transform=\"rotate(-45 152.0 90.0)\"/><path d=\"M62 152 L88 180 M138 76 L166 104\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "cazuela": {
+  "para": "cazuela guiso estofado puchero cuchara menú del día",
+  "svg": "<path d=\"M30 112 L210 112 L202 190 Q198 220 168 220 L72 220 Q42 220 38 190 Z M4 124 L32 124 L34 148 L16 148 Q4 146 4 124 Z M236 124 L208 124 L206 148 L224 148 Q236 146 236 124 Z M22 92 L218 92 L218 104 L22 104 Z\"/><path d=\"M84 72 Q70 54 84 40 Q96 26 84 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 72 Q106 54 120 40 Q132 26 120 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M156 72 Q142 54 156 40 Q168 26 156 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "paella": {
+  "para": "paella arroz marisco domingo encargo",
+  "svg": "<circle cx=\"120\" cy=\"120\" r=\"84\"/><rect x=\"4\" y=\"102\" width=\"40\" height=\"36\" rx=\"12\"/><rect x=\"196\" y=\"102\" width=\"40\" height=\"36\" rx=\"12\"/><circle cx=\"24\" cy=\"120\" r=\"7\" fill=\"var(--hueco)\"/><circle cx=\"216\" cy=\"120\" r=\"7\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"120\" r=\"70\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\"/><path d=\"M84 96 Q104 72 126 92\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M118 158 Q146 172 158 146\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M82 134 Q104 126 108 148 Q90 164 82 134 Z M140 92 Q166 92 162 116 Q140 118 140 92 Z\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"122\" r=\"7\" fill=\"var(--hueco)\"/><circle cx=\"94\" cy=\"118\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"150\" cy=\"132\" r=\"5\" fill=\"var(--hueco)\"/><circle cx=\"120\" cy=\"68\" r=\"5\" fill=\"var(--hueco)\"/>"
+ },
+ "tostada": {
+  "para": "tostada pan con tomate montadito desayuno bruschetta",
+  "svg": "<path d=\"M58 32 Q120 6 182 32 Q222 50 208 92 Q202 104 198 110 L198 206 Q198 220 184 220 L56 220 Q42 220 42 206 L42 110 Q38 104 32 92 Q18 50 58 32 Z\"/><path d=\"M68 58 Q120 36 172 58 Q190 68 180 90 L174 102 L174 196 L66 196 L66 102 L60 90 Q50 68 68 58 Z\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M92 92 Q124 78 146 98 Q160 128 140 160 Q110 176 92 152 Q78 116 92 92 Z\" fill=\"var(--hueco)\"/>"
+ },
+ "ensalada": {
+  "para": "ensalada bol verde vegetariano ligero",
+  "svg": "<path d=\"M10 118 L230 118 Q226 184 172 210 L172 226 L68 226 L68 210 Q14 184 10 118 Z M34 106 Q18 60 64 54 Q74 18 116 34 Q142 10 166 40 Q212 38 206 106 Z\"/><path d=\"M64 62 Q76 82 72 104 M118 42 Q116 74 122 104 M168 50 Q158 76 166 104\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M40 146 Q56 178 88 192\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "sopa": {
+  "para": "sopa ramen crema caldo cuchara",
+  "svg": "<path d=\"M12 116 L228 116 Q224 180 168 206 L168 222 L72 222 L72 206 Q16 180 12 116 Z\"/><path d=\"M168 108 L214 26\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M72 94 Q60 78 72 64 Q82 50 72 34\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M112 94 Q100 78 112 64 Q122 50 112 34\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M40 142 Q56 172 88 184\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "pasta": {
+  "para": "pasta espaguetis italiano trattoria tenedor",
+  "svg": "<path d=\"M8 166 L232 166 Q216 214 160 218 L80 218 Q24 214 8 166 Z M40 156 Q36 96 120 92 Q204 96 200 156 Z\"/><path d=\"M66 152 Q70 116 120 114 Q168 116 174 152 M90 154 Q94 134 120 134 Q146 134 150 154\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 92 L120 44\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"12\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M98 8 L98 30 Q100 46 120 46 Q140 46 142 30 L142 8 M120 8 L120 44\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "refresco": {
+  "para": "refresco zumo vaso pajita limonada bebida batido",
+  "svg": "<path d=\"M52 72 L188 72 L172 220 Q170 232 158 232 L82 232 Q70 232 68 220 Z M40 52 L200 52 L200 66 L40 66 Z\"/><path d=\"M126 50 L140 10 L176 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"10\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M66 116 L174 116\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"88\" y=\"132\" width=\"30\" height=\"30\" rx=\"5\" transform=\"rotate(12 103.0 147.0)\" fill=\"var(--hueco)\"/><rect x=\"122\" y=\"160\" width=\"28\" height=\"28\" rx=\"5\" transform=\"rotate(-14 136.0 174.0)\" fill=\"var(--hueco)\"/>"
+ },
+ "plato": {
+  "para": "plato menú restaurante cubiertos mesa comer comida",
+  "svg": "<circle cx=\"120\" cy=\"120\" r=\"72\"/><circle cx=\"120\" cy=\"120\" r=\"48\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\"/><path d=\"M12 28 L20 28 L20 84 L25 84 L25 28 L33 28 L33 84 Q33 100 28 104 L28 214 L17 214 L17 104 Q12 100 12 84 Z M212 26 Q230 40 230 130 L222 130 L222 214 L210 214 Z\"/>"
+ },
+ "tetera": {
+  "para": "tetera té infusión tetería merienda",
+  "svg": "<path d=\"M66 84 L166 84 Q196 116 190 168 Q184 206 158 214 L74 214 Q48 206 42 168 Q38 116 66 84 Z M86 58 L146 58 Q156 60 158 74 L74 74 Q76 60 86 58 Z M106 34 L126 34 L126 52 L106 52 Z\"/><path d=\"M50 172 Q22 158 24 118 Q24 104 8 98\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"14\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M184 112 Q230 104 224 144 Q218 178 184 184\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"13\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M68 122 Q60 146 68 172\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "chocolate": {
+  "para": "chocolate bombones cacao tableta dulce",
+  "svg": "<rect x=\"46\" y=\"14\" width=\"148\" height=\"212\" rx=\"10\"/><path d=\"M46 84 L194 84 M46 154 L194 154 M120 14 L120 226\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M62 32 L62 66 M136 32 L136 66 M62 102 L62 136 M136 102 L136 136 M62 172 L62 206 M136 172 L136 206\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "albondigas": {
+  "para": "albóndigas bolas de carne guiso salsa tapas",
+  "svg": "<circle cx=\"78\" cy=\"96\" r=\"40\"/><circle cx=\"164\" cy=\"92\" r=\"42\"/><circle cx=\"120\" cy=\"52\" r=\"36\"/><path d=\"M10 132 L230 132 Q226 188 172 208 L68 208 Q14 188 10 132 Z\"/><path d=\"M54 84 Q62 70 78 68\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M140 80 Q148 64 166 62\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M100 42 Q108 30 122 28\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M10 132 L230 132\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M36 154 Q50 182 80 190\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "chorizo": {
+  "para": "chorizo embutido salchichón longaniza fuet morcilla charcutería",
+  "svg": "<path d=\"M44 58 Q74 30 104 58 Q150 120 206 144 Q228 160 210 190 Q190 214 160 204 Q82 172 40 104 Q30 78 44 58 Z\"/><path d=\"M52 54 Q34 40 38 18 M52 54 Q62 34 58 14\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"82\" cy=\"88\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"112\" cy=\"120\" r=\"9\" fill=\"var(--hueco)\"/><circle cx=\"92\" cy=\"132\" r=\"6\" fill=\"var(--hueco)\"/><circle cx=\"146\" cy=\"146\" r=\"8\" fill=\"var(--hueco)\"/><circle cx=\"136\" cy=\"172\" r=\"7\" fill=\"var(--hueco)\"/><circle cx=\"182\" cy=\"168\" r=\"9\" fill=\"var(--hueco)\"/><circle cx=\"66\" cy=\"72\" r=\"5\" fill=\"var(--hueco)\"/>"
+ },
+ "legumbres": {
+  "para": "legumbres garbanzos lentejas alubias judías potaje cuchara",
+  "svg": "<path d=\"M12 128 L228 128 Q224 190 168 214 L72 214 Q16 190 12 128 Z\"/><circle cx=\"42\" cy=\"102\" r=\"17\"/><circle cx=\"82\" cy=\"102\" r=\"17\"/><circle cx=\"122\" cy=\"102\" r=\"17\"/><circle cx=\"162\" cy=\"102\" r=\"17\"/><circle cx=\"202\" cy=\"102\" r=\"17\"/><circle cx=\"62\" cy=\"66\" r=\"17\"/><circle cx=\"102\" cy=\"66\" r=\"17\"/><circle cx=\"142\" cy=\"66\" r=\"17\"/><circle cx=\"182\" cy=\"66\" r=\"17\"/><circle cx=\"84\" cy=\"30\" r=\"17\"/><circle cx=\"124\" cy=\"30\" r=\"17\"/><circle cx=\"162\" cy=\"32\" r=\"17\"/><path d=\"M40 150 Q54 184 86 196\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "pollo": {
+  "para": "pollo muslo asado alitas carne ave",
+  "svg": "<path d=\"M150 22 Q214 26 220 90 Q220 150 158 160 Q132 164 112 152 L70 194 L46 170 L88 128 Q74 104 84 72 Q102 24 150 22 Z\"/><circle cx=\"40\" cy=\"186\" r=\"20\"/><circle cx=\"56\" cy=\"204\" r=\"20\"/><path d=\"M112 78 Q122 50 152 46\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M88 176 L64 152\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "tuberia": {
+  "para": "tubería fontanería cañería desagüe fuga agua",
+  "svg": "<path d=\"M16 40 L120 40 Q192 40 192 112 L192 150 L140 150 L140 116 Q140 92 116 92 L16 92 Z\"/><rect x=\"124\" y=\"146\" width=\"84\" height=\"26\" rx=\"6\"/><rect x=\"8\" y=\"28\" width=\"26\" height=\"76\" rx=\"6\"/><path d=\"M166 184 Q190 212 166 228 Q142 212 166 184 Z\"/><path d=\"M52 58 L112 58 Q146 58 164 80\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "radiador": {
+  "para": "radiador calefacción caldera calor invierno",
+  "svg": "<rect x=\"22\" y=\"70\" width=\"32\" height=\"132\" rx=\"14\"/><rect x=\"62\" y=\"70\" width=\"32\" height=\"132\" rx=\"14\"/><rect x=\"102\" y=\"70\" width=\"32\" height=\"132\" rx=\"14\"/><rect x=\"142\" y=\"70\" width=\"32\" height=\"132\" rx=\"14\"/><rect x=\"182\" y=\"70\" width=\"32\" height=\"132\" rx=\"14\"/><rect x=\"14\" y=\"98\" width=\"212\" height=\"16\"/><rect x=\"14\" y=\"160\" width=\"212\" height=\"16\"/><rect x=\"34\" y=\"198\" width=\"14\" height=\"24\"/><rect x=\"190\" y=\"198\" width=\"14\" height=\"24\"/><path d=\"M76 54 Q64 42 76 30 Q88 18 76 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M120 54 Q108 42 120 30 Q132 18 120 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M164 54 Q152 42 164 30 Q176 18 164 8\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"9\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "brownie": {
+  "para": "cafetería repostería postre bizcocho chocolate",
+  "svg": "<path d=\"M30 96 L96 58 L214 84 L214 168 L146 210 L30 176 Z\"/><path d=\"M34 100 L146 128 L210 90 M146 130 L146 204\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M50 150 L70 156 M92 172 L112 176 M60 122 L74 126 M164 160 L180 150 M172 132 L186 124 M118 150 L130 154\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M92 82 l16 -8 l14 8 l-16 8 Z M138 84 l14 -7 l14 7 l-14 7 Z M116 104 l12 -6 l12 6 l-12 6 Z\" fill=\"var(--hueco)\"/>"
+ },
+ "porcion_de_tarta": {
+  "para": "cafetería repostería pastelería postre pastel bizcocho red velvet zanahoria",
+  "svg": "<path d=\"M20 104 Q24 84 44 78 L176 40 Q220 58 222 104 L222 186 L20 186 Z\"/><path d=\"M22 112 L220 112 M22 148 L220 148\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M176 42 Q150 66 176 82 Q200 92 220 88\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"92\" cy=\"44\" r=\"16\"/><path d=\"M96 30 Q102 14 118 12\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M8 196 L232 196 Q226 214 206 214 L34 214 Q14 214 8 196 Z\"/>"
+ },
+ "magdalena": {
+  "para": "cafetería repostería panadería muffin cupcake desayuno",
+  "svg": "<path d=\"M58 128 L182 128 L164 218 Q162 228 152 228 L88 228 Q78 228 76 218 Z\"/><path d=\"M44 120 Q20 112 28 86 Q34 68 56 66 Q60 34 98 32 Q120 14 148 30 Q180 30 186 62 Q210 66 214 88 Q218 112 196 120 Z\"/><path d=\"M88 140 L98 216 M120 140 L120 216 M152 140 L142 216\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"84\" cy=\"82\" r=\"7\" fill=\"var(--hueco)\"/><circle cx=\"122\" cy=\"62\" r=\"7\" fill=\"var(--hueco)\"/><circle cx=\"160\" cy=\"84\" r=\"7\" fill=\"var(--hueco)\"/><circle cx=\"116\" cy=\"98\" r=\"6\" fill=\"var(--hueco)\"/>"
+ },
+ "rosquilla": {
+  "para": "cafetería repostería donut dona merienda",
+  "svg": "<path fill-rule=\"evenodd\" d=\"M120 20 A100 100 0 1 1 119.9 20 Z M120 84 A36 36 0 1 0 120.1 84 Z\"/><path d=\"M44 124 Q36 60 104 46 Q176 38 194 106 Q206 150 178 158 Q160 162 150 178 Q134 200 112 184 Q98 172 80 176 Q48 178 44 124 Z\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M78 88 l14 8 M112 62 l10 12 M152 74 l-6 14 M176 116 l-14 4 M70 132 l14 -4 M100 160 l6 -12\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "zumo": {
+  "para": "cafetería zumo jugo exprimido naranjada desayuno batido natural",
+  "svg": "<path d=\"M62 62 L178 62 L164 220 Q162 232 150 232 L90 232 Q78 232 76 220 Z\"/><path d=\"M72 98 Q90 86 108 98 T144 98 T170 96\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"184\" cy=\"56\" r=\"38\"/><circle cx=\"184\" cy=\"56\" r=\"28\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M184 56 L184 32 M184 56 L205 44 M184 56 L205 68 M184 56 L184 80 M184 56 L163 68 M184 56 L163 44\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M104 58 L92 10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"10\" stroke-linecap=\"round\"/>"
+ },
+ "bocadillo": {
+  "para": "cafetería bar sándwich bocata almuerzo torta emparedado",
+  "svg": "<path d=\"M22 116 Q22 62 82 56 L170 56 Q218 62 218 116 Z\"/><path d=\"M18 128 Q34 116 50 128 T84 128 T118 128 T152 128 T186 128 T222 128 L222 146 L18 146 Z\"/><path d=\"M24 158 L216 158 L212 176 Q208 194 188 194 L52 194 Q32 194 28 176 Z\"/><path d=\"M70 78 l16 12 M112 72 l14 14 M154 76 l12 14\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "huevos_fritos": {
+  "para": "cafetería desayuno brunch huevos",
+  "svg": "<path d=\"M54 62 Q86 22 126 48 Q172 24 200 66 Q236 96 210 136 Q216 190 166 194 Q134 226 98 200 Q46 208 38 158 Q8 104 54 62 Z\"/><circle cx=\"96\" cy=\"104\" r=\"30\" fill=\"var(--hueco)\"/><circle cx=\"156\" cy=\"138\" r=\"30\" fill=\"var(--hueco)\"/><path d=\"M82 98 Q86 86 98 86 M142 132 Q146 120 158 120\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\"/>"
+ },
+ "arepa": {
+  "para": "cafetería desayuno comida latina venezolana colombiana queso rellena",
+  "svg": "<path d=\"M24 108 Q24 60 120 60 Q216 60 216 108 Q216 118 206 122 L34 122 Q24 118 24 108 Z\"/><path d=\"M22 134 Q38 124 54 134 T88 134 T122 134 T156 134 T190 134 T220 134 L216 150 L24 150 Z\"/><path d=\"M34 160 L206 160 Q216 166 214 176 Q206 206 120 206 Q34 206 26 176 Q24 166 34 160 Z\"/><path d=\"M70 84 h22 M112 78 h26 M160 88 h18 M96 100 h18 M138 104 h16\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "maletin": {
+  "para": "oficina trabajo asesoría abogado gestoría",
+  "svg": "<path fill-rule=\"evenodd\" d=\"M84 60 L84 44 Q84 28 100 28 L140 28 Q156 28 156 44 L156 60 L206 60 Q222 60 222 76 L222 196 Q222 212 206 212 L34 212 Q18 212 18 196 L18 76 Q18 60 34 60 Z M100 60 L140 60 L140 44 L100 44 Z\"/><path d=\"M18 122 Q120 158 222 122\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><rect x=\"106\" y=\"126\" width=\"28\" height=\"26\" rx=\"5\" fill=\"var(--hueco)\"/>"
+ },
+ "monstera": {
+  "para": "plantas vivero floristería jardín interior costilla de adán hoja",
+  "svg": "<path d=\"M120 178 Q118 130 84 112 M120 178 Q124 120 160 96 M120 178 Q120 150 122 128\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\"/><g transform=\"translate(86 116) rotate(-38) scale(0.74)\"><path d=\"M0 0 C-14 -8 -46 -14 -46 -50 C-46 -84 -18 -100 0 -112 C18 -100 46 -84 46 -50 C46 -14 14 -8 0 0 Z\"/><path d=\"M0 -4 L0 -100 M-44 -34 L-16 -30 M-46 -56 L-18 -54 M-36 -78 L-16 -76 M44 -34 L16 -30 M46 -56 L18 -54 M36 -78 L16 -76\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\"/></g><g transform=\"translate(158 100) rotate(34) scale(0.8)\"><path d=\"M0 0 C-14 -8 -46 -14 -46 -50 C-46 -84 -18 -100 0 -112 C18 -100 46 -84 46 -50 C46 -14 14 -8 0 0 Z\"/><path d=\"M0 -4 L0 -100 M-44 -34 L-16 -30 M-46 -56 L-18 -54 M-36 -78 L-16 -76 M44 -34 L16 -30 M46 -56 L18 -54 M36 -78 L16 -76\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"7\" stroke-linecap=\"round\"/></g><path d=\"M76 176 L164 176 L154 226 Q152 232 146 232 L94 232 Q88 232 86 226 Z\"/><path d=\"M80 192 L160 192\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "sansevieria": {
+  "para": "plantas vivero floristería jardín interior lengua de suegra",
+  "svg": "<g transform=\"translate(92 180) rotate(-14)\"><path d=\"M-15 0 Q-19 -56 0 -112 Q19 -56 15 0 Z\"/><path d=\"M-11 -22 q11 -8 22 0 M-12 -47 q12 -8 24 0 M-9 -72 q9 -7 18 0\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(150 180) rotate(16)\"><path d=\"M-15 0 Q-19 -61 0 -122 Q19 -61 15 0 Z\"/><path d=\"M-11 -24 q11 -8 22 0 M-12 -51 q12 -8 24 0 M-9 -78 q9 -7 18 0\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(108 180) rotate(-4)\"><path d=\"M-16 0 Q-20 -75 0 -150 Q20 -75 16 0 Z\"/><path d=\"M-12 -30 q12 -8 24 0 M-13 -63 q13 -8 26 0 M-10 -96 q10 -7 20 0\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(136 180) rotate(6)\"><path d=\"M-16 0 Q-20 -83 0 -166 Q20 -83 16 0 Z\"/><path d=\"M-12 -33 q12 -8 24 0 M-13 -70 q13 -8 26 0 M-10 -106 q10 -7 20 0\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><path d=\"M76 176 L164 176 L154 226 Q152 232 146 232 L94 232 Q88 232 86 226 Z\"/><path d=\"M80 192 L160 192\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "potos": {
+  "para": "plantas vivero floristería jardín interior colgante hiedra enredadera",
+  "svg": "<path d=\"M66 8 L88 70 M174 8 L152 70\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M70 66 L170 66 L158 116 Q156 124 148 124 L92 124 Q84 124 82 116 Z\"/><path d=\"M76 82 L164 82\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M80 66 Q36 70 42 130 T36 214 M160 66 Q206 72 196 140 T202 186 M112 66 Q104 44 118 34\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"6\" stroke-linecap=\"round\"/><g transform=\"translate(52 84) rotate(40) scale(0.8)\"><path d=\"M0 0 C-6 -8 -30 -10 -28 -34 C-27 -50 -8 -52 0 -40 C8 -52 27 -50 28 -34 C30 -10 6 -8 0 0 Z\" transform=\"rotate(180) translate(0 44)\"/><path d=\"M0 -40 L0 -8\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(38 122) rotate(-30) scale(0.85)\"><path d=\"M0 0 C-6 -8 -30 -10 -28 -34 C-27 -50 -8 -52 0 -40 C8 -52 27 -50 28 -34 C30 -10 6 -8 0 0 Z\" transform=\"rotate(180) translate(0 44)\"/><path d=\"M0 -40 L0 -8\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(50 160) rotate(30) scale(0.85)\"><path d=\"M0 0 C-6 -8 -30 -10 -28 -34 C-27 -50 -8 -52 0 -40 C8 -52 27 -50 28 -34 C30 -10 6 -8 0 0 Z\" transform=\"rotate(180) translate(0 44)\"/><path d=\"M0 -40 L0 -8\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(34 204) rotate(-14) scale(0.9)\"><path d=\"M0 0 C-6 -8 -30 -10 -28 -34 C-27 -50 -8 -52 0 -40 C8 -52 27 -50 28 -34 C30 -10 6 -8 0 0 Z\" transform=\"rotate(180) translate(0 44)\"/><path d=\"M0 -40 L0 -8\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(190 92) rotate(-36) scale(0.8)\"><path d=\"M0 0 C-6 -8 -30 -10 -28 -34 C-27 -50 -8 -52 0 -40 C8 -52 27 -50 28 -34 C30 -10 6 -8 0 0 Z\" transform=\"rotate(180) translate(0 44)\"/><path d=\"M0 -40 L0 -8\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(200 136) rotate(28) scale(0.85)\"><path d=\"M0 0 C-6 -8 -30 -10 -28 -34 C-27 -50 -8 -52 0 -40 C8 -52 27 -50 28 -34 C30 -10 6 -8 0 0 Z\" transform=\"rotate(180) translate(0 44)\"/><path d=\"M0 -40 L0 -8\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(200 178) rotate(-10) scale(0.9)\"><path d=\"M0 0 C-6 -8 -30 -10 -28 -34 C-27 -50 -8 -52 0 -40 C8 -52 27 -50 28 -34 C30 -10 6 -8 0 0 Z\" transform=\"rotate(180) translate(0 44)\"/><path d=\"M0 -40 L0 -8\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(118 30) rotate(180) scale(0.85)\"><path d=\"M0 0 C-6 -8 -30 -10 -28 -34 C-27 -50 -8 -52 0 -40 C8 -52 27 -50 28 -34 C30 -10 6 -8 0 0 Z\" transform=\"rotate(180) translate(0 44)\"/><path d=\"M0 -40 L0 -8\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(142 58) rotate(150) scale(0.7)\"><path d=\"M0 0 C-6 -8 -30 -10 -28 -34 C-27 -50 -8 -52 0 -40 C8 -52 27 -50 28 -34 C30 -10 6 -8 0 0 Z\" transform=\"rotate(180) translate(0 44)\"/><path d=\"M0 -40 L0 -8\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g><g transform=\"translate(96 58) rotate(210) scale(0.7)\"><path d=\"M0 0 C-6 -8 -30 -10 -28 -34 C-27 -50 -8 -52 0 -40 C8 -52 27 -50 28 -34 C30 -10 6 -8 0 0 Z\" transform=\"rotate(180) translate(0 44)\"/><path d=\"M0 -40 L0 -8\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g>"
+ },
+ "suculenta": {
+  "para": "plantas vivero floristería jardín crasa echeveria",
+  "svg": "<path transform=\"translate(120 104) rotate(0)\" d=\"M0 6 C-30 -16 -28 -60 0 -92 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(45)\" d=\"M0 6 C-30 -16 -28 -60 0 -92 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(90)\" d=\"M0 6 C-30 -16 -28 -60 0 -92 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(135)\" d=\"M0 6 C-30 -16 -28 -60 0 -92 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(180)\" d=\"M0 6 C-30 -16 -28 -60 0 -92 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(225)\" d=\"M0 6 C-30 -16 -28 -60 0 -92 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(270)\" d=\"M0 6 C-30 -16 -28 -60 0 -92 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(315)\" d=\"M0 6 C-30 -16 -28 -60 0 -92 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(22)\" d=\"M0 6 C-30 -16 -28 -60 0 -70 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(82)\" d=\"M0 6 C-30 -16 -28 -60 0 -70 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(142)\" d=\"M0 6 C-30 -16 -28 -60 0 -70 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(202)\" d=\"M0 6 C-30 -16 -28 -60 0 -70 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(262)\" d=\"M0 6 C-30 -16 -28 -60 0 -70 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(322)\" d=\"M0 6 C-30 -16 -28 -60 0 -70 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(0)\" d=\"M0 6 C-30 -16 -28 -60 0 -46 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(72)\" d=\"M0 6 C-30 -16 -28 -60 0 -46 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(144)\" d=\"M0 6 C-30 -16 -28 -60 0 -46 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(216)\" d=\"M0 6 C-30 -16 -28 -60 0 -46 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path transform=\"translate(120 104) rotate(288)\" d=\"M0 6 C-30 -16 -28 -60 0 -46 C28 -60 30 -16 0 6 Z\" stroke=\"var(--hueco)\" stroke-width=\"5\"/><path d=\"M76 176 L164 176 L154 226 Q152 232 146 232 L94 232 Q88 232 86 226 Z\"/><path d=\"M80 192 L160 192\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ },
+ "orquidea": {
+  "para": "plantas vivero floristería flor flores regalo",
+  "svg": "<path d=\"M116 178 Q112 90 166 40\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"8\" stroke-linecap=\"round\"/><g transform=\"translate(166 46) scale(1)\"><ellipse cx=\"0\" cy=\"-22\" rx=\"13\" ry=\"20\"/><ellipse cx=\"0\" cy=\"-22\" rx=\"13\" ry=\"20\" transform=\"rotate(125)\"/><ellipse cx=\"0\" cy=\"-22\" rx=\"13\" ry=\"20\" transform=\"rotate(235)\"/><ellipse cx=\"-24\" cy=\"-4\" rx=\"22\" ry=\"17\"/><ellipse cx=\"24\" cy=\"-4\" rx=\"22\" ry=\"17\"/><circle cx=\"0\" cy=\"2\" r=\"8\" fill=\"var(--hueco)\"/></g><g transform=\"translate(128 86) scale(0.95)\"><ellipse cx=\"0\" cy=\"-22\" rx=\"13\" ry=\"20\"/><ellipse cx=\"0\" cy=\"-22\" rx=\"13\" ry=\"20\" transform=\"rotate(125)\"/><ellipse cx=\"0\" cy=\"-22\" rx=\"13\" ry=\"20\" transform=\"rotate(235)\"/><ellipse cx=\"-24\" cy=\"-4\" rx=\"22\" ry=\"17\"/><ellipse cx=\"24\" cy=\"-4\" rx=\"22\" ry=\"17\"/><circle cx=\"0\" cy=\"2\" r=\"8\" fill=\"var(--hueco)\"/></g><g transform=\"translate(178 104) scale(0.8)\"><ellipse cx=\"0\" cy=\"-22\" rx=\"13\" ry=\"20\"/><ellipse cx=\"0\" cy=\"-22\" rx=\"13\" ry=\"20\" transform=\"rotate(125)\"/><ellipse cx=\"0\" cy=\"-22\" rx=\"13\" ry=\"20\" transform=\"rotate(235)\"/><ellipse cx=\"-24\" cy=\"-4\" rx=\"22\" ry=\"17\"/><ellipse cx=\"24\" cy=\"-4\" rx=\"22\" ry=\"17\"/><circle cx=\"0\" cy=\"2\" r=\"8\" fill=\"var(--hueco)\"/></g><path d=\"M116 180 Q56 178 30 140 Q80 136 116 176 Z M120 180 Q178 184 212 152 Q160 142 120 176 Z\"/><path d=\"M76 176 L164 176 L154 226 Q152 232 146 232 L94 232 Q88 232 86 226 Z\"/><path d=\"M80 192 L160 192\" fill=\"none\" stroke=\"var(--hueco)\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>"
+ }
+}

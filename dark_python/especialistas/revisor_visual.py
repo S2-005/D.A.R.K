@@ -6,10 +6,12 @@ visión gratuito que la critique contra su dirección visual y sus criterios de
 aceptación. Sin Electron o sin un modelo de visión configurado, se degrada a
 no revisar nada: nunca es la revisión la que impide entregar una web.
 """
+import contextlib
 import json
 import os
 import subprocess
 import tempfile
+import time
 from dataclasses import dataclass, field
 from typing import Any, List, Optional, Tuple
 
@@ -49,6 +51,44 @@ def electron_disponible() -> bool:
     return os.path.isfile(ELECTRON_BIN)
 
 
+def abrir_electron(orden: List[str], **opciones: Any) -> subprocess.Popen:
+    """Windows manda los programas sin ventana a los núcleos de ahorro; si algo los tiene llenos (un modelo
+    local, por ejemplo), Electron no llega a arrancar nunca. Por eso se le dan los que estén libres."""
+    libres: List[int] = []
+    with contextlib.suppress(Exception):
+        import psutil
+        uso = psutil.cpu_percent(0.2, percpu=True)
+        libres = [n for n, ocupado in enumerate(uso) if ocupado < 90]
+        libres = libres if 2 <= len(libres) < len(uso) else []
+    proceso = subprocess.Popen(orden, **opciones)
+    if libres:
+        with contextlib.suppress(Exception):                    # en macOS no se puede elegir, y puede haber acabado ya
+            psutil.Process(proceso.pid).cpu_affinity(libres)
+    return proceso
+
+
+def ejecutar_electron(orden: List[str], segundos: float) -> str:
+    """Lo que escribió por la salida de errores; si no acaba a tiempo, lo cierra y lanza `TimeoutExpired`.
+
+    Acabar es dejar escrito el resultado (lo último de la orden): con el equipo hasta arriba, a veces no consigue cerrarse."""
+    proceso, limite = abrir_electron(orden, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True), time.monotonic() + segundos
+    try:
+        while True:
+            try:
+                return proceso.communicate(timeout=0.2)[1]
+            except subprocess.TimeoutExpired:
+                with contextlib.suppress(OSError, ValueError), open(orden[-1], encoding="utf-8") as archivo:
+                    json.load(archivo)
+                    return ""
+                if time.monotonic() > limite:
+                    raise
+    finally:
+        if proceso.poll() is None:
+            proceso.kill()
+            with contextlib.suppress(subprocess.TimeoutExpired):   # sin quedarse esperando a uno que no termina de morir
+                proceso.communicate(timeout=5)
+
+
 def capturar_pantallas(url: str, carpeta_salida: str,
                        anchos: Tuple[Tuple[int, int], ...] = ANCHOS_POR_DEFECTO,
                        espera_ms: int = ESPERA_RENDER_MS,
@@ -70,15 +110,15 @@ def capturar_pantallas(url: str, carpeta_salida: str,
             json.dump({"capturas": especificaciones, "espera_ms": espera_ms,
                        "app": app}, archivo)
         try:
-            proceso = subprocess.run(
+            errores = ejecutar_electron(
                 [ELECTRON_BIN, SCRIPT_CAPTURA, ruta_trabajo, ruta_resultado],
-                capture_output=True, text=True, timeout=TIMEOUT_CAPTURA_SEGUNDOS)
+                TIMEOUT_CAPTURA_SEGUNDOS)
         except subprocess.TimeoutExpired:
             return [], "la ventana de captura no respondió a tiempo"
         except OSError as error:
             return [], f"no pude arrancar Electron: {error}"
         if not os.path.isfile(ruta_resultado):
-            log(f"[Revisor] Electron no devolvió resultado: {proceso.stderr[-500:]}")
+            log(f"[Revisor] Electron no devolvió resultado: {errores[-500:]}")
             return [], "la ventana de captura no devolvió nada"
         with open(ruta_resultado, encoding="utf-8") as archivo:
             datos = json.load(archivo)

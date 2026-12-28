@@ -1,0 +1,64 @@
+/* El color del agua lo calcula el guion con la misma ley que apaga a los animales. */
+@font-face { font-family: Titulo; font-weight: 700; font-display: swap; src: url(../fuentes/bricolage-grotesque-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Bricolage; font-weight: 400; font-display: swap; src: url(../fuentes/bricolage-grotesque-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Bricolage; font-weight: 700; font-display: swap; src: url(../fuentes/bricolage-grotesque-latin-700-normal.woff2) format("woff2"); }
+
+@property --lx { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --ly { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --radio { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
+:root { --metro: calc(var(--alto) * 1svh / var(--fondo)); --margen: clamp(1.2rem, 6vw, 7rem); --espuma: #f2fdff; --agua: #08708a; --hondo: color-mix(in srgb, var(--agua) 30%, #000); }
+
+header h1, .curso h2, footer h2, .ordenador strong { font-family: Titulo, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+body { font: 400 1.12rem/1.5 Bricolage, sans-serif; color: var(--espuma); background: var(--hondo); }
+a, button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--espuma); outline-offset: 4px; }
+
+.agua { position: relative; height: calc(var(--metro) * var(--fondo) + 60svh); overflow: hidden; }
+.capa { position: absolute; inset: 0; }
+.capa svg { position: absolute; left: var(--x); top: calc(60svh + var(--metro) * var(--m)); width: var(--w); translate: -50% -50%; overflow: visible; }
+/* La linterna es la misma escena con sus colores reales, recortada en un círculo. */
+.luz { clip-path: circle(var(--radio) at var(--lx) var(--ly)); }
+.luz.sola { transition: --lx .6s, --ly .6s, --radio .4s; }
+.luz::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle max(var(--radio), 1px) at var(--lx) var(--ly), rgb(255 250 220 / .1), rgb(255 250 220 / 0)); }
+
+header { position: relative; padding: 9svh var(--margen) 0; display: grid; gap: 1.3rem; justify-items: center; text-align: center; }
+header h1 { font-weight: 700; font-size: clamp(2.4rem, 5.6vw, 6rem); line-height: .97; letter-spacing: -.035em; max-width: 24ch; text-wrap: balance; }
+header p { max-width: 56ch; font-size: 1.25rem; }
+header .casa { font-weight: 700; }
+
+.curso { position: absolute; top: calc(60svh + var(--metro) * var(--m)); translate: 0 -50%; width: min(27rem, 100vw - 2 * var(--margen)); display: grid; gap: .7rem; justify-items: start; }
+.curso.izq { left: var(--margen); }
+.curso.der { right: var(--margen); }
+.curso h2 { font-weight: 700; font-size: clamp(2.1rem, 4.4vw, 4.2rem); line-height: .96; letter-spacing: -.03em; }
+.curso b { font-size: 1.25rem; }
+.curso a { min-height: 2.9rem; padding: .7rem 0; font-weight: 700; text-underline-offset: .3em; }
+.dato { position: absolute; top: calc(60svh + var(--metro) * var(--m)); translate: 0 -50%; width: min(19rem, 100vw - 2 * var(--margen)); font-size: 1.2rem; }
+
+/* El cabo da la medida de lo que se ha bajado; de qué cuelga lo dice ESCENA (x: 'cabo'). */
+.cabo { position: absolute; left: 50%; top: 60svh; height: calc(var(--metro) * var(--fondo) * .91); width: 3px; background: color-mix(in srgb, var(--espuma) 55%, transparent); }
+.cabo svg { position: absolute; left: 50%; top: 0; width: var(--w); translate: -50% -50%; overflow: visible; }
+.cabo span { position: absolute; left: 50%; top: calc(var(--metro) * var(--m)); translate: -50% -50%; padding: .1rem .7rem; font-weight: 700; background: var(--espuma); color: var(--hondo); border-radius: 1rem; }
+
+.ordenador { position: fixed; right: 1.2rem; top: 1.2rem; padding: .7rem 1.1rem .8rem; border-radius: 1.4rem; background: color-mix(in srgb, var(--agua) 20%, #000); display: grid; grid-template-columns: auto auto; gap: 0 1.2rem; align-items: end; font-variant-numeric: tabular-nums; line-height: 1.2; transition: opacity .3s; }
+.ordenador.fuera { opacity: 0; }
+.ordenador strong { grid-row: span 2; font-size: 2.7rem; line-height: 1; min-width: 5.2ch; text-align: right; }
+
+footer { background: var(--hondo); padding: 12svh var(--margen); display: grid; gap: 1.3rem; justify-items: center; text-align: center; }
+footer h2 { font-size: clamp(2.2rem, 6vw, 5.6rem); line-height: .97; letter-spacing: -.035em; }
+footer p { max-width: 48ch; }
+.botones { display: flex; flex-wrap: wrap; justify-content: center; gap: .8rem; }
+.botones > * { min-height: 3.2rem; padding: .85rem 1.7rem; border: 0; border-radius: 1.8rem; background: var(--espuma); color: var(--hondo); font-weight: 700; text-decoration: none; cursor: pointer; line-height: 1.3; }
+.botones > *:hover { background: transparent; color: var(--espuma); box-shadow: inset 0 0 0 2px var(--espuma); }
+
+@media (max-width: 760px) {
+  :root { --metro: calc(var(--alto) * 1.235svh / var(--fondo)); }
+  .capa svg { width: calc(var(--w) * 1.5); }
+  .curso.izq, .curso.der, .dato { left: var(--margen) !important; right: auto; top: calc(94svh + var(--metro) * var(--m)); width: min(19rem, 76vw); }
+  .cabo { left: 86vw; }
+  .cabo svg { width: min(var(--w), 25vw); }
+  .ordenador { top: auto; bottom: 1rem; right: 1rem; padding: .5rem .9rem; }
+  .ordenador strong { font-size: 2rem; }
+  footer { padding-bottom: 7rem; }
+}

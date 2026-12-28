@@ -1,0 +1,146 @@
+/* Azulejo de taberna: amarillo contra añil. La carta es un muro de letra y la mesa asoma por abajo como un horizonte. */
+@font-face { font-family: Titulo; font-weight: 400; font-display: swap; src: url(../fuentes/caprasimo-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Texto; font-weight: 400; font-display: swap; src: url(../fuentes/familjen-grotesk-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Texto; font-weight: 600; font-display: swap; src: url(../fuentes/familjen-grotesk-latin-600-normal.woff2) format("woff2"); }
+
+@property --giro { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+
+:root { --pared: #ffce3d; --anil: #17347a; --margen: clamp(1.1rem, 3.2vw, 3rem); }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+[hidden] { display: none !important; }
+body { background: var(--pared); color: var(--anil); font: 400 1.0625rem/1.5 Texto, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-underline-offset: .22em; }
+:focus-visible { outline: 3px solid var(--anil); outline-offset: 3px; }
+h1, h2, h3, .pide, .suma, .total, .barra li { font-family: Titulo, sans-serif; font-weight: 400; }
+.oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.muro { padding: var(--margen) var(--margen) 3rem; }
+.muro header { display: flex; justify-content: space-between; align-items: baseline; gap: .4rem 2rem; flex-wrap: wrap; }
+.muro h1 { font-size: clamp(1.5rem, 2.2vw, 2.1rem); line-height: 1.1; }
+.pista { font-size: clamp(1.1rem, 1.5vw, 1.35rem); max-width: 44ch; margin-top: clamp(1.4rem, 4vh, 3rem); }
+.sin { border: 0; padding: 0; margin-top: .9rem; display: flex; flex-wrap: wrap; gap: 0 1.3rem; }
+.sin legend { float: left; padding: .6rem 1.3rem .6rem 0; font-weight: 600; }
+.sin label { display: flex; align-items: center; gap: .45rem; min-height: 2.75rem; cursor: pointer; }
+.sin input { appearance: none; width: 1.3rem; height: 1.3rem; border: 3px solid var(--anil); }
+.sin input:checked { background: linear-gradient(45deg, transparent 43%, var(--pared) 43% 57%, transparent 57%), var(--anil); }
+
+/* Los platos van seguidos, como en una frase: el tamaño hace de carta y no hacen falta cajas ni rayas. */
+.carta { font-size: var(--letra); line-height: 1.16; margin-top: clamp(1.4rem, 4vh, 2.6rem); --letra: clamp(2.45rem, 5.6vw, 6rem); }
+.carta section { margin-bottom: .34em; }
+.carta h2 { font: 600 max(.3em, 1.1rem)/1.2 Texto, sans-serif; margin-bottom: .25em; }
+.pide { display: inline; border: 0; background: none; padding: 0 .1em; margin: 0 .16em 0 -.1em; scroll-margin-bottom: 27rem; font-size: 1em; line-height: inherit; text-align: left; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.fin { white-space: nowrap; }
+.pide .precio { display: inline-block; font: 600 max(.3em, .95rem)/1 Texto, sans-serif; vertical-align: 1.35em; margin-left: .35em; white-space: nowrap; }
+.pide[data-n]:not([data-n=""]) .precio::before { content: attr(data-n); }
+.pide:hover { text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .1em; }
+.pide.pedido { background: var(--anil); color: var(--pared); }
+.pide:disabled { text-decoration: line-through; text-decoration-thickness: .07em; opacity: .38; cursor: not-allowed; }
+
+/* Con pocas cosas se ven dibujadas antes de tocarlas, y en la mesa salen más grandes. */
+.pocas .pide { --hueco: var(--pared); display: inline-block; margin-bottom: .12em; }
+.pocas .pide.pedido { --hueco: var(--anil); }
+.pocas .pide svg { display: block; width: 1.7em; height: 1.7em; margin: .1em 0 .15em -.1em; }
+
+/* La mesa: un disco enorme del que solo se ve el borde. */
+.mesa { --d: max(128vw, 74rem); --plato: 6.6rem; --alto: 13.5rem; --frente: 0; --vuelo: 2.6rem; --dentro: 22px;
+  position: sticky; bottom: 0; height: calc(var(--alto) + var(--vuelo)); overflow: hidden; pointer-events: none; color: var(--pared); transition: height .5s cubic-bezier(.2, .8, .2, 1); }
+.mesa.servida { --alto: 21rem; }
+/* Vacía no tapa nada: con pocas cosas, la carta entera se ve de entrada. */
+:where(.pocas) .mesa:where(:not(.servida)) { --alto: 9rem; }
+.disco { position: absolute; left: 50%; top: var(--vuelo); width: var(--d); height: var(--d); margin-left: calc(var(--d) / -2); border-radius: 50%; background: var(--anil); pointer-events: auto; touch-action: pan-y; cursor: grab; transition: --giro .7s cubic-bezier(.2, .8, .2, 1); }
+.disco.en-mano { cursor: grabbing; transition: none; }
+.plato { position: absolute; left: 50%; top: 50%; width: var(--plato); height: var(--plato); margin: calc(var(--plato) / -2); padding: 0; border: 0; border-radius: 50%; background: var(--pared); color: var(--anil); --hueco: var(--pared); box-shadow: inset 0 0 0 .5rem var(--pared), inset 0 0 0 .68rem var(--anil);
+  --aqui: calc(var(--a) + var(--giro)); transform: rotate(var(--aqui)) translateY(calc(var(--d) / -2 + var(--plato) / 2 + var(--dentro))) rotate(calc(var(--aqui) * -1)); }
+.plato svg { width: 58%; height: 58%; display: block; margin: auto; }
+.plato i { font-size: calc(var(--plato) * .46); font-style: normal; line-height: 1; }
+.plato span { position: absolute; left: 50%; top: calc(100% + .35rem); translate: -50%; width: 8.6rem; color: var(--pared); font-size: .95rem; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.plato b { position: absolute; right: -.35rem; top: -.35rem; min-width: 2.1rem; padding: .18rem .4rem; background: var(--pared); color: var(--anil); box-shadow: 0 0 0 4px var(--anil); font-size: 1.15rem; line-height: 1.5; border-radius: 2rem; }
+.plato b:empty { display: none; }
+.plato:hover span { text-decoration: line-through; }
+.plato:focus-visible { outline-color: var(--pared); outline-offset: 4px; }
+
+/* Las sillas no giran: la gente está sentada y lo que da vueltas es la mesa. */
+.sillas { position: absolute; left: 50%; top: calc(var(--vuelo) + var(--d) / 2); }
+.sillas i { --aparta: calc(min(9deg, 60deg / var(--de)) * var(--k)); position: absolute; width: 5.4rem; height: 5rem; margin: -2.5rem -2.7rem; border-radius: 2.7rem 2.7rem 0 0; background: var(--anil); box-shadow: 0 0 0 7px var(--pared); transform: rotate(calc(var(--frente) * 1deg + var(--aparta))) translateY(calc(var(--d) / -2 + .7rem)); }
+
+/* Lo del centro es estrecho a propósito: a los lados el borde baja, y los platos con él. */
+.centro { position: absolute; left: 50%; bottom: 0; translate: -50%; width: min(100% - 2 * var(--margen), 44rem); padding-bottom: 1.1rem; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .3rem 1.4rem; }
+.centro > * { pointer-events: auto; }
+.mesa :focus-visible { outline-color: var(--pared); }
+.dice { grid-column: 1 / -1; min-height: 1.5em; max-width: 62ch; justify-self: center; text-align: center; }
+.suma { font-size: 1.85rem; line-height: 1.05; text-wrap: balance; }
+.somos { display: flex; align-items: center; gap: .3rem; font-weight: 600; }
+.somos output { min-width: 5.4rem; text-align: center; }
+.somos button { width: 2.75rem; height: 2.75rem; border: 3px solid var(--pared); background: none; font-size: 1.4rem; line-height: 1; }
+.somos button:hover:enabled { background: var(--pared); color: var(--anil); }
+.somos button:disabled { opacity: .4; cursor: default; }
+.ver { background: var(--pared); color: var(--anil); padding: .7rem 1.05rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.ver:hover { text-decoration: underline; }
+.mesa:not(.servida) .centro { justify-items: center; grid-template-columns: 1fr; padding-bottom: 2.2rem; gap: 1rem; }
+.mesa:not(.servida) .suma { display: none; }
+.mesa:not(.servida) .dice { font-size: clamp(1.2rem, 2vw, 1.6rem); }
+:where(.pocas) .mesa:not(.servida) .centro { padding-bottom: 1rem; }
+:where(.pocas) .mesa:not(.servida) .dice { font-size: 1.15rem; line-height: 1.35; max-width: 36ch; text-wrap: balance; }
+
+.cuenta { position: relative; margin-top: -1px; background: var(--anil); color: var(--pared); padding: clamp(3rem, 8vw, 7rem) var(--margen); }
+.cuenta :focus-visible { outline-color: var(--pared); }
+.cuenta h2 { font-size: clamp(2.6rem, 7vw, 7rem); line-height: 1; margin-bottom: 1.6rem; }
+.cuenta ul { list-style: none; padding: 0; max-width: 60rem; }
+.cuenta li { display: grid; grid-template-columns: 2.4ch minmax(0, 1fr) auto auto; gap: 1.2rem; align-items: center; min-height: 3.4rem; font-size: clamp(1.15rem, 2vw, 1.6rem); }
+.cuantos { font-weight: 600; }
+.tocar { display: flex; gap: .4rem; }
+.tocar button { width: 2.75rem; height: 2.75rem; border: 3px solid var(--pared); background: none; font-size: 1.3rem; line-height: 1; }
+.tocar button:hover { background: var(--pared); color: var(--anil); }
+.cobro { max-width: 60rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem 4rem; align-items: start; margin-top: 2.4rem; }
+.total { grid-column: 1 / -1; font-size: clamp(1.4rem, 3vw, 2.4rem); line-height: 1.2; }
+.cobro > button, #enviar, #cerrar { justify-self: start; min-height: 3.2rem; padding: .6rem 1.5rem; border: 0; background: var(--pared); color: var(--anil); font-weight: 600; font-size: 1.1rem; }
+.cobro > button:hover, #enviar:hover, #cerrar:hover { text-decoration: underline; text-underline-offset: .22em; }
+form { display: grid; gap: .5rem; }
+form h3 { font-size: 1.7rem; line-height: 1.1; margin-bottom: .5rem; }
+form label { font-weight: 600; margin-top: .5rem; }
+form :is(input, select) { width: 100%; min-height: 3rem; padding: .5rem .7rem; border: 3px solid var(--pared); border-radius: 0; background: var(--anil); color-scheme: dark; }
+#enviar { margin-top: 1rem; }
+
+footer { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 3rem; padding: clamp(2.5rem, 5vw, 4rem) var(--margen); }
+footer p { max-width: 42ch; }
+footer:not(:has(*)) { display: none; }
+
+.barra { width: 100vw; height: 100dvh; max-width: none; max-height: none; border: 0; padding: var(--margen); background: var(--pared); color: var(--anil); overflow: auto; }
+.barra[open] { display: grid; align-content: space-between; gap: 2rem; }
+.barra ul { list-style: none; padding: 0; }
+.barra li { font-size: clamp(2.2rem, 6.4vw, 5.4rem); line-height: 1.14; }
+#cerrar { position: sticky; bottom: 0; background: var(--anil); color: var(--pared); }
+
+@media (min-width: 861px) and (max-width: 1200px) {
+  .mesa.servida { --alto: 18.6rem; }
+  .plato span { display: none; }
+  .centro { width: 36rem; gap: .3rem .9rem; }
+  .dice { font-size: .95rem; line-height: 1.3; }
+  .suma { font-size: 1.4rem; }
+}
+/* Con pocas cosas, platos grandes. Sin más peso que .mesa: si la mesa va de lado o entera, manda su reparto. */
+@media (min-width: 861px) and (min-height: 760px) { :where(.pocas) .mesa { --plato: 9.5rem; } :where(.pocas) .mesa.servida { --alto: 24rem; } }
+@media (max-width: 860px) {
+  .mesa { --d: max(215vw, 52rem); --plato: 5.2rem; --alto: 14.5rem; --vuelo: 2rem; }
+  :where(.pocas) .mesa:where(:not(.servida)) { --alto: 8.5rem; }
+  .mesa.servida { --alto: 20.5rem; }
+  .plato span { width: 6rem; font-size: .82rem; }
+  .sillas i { width: 4rem; height: 4rem; margin: -2rem; }
+  .centro { width: calc(100% - 2 * var(--margen)); grid-template-columns: 1fr auto; gap: .5rem .8rem; padding-bottom: .9rem; }
+  .dice { font-size: .95rem; line-height: 1.3; min-height: 2.6em; display: grid; align-items: center; }
+  .suma { grid-column: 1 / -1; justify-self: center; font-size: 1.55rem; }
+  .cobro, footer { grid-template-columns: 1fr; }
+  .cuenta li { grid-template-columns: 2ch minmax(0, 1fr) auto; }
+  .tocar { grid-column: 2 / -1; padding-bottom: .6rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .mesa, .disco { transition: none; } }
+.preguntas, .opcion > div { display: grid; gap: .7rem; width: 100%; text-align: left; }
+.preguntas label { position: static; display: grid; gap: .3rem; width: auto; height: auto; clip-path: none; font-weight: 600; }
+.preguntas input[type="text"] { width: 100%; min-height: 2.9rem; padding: .4rem .8rem; border: 3px solid currentColor; border-radius: 0; background: transparent; color: inherit; font: inherit; }
+.preguntas .opcion > label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
+.preguntas .opcion input[type="checkbox"] { appearance: none; flex: none; width: 1.5rem; height: 1.5rem; min-height: 0; margin: 0; padding: 3px; border: 2px solid currentColor; border-radius: 0; background: none; color: inherit; }
+.preguntas .opcion input:checked { background: currentColor content-box; }
+.opcion:not(:has(:checked)) > div { display: none; }

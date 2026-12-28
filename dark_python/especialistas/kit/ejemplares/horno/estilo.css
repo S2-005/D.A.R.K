@@ -1,0 +1,100 @@
+/* Dos colores que se intercambian en un tramo de la escala: de noche manda uno y de día el otro. */
+@font-face { font-family: Caprasimo; font-display: swap; src: url(../fuentes/caprasimo-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Gantari; font-weight: 400; font-display: swap; src: url(../fuentes/gantari-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Gantari; font-weight: 600; font-display: swap; src: url(../fuentes/gantari-latin-600-normal.woff2) format("woff2"); }
+
+@property --cielo { syntax: "<color>"; inherits: true; initial-value: #16234a; }
+@property --tinta { syntax: "<color>"; inherits: true; initial-value: #ffb5c5; }
+
+:root {
+  transition: --cielo .45s, --tinta .2s;
+  scroll-padding-block: 1rem 9rem;
+  --cielo: #16234a;
+  --tinta: #ffb5c5;
+  --hueco: var(--cielo);
+  --margen: clamp(1.2rem, 4vw, 4rem);
+}
+
+.girado { --cielo: #ffb5c5; --tinta: #16234a; }
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--cielo); color: var(--tinta); font: 400 1.12rem/1.5 Gantari, sans-serif; overflow-x: clip; }
+h1, h2 { font: 400 1em/1 Caprasimo, serif; text-wrap: balance; }
+button, input { font: inherit; }
+button { cursor: pointer; min-height: 2.9rem; padding: .5rem 1.3rem; border: 0; border-radius: 2rem; background: var(--tinta); color: var(--cielo); font-weight: 600; }
+button:hover { text-decoration: underline; text-underline-offset: .25em; }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 4px; }
+
+/* La hora ocupa el fondo entero y los panes le pasan por delante. */
+.reloj { position: fixed; inset: 0; display: grid; place-items: center; z-index: -1; font: 400 min(34vw, 78svh)/1 Caprasimo, serif; letter-spacing: -.02em; color: color-mix(in oklab, var(--cielo) 90%, var(--tinta)); font-variant-numeric: tabular-nums; }
+
+.portada { min-height: 100svh; padding: var(--margen); display: grid; gap: clamp(.8rem, 2.4svh, 1.6rem); align-content: space-between; justify-items: center; text-align: center; }
+.portada .nombre { font: 400 1.7rem/1 Caprasimo, serif; }
+.portada h1 { font-size: clamp(2.4rem, min(7.6vw, 13.5svh), 7rem); max-width: 13ch; }
+.portada #detalle { max-width: 40ch; font-size: 1.25rem; }
+
+.asoma { display: none; }
+
+.escala { list-style: none; padding: 0; position: relative; }
+.cosa { position: absolute; display: grid; gap: .8rem 3rem; align-items: center; }
+/* Cuatro sitios que se repiten: unas grandes, otras a un lado, ninguna alineada con la anterior. */
+.cosa:nth-child(4n+1) { left: 7vw; width: 40vw; }
+.cosa:nth-child(4n+2) { left: 24vw; width: 68vw; grid-template-columns: 1.3fr 1fr; }
+.cosa:nth-child(4n+3) { left: 5vw; width: 62vw; grid-template-columns: 1fr 1fr; }
+.cosa:nth-child(4n) { left: 52vw; width: 40vw; }
+.cosa svg { width: 100%; max-height: 64svh; display: block; overflow: visible; filter: drop-shadow(0 1.4rem 1.2rem rgb(0 0 0 / .22)); }
+.cosa > * { min-width: 0; }
+.cosa h2 { font-size: clamp(2rem, 4.2vw, 3.9rem); overflow-wrap: break-word; }
+.cosa .punto { font-weight: 600; }
+.cosa p { max-width: 36ch; }
+.cosa .texto { display: grid; grid-template-columns: minmax(0, 1fr); gap: .55rem; justify-items: start; }
+.cosa .estado { font-weight: 600; }
+.cosa.fuera svg { opacity: .38; filter: none; }
+.cosa.reciente svg { animation: humear 3.2s ease-in-out infinite alternate; }
+@keyframes humear { to { transform: translateY(-.7rem); } }
+
+.cantidad { display: flex; align-items: center; gap: .9rem; }
+.cantidad button { width: 2.9rem; padding: 0; font-size: 1.4rem; line-height: 1; }
+.cantidad output { min-width: 1.5ch; text-align: center; font: 400 1.7rem/1 Caprasimo, serif; }
+
+.cierre { min-height: 82svh; display: grid; align-content: center; justify-items: center; text-align: center; gap: 1.2rem; padding: var(--margen) var(--margen) 11rem; }
+.cierre h2 { font-size: clamp(2.4rem, 6vw, 5.4rem); max-width: 14ch; }
+.cierre p { max-width: 46ch; }
+
+.cesta { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: 1fr auto minmax(8rem, 15rem) auto; gap: .8rem 1.2rem; align-items: center; padding: 1rem var(--margen); background: var(--tinta); color: var(--cielo); }
+.cesta #resumen { font-weight: 600; }
+.cesta input { width: 100%; min-height: 2.9rem; padding: .4rem 1rem; border: 2px solid currentColor; border-radius: 2rem; background: transparent; color: inherit; }
+.cesta button { background: var(--cielo); color: var(--tinta); }
+.cesta :focus-visible { outline-color: var(--cielo); }
+.cesta.lista > :not(#resumen, #seguir) { display: none; }
+.cesta:not(.lista) #seguir { display: none; }
+
+@media (max-width: 860px) {
+  .reloj { font-size: 34vw; }
+  .cosa:nth-child(n) { left: var(--margen); width: calc(100vw - 2 * var(--margen)); grid-template-columns: 1fr; }
+  .cosa svg { width: 78%; max-height: 46svh; }
+  .cosa:nth-child(even) svg { justify-self: end; }
+  .cesta { display: flex; flex-wrap: wrap; gap: .5rem .7rem; padding-block: .8rem; }
+  .cesta #resumen, .cesta > .preguntas { flex: 1 0 100%; }
+  .cesta #resumen { font-size: 1rem; line-height: 1.35; }
+  .cesta > input { flex: 1 1 10rem; width: auto; }      /* si el botón es largo, baja él: el nombre se tiene que ver al escribirlo */
+  .cesta > button { flex: 0 1 auto; }
+  .cesta label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cierre { padding-bottom: 12rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosa.reciente svg { animation: none; }
+  :root { transition: none; }
+}
+.preguntas, .opcion > div { display: grid; gap: .7rem; width: 100%; text-align: left; }
+.preguntas label { position: static; display: grid; gap: .3rem; width: auto; height: auto; clip-path: none; font-weight: 600; }
+.preguntas input[type="text"] { width: 100%; min-height: 2.9rem; padding: .4rem .8rem; border: 2px solid currentColor; border-radius: 2rem; background: transparent; color: inherit; font: inherit; }
+.preguntas .opcion > label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
+.preguntas .opcion input[type="checkbox"] { appearance: none; flex: none; width: 1.5rem; height: 1.5rem; min-height: 0; margin: 0; padding: 3px; border: 2px solid currentColor; border-radius: 0; background: none; color: inherit; }
+.preguntas .opcion input:checked { background: currentColor content-box; }
+.opcion:not(:has(:checked)) > div { display: none; }
+.cesta .preguntas { grid-column: 1 / -1; max-height: 42svh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: currentColor transparent; align-items: end; }
+.cesta .preguntas, .cesta .opcion > div { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
+.cesta .opcion { grid-column: 1 / -1; }

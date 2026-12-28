@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tres Noches, festival en la cantera</title>
+<meta name="description" content="Elige a quién vas a ver cada noche y el cartel se rehace con tus nombres en grande.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- El cartel es el resultado, el horario es el mando. Tocar abajo recompone lo de arriba. -->
+<header>
+  <h1>Tres Noches, festival en la cantera de Alcor</h1>
+  <div class="noches" id="noches" role="group" aria-label="Elegir noche"></div>
+  <a href="#entrada">Entradas</a>
+</header>
+
+<section class="cartel" id="cartel" aria-label="Cartel de la noche, con quien has elegido en grande"></section>
+
+<section class="horario" aria-label="Horario por escenarios">
+  <p class="pista">Toca a quien quieras ver y su nombre sube al cartel.</p>
+  <div class="aviso" id="aviso" role="status"></div>
+  <div class="tira" id="tira" tabindex="0" role="group" aria-label="Horario. Desplázalo hacia los lados"></div>
+</section>
+
+<section class="entrada" id="entrada">
+  <h2 id="precio"></h2>
+  <p>Del 8 al 10 de julio de 2027. La cantera abre a las seis de la tarde y el último autobús a la ciudad sale a las cuatro y media. Se acampa gratis en el olivar.</p>
+  <div class="cuantas" role="group" aria-label="Cuántas">
+    <button type="button" id="menos" aria-label="Una menos">−</button><output id="cuantas"></output><button type="button" id="mas" aria-label="Una más">+</button>
+  </div>
+  <div class="botones">
+    <a class="boton" id="comprar" href="#entrada">Pedir entradas</a>
+    <button type="button" class="boton hueco" id="imprimir">Imprimir mi cartel</button>
+  </div>
+</section>
+
+<!-- Solo sale en papel: lo elegido, con sus horas. -->
+<section class="papel" id="papel"></section>
+
+<script src="datos.js"></script>
+<script src="guion.js"></script>
+</body>
+</html>

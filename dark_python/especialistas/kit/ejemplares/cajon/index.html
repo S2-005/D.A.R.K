@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cara B, discos de segunda mano</title>
+<meta name="description" content="Pasa los discos del cajón, escucha un trozo y aparta los que te lleves.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- Una sola ventana. La posición en el cajón es el único estado: mueve fundas, titular y datos. -->
+<main class="tienda" id="tienda">
+  <h1 class="oculto">Cara B, tienda de discos de segunda mano</h1>
+  <h2 class="artista" id="artista"></h2>
+  <p class="oculto" id="voz" role="status"></p>
+
+  <div class="cajon" id="cajon" tabindex="0" role="group" aria-label="Cajón de discos. Usa las flechas para pasar las fundas">
+    <div class="fundas" id="fundas"></div>
+    <div class="madera">
+      <span id="rotulo">Cara B</span><small>Discos de segunda mano</small>
+      <div class="pasar">
+        <button type="button" id="antes" aria-label="Disco anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8"/></svg></button>
+        <button type="button" id="despues" aria-label="Disco siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8"/></svg></button>
+      </div>
+    </div>
+  </div>
+
+  <section class="datos" aria-label="Disco que asoma">
+    <p class="titulo" id="titulo"></p>
+    <p id="nota"></p>
+    <div class="acciones">
+      <button type="button" id="oir">Sacar y escuchar</button>
+      <button type="button" id="llevar"></button>
+    </div>
+  </section>
+
+  <div class="derecha">
+    <nav class="separadores" id="separadores" aria-label="Grupos"></nav>
+    <div class="bolsa">
+      <div id="bolsa"></div>
+      <p>Calle del Surco, 7. De lunes a sábado, de 11:00 a 20:30.</p>
+    </div>
+  </div>
+</main>
+
+<script src="dibujos.js"></script>
+<script src="datos.js"></script>
+<script src="guion.js"></script>
+</body>
+</html>

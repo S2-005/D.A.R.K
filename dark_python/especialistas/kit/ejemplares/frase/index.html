@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clínica veterinaria Cuatro Más Uno</title>
+<meta name="description" content="Cuéntanos en una frase qué le pasa a tu animal y te decimos si hay que venir ya o puede esperar.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- La interfaz es una frase con huecos. Al completarla cambia la mesa: su color es la urgencia. -->
+<main>
+  <form class="relato" id="relato" aria-label="Qué le pasa a tu animal">
+    <h1 class="nombre">Clínica veterinaria Cuatro Más Uno</h1>
+    <p class="frase" id="frase"></p>
+  </form>
+
+  <svg class="paciente" id="paciente" viewBox="0 0 600 330" preserveAspectRatio="xMidYMax meet" aria-hidden="true"></svg>
+
+  <section class="mesa" id="mesa">
+    <h2 id="veredicto" aria-live="polite"></h2>
+    <div class="consejo">
+      <p id="motivo"></p>
+      <p id="mientras"></p>
+    </div>
+    <div class="accion" id="accion"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Avenida de la Noria, 22. De lunes a viernes, de 9:00 a 20:00; sábados, de 10:00 a 14:00. Las urgencias entran a cualquier hora por la puerta lateral. Teléfono 960 000 000.</p>
+  <p>Esta página orienta, no diagnostica. Si lo ves peor de lo que dice aquí, ven igualmente.</p>
+</footer>
+
+<script src="dibujos.js"></script>
+<script src="datos.js"></script>
+<script src="guion.js"></script>
+</body>
+</html>

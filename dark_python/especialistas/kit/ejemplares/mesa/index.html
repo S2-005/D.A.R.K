@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Tercera Ronda, tapas y raciones</title>
+<meta name="description" content="Toca la carta, pon la mesa a tu gusto y resérvala.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- La carta es un muro de letra que se toca; lo que se pide cae en la mesa. -->
+<main class="sala" id="sala">
+  <div class="muro">
+    <header>
+      <h1>La Tercera Ronda</h1>
+      <p>Tapas y raciones. Abrimos de martes a domingo, de 12:30 a 16:00 y de 20:00 a 23:30.</p>
+    </header>
+    <p class="pista">Toca lo que te apetezca y se va poniendo en la mesa. Cuando esté a tu gusto, la reservas.</p>
+    <fieldset class="sin" id="sin">
+      <legend>Quitar de la carta lo que lleva</legend>
+    </fieldset>
+    <div class="carta" id="carta"></div>
+  </div>
+
+  <section class="mesa" id="mesa" aria-label="Tu mesa">
+    <div class="sillas" id="sillas" aria-hidden="true"></div>
+    <div class="disco" id="disco"></div>
+    <div class="centro">
+      <p class="dice" id="dice"></p>
+      <p class="suma" id="suma"></p>
+      <div class="somos" id="somos">
+        <button type="button" id="menos" aria-label="Uno menos">−</button>
+        <output id="personas"></output>
+        <button type="button" id="mas" aria-label="Uno más">+</button>
+      </div>
+      <a class="ver" id="ver" href="#cuenta" hidden>Ver el pedido</a>
+    </div>
+    <p class="oculto" id="aviso" role="status"></p>
+  </section>
+</main>
+
+<section class="cuenta" id="cuenta">
+  <h2>El pedido</h2>
+  <p id="vacia" tabindex="-1">Todavía no hay nada en la mesa. Toca un plato de la carta y aparecerá aquí.</p>
+  <ul id="lineas"></ul>
+  <div class="cobro" id="cobro" hidden>
+    <p class="total" id="total"></p>
+    <button type="button" id="ensenar">Enseñar el pedido</button>
+    <form id="reserva">
+      <h3>Reservar mesa</h3>
+      <label for="nombre">Tu nombre</label>
+      <input id="nombre" name="nombre" autocomplete="name" required pattern=".*\S.*" title="Tu nombre">
+      <label for="dia">Qué día</label>
+      <input id="dia" name="dia" type="date" required>
+      <label for="hora">A qué hora</label>
+      <select id="hora" name="hora"></select>
+      <button type="submit" id="enviar">Preparar el correo</button>
+      <p id="hecho" role="status"></p>
+    </form>
+  </div>
+</section>
+
+<footer>
+  <p>Calle del Pozo, 9, entrando por la plaza, la puerta azul.</p>
+  <p>En la barra no hace falta reservar. Para más de ocho, avisa con un día.</p>
+</footer>
+
+<!-- A pantalla completa y en letra grande, para que se lea al otro lado de la barra. -->
+<dialog class="barra" id="barra" aria-label="El pedido, en grande">
+  <ul id="comanda"></ul>
+  <button type="button" id="cerrar">Cerrar</button>
+</dialog>
+
+<script src="dibujos.js"></script>
+<script src="datos.js"></script>
+<script src="guion.js"></script>
+</body>
+</html>

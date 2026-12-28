@@ -1,0 +1,34 @@
+[data-pieza="cifra-viva"] { padding: 16vh 4vw; }
+[data-pieza="cifra-viva"] .cifra-grid {
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 3rem 5vw; align-items: center;
+}
+[data-pieza="cifra-viva"] .cifra-frase { font-size: min(var(--t-4), 8vw); font-weight: 500; line-height: 1.12; max-width: 14ch; word-break: keep-all; overflow-wrap: normal; hyphens: none; }
+[data-pieza="cifra-viva"] .cifra-capsulas { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+[data-pieza="cifra-viva"] .cifra-capsula {
+  position: relative; flex: 1 1 14rem; min-width: 0;
+  display: flex; flex-direction: column; gap: .6rem;
+  padding: 2rem 2.2rem 2.2rem; border-radius: var(--radio);
+  background: color-mix(in srgb, var(--figura) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--figura) 10%, transparent);
+}
+/* El reflejo recorre solo el borde: un degradado cónico enmascarado a 1,5 px de grosor. */
+[data-pieza="cifra-viva"] .cifra-capsula::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none;
+  background: conic-gradient(from calc(var(--fase-luz, 0) * 360deg) at 50% 50%,
+    transparent 0deg, transparent 250deg,
+    color-mix(in srgb, var(--acento) 90%, transparent) 335deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+[data-pieza="cifra-viva"] .cifra-etiqueta, [data-pieza="cifra-viva"] .cifra-unidad {
+  font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .82rem; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--figura-secundaria);
+}
+[data-pieza="cifra-viva"] .cifra-numero { font-family: var(--letra-titular); font-size: min(calc(var(--t-5) * 1.9), 20vw); line-height: 1; }
+[data-pieza="cifra-viva"] .cifra-numero b { font-weight: 400; font-variant-numeric: tabular-nums; }
+[data-pieza="cifra-viva"] .cifra-pie { grid-column: 2; font-size: .95rem; color: var(--figura-secundaria); }
+@media (max-width: 760px) {
+  [data-pieza="cifra-viva"] .cifra-grid { grid-template-columns: minmax(0, 1fr); }
+  [data-pieza="cifra-viva"] .cifra-pie { grid-column: 1; }
+}

@@ -37,6 +37,7 @@ import re
 import json
 import math
 import time
+import traceback
 import shutil
 import socket
 import subprocess
@@ -44,7 +45,9 @@ import sys
 import datetime
 import hashlib
 import tempfile
+import textwrap
 import functools
+from types import SimpleNamespace
 import threading
 import html as html_lib
 import unicodedata
@@ -57,14 +60,16 @@ from typing import Optional
 import requests
 
 from herramientas.internas.model_broker import broker
-from especialistas import figuras_edicion, figuras_kit, revisor_visual
+from especialistas import agente_codigo, compositor_web, figuras_edicion, figuras_kit, revisor_visual
+from contratos.manager import CARGA_RECHAZADA
 from proveedores.llm.contrato import (HOLGURA_RAZONAMIENTO_TOKENS, MARGEN_TOPE_PETICION,
                                       ChatRequest, estimar_tokens_texto,
                                       salida_que_cabe, sin_razonamiento)
 from proveedores.llm.fabrica import (crear_proveedor_chat, crear_proveedor_trabajo,
                                      aviso_de_espera)
 from proveedores.manager.fabrica import crear_cliente_manager
-from utils.rutas_usuario import resolver_ruta_usuario
+from utils.rutas_usuario import (Lugar, encontrar_lugar, es_carpeta_base, lo_nombra, lugar_de_archivo, nombrar_lugar, proyecto_en_la_frase,
+                                 resolver_ruta_usuario, sin_detalle, solo_nombra)
 import plataforma
 from contratos.especialista import (ACCIONES_APP, BLOQUES_APP, ESTADOS_PEDIDO_APP, ESTILO, NAVEGACIONES,
                                     OBJETOS3D_APP, SECCIONES_ESPECIFICACION, TIPOS_CAMPO_APP,
@@ -158,6 +163,134 @@ def _un_proyecto_a_la_vez(metodo):
         with _CANDADO_PROYECTOS:
             return metodo(self, *args, **kwargs)
     return envoltura
+
+
+class _ModeloDelAgente:
+    """Los modelos con los que trabaja el agente, turnándose.
+
+    El primero es el que admite peticiones largas. Si uno pide una pausa y otro igual de capaz está libre, sigue el
+    otro: el agente lleva todo su estado en cada petición, así que cambiar a mitad no rompe nada. Cuando el que toca
+    tiene otros límites, la llamada devuelve (None, motivo) y el agente vuelve a armar la petición a su medida."""
+
+    PAUSA_CORTA, PAUSA_LARGA, TROPIEZOS = 6, 45, 3
+
+    def __init__(self, coder):
+        self.coder, self.al_cambiar, self._saltar = coder, None, False
+        trabajo = coder._proveedor_de_trabajo()
+        if trabajo is None:                                             # «solo local»: nada sale del equipo
+            self.cola = [self._en_casa()]
+        else:
+            proveedores = [crear_proveedor_trabajo(rol, session=coder._http) for rol in ("figura", "texto")] + [trabajo]
+            self.cola = [self._candidato(functools.partial(self._nube, p), p, agente_codigo.Limites()) for p in proveedores
+                         if p is not None and callable(getattr(p, "disponible", None)) and p.disponible()]
+            # El de siempre va aparte y al final: es el que pregunta a la persona qué hacer si se acaba la cuota del día.
+            self.ultimo = self._candidato(self._de_codigo, trabajo, agente_codigo.Limites())
+            self.cola = self.cola or [self.ultimo]
+        self.limites = self._limites(self.cola[0])
+
+    def _en_casa(self):
+        return self._candidato(self._local, None, agente_codigo.Limites(turnos=30, entrada_tokens=5200, salida_tokens=2400))
+
+    @staticmethod
+    def _candidato(pedir, proveedor, limites):
+        return SimpleNamespace(pedir=pedir, proveedor=proveedor, limites=limites, libre=0.0, tropiezos=0)
+
+    @staticmethod
+    def _limites(candidato):
+        """Se miran en cada petición: un mismo papel puede pasar de un servicio sin tope a otro con él."""
+        if candidato.proveedor is None:
+            return candidato.limites
+        try:
+            from proveedores.llm.remoto import tope_peticion
+            tope = tope_peticion(candidato.proveedor._proveedor_del_trabajo())
+        except Exception:
+            return candidato.limites
+        if isinstance(tope, int) and tope <= 32_000:
+            salida = max(1800, min(6000, tope * 35 // 100))
+            candidato.limites = agente_codigo.Limites(
+                turnos=40, salida_tokens=salida, entrada_tokens=tope - salida - HOLGURA_RAZONAMIENTO_TOKENS - 40)
+        else:
+            candidato.limites = agente_codigo.Limites()
+        return candidato.limites
+
+    def _nube(self, proveedor, sistema, situacion, max_tokens):
+        resultado = proveedor.complete_paciente(
+            ChatRequest(model="", messages=[{"role": "system", "content": sistema},
+                                            {"role": "user", "content": situacion}],
+                        options=self.coder._opciones_salida(max_tokens)),
+            al_esperar=self._al_esperar, cancelado=lambda: self._saltar or self.coder._cancelado())
+        return sin_razonamiento(resultado.content)
+
+    def _al_esperar(self, segundos, motivo, nombre):
+        actual = self.actual
+        actual.libre = time.time() + segundos
+        for otro in self.cola:
+            igual_de_capaz = otro.limites.entrada_tokens >= actual.limites.entrada_tokens
+            if otro is not actual and otro.libre < actual.libre - self.PAUSA_CORTA and (
+                    igual_de_capaz and segundos > self.PAUSA_CORTA or segundos > self.PAUSA_LARGA):
+                self._saltar = True
+                return
+        self.coder._al_esperar_cuota(segundos, motivo, nombre)
+
+    def _de_codigo(self, sistema, situacion, max_tokens):
+        ok, texto = self.coder._llamar_online(situacion, sistema, "txt", max_tokens=max_tokens)
+        if not ok:
+            raise RuntimeError(texto)
+        return texto
+
+    def _local(self, sistema, situacion, max_tokens):
+        ok, texto = self.coder._llamar_ollama(self.coder.coder_model, sistema, situacion, 8192,
+                                              max_tokens=max_tokens, timeout=1200)
+        if not ok:
+            raise RuntimeError(texto)
+        return sin_razonamiento(texto)
+
+    def __call__(self, sistema, situacion, max_tokens=4000):
+        motivo = "no hay ningún modelo disponible"
+        while self.cola:
+            if getattr(self.coder, "_forzar_modelo_local", False) is True and self.cola[0].proveedor is not None:
+                self.cola = [self._en_casa()]           # dijo «local»: desde aquí, con lo que le cabe al de este equipo
+            ahora = time.time()
+            self.actual = actual = min(self.cola, key=lambda c: max(c.libre, ahora))
+            if (limites := self._limites(actual)) != self.limites:
+                self.limites = limites
+                if self.al_cambiar:
+                    self.al_cambiar(limites)
+                return None, "otros límites"
+            self._saltar, agotado = False, False
+            try:
+                texto = actual.pedir(sistema, situacion, max_tokens)
+                if texto.strip():
+                    actual.tropiezos = 0
+                    return True, texto
+                motivo = "respuesta vacía"
+            except Exception as error:
+                motivo = str(getattr(error, "motivo", error))
+                agotado = bool(getattr(error, "diario", False)) or actual.pedir == self._de_codigo
+            if self.coder._cancelado():
+                return False, "cancelado"
+            if self._saltar or getattr(self.coder, "_forzar_modelo_local", False) is True and actual.proveedor is not None:
+                continue
+            # Una respuesta ilegible o un corte de red se repiten; la cuota del día, no.
+            actual.tropiezos += 1
+            if not agotado and actual.tropiezos < self.TROPIEZOS:
+                continue
+            print(f"[Código] el agente deja un modelo: {motivo[:200]}")
+            self._soltar(actual.proveedor)
+            self.cola.remove(actual)
+            if not self.cola and actual.proveedor is not None and actual is not self.ultimo:
+                self.cola = [self.ultimo]
+        return False, motivo
+
+    @staticmethod
+    def _soltar(proveedor):
+        soltar = getattr(proveedor, "soltar_trabajo", None)
+        if callable(soltar):
+            soltar()
+
+    def soltar(self):
+        for candidato in self.cola:
+            self._soltar(candidato.proveedor)
 
 
 def _fallo_llamada_fatal(texto):
@@ -2196,7 +2329,8 @@ Catálogo de objetos (elige por lo que significa) y sus variantes:
 - cristal (racimo | monolito | esquirlas): hielo que refracta la luz. Para lo preciso, lo valioso, el producto estrella.
 - anillos (giroscopio | orbitas | espiral): movimiento ordenado. Para procesos, ciclos, método, sincronía.
 - terreno (colinas | dunas | picos): relieve que se levanta bajo el cursor. Para territorio, montaña, datos, un viaje.
-- figura (planeta | agujero_negro | estrella | nebulosa | luna | bombilla | arbol | engranaje | cometa | galaxia | taza_cafe | vela | reloj_arena | copo_nieve | flor | cristal_roca | brujula | llave | robot | dron | telefono | laptop | auriculares | lampara | silla | libro | planta_maceta | reloj_pared): una figura 3D de la biblioteca del coder, más detallada y cara que las de arriba (su «nebulosa» es una base distinta y más elaborada que el objeto «nebulosa» de más arriba, no lo mismo). Úsala solo cuando el pedido necesite una forma concreta y específica que el catálogo de arriba no cubre bien (un planeta real con anillos, una luna con cráteres, una bombilla, un árbol, un engranaje). Admite «pedido» (hasta 120 letras): qué debe tener de distinto esa figura en concreto, visual y concreto («con un segundo anillo más fino e inclinado»), nunca vago («que impresione»).
+- figura (planeta | agujero_negro | estrella | nebulosa | luna | bombilla | arbol | engranaje | cometa | galaxia | taza_cafe | vela | reloj_arena | copo_nieve | flor | cristal_roca | brujula | llave | robot | dron | telefono | laptop | auriculares | lampara | silla | libro | planta_maceta | reloj_pared | cohete | globo_terraqueo | adn_helice | trofeo | candado | telescopio | corazon | paraguas | moneda | diana | mariposa | nube | rayo | volcan | cerebro | ojo | mano | lupa | microscopio | corona | portal | supernova | estacion_espacial | camara | reloj_inteligente | circuito | procesador_chip | servidor | router_wifi | bateria | impresora_3d | visor_realidad_virtual | consola_videojuegos | teclado_mecanico | nube_datos | altavoz | espejo | jarron | caja_regalo | maleta | estanteria | tetera | buzon | cuadro_marco | montana | ola_oceano | hoja | concha_marina | coral | arcoiris | gota_agua | rio | cascada | bosque | desierto_duna | arrecife | molecula | grafico_barras | pieza_rompecabezas | medalla): una figura 3D de la biblioteca del coder, más detallada y cara que las de arriba (su «nebulosa» es una base distinta y más elaborada que el objeto «nebulosa» de más arriba, no lo mismo). Úsala solo cuando el pedido necesite una forma concreta y específica que el catálogo de arriba no cubre bien (un planeta real con anillos, una luna con cráteres, una bombilla, un árbol, un engranaje). Admite «pedido» (hasta 120 letras): qué debe tener de distinto esa figura en concreto, visual y concreto («con un segundo anillo más fino e inclinado»), nunca vago («que impresione»).
+Guía de la figura por tema: espacio (planeta, agujero_negro, estrella, nebulosa, luna, cometa, galaxia, portal, supernova, estacion_espacial); tecnología (robot, dron, telefono, laptop, auriculares, bombilla, engranaje, cohete, telescopio, adn_helice, mano, camara, reloj_inteligente, circuito, procesador_chip, servidor, router_wifi, bateria, impresora_3d, visor_realidad_virtual, consola_videojuegos, teclado_mecanico, nube_datos, altavoz); hogar (taza_cafe, vela, lampara, silla, libro, planta_maceta, reloj_pared, reloj_arena, llave, brujula, candado, paraguas, globo_terraqueo, espejo, jarron, caja_regalo, maleta, estanteria, tetera, buzon, cuadro_marco); símbolos (trofeo, corazon, moneda, diana, corona, grafico_barras, pieza_rompecabezas, medalla); naturaleza (arbol, flor, copo_nieve, cristal_roca, mariposa, nube, rayo, volcan, montana, ola_oceano, hoja, concha_marina, coral, arcoiris, gota_agua, rio, cascada, bosque, desierto_duna, arrecife); ciencia y cuerpo (cerebro, ojo, microscopio, lupa, molecula).
 - ninguno: solo el cielo. Para una estación de texto que necesita silencio.
 Ambiente: estrellas (espacio), polvo (motas cálidas), niebla (bruma) o aurora (cortinas de luz).
 Recorrido: avance (de frente), descenso (bajando) o espiral (girando).
@@ -2379,6 +2513,9 @@ _FORMA_APP += (
 )
 
 
+_DICE_QUE_LO_HIZO = re.compile(r"\b(?:he|hemos)\s+(?!visto|mirado|revisado|encontrado|comprobado)\w+(?:ado|ido|to|cho)\b|\b(?:cambi|quit|agregu|actualic|correg|arregl|elimin|borr|mov|ajust|sustitu|a[nñ]ad)[eéií]\b|\bpuse\b|\bhice\b|\bvolv[ií]\b|\bya\s+(?:est[aá]n?\b|es\b|son\b|van?\b|salen?\b|queda|tiene|puede)|\bqued[oó]\b|\blist[oa]\b", re.I)
+
+
 class EspecialistaCodigo:
     def __init__(self, http_session=None, psutil_module=None,
                  llm_lock=None, liberar_whisper=None, recargar_whisper=None,
@@ -2386,7 +2523,7 @@ class EspecialistaCodigo:
                  chat_provider=None, cliente_manager=None, avisar_espera=None,
                  confirmar_instalacion=None,
                  decidir_cuota_diaria=None, informar_progreso=None,
-                 **_kwargs):
+                 cancelado=None, **_kwargs):
         self._http = http_session or requests.Session()
         self._chat_provider = chat_provider or crear_proveedor_chat(
             session=self._http)
@@ -2395,6 +2532,9 @@ class EspecialistaCodigo:
         self._confirmar_instalacion = confirmar_instalacion
         self._decidir_cuota_diaria = decidir_cuota_diaria
         self._informar_progreso_cb = informar_progreso
+        self._cancelado = cancelado or (lambda: False)
+        # «¿La de Descargas o la de Documentos?»: el pedido espera aquí a que contesten.
+        self._eleccion = None
         self._estado_proyecto_activo = None
         self._ruta_estado_proyecto_activo = None
         self._fase_proyecto = ""
@@ -2418,6 +2558,12 @@ class EspecialistaCodigo:
         # Motor de nube del proyecto en curso: uno solo de principio a fin.
         self._trabajo = None
         self._al_esperar_cuota = aviso_de_espera(avisar_espera, "Código")
+
+        cache = os.path.join(os.path.expanduser("~"), ".dark_cache")
+        self._ruta_paginas = os.path.join(cache, "coder_paginas.json")
+        self._respaldos = agente_codigo.Respaldos(os.path.join(cache, "coder_respaldos"))
+        self._diario = None                  # el del cambio en marcha
+        self._recuperados = self._respaldos.recuperar()
 
         self.coder_model = CODER_MODEL
         self.nucleo_model = NUCLEO_MODEL
@@ -2651,6 +2797,7 @@ class EspecialistaCodigo:
         )
         for intento in range(2):
             resultado = self._manager.cargar_modelo(modelo, timeout=15)
+            self._sin_memoria = resultado.estado in CARGA_RECHAZADA
             if resultado.aceptado:
                 return True, None
             if resultado.codigo_http is None:
@@ -2665,6 +2812,24 @@ class EspecialistaCodigo:
                 return False, f"{mensaje_fallo} (HTTP 400)"
             return False, mensaje_fallo
         return False, mensaje_fallo
+
+    def _motor_local(self):
+        """El motor de este equipo. El proveedor de siempre prueba antes la nube, y «local» se elige justo cuando la nube se quedó sin cupo."""
+        if self._proveedor_de_trabajo() is None:                    # «solo local»: su cadena ya no sale del equipo
+            return self._chat_provider
+        return getattr(self._chat_provider, "respaldo", None) or self._chat_provider
+
+    def _lo_carga_el_motor(self, modelo):
+        """El Manager no conoce el modelo o no contesta, pero está instalado: lo carga el motor al recibir la petición. Un «no» por memoria sí es un no."""
+        if getattr(self, "_sin_memoria", False):
+            return False
+        try:
+            if modelo not in self._motor_local().installed_models(timeout=3):
+                return False
+        except Exception:
+            return False
+        print(f"[Código] el Manager no gobierna la carga de {modelo}: la resuelve el motor local.")
+        return True
 
     def _descargar_modelo(self, modelo):
         """Pide al Manager descargar un modelo local al cerrar el trabajo."""
@@ -2762,6 +2927,8 @@ class EspecialistaCodigo:
                         return False, f"No pude reservar memoria para {modelo}"
                 modelo_efectivo = modelo
                 ok, err = self._asegurar_modelo(modelo_efectivo)
+                if not ok and self._lo_carga_el_motor(modelo_efectivo):
+                    ok, err = True, None
                 if (not ok and modelo == self.coder_model
                         and "HTTP 400" in (err or "")):
                     modelo_respaldo = "qwen2.5:7b-instruct"
@@ -2774,12 +2941,14 @@ class EspecialistaCodigo:
                                 f"El modelo local {modelo_respaldo} no está "
                                 "disponible o la RAM es insuficiente.")
                     ok, err = self._asegurar_modelo(modelo_respaldo)
+                    if not ok and self._lo_carga_el_motor(modelo_respaldo):
+                        ok, err = True, None
                     if ok:
                         modelo_efectivo = modelo_respaldo
                 if not ok:
                     return False, err
                 self._modelos_usados.add(modelo_efectivo)
-                response = self._chat_provider.complete(
+                response = self._motor_local().complete(
                     ChatRequest(
                         model=modelo_efectivo,
                         messages=[
@@ -3522,7 +3691,14 @@ class EspecialistaCodigo:
                 json.dump(datos, salida, ensure_ascii=False, indent=2)
                 salida.flush()
                 os.fsync(salida.fileno())
-            os.replace(temporal, ruta)
+            for intento in range(8):
+                try:
+                    os.replace(temporal, ruta)
+                    break
+                except PermissionError:                 # Windows no deja cambiarlo mientras otro hilo lo lee
+                    if intento == 7:
+                        raise
+                    time.sleep(0.03)
         finally:
             if os.path.exists(temporal):
                 os.remove(temporal)
@@ -3743,14 +3919,142 @@ class EspecialistaCodigo:
         return {"version": 1, "pantallas": pantallas, "piezas": piezas,
                 "archivos": rutas}
 
-    def _registrar_ultimo_proyecto(self, carpeta):
+    def _registrar_ultimo_proyecto(self, carpeta, pedido="", solo=()):
+        """`solo`: archivos sueltos de una carpeta que tiene más cosas, como el escritorio."""
         carpeta = os.path.abspath(carpeta)
         self.ultima_carpeta_proyecto = carpeta
+        otros = [p for p in self._proyectos_conocidos()
+                 if (os.path.normcase(p["carpeta"]), tuple(p.get("solo") or ())) != (os.path.normcase(carpeta), tuple(solo))]
+        antes = next((p for p in self._proyectos_conocidos() if os.path.normcase(p["carpeta"]) == os.path.normcase(carpeta)), {})
+        ficha = {"carpeta": carpeta, "nombre": solo[0] if solo else os.path.basename(carpeta),
+                 "pedido": (antes.get("pedido") or pedido or "")[:300], "solo": list(solo), "ts": int(time.time())}
         try:
-            self._escribir_json_atomico(
-                self._ruta_ultimo_proyecto, {"carpeta": carpeta})
+            self._escribir_json_atomico(self._ruta_ultimo_proyecto, {
+                "carpeta": carpeta, "proyectos": [ficha, *otros][:40], "a_medias": [c for c in self._a_medias() if os.path.normcase(c) != os.path.normcase(carpeta)]})
         except OSError as error:
             print(f"[Código] no pude recordar el último proyecto: {error}")
+
+    def _a_medias(self):
+        """Las carpetas de lo que se quedó sin terminar, de la más reciente a la más antigua: sin modelo, parado o cerrado a mitad."""
+        try:
+            with open(self._ruta_ultimo_proyecto, "r", encoding="utf-8") as fuente:
+                carpetas = json.load(fuente).get("a_medias")
+        except (OSError, ValueError, AttributeError):
+            return []
+        carpetas = [c for c in carpetas if isinstance(c, str)] if isinstance(carpetas, list) else []
+        return [c for c in carpetas if self._manifiesto(c).get("estado") == "en_progreso" and self._manifiesto(c).get("encargo")]
+
+    def _apuntar_a_medias(self, carpeta):
+        carpeta = os.path.abspath(carpeta)
+        try:
+            with open(self._ruta_ultimo_proyecto, "r", encoding="utf-8") as fuente:
+                datos = json.load(fuente)
+        except (OSError, ValueError):
+            datos = {}
+        datos = datos if isinstance(datos, dict) else {}
+        datos["a_medias"] = [carpeta, *(c for c in self._a_medias() if os.path.normcase(c) != os.path.normcase(carpeta))][:10]
+        try:
+            self._escribir_json_atomico(self._ruta_ultimo_proyecto, datos)
+        except OSError as error:
+            print(f"[Código] no pude recordar lo que queda a medias: {error}")
+
+    _RELLENO_SEGUIR = frozenset("sigue siga sigamos continua continue continuar retoma retome retomar reanuda reanude termina termine terminar acaba acabe acabar "
+                                "completa complete completar seguir sigas termines acabes completes dejaste dejamos dejo quedo quedaste empezaste empezada empezado medias "
+                                "donde estabas haciendo hacer hiciste programando trabajo ahora luego hoy ayer antes por favor porfa gracias oye bueno vale dale venga listo "
+                                "puedes podrias quieras puedas cuando pueda otra vez vuelta pendiente faltaba falta anterior ultima ultimo primera primero misma mismo esa ese eso "
+                                "esta este esto ella ello aquella aquel tal ya entonces tambien toda todo nuestra nuestro tus".split())
+
+    @staticmethod
+    def _palabras(texto):
+        return re.findall(r"[a-z0-9]+", unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower())
+
+    def _como_se_llama(self, carpeta):
+        """Las palabras con las que se nombra un proyecto: su carpeta, lo primero que se pidió y el título de su cuaderno."""
+        estado = self._manifiesto(carpeta)
+        encargo = estado.get("encargo") or estado.get("pedido") or ""
+        titulo = re.search(r"EL CUADERNO DEL PROYECTO: (.+)", encargo)
+        return self._palabras(" ".join((os.path.basename(carpeta), encargo.strip().partition("\n")[0][:200], titulo[1] if titulo else "")))
+
+    _MISMA_FAMILIA = staticmethod(lambda a, b: a == b or min(len(a), len(b)) > 3 and (a.startswith(b) or b.startswith(a) or len(a) > 5 < len(b) and a[:5] == b[:5]))
+
+    _en_marcha = None       # la carpeta de lo que se está haciendo ahora mismo
+
+    def a_medias(self, texto, seguro=False):
+        """Lo que se quedó sin terminar y de lo que habla «sigue con la página de la cafetería», o {"decir"} si hay que contestar.
+
+        La primera pista («cafetería») tiene que ser de su nombre: ponerse con el proyecto que no es gasta el modelo de todo el día.
+        Sin `seguro`, la frase también puede hablar de otra cosa: None si no hay nada así a medias."""
+        dichas = self._palabras(texto)
+        todas = [self._en_marcha] if self._en_marcha else self._a_medias()
+        tipo = ("agente_web" if {"pagina", "web", "sitio", "landing"} & {*dichas} else "agente_programa" if {"programa", "script", "programita"} & {*dichas} else "")
+        pistas = [p for p in dichas if len(p) > 2 and p not in self._RELLENO_NOMBRE and p not in self._RELLENO_SEGUIR]
+
+        def casan(carpeta):
+            suyas = self._como_se_llama(carpeta)
+            return [p for p in pistas if any(self._MISMA_FAMILIA(p, s) for s in suyas)]
+        hay = [c for c in todas if not tipo or self._manifiesto(c).get("tipo") == tipo]
+        if pistas:
+            hay = sorted((c for c in hay if casan(c)[:1] == pistas[:1]), key=lambda c: -len(casan(c)))
+            hay = [c for c in hay if len(casan(c)) == len(casan(hay[0]))]
+        self._eleccion = None
+        if self._en_marcha and (hay or seguro):
+            return {"decir": "Ya estoy con ello. Le aviso al terminar." if hay else f"Ahora mismo estoy con {nombrar_lugar(self._en_marcha)}. Pídamelo cuando termine."}
+        if len(hay) == 1 or hay and not pistas:             # sin decir cuál, lo último
+            return {"pedido": texto, "modo": "seguir", "ruta": hay[0], "nombre": nombrar_lugar(hay[0])}
+        parecidas = [c for c in todas if casan(c) and (not tipo or self._manifiesto(c).get("tipo") == tipo)]
+        if not hay and not seguro and not parecidas:
+            return None
+        todas = hay or parecidas or todas
+        if not todas:
+            return {"decir": "No encuentro nada que dejara a medias. Si quiere cambiar algo de lo que ya hice, dígame qué."}
+        self._eleccion = {"pedido": texto, "modo": "seguir", "opciones": todas[:3], "ts": time.time()}
+        if len(todas) > 1:
+            return {"decir": f"Dejé a medias {self._lista([nombrar_lugar(c) for c in todas[:3]])}. ¿Con cuál sigo?"}
+        return {"decir": f"Lo que dejé a medias es {nombrar_lugar(todas[0])}. ¿Sigo con eso?"}
+
+    def tarea_de(self, carpeta):
+        """Con qué palabras se pidió: es también cómo se llama su tarea en el Manager, que guarda las 120 primeras letras."""
+        estado = self._manifiesto(carpeta)
+        return (estado.get("tarea") or estado.get("encargo") or estado.get("pedido") or "") if str(estado.get("tipo", "")).startswith("agente_") else ""
+
+    def es_su_tarea(self, descripcion, carpeta):
+        dicha, suya = (" ".join((t or "")[:120].split()).lower() for t in (descripcion, self.tarea_de(carpeta)))
+        return bool(dicha) and dicha == suya
+
+    def tarea_pausada(self, descripcion, creada="", usadas=()):
+        """Una tarea de las que vuelven solas: la carpeta en la que seguirla, "" si ya se terminó por otro lado o está repetida y None si no es de aquí.
+        `usadas`: las carpetas que ya van con otra tarea."""
+        suyas = [c for c in self._a_medias() if self.es_su_tarea(descripcion, c)]
+        if libres := [c for c in suyas if c not in usadas]:
+            return libres[0]
+        if suyas and len(descripcion) < 120:            # con 120 está cortada: puede ser otra que empieza igual
+            return ""
+        try:
+            creada = datetime.datetime.fromisoformat(creada).astimezone()
+            hechas = [datetime.datetime.fromisoformat(self._manifiesto(p["carpeta"]).get("terminado", "")).astimezone()
+                      for p in self._proyectos_conocidos() if self.es_su_tarea(descripcion, p["carpeta"]) and self._manifiesto(p["carpeta"]).get("terminado")]
+        except (TypeError, ValueError):
+            return None
+        return "" if any(h > creada for h in hechas) else None
+
+    def seguir_a_medias(self, carpeta):
+        estado = self._manifiesto(carpeta)
+        if estado.get("estado") != "en_progreso" or not estado.get("encargo"):
+            return "Eso ya no está a medias." if estado else "Ya no encuentro lo que tenía a medias."
+        return self.crear_con_agente(estado["encargo"], estado.get("nombre_proyecto"), os.path.dirname(carpeta),
+                                     "programa" if estado.get("tipo") == "agente_programa" else "web", a_medias=carpeta, tarea=self.tarea_de(carpeta))
+
+    def _proyectos_conocidos(self):
+        """Lo que el coder ha hecho o tocado y sigue en su sitio, del más reciente al más antiguo."""
+        try:
+            with open(self._ruta_ultimo_proyecto, "r", encoding="utf-8") as fuente:
+                datos = json.load(fuente)
+            proyectos = datos.get("proyectos") or [{"carpeta": datos["carpeta"]}]
+        except (OSError, ValueError, AttributeError, KeyError):
+            return []
+        return [p for p in proyectos if isinstance(p, dict) and isinstance(p.get("carpeta"), str)
+                and os.path.isdir(p["carpeta"])
+                and all(os.path.isfile(os.path.join(p["carpeta"], s)) for s in p.get("solo") or ())]
 
     def _carpeta_proyecto_reciente(self):
         """Lee el último destino y comprueba su manifiesto antes de confiar en él."""
@@ -4082,6 +4386,15 @@ class EspecialistaCodigo:
         return (f"Apliqué el cambio en «{destino.get('nombre')}» ({relativo}) "
                 "y comprobé que el fragmento afectado era único.")
 
+    @staticmethod
+    def _manifiesto(carpeta):
+        try:
+            with open(os.path.join(carpeta, ".dark_project.json"), "r", encoding="utf-8") as fuente:
+                estado = json.load(fuente)
+        except (OSError, ValueError):
+            return {}
+        return estado if isinstance(estado, dict) else {}
+
     def _carpeta_proyecto_aislada(self, destino, nombre, huella):
         """Reserva una carpeta nueva; solo reanuda una incompleta idéntica."""
         raiz = os.path.abspath(self._resolver_ruta(destino))
@@ -4105,6 +4418,11 @@ class EspecialistaCodigo:
                 return candidato
             except FileExistsError:
                 pass
+        for hermana in sorted(os.listdir(raiz), reverse=True):      # la misma, empezada cuando ese nombre ya estaba cogido
+            if re.fullmatch(re.escape(base) + r"_\d{8}_\d{6}(?:_\d+)?", hermana):
+                estado = self._manifiesto(os.path.join(raiz, hermana))
+                if estado.get("huella") == huella and estado.get("estado") in ("en_progreso", "fallido"):
+                    return os.path.join(raiz, hermana)
         sello = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         indice = 1
         while True:
@@ -5355,6 +5673,159 @@ class EspecialistaCodigo:
             self._ruta_estado_proyecto_activo = None
             self._fase_proyecto = ""
 
+    @staticmethod
+    def _pide_sin_3d(esp) -> bool:
+        """La persona descartó el 3D («sin 3D», «no quiero 3D», «que no sea 3D»)."""
+        texto = " ".join(esp.seccion(s.clave) for s in SECCIONES_ESPECIFICACION).lower()
+        return bool(re.search(
+            r"\b(?:sin\s+|no\s+(?:quiero|usar|uses|use|sea|lleve|tenga)\s+(?:nada\s+de\s+|ning[uú]n\s+)?)3d\b", texto))
+
+    @staticmethod
+    def _compositor_piezas_activo():
+        """Opción `compositor_piezas` de online_coder.json: "apagado" (por defecto) o "webs" (las webs del stack
+        inmersivo se componen con las piezas del kit en vez de con la plantilla única)."""
+        try:
+            from proveedores.llm.remoto import _ruta_config
+            with open(_ruta_config(), "r", encoding="utf-8") as fuente:
+                return str(json.load(fuente).get("compositor_piezas", "apagado")).lower() == "webs"
+        except (OSError, ValueError, ImportError, AttributeError):
+            return False
+
+    def generar_web_compuesta(self, esp, ruta_especificacion, ruta_destino):
+        """Del plan aprobado a una web compuesta con las piezas del kit (`piezas_kit`), editadas por el modelo.
+
+        Devuelve el mensaje de entrega (str), el resultado de pausa por cuota diaria (dict) o None si no salió una
+        web: quien llama entonces usa la web inmersiva de siempre, que sí se sabe entregar."""
+        self._modelos_usados.clear()
+        nombre = re.sub(r"[^a-z0-9]+", "_", unicodedata.normalize("NFKD", esp.titulo)
+                        .encode("ascii", "ignore").decode().lower()).strip("_") or "web"
+        huella = self._huella_proyecto(esp.titulo, nombre, ruta_especificacion)
+        carpeta = self._carpeta_proyecto_aislada(ruta_destino, nombre, huella)
+        estado_path = os.path.join(carpeta, ".dark_project.json")
+        estado = {"version": 1, "nombre_proyecto": nombre, "huella": huella, "tipo": "piezas",
+                  "especificacion": ruta_especificacion, "estado": "en_progreso",
+                  "actualizado": datetime.datetime.now().isoformat(),
+                  "supuestos": list(esp.supuestos())}
+        self._escribir_json_atomico(estado_path, estado)
+        self.ultima_carpeta_proyecto = carpeta
+        self._estado_proyecto_activo = estado
+        self._ruta_estado_proyecto_activo = estado_path
+        trabajo = os.path.join(carpeta, ".composicion")
+        try:
+            self._fase_proyecto = "composición"
+            self._informar_progreso(1, 4, "Componiendo la web con piezas")
+            plan = (f"Nombre del proyecto (úsalo tal cual como título y marca de la web): {esp.titulo}\n\n"
+                    + "\n\n".join(f"{s.titulo}:\n{esp.sin_marcas(s.clave)}"
+                                  for s in SECCIONES_ESPECIFICACION if esp.seccion(s.clave)))
+            if self._pide_sin_3d(esp):
+                plan = ("RESTRICCIÓN: la persona NO quiere 3D. No uses piezas con figura 3D (portada-objeto) "
+                        "ni dejes ningún campo «figura» con valor.\n\n" + plan)
+
+            # Hacen falta peticiones largas: el catálogo de piezas y el código que se edita no caben en los 7800
+            # tokens por petición del Groq gratuito del rol «codigo» (medido el 23/12/2026: la composición salía
+            # truncada y caía a la web inmersiva). Primero el rol «figura» (Nemotron), luego «texto» (Gemini en la
+            # configuración habitual) y, si ninguno está configurado, el de código de siempre.
+            proveedor_largo = None
+            for rol in ("figura", "texto"):
+                candidato = crear_proveedor_trabajo(rol, session=self._http)
+                disponible = getattr(candidato, "disponible", None)
+                if candidato is not None and callable(disponible) and disponible():
+                    proveedor_largo = candidato
+                    break
+
+            def llm(system, user, json_=False, max_tokens=None):
+                if proveedor_largo is None:
+                    return self._llamar_online(user, system, "json" if json_ else "txt",
+                                               max_tokens=max_tokens or 4000)
+                try:
+                    resultado = proveedor_largo.complete_paciente(
+                        ChatRequest(model="", messages=[{"role": "system", "content": system},
+                                                        {"role": "user", "content": user}],
+                                    response_format="json" if json_ else None,
+                                    options=self._opciones_salida(max_tokens or 4000)),
+                        al_esperar=self._al_esperar_cuota)
+                except Exception as error:
+                    return False, f"online falló: {getattr(error, 'motivo', error)}"
+                texto = sin_razonamiento(resultado.content)
+                return (True, texto) if texto.strip() else (False, "online vacío")
+
+            def vision(pregunta, ruta_png):
+                from proveedores.llm.fabrica import preguntar_sobre_imagen
+                with open(ruta_png, "rb") as imagen:
+                    return preguntar_sobre_imagen(pregunta, imagen.read(), session=self._http,
+                                                  por_funcion=self._chat_provider)
+
+            compositor = compositor_web.CompositorWeb(
+                llm, vision=vision,
+                historial_ruta=os.path.join(os.path.dirname(self._ruta_variedad), "piezas_variedad.json"))
+            informe = compositor.componer(plan, trabajo)
+            if estado.get("estado") == "pausado_cuota_diaria":
+                return self._resultado_pausa_cuota(esp)
+            entrega = informe.get("entrega")
+            if not entrega or not os.path.isfile(os.path.join(entrega, "index.html")):
+                estado.update(estado="fallido", errores=list(informe.get("avisos", [])))
+                return None
+            self._fase_proyecto = "ensamblado"
+            self._informar_progreso(3, 4, "Guardando la web")
+            for elemento in os.listdir(entrega):
+                if elemento in ("capturas", ".revision"):
+                    continue
+                origen, destino = os.path.join(entrega, elemento), os.path.join(carpeta, elemento)
+                if os.path.isdir(origen):
+                    shutil.copytree(origen, destino, dirs_exist_ok=True)
+                else:
+                    shutil.copy2(origen, destino)
+            # Lo necesario para volver a editar la web más tarde: el JSON de la composición y las piezas editadas.
+            guardado = os.path.join(carpeta, ".piezas")
+            shutil.rmtree(guardado, ignore_errors=True)
+            os.makedirs(guardado, exist_ok=True)
+            shutil.copy2(os.path.join(trabajo, "web.json"), guardado)
+            editadas = os.path.join(os.path.dirname(entrega), "piezas_editadas")
+            if os.path.isdir(editadas):
+                shutil.copytree(editadas, os.path.join(guardado, "piezas_editadas"))
+            with open(os.path.join(trabajo, "web.json"), encoding="utf-8") as fuente:
+                web = json.load(fuente)
+            indice = os.path.join(carpeta, "index.html")
+            evaluacion = next((r.get("evaluacion") for r in informe.get("rondas", [])
+                               if entrega.endswith(os.path.join(f"ronda_{r.get('n')}", "web"))), None) or {}
+            estado["archivos"] = ["index.html", "estilos.css", "pagina.js"]
+            estado["mapa"] = self._mapa_archivos_proyecto(carpeta, estado["archivos"])
+            estado.update(estado="completo", estaciones=len(web.get("bloques", [])),
+                          objetos=[b["pieza"] for b in web.get("bloques", [])],
+                          composicion_piezas={"parada": informe.get("parada"), "media": evaluacion.get("media"),
+                                              "peticiones": informe.get("peticiones"),
+                                              "avisos": informe.get("avisos", [])[:5]})
+            self._registrar_ultimo_proyecto(carpeta)
+            self._informar_progreso(4, 4, "Web lista")
+            aviso = ""
+            if informe.get("parada") != "APROBADA":
+                aviso = (" La revisión visual no la dio por redonda"
+                         + (f" (nota {evaluacion['media']})" if evaluacion.get("media") is not None else "")
+                         + ": es la mejor versión que funcionaba.")
+            # Lo que el plan pedía y las piezas todavía no hacen se dice, no se calla.
+            todo_el_plan = " ".join(
+                l for s in SECCIONES_ESPECIFICACION if s.clave != "fuera_de_alcance"
+                for l in esp.seccion(s.clave).splitlines()
+                if not re.match(r"^\s*[-*+]?\s*(?:despu[eé]s|futuro)\s*:", l, re.IGNORECASE)).lower()
+            if re.search(r"\bfotos?\b|fotograf|im[aá]genes? reales", todo_el_plan):
+                aviso += " El plan hablaba de fotos reales: las webs con piezas todavía no las llevan."
+            if re.search(r"\b(?:formulario|buscador|b[uú]squeda|carrito|inicio de sesi[oó]n)\b", todo_el_plan):
+                aviso += " El plan pedía formulario, búsqueda o carrito: esta web es de presentación y no los incluye."
+            return (f"Web «{web.get('titulo') or esp.titulo}» creada en {carpeta}: {len(web.get('bloques', []))} "
+                    f"piezas. Ábrala con doble clic en {indice}. {self._resumen_supuestos(esp)}" + aviso)
+        except Exception as error:
+            print(f"[Código] la composición con piezas falló: {error}")
+            estado.update(estado="fallido", errores=[str(error)])
+            return None
+        finally:
+            shutil.rmtree(trabajo, ignore_errors=True)
+            estado["actualizado"] = datetime.datetime.now().isoformat()
+            self._escribir_json_atomico(estado_path, estado)
+            self._liberar_coder()
+            self._estado_proyecto_activo = None
+            self._ruta_estado_proyecto_activo = None
+            self._fase_proyecto = ""
+
     def _revisar_visualmente(self, esp, indice_html):
         """Captura y critica la web ya escrita. Nunca rompe la entrega si algo falla."""
         carpeta_capturas = os.path.join(os.path.dirname(indice_html), ".revision")
@@ -5886,19 +6357,457 @@ class EspecialistaCodigo:
     def tool_buscar_archivo(self, nombre, carpeta_base=None):
         return self.buscar_archivo(nombre, carpeta_base)
 
+    # =================================================================
+    # El agente: escribe, abre, usa y corrige hasta que funciona
+    # =================================================================
+
+    _RE_ES_WEB = re.compile(r"\b(?:p[aá]ginas?|webs?|sitio|landing|html|portafolio|portfolio|tienda|cat[aá]logo)\b", re.IGNORECASE)
+    _RE_ES_PROGRAMA = re.compile(
+        r"\b(?:scripts?|programas?|programita|python|consola|terminal|automati\w+|bot|renombr\w+|convert\w+|"
+        r"herramienta de escritorio|\w+\.pyw?)\b", re.IGNORECASE)
+    _RELLENO_NOMBRE = frozenset(
+        "dark haz hazme hacer crea crear creame construye genera programa programame escribe escribeme disena monta arma desarrolla quiero necesito "
+        "vamos una uno unos unas que con para por de del la el los las mi mis en y o a al me se su sus lo como pagina web sitio app aplicacion "
+        "script programita codigo html python landing proyecto".split())
+
+    @staticmethod
+    def _pide_3d(texto):
+        return bool(re.search(r"\b(?:3d|tridimensional|tres dimensiones)\b", texto, re.IGNORECASE)
+                    and not re.search(r"\b(?:sin|nada de|no (?:quiero|quiere|lleva|use|usar)) (?:el |un )?3d\b", texto, re.IGNORECASE))
+
+    @classmethod
+    def _tipo_de_encargo(cls, texto, extension):
+        """«web» o «programa»: manda lo primero que nombra la frase («una página para mi programa de radio» es una web)."""
+        web, programa = cls._RE_ES_WEB.search(texto), cls._RE_ES_PROGRAMA.search(texto)
+        if web and programa:
+            return "web" if web.start() < programa.start() else "programa"
+        if web or programa:
+            return "web" if web else "programa"
+        return "programa" if (extension or "").lower().lstrip(".") in ("py", "pyw", "python") else "web"
+
+    @classmethod
+    def _nombre_de_encargo(cls, texto):
+        plano = unicodedata.normalize("NFKD", texto).encode("ascii", "ignore").decode().lower()
+        palabras = [p for p in re.findall(r"[a-z0-9]+", plano) if len(p) > 2 and p not in cls._RELLENO_NOMBRE]
+        return "_".join(palabras[:3])[:40] or "proyecto"
+
+    @staticmethod
+    def _nombre_de_lo_hecho(tipo, archivos):
+        """Cómo se llama lo que ha salido: el título de la página o el programa. Sirve para reconocer su carpeta después."""
+        if tipo == "web":
+            titulo = re.search(r"<title>([^<]+)", archivos.get("index.html", ""), re.IGNORECASE)
+            llamado = re.split(r"\s+[-—–|·:]\s+|[|·:,]", html_lib.unescape(titulo[1]).strip())[0] if titulo else ""
+        else:
+            llamado = os.path.splitext(os.path.basename(agente_codigo.entrada_de_programa(archivos) or ""))[0]
+        plano = unicodedata.normalize("NFKD", llamado).encode("ascii", "ignore").decode().lower()
+        nombre = "_".join(re.findall(r"[a-z0-9]+", plano)[:5])[:40].strip("_")
+        return "" if nombre in ("main", "app", "programa", "script", "inicio", "index", "pagina", "web") else nombre
+
+    @staticmethod
+    def _llamar_carpeta(carpeta, nombre):
+        """La carpeta con ese nombre, si está libre. Si no se puede, se queda con el que tenía."""
+        nueva = os.path.join(os.path.dirname(carpeta), nombre)
+        if not nombre or os.path.exists(nueva):
+            return carpeta
+        try:
+            os.rename(carpeta, nueva)
+        except OSError:
+            return carpeta
+        return nueva
+
+    def _mirar_capturas(self, pregunta, capturas):
+        from proveedores.llm.fabrica import preguntar_sobre_imagen
+        return preguntar_sobre_imagen(pregunta, agente_codigo.hoja_de_capturas(capturas), mime="image/jpeg",
+                                      session=self._http, por_funcion=self._chat_provider)
+
+    @_un_proyecto_a_la_vez
+    def _trabajar_con_agente(self, encargo, carpeta, tipo="web", modo="crear", solo=()):
+        """(entrega, taller). El navegador de pruebas solo existe si está Electron."""
+        modelo = _ModeloDelAgente(self)
+        web = tipo == "web" and modo != "explicar"
+        navegador = agente_codigo.NavegadorElectron() if web and agente_codigo.NavegadorElectron.disponible() else None
+        agente = agente_codigo.AgenteCodigo(
+            modelo, agente_codigo.Path(carpeta), navegador=navegador,
+            vision=self._mirar_capturas if navegador else None,
+            memoria=agente_codigo.Memoria(agente_codigo.Path(self._ruta_paginas)),
+            informar=lambda _: self._informar_progreso(min(agente.turno, agente.limites.turnos - 1), agente.limites.turnos, etapa()),
+            cancelado=self._cancelado, limites=modelo.limites, solo=list(solo) or None)
+        modelo.al_cambiar = lambda limites: setattr(agente, "limites", limites)
+        if modo == "cambiar":
+            agente.taller.diario = self._diario = self._respaldos.diario(carpeta)
+
+        def etapa():
+            if agente.lectura:
+                return "Leyendo el proyecto"
+            if agente.cambio:
+                return "Buscando dónde tocar" if not agente.taller.originales else "Comprobando el cambio"
+            if not agente.plan:
+                return "Pensando la idea"
+            if not agente.taller.archivos():
+                return "Escribiendo el código"
+            return "Puliendo los detalles" if agente.usada or agente.ensayada else "Probándolo como una persona"
+
+        self._en_marcha = carpeta if modo == "crear" else None
+        try:
+            if modo == "explicar":
+                return agente.explicar(encargo), agente.taller
+            return agente.trabajar(encargo, tipo=tipo, cambio=modo == "cambiar"), agente.taller
+        finally:
+            self._en_marcha = None
+            modelo.soltar()
+            self._liberar_coder()
+
+    @staticmethod
+    def _no_salio(mensaje, etapa="agente"):
+        """Un fallo que repetir ahora no arregla: el Núcleo lo cuenta y no reintenta el paso."""
+        return {"ok": False, "mensaje": mensaje, "error": mensaje, "datos": {"etapa": etapa, "pausado": etapa == "cuota"}}
+
+    def _motivo_de_parada(self, entrega, cosa, guardado=False):
+        if entrega.motivo == "cancelado":
+            return self._no_salio(f"Paré {cosa} como me pidió.")
+        if entrega.motivo == "sin_modelo":
+            print(f"[Código] el agente se quedó sin modelo: {entrega.resumen}")
+            return self._no_salio(f"Ahora mismo no tengo un modelo libre para seguir con {cosa}. "
+                                  + (f"Guardé lo que llevo: dígame más tarde «sigue con {cosa}» y continúo donde estaba." if guardado
+                                     else "Pídamelo otra vez más tarde."), "cuota")
+        return self._no_salio(f"No conseguí terminar {cosa} de forma que funcione, y prefiero decírselo a entregarlo roto.")
+
+    def crear_con_agente(self, encargo, nombre, destino, tipo, a_medias=None, tarea=None):
+        """Una página o un programa desde cero, en su propia carpeta. `a_medias`: la carpeta en la que se quedó sin terminar.
+        `tarea`: con qué palabras se pidió, si al encargo se le ha añadido un plan o un documento."""
+        encargo = "\n".join(encargo.splitlines()).strip()
+        nombre = self._sanear_nombre(nombre, default="")
+        sin_nombre = nombre in ("", "index", "codigo_generado", "proyecto", "web", "pagina", "script", "programa")
+        if sin_nombre:
+            nombre = self._nombre_de_encargo(encargo)
+        if a_medias:
+            sin_nombre = bool(self._manifiesto(a_medias).get("sin_nombre"))
+        huella = self._huella_proyecto(encargo, nombre, None)
+        carpeta = a_medias or self._carpeta_proyecto_aislada(destino, nombre, huella)
+        manifiesto = os.path.join(carpeta, ".dark_project.json")
+        estado = {"version": 1, "nombre_proyecto": nombre, "huella": huella, "tipo": f"agente_{tipo}",
+                  "pedido": encargo[:2000], "encargo": encargo, "tarea": (tarea or encargo)[:200], "sin_nombre": sin_nombre, "estado": "en_progreso",
+                  "actualizado": datetime.datetime.now().isoformat()}
+        self._escribir_json_atomico(manifiesto, estado)
+        self._apuntar_a_medias(carpeta)                 # ya: si D.A.R.K. se cierra a mitad, también se puede seguir
+        self._estado_proyecto_activo, self._ruta_estado_proyecto_activo = estado, manifiesto
+        try:
+            entrega, taller = self._trabajar_con_agente(encargo, carpeta, tipo)
+            if not entrega.ok:
+                # «en_progreso» y «fallido» son los que se retoman si se pide lo mismo otra vez.
+                estado["estado"] = "fallido" if entrega.motivo == "agotado" else "en_progreso"
+                return self._motivo_de_parada(entrega, "la página" if tipo == "web" else "el programa", guardado=True)
+            archivos, hecho = entrega.archivos, taller.foto()
+            if sin_nombre:
+                carpeta = self._llamar_carpeta(carpeta, self._nombre_de_lo_hecho(tipo, hecho))
+                manifiesto = self._ruta_estado_proyecto_activo = os.path.join(carpeta, ".dark_project.json")
+                estado["nombre_proyecto"] = os.path.basename(carpeta)
+            como = "ábrala con doble clic en «index.html»" if tipo == "web" else ""
+            if tipo != "web" and (entrada := agente_codigo.entrada_de_programa(hecho)):
+                lanzador = agente_codigo.crear_lanzador(carpeta, entrada, hecho[entrada])
+                como = f"se abre con doble clic en «{lanzador.name}»"
+            estado.pop("encargo")
+            estado.update(estado="completo", archivos=archivos, mapa=self._mapa_archivos_proyecto(carpeta, archivos),
+                          turnos=entrega.turnos, avisos=entrega.avisos[:5], terminado=datetime.datetime.now().isoformat())
+            self._registrar_ultimo_proyecto(carpeta, encargo)
+            partes = [entrega.resumen.rstrip(), f"Está en {nombrar_lugar(carpeta)}" + (f"; {como}." if como else ".")]
+            return " ".join(p for p in [*partes, *self._avisos_hablados(entrega)] if p)
+        finally:
+            estado["actualizado"] = datetime.datetime.now().isoformat()
+            self._escribir_json_atomico(manifiesto, estado)
+            self._estado_proyecto_activo = self._ruta_estado_proyecto_activo = None
+
+    @staticmethod
+    def _avisos_hablados(entrega):
+        if entrega.motivo == "mejor_version":
+            dichos = ["Le entrego la mejor versión que funcionaba, aunque no quedó del todo como yo quería."]
+        else:
+            dichos = [a for a in entrega.avisos if a != entrega.suyo][:3 if entrega.cambios else 1]
+            dichos[:1] = [f"Tenga en cuenta: {a}" for a in dichos[:1]]
+        return [*dichos, *([entrega.suyo if dichos else f"Tenga en cuenta: {entrega.suyo}"] if entrega.suyo else [])]
+
+    @_un_proyecto_a_la_vez
+    def cambiar_proyecto(self, pedido, lugar):
+        """Un cambio en algo que ya existe, sea del coder o no. Si no sale bien, queda como estaba, también si D.A.R.K. se cierra a mitad."""
+        self._diario = None
+        hecho = self._cambiar_proyecto(pedido, lugar)
+        if self._diario and not self._diario.cerrar() and isinstance(hecho, dict):      # algo no volvió a su sitio: el diario se queda
+            hecho["mensaje"] = hecho["error"] = hecho["mensaje"].replace(" Todo quedó como estaba.", "") + " No pude dejarlo todo como estaba; lo intento otra vez en cuanto vuelva a arrancar."
+        return f"{hecho} {self._lo_recuperado()}".rstrip() if isinstance(hecho, str) else hecho
+
+    def _lo_recuperado(self):
+        """Lo que se dejó como estaba al arrancar, porque la vez anterior se cerró a mitad. Se cuenta una vez."""
+        carpetas, self._recuperados = self._recuperados, []
+        if not carpetas:
+            return ""
+        return f"Por cierto: la última vez me cerré a mitad de un cambio en {self._lista([nombrar_lugar(c) for c in carpetas])}, así que lo dejé como estaba antes."
+
+    def _cambiar_proyecto(self, pedido, lugar):
+        estado = {}
+        manifiesto = os.path.join(lugar.carpeta, ".dark_project.json")
+        try:
+            with open(manifiesto, "r", encoding="utf-8") as fuente:
+                estado = json.load(fuente)
+        except (OSError, ValueError):
+            pass
+        if estado.get("tipo") == "app_react":           # se compila: tiene su propio camino
+            self._registrar_ultimo_proyecto(lugar.carpeta)
+            return self.modificar_ultimo_proyecto(pedido)
+        nombres = list(lugar.solo) or os.listdir(lugar.carpeta)
+        web = "index.html" in nombres or bool(lugar.solo) and nombres[0].lower().endswith((".html", ".htm"))
+        tipo = "web" if web and "package.json" not in nombres else "programa"
+        try:
+            entrega, taller = self._trabajar_con_agente(pedido, lugar.carpeta, tipo, "cambiar", lugar.solo)
+        except Exception:                               # el agente ya dejó cada archivo como estaba
+            traceback.print_exc()
+            return self._no_salio("Tropecé con un fallo mío a mitad del cambio. Todo quedó como estaba.")
+        if not entrega.ok:
+            parada = self._motivo_de_parada(entrega, "el cambio")
+            quedo = f"No pude devolver {self._lista(taller.resisten)} a como estaba: Windows no me deja." if taller.resisten else "Todo quedó como estaba."
+            parada["mensaje"] = parada["error"] = f"{parada['mensaje']} {quedo}"
+            return parada
+        try:
+            cambiados = {r: taller.originales[r] for r in taller.cambiados()}
+            if not cambiados:                           # decir «ya está» sin haber tocado nada es mentirle
+                if not entrega.resumen or _DICE_QUE_LO_HIZO.search(entrega.resumen) and not re.search(r"\bno\s+(?:hace|hac[ií]a|hizo)\s+falta\b|\bya\s+(?:estaba|era|ten[ií]a|sal[ií]a|dec[ií]a)", entrega.resumen, re.I):
+                    return "No llegué a cambiar nada: lo que intenté no encajó y lo dejé como estaba. Dígame qué parte quiere cambiar y qué tiene que poner, y lo intento otra vez."
+                return f"{entrega.resumen.rstrip()} No he cambiado nada."
+            self._respaldos.guardar(lugar.carpeta, cambiados, pedido)
+            self._diario.cerrar(guardado=True)
+            self._diario = None
+        except OSError as error:                        # sin copia para volver atrás no se deja ningún cambio
+            print(f"[Código] no pude guardar los originales: {error}")
+            taller.deshacer()
+            return self._no_salio("No pude guardar una copia para poder deshacerlo, así que no dejé el cambio. Mire si queda sitio en el disco.")
+        self._registrar_ultimo_proyecto(lugar.carpeta, solo=lugar.solo)
+        if estado:
+            estado["archivos"] = entrega.archivos
+            estado["mapa"] = self._mapa_archivos_proyecto(lugar.carpeta, entrega.archivos)
+            estado["actualizado"] = datetime.datetime.now().isoformat()
+            self._escribir_json_atomico(manifiesto, estado)
+        print(f"[Código] cambios en {lugar.carpeta}: {', '.join(entrega.cambios)}")
+        return " ".join([entrega.resumen.rstrip(), *self._avisos_hablados(entrega)])
+
+    def explicar_proyecto(self, pregunta, lugar):
+        entrega, _ = self._trabajar_con_agente(pregunta, lugar.carpeta, "programa", "explicar", lugar.solo)
+        return entrega.resumen if entrega.ok else self._motivo_de_parada(entrega, "la lectura")
+
+    def deshacer_cambio(self, texto=""):
+        """«Deshaz el último cambio»: el del proyecto que se nombra o, si no se nombra ninguno, el último de todos."""
+        if not _CANDADO_PROYECTOS.acquire(blocking=False):
+            return "Ahora mismo estoy escribiendo código. Pídamelo en cuanto termine y lo deshago."
+        try:
+            carpeta = None
+            if self._dice_cual(texto):
+                lugar = encontrar_lugar(texto, self._proyectos_conocidos())
+                carpeta = lugar.carpeta
+                if not carpeta:                         # nombra algo que no aparece: jamás se deshace otra cosa
+                    return ("Hay varias con ese nombre: " + self._lista([nombrar_lugar(o) for o in lugar.opciones]) + ". Dígame cuál y lo deshago."
+                            if lugar.opciones else "No encuentro eso que quiere deshacer. Si es lo último que cambié, dígame «deshaz el último cambio».")
+            ficha, devueltos, respetados = self._respaldos.deshacer(carpeta)
+        finally:
+            _CANDADO_PROYECTOS.release()
+        if ficha is None:
+            return " ".join(filter(None, ["No tengo ningún cambio que deshacer" + (" ahí." if carpeta else "."), self._lo_recuperado()]))
+        sitio = nombrar_lugar(ficha["carpeta"])
+        if not devueltos:
+            return f"No lo deshice: {self._lista(respetados)}, en {sitio}, cambió después de que yo lo tocara y perdería eso."
+        pedido = textwrap.shorten(ficha.get("pedido") or "", 90, placeholder="…").rstrip(" .")
+        hecho = f"Deshecho{f' lo de «{pedido}»' if pedido else ''}. {self._lista(devueltos)}, en {sitio}, " + ("queda" if len(devueltos) == 1 else "quedan") + " como antes."
+        if respetados:
+            hecho += f" No toqué {self._lista(respetados)}: alguien lo cambió después que yo."
+        return hecho
+
+    _DESHACER_SIN_NOMBRE = frozenset(
+        "deshaz deshacer deshagas deshagalo revierte revertir anula vuelve volver deja dejala dejalo devuelve cambio cambios modificacion "
+        "ultimo ultima anterior version estaba como antes hiciste cambiaste tocaste hicimos pagina paginas web sitio app aplicacion programa "
+        "script proyecto codigo carpeta archivo juego dark por favor puedes todo eso esto".split())
+
+    @classmethod
+    def _dice_cual(cls, texto):
+        """True si, además de «deshaz el último cambio de la página», se nombra de cuál."""
+        plano = unicodedata.normalize("NFKD", texto or "").encode("ascii", "ignore").decode().lower()
+        return any(len(p) > 3 and p not in cls._DESHACER_SIN_NOMBRE for p in re.findall(r"[a-z0-9]+", plano))
+
+    @staticmethod
+    def _lista(cosas, y="y"):
+        cosas = list(cosas)
+        if len(cosas) > 4:
+            cosas = [*cosas[:3], f"{len(cosas) - 3} más"]
+        return cosas[0] if len(cosas) == 1 else ", ".join(cosas[:-1]) + f" {y} {cosas[-1]}"
+
+    RECIENTE = 2 * 3600
+    _RE_NEGATIVA = re.compile(r"(?:no|nada|ningun[ao]|d[eé]jal[oa]|olv[ií]dal[oa]|cancela\w*|da igual|mejor no)(?:[,\s]+(?:no|gracias|d[eé]jal[oa]|olv[ií]dal[oa]|nada|ya))*", re.IGNORECASE)
+    _RE_AFIRMATIVA = re.compile(r"(?:s[ií]|es[eao]|correcto|exacto|claro|vale|ok|por supuesto)(?:[,\s]+(?:s[ií]|es[eao]|es[eao] mism[oa]|claro|por favor|es|la|el|misma|mismo))*", re.IGNORECASE)
+    _RE_SIGUE = re.compile(r"(?:(?:s[ií]|claro|vale|ok|dale|venga|por favor|adelante|hazlo|sigue|siga|contin[uú]a|contin[uú]e|con es[eao]|t[eé]rmin[ae]l[ao]|ac[aá]b[ae]l[ao])\b[,\s]*)+", re.IGNORECASE)
+    _RE_DETALLE = re.compile(r"(?:que|el|la|los|las|un|una|m[aá]s|menos|con|sin|quiero|me gustar[ií]a)\b", re.IGNORECASE)
+
+    def _ultimo_como(self, texto, proyectos):
+        """El último del que puede hablar la frase: «la página» no es el script que se hizo después."""
+        web, programa = self._RE_ES_WEB.search(texto), self._RE_ES_PROGRAMA.search(texto)
+        if bool(web) == bool(programa):
+            return proyectos[0]
+
+        def es_web(p):
+            return any(s.lower().endswith((".html", ".htm")) for s in p["solo"]) if p.get("solo") else os.path.isfile(os.path.join(p["carpeta"], "index.html"))
+        return next((p for p in proyectos if es_web(p) == bool(web)), None)
+
+    def ubicar(self, texto, modo="cambiar", seguro=True):
+        """{"ruta"} de lo que se menciona o {"decir"} si hay que preguntar; la respuesta se recoge en `elegir`.
+
+        Sin `seguro`, la frase también puede hablar de otra cosa («la tienda», «el programa»): None si no aparece."""
+        proyectos = self._proyectos_conocidos()
+        lugar = encontrar_lugar(texto, proyectos)
+        self._eleccion = None
+        espera = {"pedido": texto, "modo": modo, "opciones": [], "ts": time.time()}
+        if not lugar.carpeta and not lugar.opciones:
+            ultimo = self._ultimo_como(texto, proyectos) if proyectos else None          # «ponle el fondo rojo»
+            reciente = ultimo is not None and time.time() - (ultimo.get("ts") or 0) <= self.RECIENTE
+            if reciente and (not lugar.buscado or lo_nombra(ultimo, lugar.buscado.split())):
+                lugar = Lugar(ultimo["carpeta"], tuple(ultimo.get("solo") or ()))
+            elif lugar.posible or ultimo is not None and not lugar.buscado:
+                if not seguro:
+                    return None
+                quizas = lugar.posible or os.path.join(ultimo["carpeta"], *(ultimo.get("solo") or ())[:1])
+                self._eleccion = {**espera, "opciones": [quizas]}
+                return {"decir": f"¿Se refiere a {nombrar_lugar(quizas)}?"}
+        if lugar.carpeta:
+            return self._en_esa_ruta(espera, os.path.join(lugar.carpeta, *lugar.solo[:1]))
+        if not seguro and not lugar.opciones:
+            return None
+        self._eleccion = {**espera, "opciones": list(lugar.opciones)}
+        if lugar.opciones:
+            return {"decir": f"Hay varias: {self._lista([nombrar_lugar(o) for o in lugar.opciones], 'o')}. ¿Cuál?"}
+        if lugar.buscado:
+            return {"decir": f"No encuentro nada que se llame «{lugar.buscado}». ¿Qué nombre tiene la carpeta?"}
+        return {"decir": "¿En qué carpeta o proyecto? Con el nombre me basta."}
+
+    def en_lo_ultimo(self, texto):
+        """El cambio, en lo que se tocó hace un rato: la frase habla de una parte de una página y nadie más la ha entendido. None si no hay nada reciente."""
+        proyectos = self._proyectos_conocidos()
+        ultimo = self._ultimo_como(texto, proyectos) if proyectos else None
+        if ultimo is None or time.time() - (ultimo.get("ts") or 0) > self.RECIENTE:
+            return None
+        self._eleccion = None
+        return self._en_esa_ruta({"pedido": texto, "modo": "cambiar", "opciones": [], "ts": time.time()}, os.path.join(ultimo["carpeta"], *(ultimo.get("solo") or ())[:1]))
+
+    def proyecto_dicho(self, texto, seguro=False):
+        """El cambio que pide una frase que no dice claramente que habla de código, si nombra un proyecto que está en el equipo; None si no.
+
+        `seguro`: habla de una carpeta y de lo que lleva dentro una página. Entonces, si no aparece, se pregunta."""
+        ruta = proyecto_en_la_frase(texto, self._proyectos_conocidos())
+        if ruta:
+            self._eleccion = None
+            return self._en_esa_ruta({"pedido": texto, "modo": "cambiar", "opciones": [], "ts": time.time()}, ruta)
+        return self.ubicar(texto, "cambiar") if seguro else None
+
+    def _en_esa_ruta(self, espera, ruta):
+        """El pedido listo para trabajar, o la pregunta que todavía falta."""
+        if not self._ruta_permitida(ruta):
+            return {"decir": "Esa carpeta es del sistema y no la toco."}
+        if os.path.isdir(ruta) and es_carpeta_base(ruta):
+            self._eleccion = {**espera, "opciones": [], "ts": time.time()}
+            return {"decir": f"En {nombrar_lugar(ruta)} hay de todo. ¿Qué carpeta o qué archivo de ahí?"}
+        if espera["modo"] == "cambiar" and sin_detalle(espera["pedido"], ruta):
+            self._eleccion = {**espera, "ruta": ruta, "ts": time.time()}
+            return {"decir": f"¿Qué le cambio a {nombrar_lugar(ruta)}?"}
+        return {"pedido": espera["pedido"], "modo": espera["modo"], "ruta": ruta, "nombre": nombrar_lugar(ruta)}
+
+    def elegir(self, texto, es_cambio=False):
+        """Lo que se contesta a la pregunta de `ubicar`, o None si la frase habla de otra cosa.
+
+        `es_cambio`: la frase, por sí sola, pide un cambio («ponle el fondo rojo»).
+        Solo vale una frase que no diga nada más que la elección: «pon la última canción» no elige la última carpeta."""
+        espera, dicho = self._eleccion, " ".join((texto or "").split()).strip(" .!¡¿?")
+        if not espera or not dicho or time.time() - espera["ts"] > 180:
+            return None
+        if self._RE_NEGATIVA.fullmatch(dicho):
+            self._eleccion = None
+            return {"decir": "De acuerdo, no toco nada."}
+        if "ruta" in espera:                            # «¿Qué le cambio a la calculadora?»
+            self._eleccion = None
+            if "?" in texto or not (es_cambio or self._RE_DETALLE.match(dicho)):
+                return None
+            return self._en_esa_ruta({**espera, "pedido": f"{espera['pedido']}: {dicho}"}, espera["ruta"])
+        ruta, opciones = None, espera["opciones"]
+        if len(opciones) == 1 and (self._RE_AFIRMATIVA.fullmatch(dicho) or espera["modo"] == "seguir" and self._RE_SIGUE.fullmatch(dicho)):
+            ruta = opciones[0]
+        elif opciones:
+            orden = {"primera": 0, "primero": 0, "segunda": 1, "segundo": 1, "tercera": 2, "tercero": 2, "cuarta": 3, "cuarto": 3, "ultima": -1, "ultimo": -1}
+            palabras = unicodedata.normalize("NFKD", dicho).encode("ascii", "ignore").decode().lower().split()
+            numero = next((orden[p] for p in palabras if p in orden), None)
+            resto = " ".join(p for p in palabras if p not in orden)
+            if numero is not None and numero < len(opciones):
+                elegida = opciones[numero]
+                ruta = elegida if solo_nombra(f"{resto} {os.path.basename(elegida)}", nombrar_lugar(elegida)) else None
+            elif numero is None:
+                posibles = [o for o in opciones if solo_nombra(dicho, nombrar_lugar(o))]
+                ruta = posibles[0] if len(posibles) == 1 else None
+        if ruta is None and (not opciones or len(opciones) == 1) and len(dicho.split()) <= 7:
+            lugar = encontrar_lugar(f"la carpeta {dicho}", self._proyectos_conocidos())
+            hallada = os.path.join(lugar.carpeta, *lugar.solo[:1]) if lugar.carpeta else ""
+            ruta = hallada if hallada and solo_nombra(dicho, nombrar_lugar(hallada)) else None
+        if not ruta:
+            return None
+        self._eleccion = None
+        return self._en_esa_ruta(espera, ruta)
+
+    _MODOS_PARECIDOS = {
+        **dict.fromkeys(("editar", "modificar", "arreglar", "corregir", "anadir", "añadir", "actualizar", "mejorar"), "cambiar"),
+        **dict.fromkeys(("leer", "revisar", "analizar", "resumir"), "explicar"),
+    }
+    _RE_PIDE_NUEVO = re.compile(r"\bnuev[oa]s?\b|\bdesde cero\b|\botr[oa] (?:p[áa]gina|web|app|aplicaci[óo]n|programa|proyecto|script|juego)\b"
+                                r"|\b(?:crea|cr[ée]ame|hazme|constr[úu]yeme|escr[íi]beme|quiero|necesito) un[oa]?\b", re.IGNORECASE)
+
+    def _ya_es_un_proyecto(self, ruta_destino, texto):
+        """Sin modo, una ruta a algo que ya tiene código es para cambiarlo: crear ahí dejaría un proyecto dentro de otro."""
+        ruta = self._resolver_ruta(ruta_destino)
+        if self._RE_PIDE_NUEVO.search(texto):
+            return False
+        codigo = tuple(agente_codigo.EXTENSIONES_CODIGO)
+        if os.path.isfile(ruta):
+            return ruta.lower().endswith(codigo)
+        if not os.path.isdir(ruta) or es_carpeta_base(ruta):
+            return False
+        try:
+            nombres = [n.lower() for n in os.listdir(ruta)]
+        except OSError:
+            return False
+        return ".dark_project.json" in nombres or any(n.endswith(codigo) and not n.endswith((".md", ".txt", ".json", ".csv")) for n in nombres)
+
     def tool_escribir_codigo(self, tarea=None, nombre_archivo="codigo_generado",
                              extension="py", ruta_destino=None,
-                             contenido_md=None, descripcion=None, tema=None):
+                             contenido_md=None, descripcion=None, tema=None, modo=None):
         """Handler real de escribir_codigo.
 
-        - Si recibe `contenido_md` (ruta a .md), pasa a planner con el
-          documento como fuente -> HTML envuelve el contenido real.
-        - Si no, decide por sí mismo entre proyecto multi-archivo y
-          single-file según `_es_proyecto`.
+        `modo`: crear (por defecto), seguir (lo que quedó a medias en `ruta_destino`), cambiar, explicar o deshacer. En los tres últimos `ruta_destino` es la carpeta o
+        el archivo del que se habla; sin ella se busca por el nombre que diga `tarea`.
+        `contenido_md` es una especificación aprobada o un documento con el contenido real de la página.
         """
-        texto_tarea = (tarea or descripcion or tema or "").strip()
+        texto_tarea = pedida = (tarea or descripcion or tema or "").strip()
         if not texto_tarea:
             return "Necesito una descripción para escribir código."
+
+        modo = self._MODOS_PARECIDOS.get(str(modo or "").strip().lower(), modo)
+        if modo == "seguir" and ruta_destino:
+            return self.seguir_a_medias(self._resolver_ruta(ruta_destino))
+        if modo not in ("cambiar", "explicar", "deshacer") and ruta_destino and not contenido_md and self._ya_es_un_proyecto(ruta_destino, texto_tarea):
+            modo = "cambiar"
+        if modo == "deshacer":
+            return self.deshacer_cambio(texto_tarea)
+        if modo in ("cambiar", "explicar"):
+            ruta = self._resolver_ruta(ruta_destino) if ruta_destino else ""
+            if not ruta:
+                donde = self.ubicar(texto_tarea, modo)
+                if "decir" in donde:
+                    return donde["decir"]
+                ruta = donde["ruta"]
+            if not os.path.exists(ruta):
+                return "Esa carpeta ya no está en su sitio."
+            if not self._ruta_permitida(ruta):
+                return "Esa carpeta es del sistema y no la toco."
+            lugar = Lugar(ruta) if os.path.isdir(ruta) else lugar_de_archivo(ruta)
+            return (self.explicar_proyecto if modo == "explicar" else self.cambiar_proyecto)(texto_tarea, lugar)
 
         destino = self._resolver_ruta(
             ruta_destino or os.path.expanduser("~/Desktop")
@@ -5910,41 +6819,35 @@ class EspecialistaCodigo:
         ruta_contenido = self._resolver_ruta(contenido_md) if contenido_md else None
         tiene_contenido = bool(ruta_contenido and os.path.isfile(ruta_contenido))
 
-        # Un plan aprobado por el planificador manda sobre el camino. La web
-        # inmersiva y la app de React se componen con su kit; los demás stacks
-        # siguen, de momento, con el generador de siempre, con el plan como
-        # encargo y no como contenido.
+        # Dos encargos tienen kit propio: las apps con servidor, cuentas o pedidos, que se compilan, y el mundo 3D que
+        # se recorre con el scroll, con sus figuras. Todo lo demás lo escribe el agente para ese encargo, sin plantilla.
         especificacion = self._es_especificacion(ruta_contenido) if tiene_contenido else None
+        if especificacion is not None and especificacion.stack() == "react":
+            print("[Código] tool_escribir_codigo: app de React (kit)")
+            return self.generar_app_react(especificacion, ruta_contenido, destino)
+        if tiene_contenido:
+            with open(ruta_contenido, "r", encoding="utf-8", errors="replace") as fuente:
+                material = fuente.read().strip()
         if especificacion is not None:
-            if especificacion.stack() == "inmersivo":
-                print("[Código] tool_escribir_codigo: web inmersiva (kit)")
+            if especificacion.stack() == "inmersivo" and self._pide_3d(material):
+                print("[Código] tool_escribir_codigo: web 3D (kit inmersivo)")
                 return self.generar_web_inmersiva(especificacion, ruta_contenido, destino)
-            if especificacion.stack() == "react":
-                print("[Código] tool_escribir_codigo: app de React (kit)")
-                return self.generar_app_react(especificacion, ruta_contenido, destino)
-            tiene_contenido, ruta_contenido = False, None
-
-        # Catálogo/tienda sin documento fuente: datos del LLM + plantilla fija
-        if not tiene_contenido and self._es_catalogo(texto_tarea):
-            print("[Código] tool_escribir_codigo → catálogo (datos + plantilla)")
-            resultado = self.generar_catalogo_completo(
-                texto_tarea, nombre_archivo or "catalogo", destino)
-            if resultado:
-                return resultado
-            print("[Código] catálogo falló, cayendo al planner")
-
-        if tiene_contenido or self._es_proyecto(texto_tarea):
-            print(f"[Código] tool_escribir_codigo → proyecto "
-                  f"(contenido_md={contenido_md})")
-            resultado = self.generar_proyecto_completo(
-                texto_tarea, nombre_archivo or "proyecto", destino,
-                contenido_md_path=ruta_contenido if tiene_contenido else None,
-            )
-            if resultado:
-                return resultado
-            print("[Código] generar_proyecto_completo falló, cayendo a single")
-
-        return self._generar_archivo_simple(
-            texto_tarea, nombre_archivo or "codigo_generado",
-            extension or "py", destino,
-        )
+            titulo = material.lstrip("# ").partition("\n")[0].removeprefix("Especificación:").strip()
+            return self.crear_con_agente(
+                f"{titulo}\n\nEl plan, acordado con la persona. Constrúyelo entero:\n{material}",
+                self._nombre_de_encargo(titulo), destino, "programa" if especificacion.stack() == "python" else "web", tarea=pedida)
+        if tiene_contenido:
+            if agente_codigo.tokens(material) > 7000:
+                # No cabe en cada petición junto al código: el camino antiguo lo reparte por secciones.
+                resultado = self.generar_proyecto_completo(
+                    texto_tarea, nombre_archivo or "proyecto", destino, contenido_md_path=ruta_contenido)
+                if resultado:
+                    return resultado
+            else:
+                texto_tarea += ("\n\nCONTENIDO REAL (es lo que tiene que leerse en la página, con sus datos y sin inventar otros)\n"
+                                + material)
+        suelto = (extension or "").lower().lstrip(".")
+        if suelto in ("cs", "java", "css", "js") and not self._RE_ES_WEB.search(texto_tarea):
+            # Un archivo suelto en un lenguaje que aquí no se puede ejecutar para comprobarlo.
+            return self._generar_archivo_simple(texto_tarea, nombre_archivo or "codigo_generado", suelto, destino)
+        return self.crear_con_agente(texto_tarea, nombre_archivo, destino, self._tipo_de_encargo(texto_tarea, extension), tarea=pedida)

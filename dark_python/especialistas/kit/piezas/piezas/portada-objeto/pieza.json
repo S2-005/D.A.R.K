@@ -1,0 +1,11 @@
+{
+  "nombre": "portada-objeto",
+  "categoria": "portada",
+  "frase": "Portada con una figura 3D de la biblioteca que se agarra y se gira con el puntero, y el titular enorme al otro lado.",
+  "usar_cuando": "Primera pantalla de una web cuyo tema es un objeto o un cuerpo que merece verse de cerca.",
+  "necesita_3d": true,
+  "figuras_de": ["figura"],
+  "consume": ["--fondo", "--figura", "--acento", "--letra-titular", "--letra-texto"],
+  "edicion": ["figura (base del catálogo)", "linea_a", "linea_b", "bajada", "exposición y bloom (bajos para no quemar)"],
+  "contenido": { "figura": "texto", "linea_a": "texto", "linea_b": "texto", "bajada": "texto" }
+}

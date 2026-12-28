@@ -1,0 +1,93 @@
+/* Fondo y tinta quietos; solo la mesa cambia de color, y ese color informa. */
+@font-face { font-family: Titulo; font-weight: 700; font-display: swap; src: url(../fuentes/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: Atkinson; font-weight: 400; font-display: swap; src: url(../fuentes/atkinson-hyperlegible-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: Atkinson; font-weight: 700; font-display: swap; src: url(../fuentes/atkinson-hyperlegible-latin-700-normal.woff2) format("woff2"); }
+
+:root {
+  --sala: #dbe6ff;
+  --tinta: #1d1145;
+  --mesa: #74d79a;
+  --sobre-mesa: #14121c;       /* la mesa siempre es clara, salvo la roja */
+  --hueco: var(--sala);
+  --margen: clamp(1.2rem, 5vw, 5rem);
+}
+[data-nivel="falta"] { --mesa: #ffffff; }
+[data-nivel="pronto"] { --mesa: #ffc72e; }
+[data-nivel="ya"] { --mesa: #cf2a1b; --sobre-mesa: #ffffff; }
+
+.frase, .frase select, .mesa h2 { font-family: Titulo, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--sala); color: var(--tinta); font: 400 1.1rem/1.5 Atkinson, sans-serif; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 4px solid currentColor; outline-offset: 4px; }
+
+main { min-height: 100svh; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+.relato { padding: 2rem var(--margen) 0; text-align: center; }
+.nombre { font-size: 1.05rem; font-weight: 700; }
+.frase { font-weight: 700; font-size: clamp(1.65rem, 4.7vw, 4.6rem); line-height: 1.27; letter-spacing: -.025em; margin: 1.1rem auto 0; max-width: 21ch; text-wrap: balance; }
+
+/* Cada hueco es un select nativo: teclado, lector de pantalla y móvil funcionan solos. */
+.frase select { appearance: none; field-sizing: content; max-width: 100%; padding: 0 .16em; border: 0; border-radius: .16em; background: var(--tinta); color: var(--sala); font-weight: 700; letter-spacing: inherit; line-height: 1.18; cursor: pointer; text-align: center; }
+.frase select:hover { background: color-mix(in oklab, var(--tinta) 82%, var(--sala)); }
+.frase select option { font-size: 1.1rem; background: #fff; color: var(--tinta); }
+.frase select:focus-visible { outline-color: var(--tinta); }
+
+.paciente { align-self: end; justify-self: center; width: min(46rem, 90vw); height: 100%; min-height: 8rem; max-height: 44svh; display: block; margin-bottom: -2px; overflow: visible; }
+.paciente { color: var(--tinta); }
+.paciente .pelo { fill: var(--tinta); }
+.paciente .claro { fill: var(--sala); }
+.paciente .trazo { fill: none; stroke: var(--sala); stroke-width: 7; stroke-linecap: round; }
+.paciente .bigote { fill: none; stroke: var(--tinta); stroke-width: 5; stroke-linecap: round; }
+.paciente .cabeza { transform-origin: 300px 330px; transition: transform .7s cubic-bezier(.3, 1.4, .5, 1); }
+[data-nivel="ya"] .cabeza { transform: translateY(46px) rotate(-7deg); }
+[data-nivel="pronto"] .cabeza { transform: translateY(18px) rotate(4deg); }
+.paciente .parpado { fill: var(--tinta); transform: scaleY(0); transform-box: fill-box; transform-origin: 50% 0; transition: transform .6s; }
+[data-nivel="pronto"] .parpado { transform: scaleY(.38); }
+[data-nivel="ya"] .parpado { transform: scaleY(.62); }
+
+.mesa { background: var(--mesa); color: var(--sobre-mesa); transition: background-color .45s; padding: clamp(1.4rem, 2.6vw, 2.6rem) var(--margen); display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 1.4rem 3rem; align-items: start; }
+.mesa h2 { font-size: clamp(1.8rem, 3.3vw, 3.1rem); line-height: 1.06; letter-spacing: -.02em; text-wrap: balance; }
+.consejo { display: grid; gap: .8rem; max-width: 42ch; }
+.accion { display: grid; gap: .8rem; justify-items: start; }
+.accion .huecos { border: 0; padding: 0; }
+.accion .huecos div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.accion legend, .accion .rotulo { font-weight: 700; padding-bottom: .5rem; }
+.accion .huecos label { position: relative; min-height: 2.9rem; padding: .5rem .8rem; border: 3px solid currentColor; border-radius: .5rem; cursor: pointer; font-weight: 700; }
+.accion .huecos input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.accion .huecos label:has(:checked) { background: var(--sobre-mesa); color: var(--mesa); border-color: var(--sobre-mesa); }
+.accion .huecos label:has(:focus-visible) { outline: 4px solid var(--sobre-mesa); outline-offset: 3px; }
+.accion input[type="text"] { width: min(100%, 17rem); min-height: 2.9rem; padding: .4rem .9rem; border: 3px solid currentColor; border-radius: .5rem; background: transparent; }
+.accion .hacer { display: inline-block; min-height: 3.2rem; padding: .75rem 1.5rem; border: 0; border-radius: .5rem; background: var(--sobre-mesa); color: var(--mesa); font-weight: 700; font-size: 1.15rem; text-decoration: none; cursor: pointer; }
+.accion .hacer:hover { text-decoration: underline; }
+[data-nivel="ya"] .accion .hacer { background: #fff; color: #a81c10; }
+
+.mesa :focus-visible { outline-color: var(--sobre-mesa); }
+
+footer { background: var(--tinta); color: var(--sala); padding: 2.4rem var(--margen); display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem 4rem; }
+footer p { max-width: 56ch; }
+footer:not(:has(*)) { display: none; }
+
+/* En un portátil bajo, la frase se estira a lo ancho para que la respuesta y su botón entren sin bajar. */
+@media (min-width: 861px) and (max-height: 960px) {
+  .relato { padding-top: 1.3rem; }
+  .frase { font-size: clamp(1.65rem, min(4.2vw, 6.3svh), 4.6rem); max-width: 27ch; margin-top: .6rem; }
+  .mesa { padding-block: 1.3rem; }
+  .mesa h2 { font-size: clamp(1.7rem, 2.7vw, 2.4rem); }
+}
+@media (max-width: 860px) {
+  .mesa, footer { grid-template-columns: 1fr; }
+  .frase { line-height: 1.8; }
+  .frase select { min-height: 2.75rem; min-width: 2.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mesa, .paciente .cabeza, .paciente .parpado { transition: none; }
+}
+.preguntas, .opcion > div { display: grid; gap: .7rem; width: 100%; text-align: left; }
+.preguntas label { position: static; display: grid; gap: .3rem; width: auto; height: auto; clip-path: none; font-weight: 600; }
+.preguntas input[type="text"] { width: 100%; min-height: 2.9rem; padding: .4rem .8rem; border: 3px solid currentColor; border-radius: .5rem; background: transparent; color: inherit; font: inherit; }
+.preguntas .opcion > label { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
+.preguntas .opcion input[type="checkbox"] { appearance: none; flex: none; width: 1.5rem; height: 1.5rem; min-height: 0; margin: 0; padding: 3px; border: 2px solid currentColor; border-radius: 0; background: none; color: inherit; }
+.preguntas .opcion input:checked { background: currentColor content-box; }
+.opcion:not(:has(:checked)) > div { display: none; }
+.accion .preguntas { padding-top: .9rem; }

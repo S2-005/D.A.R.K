@@ -17,7 +17,7 @@ if str(DARK_PYTHON) not in sys.path:
 from especialistas.especialista_tareas import EspecialistaTareas
 from especialistas.especialista_codigo import EspecialistaCodigo
 from contratos.especialista import (
-    SECCIONES_ESPECIFICACION, leer_especificacion, validar_coherencia_especificacion,
+    Especificacion, SECCIONES_ESPECIFICACION, leer_especificacion, validar_coherencia_especificacion,
 )
 from nucleo.identidades.guardia import reparar_tuteo
 
@@ -167,24 +167,18 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         tareas._pensar = Mock(side_effect=lambda *a, **k: cola.pop(0) if len(cola) > 1 else cola[0])
         return tareas
 
+    def propuesta(self, tareas, pedido, _modo="rapido"):
+        """La especificación recién escrita y su resumen hablado, sin pasar aún al coder."""
+        titulo = tareas._titulo_de(pedido)
+        tareas._plan = {"modo": "especificacion", "titulo": titulo, "pedido": pedido, "ts": time.time(),
+                        "ruta": str(Path(self.temporal.name) / "app.md"), "especificacion": Especificacion(titulo=titulo)}
+        tareas._redactar(f"Lo que pide la persona: {pedido}", tareas._todas(), completar=True)
+        return {"decir": tareas._resumen(tareas._plan["especificacion"])}
+
     def especificacion_en_disco(self, texto=SPEC_COMPLETA):
         ruta = Path(self.temporal.name) / "app.md"
         ruta.write_text(texto, encoding="utf-8")
         return ruta
-
-    def test_modo_rapido_escribe_todo_y_pide_aprobacion_con_los_supuestos(self):
-        tareas = self.tareas(SPEC_COMPLETA)
-        r = tareas.iniciar_planificacion("hazme una app para controlar mis gastos", "rapido")
-        self.assertIn("3 pantallas: Inicio, Nuevo gasto y Categorías", r["decir"])
-        self.assertIn("React", r["decir"])
-        self.assertIn("Decidí sin consultarle: tema oscuro.", r["decir"])
-        self.assertTrue(r["decir"].endswith("¿Lo construyo, o desea cambiar algo?"))
-        self.assertIn("Le propongo esto, señor.", r["decir"])
-        self.assertTrue(tareas.planificacion_activa())
-        ruta = Path(tareas._plan["ruta"])
-        self.assertIn("## 3. Pantallas y flujo", ruta.read_text(encoding="utf-8"))
-        prompt = tareas._pensar.call_args.args[0]
-        self.assertIn("[supuesto]", prompt, "el modo rápido pide marcar lo supuesto")
 
     def test_el_planificador_exige_datos_reales_e_identidad_propia(self):
         sistema = EspecialistaTareas._SISTEMA_PLANIFICADOR
@@ -200,7 +194,7 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
 
     def test_la_redaccion_enseña_acciones_y_limites_honestos(self):
         tareas = self.tareas(SPEC_COMPLETA)
-        tareas.iniciar_planificacion("hazme una app para controlar mis gastos", "rapido")
+        self.propuesta(tareas, "hazme una app para controlar mis gastos", "rapido")
         prompt = tareas._pensar.call_args.args[0]
         self.assertIn("Catálogo cerrado de acciones", prompt)
         self.assertIn("checkout local", prompt)
@@ -216,7 +210,7 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         self.assertTrue(EspecialistaTareas.pide_app("hazme una tienda de componentes"))
         tareas = self.tareas(SPEC_OBJETOS_3D)
 
-        tareas.iniciar_planificacion(pedido, "rapido")
+        self.propuesta(tareas, pedido, "rapido")
 
         for llamada in tareas._pensar.call_args_list:
             prompt = llamada.args[0]
@@ -231,7 +225,7 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
             "Gasto: importe, categoría, fecha y nota; en localStorage.",
             "En localStorage. [supuesto: ambos usan el mismo dispositivo; así no hace "
             "falta autenticación ni servidor]")
-        r = self.tareas(real).iniciar_planificacion("hazme una app de gastos", "rapido")
+        r = self.propuesta(self.tareas(real), "hazme una app de gastos", "rapido")
         self.assertIn("3 pantallas: Inicio, Nuevo gasto y Categorías.", r["decir"])
         self.assertIn("Decidí sin consultarle: ambos usan el mismo dispositivo y tema oscuro.",
                       r["decir"])
@@ -245,16 +239,16 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
             "  - *Propósito*: ver el mes.\n  - *Contenido*: totales.").replace(
             "- Tema oscuro. [supuesto]",
             "- [supuesto: supuesto de uso compartido: los dos usan el mismo móvil]")
-        r = self.tareas(real).iniciar_planificacion("hazme una app de gastos", "rapido")
+        r = self.propuesta(self.tareas(real), "hazme una app de gastos", "rapido")
         self.assertIn("3 pantallas: Principal, Nuevo gasto y Categorías.", r["decir"])
         self.assertIn("Decidí sin consultarle: los dos usan el mismo móvil.", r["decir"])
 
     def test_una_web_inmersiva_se_resume_por_estaciones(self):
         inmersiva = SPEC_COMPLETA.replace("React con Vite: hay varias vistas.",
                                           "Inmersivo: un mundo 3D que se recorre.")
-        r = self.tareas(inmersiva).iniciar_planificacion("hazme una landing de gastos", "rapido")
+        r = self.propuesta(self.tareas(inmersiva), "hazme una landing de gastos", "rapido")
         self.assertIn("3 estaciones:", r["decir"])
-        self.assertIn("una web en 3D que se recorre con el scroll", r["decir"])
+        self.assertIn("una web que se recorre con el scroll", r["decir"])
 
     def test_el_nombre_de_la_estacion_sin_numero_ni_descripcion(self):
         nombre = EspecialistaTareas._nombre_pantalla
@@ -266,111 +260,9 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         con_nombre = SPEC_COMPLETA.replace("# Especificación: App de gastos",
                                            "# Especificación: Cuentas Claras")
         tareas = self.tareas(con_nombre)
-        tareas.iniciar_planificacion("hazme una app para controlar los gastos de la casa", "rapido")
+        self.propuesta(tareas, "hazme una app para controlar los gastos de la casa", "rapido")
         self.assertEqual(tareas._plan["especificacion"].titulo, "Cuentas Claras")
         self.assertIn("nombre propio y corto", tareas._pensar.call_args_list[0].args[0])
-
-    def test_un_si_corto_traspasa_al_coder_y_cierra_la_sesion(self):
-        tareas = self.tareas(SPEC_COMPLETA)
-        tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
-        r = tareas.atender_planificacion("sí, constrúyelo")
-        traspaso = r["traspaso"]
-        self.assertEqual(traspaso["stack"], "react")
-        self.assertIn("Construye «App de gastos»", traspaso["tarea"])
-        self.assertIn("Inicio: total del mes", traspaso["tarea"])
-        self.assertNotIn("[supuesto]", traspaso["tarea"])
-        self.assertTrue(Path(traspaso["especificacion"]).is_file())
-        self.assertFalse(tareas.planificacion_activa())
-
-    def test_una_contradiccion_de_alcance_se_reescribe_una_vez_antes_de_aprobar(self):
-        tareas = self.tareas(SPEC_ALCANCE_CONTRADICTORIO, SPEC_ALCANCE_CONTRADICTORIO,
-                             SPEC_ALCANCE_CONTRADICTORIO, SPEC_COMPLETA)
-
-        resultado = tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
-
-        self.assertEqual(tareas._pensar.call_count, 4)
-        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
-        self.assertTrue(resultado["decir"].endswith("¿Lo construyo, o desea cambiar algo?"))
-        self.assertIn("traspaso", tareas.atender_planificacion("sí, constrúyelo"))
-
-    def test_si_la_contradiccion_persiste_tareas_pregunta_y_no_traspasa(self):
-        for especificacion in (SPEC_ALCANCE_CONTRADICTORIO, SPEC_PERSISTENCIA_CONTRADICTORIA):
-            with self.subTest(especificacion=especificacion.splitlines()[0]):
-                tareas = self.tareas(especificacion)
-
-                resultado = tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
-
-                self.assertEqual(tareas._pensar.call_count, 4, "solo hay una reescritura")
-                self.assertTrue(tareas.planificacion_activa())
-                self.assertEqual(tareas._plan["estado"], "preguntando")
-                self.assertIn("contradic", resultado["decir"].lower())
-                self.assertNotIn("traspaso", tareas.atender_planificacion("sí, constrúyelo"))
-                self.assertTrue(tareas.planificacion_activa())
-
-    def test_delegar_corrige_toda_la_coherencia_y_pide_aprobacion(self):
-        original = leer_especificacion(SPEC_PAGO_CONTRADICTORIO)
-        for frase in ("hazlo tú", "haz tú los elementos", "hazlo todo", "decide tú"):
-            with self.subTest(frase=frase):
-                tareas = self.tareas(SPEC_PAGO_CONTRADICTORIO,
-                                     SPEC_PAGO_CONTRADICTORIO,
-                                     SPEC_PAGO_CONTRADICTORIO,
-                                     SPEC_PAGO_CONTRADICTORIO,
-                                     SPEC_PAGO_LOCAL)
-
-                inicio = tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
-
-                self.assertIn("¿Qué debe quedar en el MVP?", inicio["decir"])
-                self.assertEqual(tareas._pensar.call_count, 4, "solo hay una reescritura automática")
-                self.assertEqual(tareas._plan["errores_coherencia"], [ERROR_PAGO_REAL])
-
-                resultado = tareas.atender_planificacion(frase)
-
-                self.assertEqual(tareas._pensar.call_count, 5, "delegar exige otra reescritura")
-                prompt = tareas._pensar.call_args.args[0]
-                self.assertIn("La persona te deja decidir", prompt)
-                self.assertIn("Conserva el pedido de la persona", prompt)
-                self.assertIn("no inventes datos operativos", prompt.lower())
-                self.assertIn("checkout local", prompt.lower())
-                self.assertIn(ERROR_PAGO_REAL, prompt)
-                self.assertNotIn("traspaso", resultado)
-                self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
-                self.assertEqual(tareas._plan["errores_coherencia"], [])
-                self.assertTrue(resultado["decir"].endswith("¿Lo construyo, o desea cambiar algo?"))
-                self.assertTrue(tareas.planificacion_activa())
-                esp = tareas._plan["especificacion"]
-                self.assertEqual(validar_coherencia_especificacion(esp), ())
-                self.assertIn("checkout local sin cobro", esp.seccion("funcionalidades"))
-                for clave in ("usuarios", "pantallas", "datos", "visual", "stack", "criterios",
-                              "fuera_de_alcance"):
-                    self.assertEqual(esp.seccion(clave), original.seccion(clave),
-                                     "delegar no inventa datos ni funcionalidad")
-
-    def test_hazlos_tu_conserva_los_objetos_3d_y_delega_su_construccion(self):
-        original = leer_especificacion(SPEC_OBJETOS_3D)
-        for frase in ("hazlos tú", "hazlos tu"):
-            with self.subTest(frase=frase):
-                tareas = self.tareas(SPEC_OBJETOS_3D)
-
-                inicio = tareas.iniciar_planificacion(
-                    "hazme una tienda de componentes con CPU, GPU y RAM flotantes", "rapido")
-
-                self.assertEqual(validar_coherencia_especificacion(tareas._plan["especificacion"]), ())
-                self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
-                self.assertEqual(tareas._pensar.call_count, 3, "tres lotes escriben el plan completo")
-                self.assertNotIn("¿Qué debe quedar en el MVP?", inicio["decir"])
-
-                resultado = tareas.atender_planificacion(frase)
-
-                self.assertEqual(tareas._pensar.call_count, 3, "no reescribe el plan para eliminar objetos")
-                self.assertIn("traspaso", resultado)
-                self.assertFalse(tareas.planificacion_activa())
-                ruta = Path(resultado["traspaso"]["especificacion"])
-                traspaso = leer_especificacion(ruta.read_text(encoding="utf-8"))
-                for clave in ("vision", "usuarios", "pantallas", "datos", "funcionalidades",
-                              "visual", "stack", "criterios", "fuera_de_alcance"):
-                    self.assertEqual(traspaso.seccion(clave), original.seccion(clave))
-                self.assertIn("CPU, GPU y RAM flotantes", resultado["traspaso"]["tarea"])
-                self.assertIn("panel de registro integrado en una CPU", resultado["traspaso"]["tarea"])
 
     def test_una_mejora_fuera_de_alcance_no_contradice_la_capacidad_del_mvp(self):
         """NovaTech (30/11/2026): búsqueda en el MVP y «filtros avanzados de búsqueda»
@@ -384,60 +276,6 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         total = con_busqueda.replace("Cuentas de usuario.", "Búsqueda de gastos.")
         self.assertEqual(validar_coherencia_especificacion(leer_especificacion(total)),
                          ("contradicción: el plan pide busqueda y también lo pone fuera de alcance",))
-
-    def test_responder_que_queda_en_el_mvp_resuelve_la_contradiccion(self):
-        """Aunque el modelo no reescriba «Fuera de alcance», la respuesta hace avanzar
-        el plan: antes solo podía tocar Funcionalidades y la pregunta volvía sin fin."""
-        tareas = self.tareas(SPEC_ALCANCE_CONTRADICTORIO)
-        inicio = tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
-        self.assertIn("¿Qué debe quedar en el MVP?", inicio["decir"])
-
-        resultado = tareas.atender_planificacion(
-            "El carrito y el checkout se quedan en el MVP.")
-
-        self.assertTrue(any("TODAS las secciones afectadas" in llamada.args[0]
-                            for llamada in tareas._pensar.call_args_list))
-        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
-        esp = tareas._plan["especificacion"]
-        self.assertEqual(validar_coherencia_especificacion(esp), ())
-        self.assertIn("carrito y checkout", esp.seccion("funcionalidades"))
-        self.assertNotIn("Carrito", esp.seccion("fuera_de_alcance"))
-        self.assertTrue(resultado["decir"].endswith("¿Lo construyo, o desea cambiar algo?"))
-
-    def test_sacarlo_del_mvp_no_borra_el_alcance_por_su_cuenta(self):
-        tareas = self.tareas(SPEC_ALCANCE_CONTRADICTORIO)
-        tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
-
-        resultado = tareas.atender_planificacion("Quita el carrito y el checkout del MVP.")
-
-        self.assertEqual(tareas._plan["estado"], "preguntando",
-                         "si el modelo no lo quitó de Funcionalidades, se sigue preguntando")
-        self.assertIn("Carrito", tareas._plan["especificacion"].seccion("fuera_de_alcance"))
-        self.assertIn("contradic", resultado["decir"].lower())
-
-    def test_delegar_no_aprueba_si_la_contradiccion_persiste(self):
-        tareas = self.tareas(SPEC_PAGO_CONTRADICTORIO)
-        tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
-
-        resultado = tareas.atender_planificacion("decide tú")
-
-        self.assertEqual(tareas._pensar.call_count, 5)
-        self.assertNotIn("traspaso", resultado)
-        self.assertEqual(tareas._plan["estado"], "preguntando")
-        self.assertEqual(tareas._plan["errores_coherencia"], [ERROR_PAGO_REAL])
-        self.assertIn("pago real", resultado["decir"])
-        self.assertTrue(tareas.planificacion_activa())
-
-    def test_el_traspaso_revalida_la_coherencia_antes_de_cerrar_el_plan(self):
-        tareas = self.tareas(SPEC_COMPLETA)
-        tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
-        tareas._plan["especificacion"] = leer_especificacion(SPEC_ALCANCE_CONTRADICTORIO)
-
-        resultado = tareas.atender_planificacion("sí, constrúyelo")
-
-        self.assertNotIn("traspaso", resultado)
-        self.assertIn("contradic", resultado["decir"].lower())
-        self.assertTrue(tareas.planificacion_activa())
 
     def test_el_coder_puede_reabrir_el_plan_y_aclarar_los_campos_faltantes(self):
         ruta = self.especificacion_en_disco()
@@ -458,8 +296,7 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
             str(ruta), ERRORES_COMPOSICION, pedido="Construye «App de gastos».")
 
         self.assertTrue(tareas.planificacion_activa())
-        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
-        self.assertIn("El coder", resultado["decir"])
+        self.assertIn("detalles técnicos", resultado["decir"])
         self.assertTrue(resultado["decir"].endswith("¿Lo construyo, o desea cambiar algo?"))
         prompt = tareas._pensar.call_args.args[0]
         for error in ERRORES_COMPOSICION:
@@ -518,39 +355,11 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
 
         self.assertIsNotNone(resultado)
         self.assertTrue(tareas.planificacion_activa())
-        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
-        self.assertEqual(tareas._plan["recuperacion_pendientes"], [])
         self.assertIn(DATOS_IDS_Y_CAMPOS, tareas._plan["especificacion"].seccion("datos"))
-        self.assertIn("Ya aclaré el plan", resultado["decir"])
+        self.assertIn("Ya los he completado", resultado["decir"])
         prompt = tareas._pensar.call_args.args[0]
         for error in ERRORES_IDS_Y_CAMPOS:
             self.assertIn(error, prompt)
-
-    def test_sin_modelo_tareas_pregunta_por_ids_y_referencias(self):
-        ruta = self.especificacion_en_disco()
-        tareas = self.tareas("")
-
-        resultado = tareas.reabrir_por_error(str(ruta), ERRORES_IDS_Y_CAMPOS)
-
-        self.assertIsNotNone(resultado)
-        self.assertTrue(tareas.planificacion_activa())
-        self.assertEqual(tareas._plan["estado"], "preguntando")
-        self.assertEqual(tareas._plan["hueco"], "datos")
-        self.assertEqual(tareas._plan["recuperacion_pendientes"], ["datos"])
-        self.assertIn("No pude aclararlo", resultado["decir"])
-
-    def test_un_reformateo_no_aclara_ids_ni_referencias(self):
-        ruta = self.especificacion_en_disco()
-        reformateada = SPEC_COMPLETA.replace("Gasto:", "**Gasto**:")
-        tareas = self.tareas(reformateada)
-
-        resultado = tareas.reabrir_por_error(str(ruta), ERRORES_IDS_Y_CAMPOS)
-
-        self.assertIsNotNone(resultado)
-        self.assertEqual(tareas._plan["estado"], "preguntando")
-        self.assertEqual(tareas._plan["hueco"], "datos")
-        self.assertEqual(tareas._plan["recuperacion_pendientes"], ["datos"])
-        self.assertIn("No pude aclararlo", resultado["decir"])
 
     def test_una_referencia_valida_y_explicita_satisface_la_recuperacion(self):
         self.assertTrue(EspecialistaTareas._seccion_cumple_recuperacion(
@@ -585,181 +394,6 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
                          "slugs en minúsculas.")
                 self.assertFalse(EspecialistaTareas._seccion_cumple_recuperacion(
                     "datos", texto, (ERRORES_IDS_Y_CAMPOS[0],)))
-
-    def test_sin_modelo_tareas_pregunta_por_el_campo_que_no_pudo_aclarar(self):
-        ruta = self.especificacion_en_disco()
-        tareas = self.tareas("")
-
-        resultado = tareas.reabrir_por_error(str(ruta), ERRORES_COMPOSICION)
-
-        self.assertTrue(tareas.planificacion_activa())
-        self.assertEqual(tareas._plan["estado"], "preguntando")
-        self.assertEqual(tareas._plan["hueco"], "pantallas")
-        self.assertIn("No pude aclararlo", resultado["decir"])
-        self.assertTrue(resultado["decir"].endswith(
-            "¿Qué pantallas imagina y qué se hace en cada una?"))
-        self.assertEqual(tareas._plan["especificacion"].seccion("datos"),
-                         "Gasto: importe, categoría, fecha y nota; en localStorage.")
-
-    def test_varias_preguntas_de_recuperacion_terminan_en_aprobacion_y_traspaso(self):
-        ruta = self.especificacion_en_disco()
-        tareas = self.tareas("")
-        tareas._texto_online = Mock(return_value="")
-        tareas.reabrir_por_error(str(ruta), ERRORES_COMPOSICION)
-
-        respuestas = (
-            "inicio, catálogo y carrito",
-            "productos, carrito y compras, guardados en localStorage",
-            "añadir al carrito y confirmar la compra con un formulario conectado al modelo",
-        )
-        preguntas = []
-        for respuesta in respuestas:
-            preguntas.append(tareas._plan["hueco"])
-            resultado = tareas.atender_planificacion(respuesta)
-        self.assertEqual(preguntas, ["pantallas", "datos", "funcionalidades"])
-        self.assertEqual(tareas._plan["recuperacion_pendientes"], [])
-        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
-        self.assertTrue(resultado["decir"].endswith("¿Lo construyo, o desea cambiar algo?"))
-        self.assertNotIn("Gasto: importe", tareas._plan["especificacion"].seccion("datos"))
-
-        traspaso = tareas.atender_planificacion("sí, constrúyelo")["traspaso"]
-        self.assertEqual(traspaso["especificacion"], str(ruta))
-        for pantalla in ("inicio", "catálogo", "carrito"):
-            self.assertIn(f"- {pantalla}", traspaso["tarea"])
-        self.assertIn("productos, carrito y compras, guardados en localStorage", traspaso["tarea"])
-        self.assertIn("añadir al carrito y confirmar la compra con un formulario conectado al modelo",
-                      traspaso["tarea"])
-        self.assertFalse(tareas.planificacion_activa())
-
-    def test_una_respuesta_ignorada_se_guarda_antes_de_aprobar(self):
-        ruta = self.especificacion_en_disco()
-        tareas = self.tareas(SPEC_COMPLETA)
-        tareas._texto_online = Mock(return_value="")
-        errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
-        tareas.reabrir_por_error(str(ruta), errores)
-        respuesta = "inicio, catálogo y carrito"
-
-        resultado = tareas.atender_planificacion(respuesta)
-
-        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
-        self.assertEqual(tareas._plan["especificacion"].seccion("pantallas"),
-                         "- inicio\n- catálogo\n- carrito")
-        self.assertNotIn("traspaso", resultado)
-
-    def test_una_parafrasis_que_ignora_la_respuesta_no_recupera_la_pantalla(self):
-        ruta = self.especificacion_en_disco()
-        tareas = self.tareas(SPEC_COMPLETA)
-        tareas._texto_online = Mock(return_value="")
-        errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
-        tareas.reabrir_por_error(str(ruta), errores)
-        tareas._pensar.return_value = SPEC_COMPLETA.replace(
-            "- Inicio: total del mes y últimos gastos.",
-            "- **Panel principal**: resumen mensual y movimientos recientes.")
-
-        resultado = tareas.atender_planificacion("inicio, catálogo y carrito")
-
-        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
-        self.assertEqual(tareas._plan["especificacion"].seccion("pantallas"),
-                         "- inicio\n- catálogo\n- carrito")
-        self.assertNotIn("Panel principal", tareas._plan["especificacion"].seccion("pantallas"))
-        self.assertNotIn("traspaso", resultado)
-
-    def test_una_respuesta_sin_palabras_significativas_no_esta_incorporada(self):
-        self.assertFalse(EspecialistaTareas._respuesta_incorporada(
-            "Panel principal con el resumen.", "el la y"))
-
-    def test_un_prefijo_no_incorpora_la_respuesta_de_la_persona(self):
-        ruta = self.especificacion_en_disco()
-        tareas = self.tareas(SPEC_COMPLETA)
-        tareas._texto_online = Mock(return_value="")
-        errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
-        tareas.reabrir_por_error(str(ruta), errores)
-        tareas._pensar.side_effect = None
-        tareas._pensar.return_value = SPEC_COMPLETA.replace(
-            "- Inicio: total del mes y últimos gastos.",
-            "- Inicios de sesión: acceso con cuenta.")
-
-        tareas.atender_planificacion("inicio")
-
-        self.assertEqual(tareas._plan["especificacion"].seccion("pantallas"), "- inicio")
-        self.assertNotIn("Inicios de sesión", tareas._plan["especificacion"].seccion("pantallas"))
-
-    def test_una_negacion_no_incorpora_la_respuesta_de_la_persona(self):
-        ruta = self.especificacion_en_disco()
-        tareas = self.tareas(SPEC_COMPLETA)
-        tareas._texto_online = Mock(return_value="")
-        errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
-        tareas.reabrir_por_error(str(ruta), errores)
-        tareas._pensar.side_effect = None
-        tareas._pensar.return_value = SPEC_COMPLETA.replace(
-            "- Inicio: total del mes y últimos gastos.",
-            "- Catálogo y carrito; no incluir inicio.")
-
-        tareas.atender_planificacion("inicio, catálogo y carrito")
-
-        self.assertEqual(tareas._plan["especificacion"].seccion("pantallas"),
-                         "- inicio\n- catálogo\n- carrito")
-        self.assertNotIn("no incluir", tareas._plan["especificacion"].seccion("pantallas"))
-
-    def test_un_reformateo_no_aclara_el_campo_ante_el_coder(self):
-        ruta = self.especificacion_en_disco()
-        reformateada = SPEC_COMPLETA.replace(
-            "- Inicio: total del mes y últimos gastos.",
-            "- **Inicio**: total del mes y últimos gastos.")
-        tareas = self.tareas(reformateada)
-        errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
-
-        resultado = tareas.reabrir_por_error(str(ruta), errores)
-
-        self.assertEqual(tareas._plan["estado"], "preguntando")
-        self.assertEqual(tareas._plan["recuperacion_pendientes"], ["pantallas"])
-        self.assertIn("No pude aclararlo", resultado["decir"])
-
-    def test_un_cambio_sin_declarar_el_modelo_no_aclara_los_datos(self):
-        ruta = self.especificacion_en_disco()
-        reformateada = SPEC_COMPLETA.replace(
-            "Gasto: importe, categoría, fecha y nota; en localStorage.",
-            "**Gasto**: importe, categoría, fecha y nota; en localStorage.")
-        tareas = self.tareas(reformateada)
-        errores = ["el plan pide datos persistentes o calculados: declara «modelos» y conecta los bloques"]
-
-        resultado = tareas.reabrir_por_error(str(ruta), errores)
-
-        self.assertEqual(tareas._plan["estado"], "preguntando")
-        self.assertEqual(tareas._plan["recuperacion_pendientes"], ["datos"])
-        self.assertIn("No pude aclararlo", resultado["decir"])
-
-    def test_decidir_por_tareas_no_aprueba_un_campo_que_el_modelo_no_cambio(self):
-        ruta = self.especificacion_en_disco()
-        tareas = self.tareas(SPEC_COMPLETA)
-        tareas._texto_online = Mock(return_value="")
-        errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
-        tareas.reabrir_por_error(str(ruta), errores)
-
-        tareas.atender_planificacion("lo demás decídelo tú")
-
-        self.assertEqual(tareas._plan["estado"], "preguntando")
-        self.assertEqual(tareas._plan["hueco"], "pantallas")
-        self.assertEqual(tareas._plan["recuperacion_pendientes"], ["pantallas"])
-
-    def test_un_plan_nuevo_renueva_el_limite_de_recuperacion_de_su_ruta(self):
-        ruta = Path(self.temporal.name) / "app_de_gastos.md"
-        ruta.write_text(SPEC_COMPLETA, encoding="utf-8")
-        revisada = SPEC_COMPLETA.replace(
-            "- Inicio: total del mes y últimos gastos.",
-            "- Inicio: panel principal con el total calculado y últimos gastos.")
-        tareas = self.tareas(revisada)
-        errores = ["«secciones» debe ser una lista de 1 a 8 pantallas"]
-        tareas.reabrir_por_error(str(ruta), errores)
-        tareas.atender_planificacion("sí, constrúyelo")
-        self.assertIsNone(tareas.reabrir_por_error(str(ruta), errores))
-
-        tareas.iniciar_planificacion("App de gastos", "rapido")
-        self.assertEqual(tareas._plan["ruta"], str(ruta))
-        tareas.atender_planificacion("cancela el plan")
-
-        self.assertIsNotNone(tareas.reabrir_por_error(str(ruta), errores))
-        self.assertTrue(tareas.planificacion_activa())
 
     def test_cancelar_caducar_o_aprobar_cierra_el_intento_anterior(self):
         revisada = SPEC_COMPLETA.replace(
@@ -803,7 +437,6 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
                 self.assertNotIn("traspaso", resultado)
                 self.assertIn("No pude cerrar", resultado["decir"])
                 self.assertTrue(tareas.planificacion_activa())
-                self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
                 cierre.assert_called_once_with(True)
 
     def test_el_traspaso_reintenta_el_cierre_sin_duplicar_la_tarea(self):
@@ -833,8 +466,6 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
             str(ruta), ["falta «titulo»"], pedido="Construye «App de gastos».")
 
         self.assertEqual(tareas._plan["especificacion"].titulo, "App de gastos")
-        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
-        self.assertIn("título", resultado["decir"])
         tareas._pensar.assert_not_called()
 
     def test_tareas_no_reabre_por_json_cortado_red_cuota_ram_ni_build(self):
@@ -887,101 +518,6 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         self.assertIsNone(tareas.reabrir_por_error(str(ruta), errores))
         self.assertFalse(tareas.planificacion_activa())
 
-    def test_las_ordenes_de_voz_pasan_al_coder_sin_repetir_el_resumen(self):
-        for frase in ("pasaselo a coder", "pasalo a coder", "construye"):
-            with self.subTest(frase=frase):
-                tareas = self.tareas(SPEC_COMPLETA)
-                tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
-                r = tareas.atender_planificacion(frase)
-                self.assertIn("traspaso", r)
-                self.assertEqual(r["decir"], "")
-                self.assertFalse(tareas.planificacion_activa())
-
-    def test_si_con_cambio_no_es_aprobacion_sino_un_cambio(self):
-        tareas = self.tareas(SPEC_COMPLETA, SPEC_COMPLETA, SPEC_COMPLETA,
-                             SPEC_COMPLETA.replace("React con Vite", "Vanilla"))
-        tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
-        r = tareas.atender_planificacion("sí, pero que se abra con doble clic")
-        self.assertNotIn("traspaso", r)
-        self.assertTrue(r["decir"].startswith("Así queda."))
-        self.assertIn("doble clic", r["decir"])
-        self.assertIn("que se abra con doble clic", tareas._pensar.call_args.args[0])
-
-    def test_modo_guiado_pregunta_solo_por_lo_que_falta(self):
-        tareas = self.tareas(SPEC_PARCIAL)
-        r = tareas.iniciar_planificacion("planifiquemos una app de recetas", "guiado")
-        self.assertEqual(r["decir"], "¿Quién la va a usar y en qué momento del día o situación la abriría?")
-        self.assertEqual(tareas._plan["hueco"], "usuarios")
-        self.assertIn("No inventes", tareas._pensar.call_args.args[0])
-
-    def test_la_respuesta_se_integra_con_su_pregunta_y_se_sigue_preguntando(self):
-        con_usuarios = SPEC_PARCIAL + "\n## 2. Usuarios y escenarios\nMi familia, al cocinar.\n"
-        tareas = self.tareas(SPEC_PARCIAL, con_usuarios)
-        tareas.iniciar_planificacion("planifiquemos una app de recetas", "guiado")
-        r = tareas.atender_planificacion("mi familia, cuando cocinamos")
-        prompt = tareas._pensar.call_args.args[0]
-        self.assertIn("Pregunta: ¿Quién la va a usar", prompt)
-        self.assertIn("Respuesta de la persona: mi familia, cuando cocinamos", prompt)
-        self.assertEqual(r["decir"], "¿Qué pantallas imagina y qué se hace en cada una?")
-        self.assertEqual(tareas._plan["especificacion"].seccion("vision"), "Guardar recetas familiares.",
-                         "lo ya escrito no se pierde aunque el modelo lo omita")
-
-    def test_decide_tu_cierra_las_preguntas_y_pasa_a_aprobacion(self):
-        tareas = self.tareas(SPEC_PARCIAL, SPEC_COMPLETA)
-        tareas.iniciar_planificacion("planifiquemos una app", "guiado")
-        r = tareas.atender_planificacion("lo demás decídelo tú")
-        self.assertIn("¿Lo construyo, o desea cambiar algo?", r["decir"])
-        self.assertEqual(tareas._plan["estado"], "esperando_aprobacion")
-        self.assertIn("[supuesto]", tareas._pensar.call_args.args[0])
-
-    def test_el_rapido_escribe_por_lotes_que_caben_en_la_cuota(self):
-        tareas = self.tareas(SPEC_COMPLETA)
-        tareas.iniciar_planificacion("hazme una app de gastos", "rapido")
-        self.assertEqual(tareas._pensar.call_count, 3, "9 secciones en lotes de 3")
-        for llamada in tareas._pensar.call_args_list:
-            self.assertEqual(llamada.kwargs["max_tokens"], EspecialistaTareas.MAX_TOKENS_POR_LOTE)
-        self.assertIn("## 7. Stack", tareas._pensar.call_args_list[2].args[0])
-
-    def test_en_el_guiado_el_modelo_no_puede_escribir_lo_que_no_se_pregunto(self):
-        """Medido el 25-11-2026: con la especificación entera, el modelo lo inventaba todo
-        y el modo guiado pasaba directo a proponer sin preguntar nada."""
-        tareas = self.tareas(SPEC_COMPLETA)
-        r = tareas.iniciar_planificacion("planifiquemos una app de gastos", "guiado")
-        self.assertEqual(r["decir"], "¿Quién la va a usar y en qué momento del día o situación la abriría?")
-        esp = tareas._plan["especificacion"]
-        self.assertEqual(esp.seccion("vision"), "Anotar gastos del hogar y ver en qué se va el dinero.")
-        self.assertEqual(esp.seccion("pantallas"), "", "no se preguntó: no se acepta")
-
-    def test_el_guiado_pregunta_solo_lo_de_la_persona_y_supone_lo_tecnico(self):
-        tareas = self.tareas(SPEC_COMPLETA)
-        tareas.iniciar_planificacion("planifiquemos una app de gastos", "guiado")
-        preguntas = []
-        for respuesta in ("una pareja", "inicio y nuevo gasto", "anotar gastos", "sobria"):
-            preguntas.append(tareas._plan["hueco"])
-            r = tareas.atender_planificacion(respuesta)
-        self.assertEqual(preguntas, ["usuarios", "pantallas", "funcionalidades", "visual"])
-        self.assertTrue(r["decir"].endswith("¿Lo construyo, o desea cambiar algo?"))
-        self.assertEqual(tareas._plan["especificacion"].stack(), "react",
-                         "el stack no se pregunta: lo propone D.A.R.K.")
-
-    def test_cancelar_cierra_y_deja_el_plan_guardado(self):
-        tareas = self.tareas(SPEC_PARCIAL)
-        tareas.iniciar_planificacion("planifiquemos una app de recetas", "guiado")
-        ruta = tareas._plan["ruta"]
-        r = tareas.atender_planificacion("cancela el plan")
-        self.assertIn(ruta, r["decir"])
-        self.assertFalse(tareas.planificacion_activa())
-        self.assertTrue(Path(ruta).is_file())
-
-    def test_olvidalo_o_mejor_no_sueltos_cierran_el_plan(self):
-        for frase in ("olvídalo", "mejor no", "Dark, mejor olvídalo", "cancela"):
-            with self.subTest(frase=frase):
-                tareas = self.tareas(SPEC_PARCIAL)
-                tareas.iniciar_planificacion("planifiquemos una app de recetas", "guiado")
-                r = tareas.atender_planificacion(frase)
-                self.assertFalse(tareas.planificacion_activa())
-                self.assertIn("salgo del plan", r["decir"])
-
     def test_mejor_no_dentro_de_un_cambio_no_cierra_el_plan(self):
         for frase in ("mejor no pongas carrito", "no cancelar", "nada"):
             with self.subTest(frase=frase):
@@ -995,65 +531,11 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         self.assertEqual(tareas.respuesta_sin_plan("planifiquemos una app de recetas"), "")
         tareas._pensar.assert_not_called()
 
-    def test_salir_planificacion_cierra_y_conserva_el_md(self):
-        tareas = self.tareas(SPEC_PARCIAL)
-        tareas.iniciar_planificacion("planifiquemos una app de recetas", "guiado")
-        ruta = tareas._plan["ruta"]
-        r = tareas.salir_planificacion()
-        self.assertIn(ruta, r["decir"])
-        self.assertFalse(tareas.planificacion_activa())
-        self.assertTrue(Path(ruta).is_file())
-
-    def test_un_pedido_detallado_no_pregunta_lo_que_ya_dice(self):
-        extraida = SPEC_PARCIAL + (
-            "\n## 2. Usuarios y escenarios\nNo se especifica.\n"
-            "\n## 3. Pantallas y flujo\n- Inicio con ofertas\n- Carrito\n"
-            "\n## 5. Funcionalidades\n- MVP: agregar al carrito\n"
-            "\n## 6. Dirección visual\nFondos violetas, diseño propio.\n")
-        tareas = self.tareas(extraida)
-        tareas._texto_online = Mock(return_value="")
-        pedido = ("Crea una tienda web de componentes de PC con inicio, ofertas, "
-                  "catálogo, carrito, checkout local, registro e inicio de sesión "
-                  "funcionales, diseño profesional y propio con fondos violetas, "
-                  "y CPU, GPU y RAM flotando en 3D con animaciones al seleccionarlos.")
-        r = tareas.iniciar_planificacion(pedido, "guiado")
-        self.assertEqual(tareas._plan["hueco"], "usuarios",
-                         "«No se especifica» no cuenta como respuesta")
-        esp = tareas._plan["especificacion"]
-        self.assertIn("violetas", esp.seccion("visual"))
-        self.assertIn("Carrito", esp.seccion("pantallas"))
-        self.assertIn("omítela entera", tareas._pensar.call_args_list[0].args[0])
-        self.assertTrue(r["decir"])
-
     def test_la_sesion_caduca_sola(self):
         tareas = self.tareas(SPEC_PARCIAL)
         tareas.iniciar_planificacion("planifiquemos una app", "guiado")
         tareas._plan["ts"] -= EspecialistaTareas.PLAN_TTL_SEGUNDOS + 1
         self.assertFalse(tareas.planificacion_activa())
-
-    def test_sin_modelo_el_rapido_no_finge_un_plan_y_lo_arma_preguntando(self):
-        tareas = self.tareas("", "")
-        r = tareas.iniciar_planificacion("hazme una app para controlar mis gastos", "rapido")
-        self.assertTrue(r["decir"].startswith("Ahora no tengo un modelo libre"))
-        self.assertTrue(r["decir"].endswith(
-            "¿Quién la va a usar y en qué momento del día o situación la abriría?"))
-        self.assertNotIn("Te propongo", r["decir"])
-        self.assertEqual(tareas._plan["especificacion"].seccion("vision"),
-                         "hazme una app para controlar mis gastos")
-        # La respuesta, sin modelo que la ordene, se guarda tal cual en su sección.
-        r = tareas.atender_planificacion("mi pareja y yo, cada noche")
-        self.assertEqual(tareas._plan["especificacion"].seccion("usuarios"),
-                         "mi pareja y yo, cada noche")
-        self.assertEqual(r["decir"], "¿Qué pantallas imagina y qué se hace en cada una?")
-
-    def test_preguntas_de_tareas_salen_formales_sin_reparacion_de_guardia(self):
-        frases = [s.pregunta for s in SECCIONES_ESPECIFICACION]
-        frases.append(EspecialistaTareas._pregunta_de("desconocida"))
-        for frase in frases:
-            with self.subTest(frase=frase):
-                reparada, cambio = reparar_tuteo(frase)
-                self.assertEqual(reparada, frase)
-                self.assertFalse(cambio)
 
     def test_rechazo_de_documento_con_tema_largo_habla_de_forma_formal(self):
         tareas = self.tareas()
@@ -1064,13 +546,6 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         reparada, cambio = reparar_tuteo(respuesta)
         self.assertFalse(cambio, reparada)
         self.assertIn("Dígame un tema concreto", respuesta)
-
-    def test_sin_modelo_las_pantallas_quedan_como_lista(self):
-        tareas = self.tareas("", "", "")
-        tareas.iniciar_planificacion("planifiquemos una app", "guiado")
-        tareas._plan["hueco"] = "pantallas"
-        tareas.atender_planificacion("inicio y ajustes")
-        self.assertEqual(tareas._plan["especificacion"].seccion("pantallas"), "- inicio y ajustes")
 
     def test_el_coder_normaliza_ids_snake_case_y_sus_referencias(self):
         from especialistas.especialista_codigo import _normalizar_ids_app
@@ -1097,22 +572,313 @@ class PruebaPlanificadorDeProyectos(unittest.TestCase):
         self.assertEqual(EspecialistaTareas._titulo_de("planifiquemos una app de recetas"),
                          "App de recetas")
 
-    def test_deteccion_de_pedidos(self):
-        for frase in ("planifiquemos una app de recetas", "vamos a planear un proyecto web",
-                      "diseñemos una aplicación para el gimnasio"):
-            self.assertTrue(EspecialistaTareas.pide_planificar(frase), frase)
-        for frase in ("planifica mi día", "qué hora es", "hazme una app de gastos"):
-            self.assertFalse(EspecialistaTareas.pide_planificar(frase), frase)
-        self.assertTrue(EspecialistaTareas.pide_app("hazme una app para controlar mis gastos"))
-        self.assertFalse(EspecialistaTareas.pide_app("hazme un script en python que renombre fotos"))
-        self.assertFalse(EspecialistaTareas.pide_app("crea una página web sobre gatos"))
-
     def test_que_cuenta_como_aprobacion(self):
         for frase in ("sí", "dale", "Perfecto, constrúyelo", "pásaselo al coder",
                       "pasaselo a coder", "pasalo a coder", "construye", "ok"):
             self.assertTrue(EspecialistaTareas._es_aprobacion(frase), frase)
         for frase in ("sí, pero cambia el color", "no", "quiero que tenga modo oscuro y gráficas"):
             self.assertFalse(EspecialistaTareas._es_aprobacion(frase), frase)
+
+
+def turno(voz="", apuntes="", titulo="", accion="seguir"):
+    """Lo que devuelve el modelo en un turno del cuaderno."""
+    return f"<titulo>{titulo}</titulo>\n<apuntes>\n{apuntes}\n</apuntes>\n<voz>{voz}</voz>\n<accion>{accion}</accion>"
+
+
+class PruebaCuaderno(unittest.TestCase):
+    """La persona cuenta la idea; Tareas apunta, aporta y no la interroga; el coder recibe el cuaderno."""
+
+    def setUp(self):
+        temporal = tempfile.TemporaryDirectory()
+        self.addCleanup(temporal.cleanup)
+        self.carpeta = Path(temporal.name)
+        parche = patch.object(EspecialistaTareas, "_carpeta_planes", staticmethod(lambda: temporal.name))
+        parche.start()
+        self.addCleanup(parche.stop)
+
+    def tareas(self, *respuestas):
+        tareas = EspecialistaTareas(chat_provider=Mock(), cliente_manager=Mock(), helpers={})
+        cola = list(respuestas)
+        tareas._pensar = Mock(side_effect=lambda *a, **k: cola.pop(0) if len(cola) > 1 else cola[0])
+        return tareas
+
+    def md(self):
+        return next(self.carpeta.glob("*.md")).read_text(encoding="utf-8")
+
+    def test_vamos_a_hacer_una_pagina_se_apunta_y_se_aporta_sin_preguntas_bobas(self):
+        tareas = self.tareas(turno("La cita se podría pedir tocando el sillón libre de cada barbero. ¿Quién la va a usar y en qué momento del día?",
+                                   "- Página para una barbería\n- Idea mía: tres sillones, uno por barbero", "Barbería"))
+        r = tareas.iniciar_planificacion("vamos a hacer una página para una barbería")
+        self.assertTrue(r["decir"].startswith("La cita se podría pedir tocando el sillón"))
+        self.assertNotIn("?", r["decir"])
+        self.assertIn("cuando quiera que lo construya, dígamelo", r["decir"])
+        self.assertTrue(self.md().startswith("# Barbería\n"))
+        self.assertIn("Idea mía: tres sillones", self.md())
+        self.assertIn("## Tal como lo dijo\n\n- vamos a hacer una página para una barbería", self.md())
+
+    def test_se_planea_cualquier_cosa_aunque_no_tenga_nombre_de_programa(self):
+        for frase, abre in (("vamos a planear un torneo de pádel con los colegas", True), ("vamos a planear algo para ordenar mis fotos", True),
+                            ("quiero que cada vez que meta fotos en una carpeta se ordenen solas por mes", True), ("necesito algo que me junte los pdf de una carpeta", True),
+                            ("tenemos que planificar la boda", True), ("vamos a pensar un momento", False), ("quiero algo para ver mis fotos", False), ("quiero que me pongas música", False)):
+            with self.subTest(frase):
+                self.assertEqual(EspecialistaTareas.pide_planificar(frase), abre)
+
+    def test_hazla_ya_hija_es_una_orden(self):
+        for frase, construye in (("venga, pues hazla ya, hija", True), ("venga, hazlo, que tengo prisa", True), ("adelante, guapa", True),
+                                 ("hazlo, que quede en azul", False), ("hazlo, que no tenga anuncios", False), ("hazlo pero más grande", False)):
+            with self.subTest(frase):
+                self.assertEqual(EspecialistaTareas._pide_construir(frase), construye)
+
+    def test_que_has_apuntado_se_lee_de_verdad_y_sin_gastar_modelo(self):
+        tareas = self.tareas(turno("Que se busque por el rincón de la casa.", "- Tienda de plantas\n- Sin precios\n- Idea mía: buscar por rincón\n- Falta: el horario", "El Rincón"))
+        tareas.iniciar_planificacion("vamos a hacer una página para mi tienda de plantas")
+        dicho = tareas.atender_planificacion("a ver, léeme lo que llevas apuntado que me pierdo")["decir"]
+        for parte in ("«El Rincón»", "Tienda de plantas; Sin precios", "Ideas mías: buscar por rincón", "Me falta: el horario"):
+            self.assertIn(parte, dicho)
+        self.assertEqual(tareas._pensar.call_count, 1)
+        self.assertNotIn("léeme", self.md())
+
+    def test_la_idea_que_descarta_se_va_aunque_el_modelo_la_deje(self):
+        apuntes = "- Tienda de plantas\n- Idea mía: destacar las que aguantan la calefacción\n- Idea mía: decir en qué rincón va cada una\n- Idea mía: un consejo de riego"
+        tareas = self.tareas(turno("Que se vea el riego.", apuntes, "Plantas"))
+        tareas.iniciar_planificacion("vamos a hacer una página para mi tienda de plantas")
+        tareas.atender_planificacion("eso de la calefacción y los rincones no lo quiero, demasiado lío")
+        cuaderno = self.md().partition(tareas.LO_DICHO)[0]
+        self.assertNotIn("calefacción", cuaderno)
+        self.assertNotIn("rincón", cuaderno)
+        self.assertIn("consejo de riego", cuaderno)
+
+    def test_lo_que_se_le_ocurre_al_modelo_no_pasa_por_dicho_por_ella(self):
+        apuntes = ("- Tienda de plantas\n- Sin precios, porque cambian cada semana\n- Planteamos que la página genere un resumen en PDF\n- Planteamos que tenga carrito\n"
+                   "- Un calendario lunar que recomienda abonos según fases y constelaciones visibles\n- Falta: el horario")
+        tareas = self.tareas(turno("Entendido, las plantas que tiene se incluirán todas en la galería de su tienda.", apuntes, "Plantas"))
+        tareas.iniciar_planificacion("vamos a hacer una página para mi tienda de plantas, sin precios porque me cambian cada semana")
+        cuaderno = self.md().partition(tareas.LO_DICHO)[0]
+        self.assertIn("- Tienda de plantas\n- Sin precios, porque cambian cada semana\n- Idea mía: la página genere", cuaderno)
+        self.assertEqual(cuaderno.count("Idea mía:"), 2, "dos ideas por turno, y todas con su nombre")
+        self.assertNotIn("Planteamos", cuaderno)
+        self.assertNotIn("ntendido", cuaderno)
+        self.assertIn("Falta: el horario", cuaderno)
+
+    def test_contar_lo_que_vende_no_es_dar_paso(self):
+        tareas = self.tareas(turno("Un pan que se puede reservar por la mañana.", "- Panadería", "Panadería"),
+                             turno("Cuando usted quiera, me pongo.", "- Panadería\n- Pan de masa madre y bizcochos", "Panadería", "construir"))
+        tareas.iniciar_planificacion("vamos a hacer una página para mi panadería")
+        dicho = tareas.atender_planificacion("vendo pan de masa madre y bizcochos")
+        self.assertNotIn("traspaso", dicho)
+        self.assertIn("¿Lo construyo ya?", dicho["decir"])
+
+    def test_los_apuntes_de_clase_no_son_el_cuaderno(self):
+        clase = EspecialistaTareas
+        for texto, espera in (("a ver, léeme lo que llevas apuntado", True), ("y qué hay en el cuaderno", True), ("y que hay en los apuntes de clase se pueda buscar", False),
+                              ("un botón: muéstrame los apuntes de clase", False)):
+            with self.subTest(texto):
+                self.assertEqual(clase._pregunta_que_hay(texto), espera)
+        self.assertFalse(clase._RE_IDEA.search("necesito algo para una foto del pasaporte"))
+        self.assertTrue(clase._RE_IDEA.search("necesito algo que me una los pdf"))
+
+    def test_quitar_una_cosa_y_poner_otra_solo_quita_la_primera(self):
+        tareas = self.tareas(turno("", "- Idea mía: el precio de cada cosa\n- Idea mía: el horario arriba del todo", "Tienda"))
+        tareas.iniciar_planificacion("vamos a hacer una página para mi tienda")
+        queda = tareas._sin_lo_que_sobra("- Idea mía: el precio de cada cosa\n- Idea mía: el horario arriba", "quita lo del precio y pon el horario")
+        self.assertEqual(queda, "- Idea mía: el horario arriba")
+
+    def test_si_dice_que_se_lo_pasa_al_programador_se_lo_pasa(self):
+        tareas = self.tareas(turno("Que se busque por rincón.", "- Tienda de plantas", "Plantas"), turno("Se lo paso al programador para que lo construya tal cual.", "- Tienda de plantas", accion="construir"))
+        tareas.iniciar_planificacion("vamos a hacer una página para mi tienda de plantas")
+        self.assertIn("traspaso", tareas.atender_planificacion("yo creo que con eso ya lo tenemos todo bien hablado, tira para delante con ello"))
+        tareas = self.tareas(turno("Que se busque por rincón.", "- Tienda de plantas", "Plantas"), turno("Lo cambio. Se lo paso al programador.", "- Tienda de plantas"))
+        tareas.iniciar_planificacion("vamos a hacer una página para mi tienda de plantas")
+        self.assertTrue(tareas.atender_planificacion("el fondo que sea verde")["decir"].endswith("¿Lo construyo ya?"))
+
+    def test_ordenar_fotos_es_un_programa_y_no_una_pagina(self):
+        for pedido, luego, extension in (("vamos a planear algo para ordenar mis fotos", "por meses", "py"), ("vamos a planear una cosa", "que me junte los pdf de una carpeta", "py"),
+                                         ("vamos a planear una página para vender fotos", "con carpetas", "html")):
+            with self.subTest(pedido):
+                tareas = self.tareas(turno("Por meses.", "- Fotos", "Fotos"))
+                tareas.iniciar_planificacion(pedido)
+                tareas.atender_planificacion(luego)
+                self.assertEqual(tareas.atender_planificacion("hazlo")["traspaso"]["extension"], extension)
+
+    def test_nunca_pregunta_dos_turnos_seguidos_ni_repite(self):
+        tareas = self.tareas(turno("¿Cómo se llama la barbería?", "a"), turno("Buena idea. ¿Cuánto cobra por el afeitado?", "a b"),
+                             turno("Lo pongo grande. ¿Cómo se llama la barbería?", "a b c"), turno("¿Cuánto cobra por el afeitado?", "a b c d"))
+        self.assertTrue(tareas.iniciar_planificacion("vamos a hacer una página para una barbería")["decir"].endswith("¿Cómo se llama la barbería?"))
+        self.assertEqual(tareas.atender_planificacion("Navaja Ruiz")["decir"], "Buena idea.")
+        self.assertIn("ya preguntaste", tareas._pensar.call_args.args[0])
+        self.assertEqual(tareas.atender_planificacion("que se vea el precio")["decir"], "Lo pongo grande.")
+        self.assertEqual(tareas.atender_planificacion("y el horario")["decir"], "¿Cuánto cobra por el afeitado?")
+
+    def test_pedir_un_dato_sin_interrogacion_tambien_es_preguntar(self):
+        tareas = self.tareas(turno("El tiempo va junto a cada servicio. Dígame cuáles son y cuánto duran.", "a"),
+                             turno("La silla libre se enciende. Solo me falta el detalle de sus servicios. ¿Me dice cuáles son y a qué precio?", "a b"))
+        self.assertTrue(tareas.iniciar_planificacion("vamos a hacer una página para una barbería")["decir"].endswith("Dígame cuáles son y cuánto duran."))
+        self.assertEqual(tareas.atender_planificacion("sí, eso me gusta")["decir"], "La silla libre se enciende.")
+
+    def test_en_la_charla_contesta_quien_este_libre_sin_esperar(self):
+        tareas = EspecialistaTareas(chat_provider=Mock(), cliente_manager=Mock(), helpers={})
+        en_pausa = Mock(complete_paciente=Mock(side_effect=RuntimeError("en pausa")))
+        libre = Mock(complete_paciente=Mock(return_value=Mock(content="<voz>Hecho.</voz>")))
+        with patch("especialistas.especialista_tareas.crear_proveedor_trabajo", side_effect=lambda cadena, **_: {"texto": en_pausa, "codigo": libre}[cadena]):
+            self.assertEqual(tareas._texto_online("hola", tareas._SISTEMA_CUADERNO), "<voz>Hecho.</voz>")
+        self.assertLess(libre.complete_paciente.call_args.kwargs["espera_max"], 6)
+
+    def test_las_preguntas_de_formulario_se_quitan_y_las_utiles_no(self):
+        for pregunta in ("¿Quién la usaría?", "¿Qué colores le gustan?", "¿Qué secciones quiere que tenga?", "¿Desea añadir algo más?",
+                         "¿Cuál es el objetivo principal?", "¿A qué público va dirigida?", "¿Para qué la quiere?", "¿Le parece bien?"):
+            self.assertRegex(pregunta, EspecialistaTareas._RE_PREGUNTA_BOBA)
+        for pregunta in ("¿Cómo se llama la barbería?", "¿Qué carpeta quiere que ordene?", "¿Se entra con cita o según se llega?"):
+            self.assertNotRegex(pregunta, EspecialistaTareas._RE_PREGUNTA_BOBA)
+
+    def test_construyela_pasa_el_cuaderno_entero_al_coder(self):
+        tareas = self.tareas(turno("Hecho.", "- Idea mía: el sillón gira", "Navaja Ruiz"))
+        tareas.iniciar_planificacion("vamos a hacer una página para una barbería")
+        tareas.atender_planificacion("se llama Navaja Ruiz y el afeitado cuesta 18 euros")
+        traspaso = tareas.atender_planificacion("venga, constrúyela")["traspaso"]
+        self.assertEqual(tareas._pensar.call_count, 2, "una orden de construir no necesita pensarse")
+        self.assertTrue(traspaso["tarea"].startswith("vamos a hacer una página para una barbería"))
+        for dato in ("el afeitado cuesta 18 euros", "Idea mía: el sillón gira"):
+            self.assertIn(dato, traspaso["tarea"])
+        self.assertNotIn("venga, constrúyela", traspaso["tarea"])
+        self.assertEqual((traspaso["nombre_archivo"], traspaso["extension"]), ("navaja_ruiz", "html"))
+        self.assertNotIn("especificacion", traspaso)
+        self.assertFalse(tareas.planificacion_activa())
+
+    def test_un_ultimo_dato_con_la_orden_tambien_se_apunta(self):
+        tareas = self.tareas(turno("Hecho.", "- x"))
+        tareas.iniciar_planificacion("tengo una idea para un script que ordene mis descargas")
+        traspaso = tareas.atender_planificacion("que las fotos vayan por año y mes y no toque los instaladores, y ya con eso hazlo")["traspaso"]
+        self.assertIn("no toque los instaladores", traspaso["tarea"])
+        self.assertEqual(traspaso["extension"], "py")
+
+    def test_un_si_solo_construye_si_se_le_ofrecio(self):
+        tareas = self.tareas(turno("El sillón gira.", "- x"), turno("Me gusta cómo queda. ¿La construyo ya?", "- x"))
+        tareas.iniciar_planificacion("vamos a hacer una página para una barbería")
+        r = tareas.atender_planificacion("sí, perfecto")
+        self.assertNotIn("traspaso", r)
+        self.assertTrue(r["decir"].endswith("¿La construyo ya?"))
+        self.assertIn("traspaso", tareas.atender_planificacion("sí"))
+
+    def test_no_insiste_en_construir_y_cuenta_la_idea_que_apunto(self):
+        tareas = self.tareas(turno("El sillón gira.", "- x"), turno("¿La construyo ya?", "- x"),
+                             turno("¿La construyo ya?", "- x\n- Idea mía: Una luz verde sobre el sillón libre."))
+        tareas.iniciar_planificacion("vamos a hacer una página para una barbería")
+        self.assertEqual(tareas.atender_planificacion("con cita")["decir"], "¿La construyo ya?")
+        self.assertEqual(tareas.atender_planificacion("y que se vea qué sillón está libre")["decir"], "Se me ocurre: una luz verde sobre el sillón libre.")
+
+    def test_la_idea_que_se_dice_queda_escrita_aunque_el_modelo_se_la_deje(self):
+        tareas = self.tareas(turno("Al tocar un camión se abre un huevo y sale un dinosaurio distinto cada vez.", "- Juego para su sobrino", "El camión"),
+                             turno("Idea mía: que ruja al tocar el claxon.", "El camión\n- Juego para su sobrino\n- Idea mía: ruge con el claxon", "El camión"))
+        tareas.iniciar_planificacion("quiero hacer un juego para mi sobrino")
+        self.assertIn("- Idea mía: al tocar un camión se abre un huevo", self.md())
+        self.assertEqual(tareas.atender_planificacion("vale")["decir"], "Que ruja al tocar el claxon.")
+        self.assertEqual(self.md().count("El camión"), 1, "el título no se repite dentro de los apuntes")
+
+    def test_una_pagina_no_promete_lo_que_nadie_le_cuenta(self):
+        promesa = turno("Un plano de los sillones que se pone en rojo cuando están ocupados.", "- Navaja Ruiz\n- Idea mía: sillones en directo, en rojo el ocupado")
+        tareas = self.tareas(promesa, turno("La página sola no puede saberlo; puede calcular cuánto tarda lo que elija cada uno.", "- Navaja Ruiz\n- No se puede: ver el sillón libre; en su lugar, sumar minutos"))
+        self.assertIn("La página sola no puede saberlo", tareas.iniciar_planificacion("vamos a hacer una página para una barbería")["decir"])
+        self.assertIn("IBAS A PROPONER", tareas._pensar.call_args.args[0])
+        self.assertIn("No se puede: ver el sillón libre", self.md())
+        tareas = self.tareas(promesa)
+        self.assertNotIn("rojo", tareas.iniciar_planificacion("vamos a hacer una página para una pizzería")["decir"], "si insiste, se quita")
+        self.assertNotIn("en directo", tareas._plan["apuntes"])
+        self.assertIn("- Navaja Ruiz", tareas._plan["apuntes"])
+        tareas = self.tareas(promesa)
+        tareas.iniciar_planificacion("tengo una idea para un programa que lleve los sillones de la barbería")
+        self.assertEqual(tareas._pensar.call_count, 1, "un programa sí puede llevar la cuenta de lo que se le diga")
+
+    def test_lo_que_es_una_orden_de_construir(self):
+        for frase in ("constrúyela", "hazlo", "venga, hazla ya", "pásaselo al coder", "adelante", "lo demás decídelo tú", "ponte con ello"):
+            self.assertTrue(EspecialistaTareas._pide_construir(frase), frase)
+        for frase in ("hazlo más moderno", "no lo construyas todavía", "antes de hacerla quiero pensar los precios", "decide tú",
+                      "que tenga un botón de adelante y otro de atrás"):
+            self.assertFalse(EspecialistaTareas._pide_construir(frase), frase)
+
+    def test_sin_modelo_no_se_pierde_nada_y_se_construye_igual(self):
+        tareas = self.tareas("")
+        self.assertTrue(tareas.iniciar_planificacion("vamos a hacer una página para una barbería")["decir"].startswith("Apuntado."))
+        self.assertEqual(tareas.atender_planificacion("con cita por teléfono")["decir"], "Apuntado.")
+        self.assertIn("- con cita por teléfono", self.md())
+        self.assertIn("con cita por teléfono", tareas.atender_planificacion("hazla")["traspaso"]["tarea"])
+
+    def test_si_el_modelo_solo_devuelve_lo_nuevo_lo_anterior_sigue(self):
+        largo = "\n".join(f"- dato {n} de la barbería" for n in range(8))
+        tareas = self.tareas(turno("Bien.", largo), turno("Bien.", "- abre los lunes"), turno("Fuera.", "- abre los lunes"))
+        tareas.iniciar_planificacion("vamos a hacer una página para una barbería")
+        tareas.atender_planificacion("abre los lunes")
+        self.assertIn("dato 7", self.md())
+        self.assertIn("abre los lunes", self.md().partition("## Tal como")[0])
+        tareas.atender_planificacion("quita todo lo demás")
+        self.assertNotIn("dato 7", self.md())
+
+    def test_lo_que_no_es_del_proyecto_se_contesta_y_no_se_apunta(self):
+        tareas = self.tareas(turno("Bien.", "- x"), turno("París.", accion="ajeno"))
+        tareas.iniciar_planificacion("vamos a hacer una página para una barbería")
+        self.assertEqual(tareas.atender_planificacion("cuál es la capital de Francia")["decir"], "París.")
+        self.assertNotIn("Francia", self.md())
+
+    def test_sigamos_con_la_barberia_retoma_el_cuaderno(self):
+        tareas = self.tareas(turno("Bien.", "- Idea mía: el sillón gira", "Barbería Navaja Ruiz"))
+        tareas.iniciar_planificacion("vamos a hacer una página para una barbería")
+        r = tareas.atender_planificacion("olvídalo")
+        self.assertIn("sigamos con Barbería Navaja Ruiz", r["decir"])
+        self.assertFalse(tareas.planificacion_activa())
+        for frase in ("sigamos con la barbería", "retomemos el plan", "sigamos con Barbería Navaja Ruiz"):
+            self.assertTrue(EspecialistaTareas.pide_planificar(frase), frase)
+            r = tareas.iniciar_planificacion(frase)
+            self.assertIn("Aquí tengo «Barbería Navaja Ruiz»", r["decir"])
+            self.assertEqual(tareas._plan["apuntes"], "- Idea mía: el sillón gira")
+        self.assertEqual(len(list(self.carpeta.glob("*.md"))), 1)
+        for frase in ("sigamos con la música", "continúa la película", "sigamos"):
+            self.assertFalse(EspecialistaTareas.pide_planificar(frase), frase)
+
+    def test_otra_idea_con_el_mismo_nombre_no_pisa_el_cuaderno(self):
+        for _ in range(2):
+            tareas = self.tareas(turno("Bien.", "- x"))
+            tareas.iniciar_planificacion("vamos a hacer una página para una barbería")
+        self.assertEqual(len(list(self.carpeta.glob("*.md"))), 2)
+
+    def test_investiga_solo_si_se_le_pide(self):
+        tareas = self.tareas(turno("Bien.", "- x"))
+        tareas._investigar_a_fondo = Mock(return_value="[Navajas] (https://ejemplo.es)\nTexto")
+        tareas.iniciar_planificacion("vamos a hacer una página para una barbería")
+        tareas._investigar_a_fondo.assert_not_called()
+        tareas.atender_planificacion("investiga qué tipos de navaja hay")
+        self.assertIn("https://ejemplo.es", tareas._pensar.call_args.args[0])
+        tareas._investigar_a_fondo.return_value = "Error al buscar: sin red"
+        tareas.atender_planificacion("investiga los precios")
+        self.assertIn("no hay forma de buscar", tareas._pensar.call_args.args[0])
+
+    def test_solo_lo_que_necesita_servidor_lleva_especificacion_y_nadie_la_rellena(self):
+        tareas = self.tareas(SPEC_COMPLETA)
+        r = tareas.iniciar_planificacion("hazme una tienda online con cuentas de cliente", "rapido")
+        self.assertEqual(r["decir"], "", "no se pide aprobación: ya la pidió construir")
+        self.assertEqual(r["traspaso"]["stack"], "react")
+        self.assertTrue(Path(r["traspaso"]["especificacion"]).is_file())
+        self.assertEqual(tareas._pensar.call_count, 3, "nueve secciones en lotes de tres, que caben en la cuota")
+        for respuesta in ("", SPEC_ALCANCE_CONTRADICTORIO.replace("## 7.", "## Otra")):
+            r = self.tareas(respuesta).iniciar_planificacion("hazme una tienda online con cuentas de cliente", "rapido")
+            self.assertEqual(r["traspaso"]["tarea"], "hazme una tienda online con cuentas de cliente")
+            self.assertNotIn("especificacion", r["traspaso"])
+
+    def test_deteccion_de_pedidos(self):
+        for frase in ("vamos a hacer una pagina para una barberia", "quiero hacer una app para controlar mis plantas", "tengo una idea para un juego",
+                      "planifiquemos una app de recetas", "hagamos un script que ordene mis descargas", "estoy pensando en una app de recetas",
+                      "diseñemos una aplicación para el gimnasio", "vamos a planear un proyecto web"):
+            self.assertTrue(EspecialistaTareas.pide_planificar(frase), frase)
+        for frase in ("hazme una página para una barbería", "quiero una página para mi barbería", "vamos a la tienda", "tengo una idea mejor",
+                      "vamos a abrir la app de spotify", "tengo que apagar el sistema", "vamos a poner un juego", "planifica mi día", "qué hora es"):
+            self.assertFalse(EspecialistaTareas.pide_planificar(frase), frase)
+        for frase, servidor in (("una tienda online de zapatillas", True), ("una app con inicio de sesión", True), ("una app para controlar mis gastos", False),
+                                ("una página para mi tienda de ropa", False), ("un script que renombre fotos", False)):
+            self.assertEqual(EspecialistaTareas.pide_app(frase), servidor, frase)
+
+    def test_un_saludo_con_tareas_delante_no_abre_un_cuaderno(self):
+        tareas = self.tareas(turno("Bien.", "- x"))
+        self.assertIn("Cuénteme", tareas.iniciar_planificacion("hola")["decir"])
+        self.assertFalse(tareas.planificacion_activa())
+        self.assertEqual(list(self.carpeta.glob("*.md")), [])
 
 
 class PruebaEspecialistaCodigoPlan(unittest.TestCase):

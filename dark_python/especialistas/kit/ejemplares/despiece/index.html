@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piñón Libre, taller de bicicletas</title>
+<meta name="description" content="Toca la pieza de la bici que hace ruido y mira qué le pasa, cuánto cuesta y cuándo te la arreglamos.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<!-- La página entera es el banco de trabajo: el dibujo es el menú. -->
+<main class="banco" id="banco">
+  <header class="rotulo">
+    <h1>Toca la pieza que hace ruido</h1>
+    <p>Piñón Libre, taller de bicicletas<br><a href="#hoja">Tu hoja de taller: <span id="contador">vacía</span></a></p>
+  </header>
+
+  <svg class="bici" id="bici" viewBox="0 0 1200 700" role="group" aria-label="Bicicleta desmontable"></svg>
+
+  <div class="palanca">
+    <span aria-hidden="true">Montada</span>
+    <input id="tirador" type="range" min="0" max="100" value="0" aria-label="Desmontar la bicicleta">
+    <span aria-hidden="true">En piezas</span>
+  </div>
+
+  <nav class="lista" id="lista" aria-label="Piezas de la bicicleta"></nav>
+
+  <section class="diagnostico" id="diagnostico" aria-labelledby="d-nombre" hidden>
+    <h2 id="d-nombre" tabindex="-1"></h2>
+    <p id="d-sintoma"></p>
+    <p id="d-trabajo"></p>
+    <div class="precio">
+      <strong id="d-precio"></strong>
+      <button type="button" id="d-anadir"></button>
+      <button type="button" class="cerrar" id="d-cerrar">Volver a la bici</button>
+    </div>
+  </section>
+</main>
+
+<section class="hoja" id="hoja">
+  <h2>Hoja de taller</h2>
+  <p class="vacia" id="vacia" tabindex="-1">Todavía no hay trabajos. Toca una pieza de la bici y añádela aquí.</p>
+  <ul id="trabajos"></ul>
+  <p class="total" id="total" hidden></p>
+  <p class="consejo" id="consejo" hidden></p>
+
+  <form id="cita" hidden>
+    <fieldset>
+      <legend>¿Qué día la traes?</legend>
+      <div id="dias"></div>
+    </fieldset>
+    <label for="nombre">Tu nombre</label>
+    <input id="nombre" name="nombre" autocomplete="name" required pattern=".*\S.*" title="Tu nombre">
+    <button type="submit" id="enviar">Pedir cita</button>
+    <p id="aviso" role="status"></p>
+  </form>
+</section>
+
+<footer class="taller">
+  <p>Calle del Eje, 14, bajo. Entra con la bici en la mano, la puerta es ancha a propósito.</p>
+  <p>Abrimos de martes a sábado, de 9:30 a 14:00 y de 16:30 a 20:00. Un pinchazo se arregla en el momento, sin cita.</p>
+  <p>Te devolvemos en una bolsa las piezas que cambiamos, para que veas por qué había que cambiarlas.</p>
+</footer>
+
+<script src="dibujos.js"></script>
+<script src="datos.js"></script>
+<script src="guion.js"></script>
+</body>
+</html>

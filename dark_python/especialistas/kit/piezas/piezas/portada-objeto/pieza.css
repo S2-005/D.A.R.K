@@ -1,0 +1,39 @@
+[data-pieza="portada-objeto"] {
+  min-height: 100vh; min-height: 100svh; padding: 8vh 4vw 8vh;
+  display: flex; flex-direction: column; justify-content: center; gap: 4vh; overflow: hidden;
+}
+[data-pieza="portada-objeto"] .objeto-lienzo {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0;
+  cursor: grab; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent); mask-image: linear-gradient(to bottom, #000 78%, transparent);
+}
+[data-pieza="portada-objeto"] .objeto-lienzo:active { cursor: grabbing; }
+/* Sin WebGL: un resplandor de --figura (y la imagen de la figura si existe) ocupa su sitio. */
+[data-pieza="portada-objeto"] .objeto-respaldo {
+  position: absolute; z-index: 0; right: 6vw; top: 50%; width: min(58vmin, 40rem); aspect-ratio: 1; transform: translateY(-50%);
+  border-radius: 50%; display: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--figura) 34%, transparent), color-mix(in srgb, var(--figura) 8%, transparent) 62%, transparent);
+}
+[data-pieza="portada-objeto"] .objeto-respaldo img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; }
+[data-pieza="portada-objeto"].sin-webgl .objeto-respaldo { display: block; }
+[data-pieza="portada-objeto"].sin-webgl .objeto-lienzo { display: none; }
+/* El texto va por encima pero no estorba al arrastre de la figura. */
+[data-pieza="portada-objeto"] .objeto-titular, [data-pieza="portada-objeto"] .objeto-bajada { position: relative; z-index: 1; pointer-events: none; }
+[data-pieza="portada-objeto"] .objeto-titular { display: block; max-width: 62%; font-weight: 400; }
+[data-pieza="portada-objeto"] .objeto-linea {
+  display: block; font-family: var(--letra-titular); font-weight: 400; text-transform: uppercase;
+  font-size: min(8vw, 10rem); line-height: .98; word-break: keep-all; overflow-wrap: normal; hyphens: none;
+}
+[data-pieza="portada-objeto"] .objeto-linea + .objeto-linea { color: var(--acento); }
+[data-pieza="portada-objeto"] .objeto-palabra { display: inline-block; }
+[data-pieza="portada-objeto"] .objeto-bajada {
+  max-width: 42ch; font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .95rem; line-height: 1.7;
+  color: color-mix(in srgb, var(--figura) 70%, transparent);
+}
+@media (max-width: 700px) {
+  [data-pieza="portada-objeto"] { justify-content: flex-start; padding-top: 7vh; }
+  [data-pieza="portada-objeto"] .objeto-titular { max-width: 100%; }
+  [data-pieza="portada-objeto"] .objeto-linea { font-size: min(11vw, 4rem); }
+  [data-pieza="portada-objeto"] .objeto-bajada { margin-top: auto; }
+  [data-pieza="portada-objeto"] .objeto-respaldo { right: 50%; top: 58%; transform: translate(50%, -50%); width: 62vw; }
+}

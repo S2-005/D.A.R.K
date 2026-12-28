@@ -1,0 +1,18 @@
+<div class="galeria-escena">
+  <header class="galeria-cabeza">
+    <span class="galeria-rotulo">{{rotulo}}</span>
+    <span class="galeria-progreso" aria-hidden="true"><i></i></span>
+  </header>
+  <div class="galeria-pista">
+    {{#paneles}}<article class="galeria-panel" data-figura="{{figura}}">
+      <span class="galeria-numero" aria-hidden="true">{{numero}}</span>
+      <div class="galeria-texto">
+        <span class="galeria-tema">{{tema}}</span>
+        <h2 class="galeria-titulo">{{titulo}}</h2>
+        <p class="galeria-frase">{{texto}}</p>
+      </div>
+      <div class="galeria-visor" aria-hidden="true"><canvas></canvas></div>
+    </article>
+    {{/paneles}}
+  </div>
+</div>

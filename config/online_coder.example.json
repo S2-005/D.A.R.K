@@ -1,5 +1,6 @@
 {
   "enabled": true,
+  "compositor_piezas": "apagado",
   "cooldown_429_segundos": 60,
   "cooldown_diario_segundos": 3600,
   "cooldown_5xx_segundos": 300,

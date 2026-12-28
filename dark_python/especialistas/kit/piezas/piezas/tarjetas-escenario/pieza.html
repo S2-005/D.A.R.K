@@ -1,0 +1,14 @@
+<div class="tarjetas">
+  {{#tarjetas}}<article class="tarjeta" data-vida="revelar" style="--i:0" data-arte="{{arte}}" data-figura="{{figura}}">
+    <div class="tarjeta-respaldo" aria-hidden="true"></div>
+    <canvas class="tarjeta-arte" aria-hidden="true"></canvas>
+    <div class="tarjeta-texto">
+      <span class="tarjeta-etiqueta">{{etiqueta}}</span>
+      <h2 class="tarjeta-titulo" data-ajustar><span>{{titulo_a}}</span> <span>{{titulo_b}}</span></h2>
+      <p class="tarjeta-frase">{{texto}}</p>
+      {{?detalle}}<button class="tarjeta-boton" type="button" aria-expanded="false">{{boton}}</button>
+      <div class="tarjeta-panel" aria-hidden="true"><p>{{detalle}}</p></div>{{/?detalle}}
+    </div>
+  </article>
+  {{/tarjetas}}
+</div>

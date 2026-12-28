@@ -1,0 +1,79 @@
+/* Baldosa blanca y toldo rojo. El resto del color es el género de los puestos. */
+@font-face { font-family: Titulo; font-weight: 700; font-display: swap; src: url(../fuentes/asap-condensed-latin-700-normal.woff2) format("woff2"); }
+@font-face { font-family: "Asap Condensed"; font-weight: 400; font-display: swap; src: url(../fuentes/asap-condensed-latin-400-normal.woff2) format("woff2"); }
+@font-face { font-family: "Asap Condensed"; font-weight: 700; font-display: swap; src: url(../fuentes/asap-condensed-latin-700-normal.woff2) format("woff2"); }
+
+:root { --toldo: #c8102e; --baldosa: #ffffff; --junta: color-mix(in oklab, var(--baldosa) 88%, var(--tinta)); --calle: color-mix(in oklab, var(--baldosa) 84%, var(--tinta)); --puesto: color-mix(in oklab, var(--baldosa) 95%, var(--tinta)); --hueco: var(--puesto); --tinta: #20191a; --borde: clamp(1rem, 2vw, 1.8rem); }
+
+.lista h1, .puesto h2, #camino b, #mapa .casa { font-family: Titulo, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { font: 400 1.15rem/1.4 "Asap Condensed", sans-serif; color: var(--tinta); background: var(--baldosa); }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+
+main { height: 100svh; display: grid; grid-template-columns: 21rem minmax(0, 1fr); }
+
+.lista { background: var(--toldo); color: var(--baldosa); padding: var(--borde); display: flex; flex-direction: column; gap: 1.3rem; overflow-y: auto; }
+.lista h1 { font-size: 2.7rem; line-height: .95; letter-spacing: -.015em; }
+.lista label { font-weight: 700; font-size: 1.25rem; }
+.fila { display: flex; margin-top: .5rem; }
+.fila input { flex: 1; min-width: 0; min-height: 3rem; padding: .3rem .8rem; border: 0; background: var(--baldosa); color: var(--tinta); }
+.fila button { min-height: 3rem; padding: .3rem 1rem; border: 0; background: var(--tinta); color: var(--baldosa); font-weight: 700; cursor: pointer; }
+.fila button:hover { text-decoration: underline; text-underline-offset: .25em; }
+#aviso { min-height: 1.4em; padding-top: .4rem; }
+#camino { list-style: none; padding: 0; display: grid; gap: .9rem; }
+#camino li { display: grid; grid-template-columns: 2rem 1fr; gap: .1rem .7rem; align-items: baseline; }
+#camino b { font-size: 1.7rem; line-height: 1; }
+#camino .ir { justify-self: start; border: 0; background: none; min-height: 2.75rem; padding: .2rem 0; font-weight: 700; font-size: 1.3rem; text-align: left; cursor: pointer; }
+#camino .ir:hover { text-decoration: underline; text-underline-offset: .2em; }
+#camino .cosas { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0 .9rem; }
+#camino .cosas button { border: 0; background: none; min-width: 2.75rem; min-height: 2.75rem; padding: .35rem 0; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+#camino .cosas button:hover { text-decoration: line-through; }
+#resumen { font-weight: 700; }
+.horario { margin-top: auto; }
+
+.suelo { position: relative; overflow: hidden; cursor: grab; touch-action: none; }
+.suelo:active { cursor: grabbing; }
+.suelo:focus-visible { outline: 4px solid var(--tinta); outline-offset: -6px; }
+#mapa { width: 100%; height: 100%; display: block; user-select: none; }
+#mapa .tienda { cursor: pointer; outline: none; }
+#mapa .tienda text { font: 700 40px/1 "Asap Condensed", sans-serif; fill: var(--tinta); }
+#mapa .tienda:hover .suelo-puesto, #mapa .tienda:focus-visible .suelo-puesto, #mapa .tienda.abierta .suelo-puesto { stroke: var(--tinta); stroke-width: 8; }
+#mapa .tienda circle, #mapa .tienda ellipse { stroke: rgb(0 0 0 / .28); stroke-width: 1.5; }
+#mapa .pasillo { font: 700 34px/1 "Asap Condensed", sans-serif; fill: color-mix(in oklab, var(--tinta) 72%, var(--baldosa)); }
+#mapa .tienda text.claro { fill: var(--baldosa); }
+#mapa .muro { fill: none; stroke: var(--toldo); stroke-width: 20; stroke-linecap: square; }
+#mapa .hoja { fill: none; stroke: var(--toldo); stroke-width: 4; }
+#mapa .copas { fill: color-mix(in oklab, var(--toldo) 30%, var(--baldosa)); }
+#mapa .senda { fill: none; stroke: var(--calle); stroke-width: 84; stroke-linejoin: round; }
+#mapa .ruta { fill: none; stroke: var(--tinta); stroke-width: 13; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 2 27; animation: andar 1.1s linear infinite; }
+#mapa .casa { font-weight: 700; font-size: 190px; fill: color-mix(in oklab, var(--toldo) 24%, var(--baldosa)); pointer-events: none; }
+@keyframes andar { to { stroke-dashoffset: -29; } }
+#mapa .parada circle { fill: var(--tinta); stroke: var(--baldosa); stroke-width: 6; }
+#mapa .parada text { font: 700 40px/1 "Asap Condensed", sans-serif; fill: var(--baldosa); text-anchor: middle; }
+
+.puesto { position: absolute; left: var(--borde); bottom: var(--borde); width: min(25rem, 100% - 2 * var(--borde)); background: var(--tinta); color: var(--baldosa); padding: 1.2rem 1.4rem 1.3rem; display: grid; gap: .5rem; cursor: default; }
+.puesto h2 { font-size: 1.8rem; line-height: 1; padding-right: 3rem; }
+.puesto .genero { display: flex; flex-wrap: wrap; gap: .4rem; padding-top: .4rem; }
+.puesto .genero button { min-height: 2.75rem; border: 2px solid var(--baldosa); background: none; padding: .2rem .8rem; cursor: pointer; }
+.puesto .genero button:hover, .puesto .genero [aria-pressed="true"] { background: var(--baldosa); color: var(--tinta); }
+.puesto .cerrar { position: absolute; right: .6rem; top: .6rem; width: 2.75rem; height: 2.75rem; border: 0; background: none; font-size: 1.7rem; line-height: 1; cursor: pointer; }
+
+.lupa { position: absolute; right: var(--borde); bottom: var(--borde); display: flex; background: var(--toldo); color: var(--baldosa); }
+.lupa button { min-width: 3rem; min-height: 3rem; border: 0; background: none; font-weight: 700; cursor: pointer; padding: 0 .9rem; }
+.lupa button:hover { background: var(--tinta); }
+/* El foco se dibuja sobre el propio panel: fuera está el plano, que es claro. */
+.puesto :focus-visible { outline-color: var(--baldosa); }
+.lupa :focus-visible { outline-color: var(--baldosa); outline-offset: -6px; }
+
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr; grid-template-rows: 62svh auto; height: auto; min-height: 100svh; }
+  .suelo { grid-row: 1; }
+  .lista { overflow: visible; }
+  .lista h1 { font-size: 2.2rem; }
+  .lupa { top: var(--borde); bottom: auto; }
+  #acercar, #alejar { display: none; }      /* con los dedos se amplía mejor, y así tapa la mitad */
+  .suelo.entero .lupa, .suelo:has(.puesto:not([hidden])) .lupa { display: none; }      /* si ya se ve todo o hay una ficha abierta, solo taparía */
+}
+@media (prefers-reduced-motion: reduce) { #mapa .ruta { animation: none; } }

@@ -1,0 +1,38 @@
+[data-pieza="galeria-horizontal"] .galeria-escena { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: flex; flex-direction: column; }
+[data-pieza="galeria-horizontal"] .galeria-cabeza { display: flex; align-items: center; gap: 2rem; padding: 4vh 4vw 0; }
+[data-pieza="galeria-horizontal"] .galeria-rotulo {
+  font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .78rem; letter-spacing: .22em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--figura) 70%, transparent); white-space: nowrap;
+}
+[data-pieza="galeria-horizontal"] .galeria-progreso { flex: 1; height: 1px; background: color-mix(in srgb, var(--figura) 16%, transparent); position: relative; }
+[data-pieza="galeria-horizontal"] .galeria-progreso i { position: absolute; left: 0; top: -1px; height: 3px; width: 100%; transform-origin: left; transform: scaleX(0); background: var(--acento); border-radius: var(--radio); }
+[data-pieza="galeria-horizontal"] .galeria-pista { display: flex; flex: 1; min-height: 0; gap: 3vw; padding: 3vh 4vw 5vh; will-change: transform; }
+[data-pieza="galeria-horizontal"] .galeria-panel {
+  position: relative; flex: 0 0 88vw; min-width: 0; border-radius: var(--radio); overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: end; gap: 2vw; padding: clamp(1.5rem, 3.5vw, 4rem);
+  background: color-mix(in srgb, var(--figura) 5%, transparent);
+}
+/* Número enorme y hueco: solo el trazo, por opacidad de --figura. Deriva despacio con el scroll. */
+[data-pieza="galeria-horizontal"] .galeria-numero {
+  position: absolute; left: 3vw; top: -.1em; font-family: var(--letra-titular); font-size: min(26vw, 30rem); line-height: 1; pointer-events: none;
+  color: transparent; -webkit-text-stroke: 1px color-mix(in srgb, var(--figura) 22%, transparent); transform: translateX(var(--deriva, 0px));
+}
+[data-pieza="galeria-horizontal"] .galeria-texto { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 1.2rem; max-width: 34rem; }
+[data-pieza="galeria-horizontal"] .galeria-tema {
+  font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: .78rem; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--acento);
+}
+[data-pieza="galeria-horizontal"] .galeria-titulo { font-family: var(--letra-titular); font-weight: 400; text-transform: uppercase; font-size: min(var(--t-5), 6vw); line-height: 1; }
+[data-pieza="galeria-horizontal"] .galeria-frase { font-size: var(--t-1); line-height: 1.6; color: color-mix(in srgb, var(--figura) 80%, transparent); }
+[data-pieza="galeria-horizontal"] .galeria-visor { position: absolute; z-index: 0; right: 0; top: 0; bottom: 0; width: 62%; }
+[data-pieza="galeria-horizontal"] .galeria-visor canvas { width: 100%; height: 100%; }
+[data-pieza="galeria-horizontal"] .galeria-panel.sin-webgl .galeria-visor {
+  background: radial-gradient(closest-side at 55% 50%, color-mix(in srgb, var(--figura) 24%, transparent), transparent);
+}
+/* Estrecha (o con movimiento reducido): los paneles se apilan y el scroll es el vertical de siempre. */
+[data-pieza="galeria-horizontal"].apilada .galeria-escena { position: static; height: auto; }
+[data-pieza="galeria-horizontal"].apilada .galeria-pista { flex-direction: column; gap: 3vh; transform: none !important; }
+[data-pieza="galeria-horizontal"].apilada .galeria-panel { flex: none; min-height: 78vh; grid-template-columns: minmax(0, 1fr); align-items: end; }
+[data-pieza="galeria-horizontal"].apilada .galeria-visor { width: 100%; height: 56%; bottom: auto; }
+[data-pieza="galeria-horizontal"].apilada .galeria-numero { font-size: 40vw; }
+[data-pieza="galeria-horizontal"].apilada .galeria-progreso { display: none; }

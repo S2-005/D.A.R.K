@@ -1,0 +1,278 @@
+/* Otras composiciones de cada ejemplar, escritas a mano. Al partir de uno se elige un reparto al azar y se añade al final de estilo.css.
+   Solo mandan en pantallas anchas: en el teléfono todos comparten la composición estrecha del ejemplar. */
+
+/* == horno: columna == */
+/* El número deja de ser fondo: es una columna llena a la izquierda y todo lo demás pasa por la derecha. */
+@media (min-width: 861px) {
+  .reloj { inset: 0 auto 0 0; width: 36vw; z-index: 1; font-size: 11.5vw; background: var(--tinta); color: var(--cielo); }
+  .portada { height: 100svh; min-height: 34rem; padding-left: 42vw; justify-items: start; text-align: left; align-content: stretch; grid-template-rows: auto minmax(0, 1fr); gap: clamp(.8rem, 2.6svh, 1.6rem); }
+  .portada .nombre { order: -2; }
+  .asoma { display: block; order: -1; height: 100%; width: 24vw; justify-self: end; margin-right: 4vw; }
+  .asoma svg { width: 100%; height: 100%; display: block; }
+  .portada h1 { font-size: clamp(2.4rem, min(6vw, 10.5svh), 6rem); max-width: 14ch; }
+  .cosa:nth-child(n) { left: 42vw; width: 50vw; grid-template-columns: 1fr; }
+  .cosa:nth-child(even) svg { width: 74%; justify-self: end; }
+  .cosa:nth-child(odd) svg { width: 86%; }
+  .cierre { padding-left: 42vw; justify-items: start; text-align: left; }
+  .cesta { left: 36vw; grid-template-columns: 1fr auto; padding-inline: 3rem; }
+  .cesta #resumen { grid-column: 1 / -1; }
+  .cesta label { position: absolute; clip-path: inset(50%); }
+  .cesta .preguntas label { position: static; clip-path: none; }
+}
+
+/* == horno: bandas == */
+/* Cada cosa cruza la página de lado a lado con el nombre enorme; el número se aparta a una esquina. */
+@media (min-width: 861px) {
+  .reloj { inset: auto var(--margen) var(--margen) auto; font-size: 9vw; color: color-mix(in oklab, var(--cielo) 80%, var(--tinta)); }
+  .portada { justify-items: start; text-align: left; align-content: space-between; gap: 1.8rem; }
+  .portada h1 { font-size: clamp(2.6rem, min(10.5vw, 15.5svh), 11rem); max-width: 9ch; line-height: .92; }
+  .portada #detalle { max-width: 30ch; }
+  .asoma { display: block; position: absolute; right: 5vw; top: 16svh; width: min(38vw, 58svh); }
+  .cosa:nth-child(n) { left: var(--margen); width: calc(100vw - 2 * var(--margen) - 1rem); grid-template-columns: 1fr 1.25fr; }
+  .cosa:nth-child(even) { grid-template-columns: 1.25fr 1fr; }
+  .cosa:nth-child(even) svg { order: 2; }
+  .cosa h2 { font-size: clamp(3rem, 7.4vw, 8rem); line-height: .92; }
+  .cosa .texto p { font-size: 1.25rem; }
+  .cierre { justify-items: start; text-align: left; }
+}
+
+/* == cajon: mitades == */
+/* La ventana partida en dos colores: a la izquierda se lee, a la derecha se pasa el cajón, mucho más grande. */
+@media (min-width: 861px) {
+  :root { --lado: min(62svh, 36vw); }
+  .tienda { background: linear-gradient(90deg, var(--botella) 50%, var(--papel) 50%); }
+  .artista { --parte: .5; top: 34svh; color: var(--papel); }
+  .cajon { left: 75%; }
+  .derecha { display: contents; }
+  .separadores { position: absolute; left: var(--margen); top: var(--margen); right: 52%; display: flex; flex-wrap: wrap; gap: 0 1.2rem; color: var(--papel); }
+  .datos { width: min(38vw, 30rem); color: var(--papel); }
+  .datos :focus-visible, .separadores :focus-visible { outline-color: var(--papel); }
+  .acciones button { background: var(--papel); color: var(--botella); }
+  .acciones button:hover { background: color-mix(in oklab, var(--papel) 82%, var(--botella)); }
+  .acciones #llevar { box-shadow: inset 0 0 0 3px var(--papel); }
+  .acciones #llevar:hover { background: var(--papel); color: var(--botella); }
+  .derecha:has(details[open]) .separadores { display: flex; }
+  .bolsa { position: absolute; right: var(--margen); top: var(--margen); max-width: 40vw; z-index: 2; }
+  .bolsa:has(details) { padding: .3rem .8rem; margin: -.3rem -.8rem; background: var(--papel); }      /* lo que se lee, nunca sobre el dibujo que sale */
+  .bolsa:has(details[open]) { margin: 0; right: 0; top: 0; padding: var(--margen); background: var(--papel); box-shadow: 0 0 0 3px var(--botella); }      /* abierta va por encima del cajón */
+}
+
+/* == cajon: estante == */
+/* El cajón es una balda que cruza la página entera; el nombre gigante va debajo, a ras de suelo. */
+@media (min-width: 861px) {
+  :root { --lado: min(46svh, 34vw); }
+  .cajon { bottom: 27svh; }
+  .madera { left: -50vw; right: -50vw; height: calc(var(--lado) * .24); display: flex; justify-content: center; align-items: center; gap: 1.6rem; }
+  .artista { --alto: .27; top: auto; bottom: .15em; }
+  .datos { bottom: auto; top: var(--margen); }
+  .derecha { bottom: auto; top: var(--margen); max-width: 18rem; }
+  .pasar { padding: 0 calc(50vw - min(10rem, (100vw - var(--lado)) / 2 - 1rem)); }      /* a los lados del cajón: dentro pisaban el nombre */
+}
+
+/* == frase: mitades == */
+/* A la izquierda se cuenta, a la derecha se contesta: la mesa es una columna entera y quien asoma se apoya en ella. */
+@media (min-width: 861px) {
+  main { grid-template-columns: 1.2fr 1fr; grid-template-rows: minmax(9rem, 1fr) auto; }
+  .relato { grid-row: 1 / -1; text-align: left; display: grid; align-content: space-between; gap: 2rem; padding: var(--margen); }
+  .frase { margin: 0; font-size: clamp(2rem, 4.9vw, 5.2rem); max-width: 13ch; line-height: 1.25; }
+  .frase select { text-align: left; }
+  .paciente { grid-column: 2; grid-row: 1; width: 100%; max-height: 40svh; }
+  .mesa { grid-column: 2; grid-row: 2; grid-template-columns: 1fr; gap: 1.1rem; padding: 2rem 2.6rem 2.6rem; min-height: 60svh; align-content: start; }
+  .mesa h2 { font-size: clamp(2rem, 3.8vw, 3.8rem); }
+}
+
+/* == frase: grito == */
+/* La frase ocupa la pantalla en negativo; la respuesta es una franja con quien asoma metido dentro. */
+@media (min-width: 861px) {
+  body { background: var(--tinta); color: var(--sala); }
+  main { grid-template-columns: 1fr 27vw; grid-template-rows: 1fr auto; }
+  .relato { grid-column: 1 / -1; text-align: left; display: grid; align-content: center; gap: 1rem; padding-block: 2.4rem; }
+  .frase { margin: 0; max-width: none; font-size: clamp(2.4rem, min(7vw, 12svh), 8rem); line-height: 1.18; text-wrap: wrap; }
+  .frase select { background: var(--sala); color: var(--tinta); text-align: left; }
+  .frase select:hover { background: color-mix(in oklab, var(--sala) 84%, var(--tinta)); }
+  .frase select:focus-visible { outline-color: var(--sala); }
+  .mesa { grid-column: 1; grid-row: 2; grid-template-columns: 1fr 1.3fr; }
+  .mesa h2 { grid-column: 1 / -1; }
+  .paciente { grid-column: 2; grid-row: 2; align-self: stretch; width: 100%; max-height: none; height: 100%; margin: 0; background: var(--mesa); transition: background-color .45s; }
+  footer { background: var(--sala); color: var(--tinta); }
+}
+
+/* == despiece: columna == */
+/* Banco oscuro: el texto, el mando y la respuesta en una columna; el dibujo se queda con todo lo demás. */
+@media (min-width: 861px) {
+  .banco { --esmalte: #470d1c; --cuero: #a9dccf; background: var(--esmalte); color: var(--cuero); grid-template: auto minmax(0, 1fr) auto / minmax(20rem, 31vw) minmax(0, 1fr); }
+  .rotulo { flex-direction: column; gap: 1.2rem; }
+  .rotulo p { text-align: left; }
+  .rotulo h1 { font-size: clamp(2.4rem, 5vw, 5.4rem); }
+  .bici, .banco:has(.elegida) .bici { grid-column: 2; grid-row: 1 / -1; height: 100%; margin: 0; }
+  .palanca { grid-column: 1; grid-row: 3; padding-bottom: var(--margen); }
+  .diagnostico { grid-column: 1; grid-row: 2; align-self: end; grid-template-columns: 1fr; gap: .8rem; margin: 1.2rem 0 1rem var(--margen); padding: 1.4rem 1.6rem 1.5rem; max-height: 100%; overflow-y: auto; }
+  .diagnostico h2 { font-size: 2rem; }
+}
+
+/* == despiece: friso == */
+/* El dibujo arriba, a todo lo ancho, y el título en una sola línea enorme sobre una franja llena. */
+@media (min-width: 861px) {
+  .banco { grid-template-rows: auto minmax(0, 1fr) auto auto; }
+  .palanca { order: -1; padding: var(--margen) var(--margen) 0; }
+  .bici, .banco:has(.elegida) .bici { height: 100%; margin: 0; }
+  .rotulo { order: 1; align-items: center; background: var(--cuero); color: var(--esmalte); padding: 1.5rem var(--margen) 1.3rem; }
+  .rotulo h1 { max-width: 20ch; font-size: clamp(2.4rem, 5vw, 6rem); text-wrap: balance; }
+  .diagnostico { order: 2; background: var(--esmalte); color: var(--cuero); }
+  .diagnostico :focus-visible { outline-color: var(--cuero); }
+  .precio button { background: var(--cuero); color: var(--esmalte); }
+}
+
+/* == indice: lomo == */
+/* La cabecera es el lomo de un libro: una columna llena y quieta a la izquierda. La lista corre a su lado. */
+@media (min-width: 861px) {
+  body { padding-left: 25vw; }
+  header { position: fixed; inset: 0 auto 0 0; width: 25vw; padding: var(--margen) 1.8rem; background: var(--linea); color: var(--azul); display: flex; flex-direction: column; justify-content: space-between; }
+  header h1 { font-size: clamp(2rem, 4vw, 4rem); line-height: 1; letter-spacing: -.03em; overflow-wrap: anywhere; }
+  header :focus-visible { outline-color: var(--azul); }
+  .mandos { justify-self: start; justify-items: start; margin-left: -.5rem; gap: 1rem; }
+  .mandos > div { display: flex; flex-wrap: wrap; }
+  .titulo .nombre { font-size: calc(1.15rem + var(--peso) * 6vw); }
+  .planta { background: var(--linea); color: var(--azul); }
+  .planta .muro, .planta .puerta, .planta .relleno { stroke: var(--azul); }
+  .planta .hueco { stroke: var(--linea); }
+}
+
+/* == indice: portada == */
+/* El nombre primero, tan grande como quepa; debajo la lista en dos columnas, como un índice de revista. */
+@media (min-width: 861px) {
+  header { grid-template-columns: minmax(0, 1fr) auto; padding-bottom: 0; align-items: end; }
+  header h1 { grid-column: 1 / -1; font-size: clamp(4rem, 15vw, 17rem); line-height: .86; letter-spacing: -.055em; }
+  header p { max-width: 38ch; font-size: 1.25rem; }
+  .obras { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4vw; align-items: start; }
+  .obra { padding: .5rem 0; }
+  .planta { display: none; }              /* aquí taparía la segunda columna: el dibujo sale al abrir la fila */
+  .titulo .nombre { font-size: calc(1.2rem + var(--peso) * 3.4vw); }
+  .dentro { grid-template-columns: 1fr; padding: 1rem 0 2rem; }
+  .dentro figure { width: min(24% + 40% * var(--peso), 30svh * var(--forma)); }
+}
+
+/* == parrilla: pegado == */
+/* El cartel, pegado a la izquierda de arriba abajo, no se va nunca; el horario y lo demás pasan por la derecha. */
+@media (min-width: 861px) {
+  body { display: grid; grid-template-columns: 44vw minmax(0, 1fr); align-content: start; }
+  header { grid-column: 2; justify-content: flex-start; padding-top: 1.6rem; }
+  .cartel { grid-column: 1; grid-row: 1 / 5; position: sticky; top: 0; height: 100svh; margin: 0; background: #3a0c74; color: #c9f158; border: 1.4rem solid #3a0c74; }
+  .cartel .linea { justify-content: flex-start; }
+  .linea .mia { background: #c9f158; color: #3a0c74; }
+  .horario, .entrada, .papel { grid-column: 2; }
+  .horario { padding-top: 3svh; }
+  .lienzo { grid-auto-rows: 5.4rem; }
+  .entrada { background: none; color: inherit; padding-block: 3rem 5rem; }
+  .entrada h2 { font-size: clamp(2.6rem, 5vw, 5rem); }
+  .entrada :focus-visible { outline-color: var(--violeta); }
+  .boton, .boton.hueco:hover { background: var(--violeta); color: var(--lima); border-color: var(--violeta); }
+  .boton:hover, .boton.hueco { background: none; color: var(--violeta); border-color: var(--violeta); }
+}
+
+/* == parrilla: negativo == */
+/* Primero se elige y luego crece el cartel, impreso en negativo y a sangre. */
+@media (min-width: 861px) {
+  body { display: flex; flex-direction: column; }
+  header { background: var(--violeta); color: var(--lima); padding-block: 1.2rem; }
+  header :focus-visible { outline-color: var(--lima); }
+  .noches [aria-pressed="true"] { background: var(--lima); color: var(--violeta); }
+  .horario { order: 1; }
+  .aviso { min-height: 2.4em; }
+  .cartel { order: 2; margin: 0; height: 74svh; background: #3a0c74; color: #c9f158; border: solid #3a0c74; border-width: 2.4rem var(--margen); }
+  .linea .mia { background: #c9f158; color: #3a0c74; }
+  .entrada { order: 3; background: none; color: var(--violeta); }
+  .entrada :focus-visible { outline-color: var(--violeta); }
+  .boton, .boton.hueco:hover { background: var(--violeta); color: var(--lima); border-color: var(--violeta); }
+  .boton:hover, .boton.hueco { background: none; color: var(--violeta); border-color: var(--violeta); }
+}
+
+/* == plano: mostrador == */
+/* El plano a sangre y la lista convertida en mostrador: una franja abajo, de lado a lado. */
+@media (min-width: 861px) {
+  main { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+  .suelo { grid-row: 1; }
+  .lista { display: grid; grid-template-columns: minmax(11rem, .8fr) minmax(16rem, 1fr) 2fr; grid-template-rows: auto auto; gap: .6rem 3rem; align-items: start; max-height: 42svh; min-height: 13rem; }
+  .lista form { grid-row: 1 / 3; grid-column: 2; }
+  .lista .horario { grid-column: 1; grid-row: 2; margin: 0; }
+  #camino { grid-column: 3; grid-row: 2; display: flex; flex-wrap: wrap; gap: .4rem 2.4rem; }
+  #resumen { grid-column: 3; grid-row: 1; }
+}
+
+/* == plano: hoja == */
+/* El edificio flota sobre el color de la casa y la lista es una hoja clara apoyada a la derecha. */
+@media (min-width: 861px) {
+  :root { --calle: var(--toldo); }
+  main { grid-template-columns: minmax(0, 1fr) 24rem; background: var(--toldo); }
+  .suelo { grid-column: 1; grid-row: 1; }
+  .lista { grid-column: 2; grid-row: 1; margin: var(--borde) var(--borde) var(--borde) 0; background: var(--baldosa); color: var(--tinta); }
+  .lista h1 { font-size: 3.2rem; color: var(--toldo); }
+  #mapa .senda { stroke: color-mix(in oklab, var(--baldosa) 80%, var(--tinta)); }
+  .fila input { border: 3px solid var(--tinta); }
+  .lupa { right: auto; left: var(--borde); background: var(--baldosa); color: var(--tinta); }
+  .lupa button:hover { background: var(--tinta); color: var(--baldosa); }
+  .lupa :focus-visible { outline-color: var(--tinta); }
+  .puesto { bottom: calc(var(--borde) * 2 + 3rem); }
+}
+
+/* == descenso: orilla == */
+/* El cabo baja pegado a la izquierda, el título es enorme y todo cuelga de esa orilla. */
+@media (min-width: 861px) {
+  header { justify-items: start; text-align: left; padding: 7svh var(--margen) 0 calc(var(--margen) + 7vw); }
+  header h1 { font-size: clamp(3rem, min(8vw, 13svh), 9rem); max-width: 15ch; line-height: .92; }
+  .cabo { left: var(--margen); }
+  .curso.izq, .curso.der { left: calc(var(--margen) + 7vw); right: auto; }
+  .capa svg { left: calc(46vw + var(--x) * .46); }
+  .dato { left: auto !important; right: var(--margen); }
+  footer { justify-items: start; text-align: left; padding-left: calc(var(--margen) + 7vw); }
+  .botones { justify-content: flex-start; }
+}
+
+/* == descenso: regla == */
+/* La medida deja de ser un aparato en la esquina: es una franja clara al pie, con la cifra en grande. */
+@media (min-width: 861px) {
+  header { grid-template-columns: 1.5fr 1fr; justify-items: start; text-align: left; align-items: end; padding-top: 12svh; column-gap: 5vw; }
+  header .casa { grid-column: 1 / -1; }
+  header h1 { font-size: clamp(2.8rem, 6.4vw, 7rem); }
+  .ordenador { inset: auto 0 0 0; border-radius: 0; background: var(--espuma); color: var(--hondo); grid-template-columns: auto 1fr auto; align-items: baseline; gap: 2rem; padding: .5rem var(--margen) .7rem; font-size: 1.2rem; }
+  .ordenador strong { grid-row: auto; font-size: clamp(3rem, 7vw, 6.4rem); min-width: 5.4ch; text-align: left; }
+  .cabo { left: auto; right: calc(var(--margen) / 2); }
+  .curso.der { right: calc(var(--margen) + 4vw); }
+}
+
+/* == mesa: costado == */
+/* La mesa entra por la derecha y ocupa todo el alto: los platos bajan por su borde y la carta corre a su lado. */
+@media (min-width: 1201px) and (min-height: 700px) {
+  .pide { scroll-margin-bottom: 3rem; }
+  .sala { display: grid; grid-template-columns: minmax(0, 1fr) 43vw; }
+  .mesa, .mesa.servida { --d: 150svh; --alto: calc(100svh - var(--vuelo)); --frente: -90; --plato: min(7rem, 14svh); top: 0; bottom: auto; }
+  .disco { left: 3.2rem; top: calc(50% - var(--d) / 2); margin-left: 0; }
+  .sillas { left: calc(3.2rem + var(--d) / 2); top: 50%; }
+  .plato span { left: calc(100% + .7rem); top: 50%; translate: 0 -50%; text-align: left; font-size: 1.05rem; }
+  .centro, .mesa:not(.servida) .centro { inset: 0 0 0 auto; translate: none; width: calc(43vw - 22rem); min-width: 12.5rem; padding: 0 var(--margen) 0 0; grid-template-columns: 1fr; align-content: center; justify-items: start; gap: 1.4rem; pointer-events: none; }
+  .dice { text-align: left; justify-self: start; min-height: 6em; display: grid; align-items: end; }
+  .carta { --letra: clamp(2.4rem, 4.5vw, 5rem); }
+  .muro { padding-right: 1rem; }
+  .muro header { flex-direction: column; }
+}
+
+/* == mesa: entera == */
+/* La mesa se ve completa, con la cuenta en el centro y los platos alrededor; la carta es una columna que baja a su lado. */
+@media (min-width: 1201px) and (min-height: 700px) {
+  .pide { scroll-margin-bottom: 3rem; }
+  .sala { display: grid; grid-template-columns: 50vw minmax(0, 1fr); }
+  .muro { order: 2; padding-top: 12svh; }
+  .mesa, .mesa.servida { --d: min(44vw, 84svh); --alto: calc(100svh - var(--vuelo)); --entera: 1; --dentro: 1.5rem; --plato: min(5.6rem, 11.5svh); top: 0; bottom: auto; }
+  .disco { top: calc(50% - var(--d) / 2); cursor: default; }
+  .sillas { top: 50%; }
+  .sillas i { --aparta: calc(360deg / var(--de) * var(--k)); }
+  .plato span { display: none; }
+  .centro, .mesa:not(.servida) .centro { inset: 50% auto auto 50%; translate: -50% -50%; width: calc(var(--d) - 2 * var(--plato) - 7rem); padding: 0; grid-template-columns: 1fr; justify-items: center; text-align: center; gap: .8rem; }
+  .suma { font-size: clamp(1.4rem, 2.1vw, 2rem); }
+  .dice { font-size: 1rem; line-height: 1.35; }
+  .pista { font-size: clamp(1.6rem, 2.7vw, 2.8rem); line-height: 1.2; font-weight: 600; }
+  .carta { --letra: clamp(1.9rem, 3vw, 3.3rem); }
+  .carta h2 { display: block; font-size: 1.3rem; letter-spacing: 0; margin: 2.2rem 0 .5rem; }
+  .pide { display: block; position: relative; width: calc(100% + .2em); padding: .1em 1.7em .1em .1em; }
+  .pide .precio { position: absolute; right: .3em; bottom: .75em; font-size: 1.3rem; }
+}

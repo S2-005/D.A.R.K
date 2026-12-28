@@ -37,6 +37,7 @@ METODOS_TV = (
     "_frase_es_para_la_tele",
     "_manejar_config_tv",
     "_manejar_destino_ui",
+    "_manejar_mando_tv",
     "_manejar_netflix_tv",
     "_manejar_control_tv",
 )
@@ -58,6 +59,7 @@ RECONOCEDORES_TV = (
 ORDEN_COMPUERTAS = (
     "_manejar_config_tv",
     "_manejar_destino_ui",
+    "_manejar_mando_tv",
     "_manejar_netflix_tv",
     "_manejar_control_tv",
 )

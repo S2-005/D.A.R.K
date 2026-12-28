@@ -15,6 +15,9 @@ Uso:
   python -m modulos.tv.modulo --mock
 
 Config: config/tv_bridge.json  (se crea al emparejar o con --host)
+  Las claves planas son la tele VIDAA; las demás van en "teles_extra".
+  Segunda tele LG:  python -m modulos.tv.modulo pair --driver webos --nombre cuarto
+  Claves de emparejamiento de la LG: config/tv_claves.json (nunca al repo)
 Token del Hub: config/modulo_token.txt  (el mismo que usa el teléfono)
 """
 from __future__ import annotations
@@ -24,12 +27,15 @@ import asyncio
 import json
 import logging
 import os
+import re
 import signal
 import socket
+import subprocess
 import sys
 import threading
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -126,6 +132,277 @@ def save_tv_host(host: str) -> tuple[bool, str]:
     cfg.pop("mock", None)
     _save_tv_config(cfg)
     return True, f"La tele queda en {host}."
+
+
+# ===========================================================================
+# Varias teles: nombres, principal, claves y rastreo
+# ===========================================================================
+
+NOMBRE_TELE_DEFECTO = "sala"
+_MARCAS = {"lg": "webos", "vidaa": "vidaa", "caixun": "vidaa", "hisense": "vidaa"}
+_PALABRA_TELE = r"(?:smart\s*tv|televisor|televisi[oó]n|tele|tv)"
+
+
+def _norm_nombre_tele(nombre: str) -> str:
+    s = re.sub(r"[^\w\s\-]", "", (nombre or "").strip().lower())
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def _nombre_plano(cfg: dict) -> str:
+    return _norm_nombre_tele(cfg.get("nombre") or "") or NOMBRE_TELE_DEFECTO
+
+
+def listar_teles() -> list[dict]:
+    """Las teles configuradas: la VIDAA (claves planas) y las de teles_extra."""
+    cfg = _load_tv_config()
+    teles = []
+    if cfg.get("host") or cfg.get("mock"):
+        teles.append({
+            "nombre": _nombre_plano(cfg),
+            "driver": "vidaa",
+            "host": cfg.get("host") or "",
+            "mac_address": cfg.get("mac_address") or "",
+            "id": cfg.get("mac_address") or "",
+        })
+    for tele in cfg.get("teles_extra") or []:
+        if isinstance(tele, dict) and tele.get("nombre"):
+            teles.append({
+                "driver": "webos", "host": "", "mac_address": "", "id": "",
+                **tele,
+            })
+    return teles
+
+
+def nombre_principal() -> str:
+    teles = listar_teles()
+    principal = _load_tv_config().get("principal")
+    if any(t["nombre"] == principal for t in teles):
+        return principal
+    return teles[0]["nombre"] if teles else ""
+
+
+def guardar_tele(nombre: str, **campos) -> None:
+    """Crea o actualiza una tele. La VIDAA plana se escribe en sus claves de siempre."""
+    cfg = _load_tv_config()
+    nombre = _norm_nombre_tele(nombre)
+    extras = list(cfg.get("teles_extra") or [])
+    extra = next((t for t in extras if t.get("nombre") == nombre), None)
+    plana = extra is None and (
+        (bool(cfg.get("host")) and nombre == _nombre_plano(cfg))
+        or (campos.get("driver") == "vidaa" and not cfg.get("host"))
+    )
+    if plana:
+        campos.pop("id", None)
+        cfg.update(campos)
+        if nombre != _nombre_plano(cfg):
+            cfg["nombre"] = nombre
+    else:
+        if extra is None:
+            extra = {"nombre": nombre}
+            extras.append(extra)
+        extra.update(campos)
+        cfg["teles_extra"] = extras
+    _save_tv_config(cfg)
+
+
+def renombrar_tele(actual: str, nuevo: str) -> tuple[bool, str]:
+    actual, nuevo = _norm_nombre_tele(actual), _norm_nombre_tele(nuevo)
+    nombres = [t["nombre"] for t in listar_teles()]
+    if actual not in nombres:
+        return False, f"No hay ninguna tele llamada {actual}."
+    if not nuevo:
+        return False, "No entendí el nombre nuevo."
+    if nuevo != actual and nuevo in nombres:
+        return False, f"Ya hay una tele llamada {nuevo}."
+    principal = nombre_principal()
+    cfg = _load_tv_config()
+    for tele in cfg.get("teles_extra") or []:
+        if tele.get("nombre") == actual:
+            tele["nombre"] = nuevo
+            break
+    else:
+        cfg["nombre"] = nuevo
+    if principal == actual:
+        cfg["principal"] = nuevo
+    _save_tv_config(cfg)
+    return True, f"La tele {actual} ahora se llama {nuevo}."
+
+
+def fijar_principal(nombre: str) -> tuple[bool, str]:
+    nombre = _norm_nombre_tele(nombre)
+    if not any(t["nombre"] == nombre for t in listar_teles()):
+        return False, f"No hay ninguna tele llamada {nombre}."
+    cfg = _load_tv_config()
+    cfg["principal"] = nombre
+    _save_tv_config(cfg)
+    return True, f"La tele {nombre} es ahora la principal."
+
+
+def separar_tele(texto: str, teles: list[dict]) -> tuple[str | None, str, str | None]:
+    """(nombre de la tele, frase sin el nombre, nombre desconocido).
+
+    «apaga la tele del cuarto» → ("cuarto", "apaga la tele", None).
+    Solo «tele de la/del X» cuenta como nombre desconocido.
+    """
+    texto = texto or ""
+
+    def _quitar(nombre_re: str, union: str):
+        patron = rf"\b({_PALABRA_TELE})\s+{union}{nombre_re}\b"
+        m = re.search(patron, texto, re.IGNORECASE)
+        if not m:
+            return None
+        return m, texto[:m.start()] + m.group(1) + texto[m.end():]
+
+    for tele in sorted(teles, key=lambda t: -len(t["nombre"])):
+        hallado = _quitar(re.escape(tele["nombre"]), r"(?:(?:de\s+la|del|de)\s+)?")
+        if hallado:
+            return tele["nombre"], hallado[1], None
+
+    hallado = _quitar(
+        "(" + "|".join(_MARCAS) + ")", r"(?:(?:de\s+la|del|de)\s+)?(?:marca\s+)?")
+    if hallado:
+        marca = hallado[0].group(2).lower()
+        for tele in teles:
+            if tele.get("driver") == _MARCAS[marca]:
+                return tele["nombre"], hallado[1], None
+        return None, hallado[1], marca
+
+    hallado = _quitar(r"(\w+)", r"(?:de\s+la|del)\s+")
+    if hallado:
+        return None, hallado[1], hallado[0].group(2).lower()
+    return None, texto, None
+
+
+def _ruta_claves() -> Path:
+    return Path(TV_CONFIG_PATH).with_name("tv_claves.json")
+
+
+def _leer_claves() -> dict:
+    try:
+        return json.loads(_ruta_claves().read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        return {}
+    except Exception as e:
+        log.warning("No pude leer las claves de la tele: %s", e)
+        return {}
+
+
+def leer_clave(tele_id: str) -> str | None:
+    return _leer_claves().get(tele_id)
+
+
+def guardar_clave(tele_id: str, clave: str) -> None:
+    claves = _leer_claves()
+    claves[tele_id] = clave
+    _ruta_claves().write_text(json.dumps(claves, indent=2), encoding="utf-8")
+
+
+def _rastrear_vidaa(timeout: float) -> list[dict]:
+    """Teles VIDAA de la red. `discover_all` contesta cualquier aparato (router,
+    LG, impresora…): solo cuenta el que `probe_ip` confirma como VIDAA y que no
+    es una webOS."""
+    try:
+        from vidaa import discover_all
+        from vidaa.discovery import probe_ip
+        from modulos.tv.webos import lg_en_puertos
+        vistas = discover_all(timeout=timeout) or {}
+    except Exception as e:
+        log.debug("rastreo VIDAA: %s", e)
+        return []
+
+    def _confirmar(item):
+        ip, dispositivo = item
+        if "webos" in (getattr(dispositivo, "server", None) or "").lower():
+            return None
+        try:
+            if lg_en_puertos(ip):
+                return None
+            sonda = probe_ip(ip, timeout=1.5)
+        except Exception as e:
+            log.debug("sondeo VIDAA %s: %s", ip, e)
+            return None
+        if not sonda:
+            return None
+        mac = getattr(sonda, "mac", None) or getattr(dispositivo, "mac", None) or ""
+        return {"host": ip, "id": mac}
+
+    if not vistas:
+        return []
+    with ThreadPoolExecutor(max_workers=min(8, len(vistas))) as pool:
+        return [c for c in pool.map(_confirmar, vistas.items()) if c]
+
+
+def _claves(tele: dict) -> set[str]:
+    """Todo lo que identifica a una tele: uuid, MAC… (las MAC, normalizadas)."""
+    claves = set()
+    for campo in ("id", "mac", "mac_address"):
+        valor = (tele.get(campo) or "").strip().lower()
+        if valor:
+            claves.add(WakeOnLan.normalize_mac(valor) or valor)
+    return claves
+
+
+def _elegir_candidata(tele: dict, candidatas: list[dict]) -> dict | None:
+    """La candidata que es esta tele. Si no se puede distinguir, ninguna."""
+    propias = _claves(tele)
+    if propias:
+        for c in candidatas:
+            if propias & _claves(c):
+                return c
+    # Sin identificador con qué comparar, solo vale si no hay otra
+    if len(candidatas) == 1 and (not propias or not _claves(candidatas[0])):
+        return candidatas[0]
+    return None
+
+
+def rastrear_tele(nombre: str, timeout: float = 2.5) -> str | None:
+    """Busca la tele en la red; guarda y devuelve su IP nueva, o None."""
+    teles = listar_teles()
+    tele = next((t for t in teles if t["nombre"] == nombre), None)
+    if tele is None:
+        return None
+    if tele["driver"] == "webos":
+        from modulos.tv.webos import buscar_lg
+        # En marcha no se barre toda la red: SSDP y los vecinos ARP
+        candidatas = buscar_lg(timeout, completo=False)
+    else:
+        ajenas = {t["host"] for t in teles if t["driver"] != "vidaa"}
+        candidatas = [c for c in _rastrear_vidaa(timeout) if c["host"] not in ajenas]
+    hallada = _elegir_candidata(tele, candidatas)
+    if hallada is None or hallada["host"] == tele["host"]:
+        return None
+    campos = {"host": hallada["host"]}
+    if hallada.get("mac") and not tele.get("mac_address"):
+        campos["mac_address"] = hallada["mac"]
+    guardar_tele(nombre, **campos)
+    log.info("La tele %s ahora está en %s", nombre, hallada["host"])
+    return hallada["host"]
+
+
+def buscar_teles(timeout: float = 3.0) -> str:
+    """Rastrea la red, actualiza las IP y devuelve lo que se encontró."""
+    from modulos.tv.webos import buscar_lg
+    lg = buscar_lg(timeout)
+    teles = listar_teles()
+    ajenas = {c["host"] for c in lg}
+    vidaa = [c for c in _rastrear_vidaa(timeout) if c["host"] not in ajenas]
+    partes = []
+    for tele in teles:
+        hallada = _elegir_candidata(tele, lg if tele["driver"] == "webos" else vidaa)
+        if hallada is None:
+            partes.append(f"no encontré la tele {tele['nombre']}")
+            continue
+        if hallada["host"] != tele["host"]:
+            guardar_tele(tele["nombre"], host=hallada["host"])
+        partes.append(f"la tele {tele['nombre']} está en {hallada['host']}")
+    conocidas = set().union(*(_claves(t) for t in teles)) if teles else set()
+    nuevas = [c["host"] for c in lg if not _claves(c) & conocidas]
+    if nuevas:
+        partes.append("hay una LG sin conectar; diga conecta la tele")
+    if not partes:
+        return "No encontré ninguna tele en la red."
+    frase = "; ".join(partes)
+    return frase[0].upper() + frase[1:] + "."
 
 
 def tv_config_status() -> str:
@@ -495,14 +772,17 @@ def ejecutar_tv_control(driver, accion: dict, overlay=None) -> str:
     a = accion.get("action")
     params = accion.get("params") or {}
 
+    es_lg = getattr(driver, "tipo", None) == "webos"
     if isinstance(a, str) and a.startswith("ruta_"):
+        if es_lg:
+            return "Eso por ahora es solo de la otra tele."
         try:
             from modulos.tv.rutas import ejecutar as _ruta_ejecutar
             return _ruta_ejecutar(driver, accion)
         except Exception as e:
             return f"No pude ejecutar la ruta: {e}"
 
-    if a in _ACCIONES_CON_UI:
+    if a in _ACCIONES_CON_UI and not es_lg:
         motivo = {
             "open_app": "Abriendo aplicación",
             "source": "Cambiando fuente",
@@ -684,6 +964,8 @@ class WakeOnLan:
 class VidaaDriver:
     """Wrapper sobre vidaa-control. Si falla el import o la conexión, degrada con mensajes claros."""
 
+    tipo = "vidaa"
+
     # Paso al decir volume up/down (este firmware solo respeta set absoluto)
     VOLUME_STEP = 3
     VOLUME_MIN = 0
@@ -704,8 +986,28 @@ class VidaaDriver:
         self._connected = False
         # Último nivel conocido (up/down se basan en set_volume(nivel ± paso))
         self._vol_level: int | None = None
+        # fn() -> IP nueva | None; la pone el puente para rastrear la tele
+        self.rastreador = None
+        self._lock = threading.RLock()
 
     def connect(self, timeout: float | None = None) -> bool:
+        """Conecta; si la IP guardada no responde, rastrea y reintenta una vez."""
+        with self._lock:
+            if self._conectar(timeout):
+                return True
+            if self.mock or self.rastreador is None:
+                return False
+            try:
+                nuevo = self.rastreador()
+            except Exception as e:
+                log.debug("rastreo VIDAA: %s", e)
+                return False
+            if not nuevo or nuevo == self.host:
+                return False
+            self.host = nuevo
+            return self._conectar(timeout)
+
+    def _conectar(self, timeout: float | None = None) -> bool:
         if self.mock:
             self._connected = True
             log.info("[mock] driver VIDAA listo (host=%s)", self.host)
@@ -713,7 +1015,7 @@ class VidaaDriver:
         try:
             from vidaa import VidaaTV
         except ImportError:
-            log.error("Falta el paquete vidaa-control. Instala con: pip install vidaa-control")
+            log.error("Esta instalación no incluye el componente para teles VIDAA.")
             return False
 
         mac = WakeOnLan.normalize_mac(self.mac or "") or None
@@ -800,8 +1102,8 @@ class VidaaDriver:
         self._connected = False
         log.warning(
             "No se pudo autenticar/conectar con el TV en %s. "
-            "Tele encendida: python -m modulos.tv.modulo pair --host %s",
-            self.host, self.host,
+            "Con la tele encendida, diga «conecta la tele».",
+            self.host,
         )
         return False
 
@@ -830,8 +1132,7 @@ class VidaaDriver:
         mac = self.mac
         if not mac or not WakeOnLan.parse_mac(mac):
             log.warning(
-                "connect_with_wake: sin MAC válida; no puedo despertar la tele. "
-                "Guarda la MAC: python -m modulos.tv.modulo set-mac AA:BB:CC:DD:EE:FF"
+                "connect_with_wake: sin MAC válida; no puedo despertar la tele."
             )
             return False
 
@@ -1159,6 +1460,25 @@ class VidaaDriver:
         except Exception as e:
             return self._fail(str(e))
 
+    def pulsar(self, tecla: str) -> bool:
+        """True solo si la tele aceptó la tecla."""
+        tecla = (tecla or "").upper()
+        if tecla not in (
+            "KEY_UP", "KEY_DOWN", "KEY_LEFT", "KEY_RIGHT", "KEY_OK",
+            "KEY_BACK", "KEY_HOME", "KEY_MENU", "KEY_EXIT",
+        ) or not self.ensure():
+            return False
+        if self.mock:
+            return True
+        try:
+            if self._tv.send_key(tecla):
+                return True
+            # Hay pantallas que solo atienden ENTER
+            return tecla == "KEY_OK" and bool(self._tv.send_key("KEY_ENTER"))
+        except Exception as e:
+            log.warning("tecla %s: %s", tecla, e)
+            return False
+
     @staticmethod
     def _fail(msg: str) -> str:
         return f"Error: {msg}"
@@ -1297,45 +1617,623 @@ class TvBridge:
 
 
 # ===========================================================================
+# Conectar una tele conversando (sin comandos)
+# ===========================================================================
+
+_RE_PEDIR_CONEXION = re.compile(
+    r"(?:(?:quiero|puedes|podrias|necesito)\s+)?"
+    r"(?:conecta(?:r|me)?|empareja(?:r)?|configura(?:r)?|anade|anadir|agrega(?:r)?|vincula(?:r)?)"
+    r"\s+(?:(?:con|a)\s+)?(?:(?:la|una|mi|otra|el|un|otro)\s+)?(?:nuev[ao]\s+)?"
+    r"(?:tele|tv|televisor|television|smart\s*tv)"
+    r"(?:\s+(?:nuev[ao]|lg|vidaa|(?:del|de\s+la)\s+\w+))?"
+)
+_RE_CANCELAR = re.compile(
+    r"(?:cancela(?:r|lo)?|olvidalo|dejalo)(?:\s+(?:la\s+)?(?:conexion|tele|busqueda|todo))?"
+)
+_RE_REINTENTAR = re.compile(
+    r"(?:intenta(?:lo)?\s+(?:de\s+nuevo|otra\s+vez)|vuelve\s+a\s+(?:intentarlo|buscar)"
+    r"|reintenta(?:lo)?|busca\s+(?:de\s+nuevo|otra\s+vez))"
+)
+_CIFRAS = {
+    "cero": "0", "uno": "1", "dos": "2", "tres": "3", "cuatro": "4",
+    "cinco": "5", "seis": "6", "siete": "7", "ocho": "8", "nueve": "9",
+}
+_ORDINALES = {
+    "primera": 1, "primero": 1, "uno": 1, "una": 1, "segunda": 2, "segundo": 2,
+    "dos": 2, "tercera": 3, "tercero": 3, "tres": 3, "cuarta": 4, "cuatro": 4,
+}
+_MARCA_DE = {"webos": "LG", "vidaa": "VIDAA"}
+
+
+def _llano(texto: str) -> str:
+    """Minúsculas, sin tildes, sin «Dark», «por favor» ni puntuación final."""
+    t = (texto or "").lower().translate(str.maketrans("áéíóúüñ", "aeiouun"))
+    t = re.sub(r"^\W*(?:oye\s+)?dark\b[,\s]*|[,\s]*\bpor favor\b", "", t)
+    return t.strip(" .,;!¡?¿")
+
+
+def es_peticion_conexion(texto: str) -> bool:
+    return bool(_RE_PEDIR_CONEXION.fullmatch(_llano(texto)))
+
+
+def _leer_ip(llano: str) -> str | None:
+    t = re.sub(r"\s*(?:\bpunto\b|\.)\s*", ".", llano)
+    m = re.fullmatch(
+        r"(?:(?:la\s+)?(?:ip|direccion)(?:\s+ip)?\s+(?:es\s+)?|es\s+(?:la\s+)?|en\s+)?"
+        r"(\d{1,3}(?:\.\d{1,3}){3})", t,
+    )
+    if m and all(int(p) <= 255 for p in m.group(1).split(".")):
+        return m.group(1)
+    return None
+
+
+def _leer_pin(llano: str) -> str:
+    """«el código es uno uno 4 5» → «1145»; «» si no son solo cifras."""
+    t = re.sub(r"^(?:(?:el|mi)\s+)?(?:(?:pin|codigo|numero)\s+)?(?:es\s+)?", "", llano)
+    partes = [_CIFRAS.get(p, p) for p in re.split(r"[\s,.\-]+", t) if p and p != "y"]
+    return "".join(partes) if partes and all(p.isdigit() for p in partes) else ""
+
+
+def _sondear_vidaa(host: str) -> bool:
+    try:
+        from vidaa.discovery import probe_ip
+        return bool(probe_ip(host, timeout=2.0))
+    except Exception as e:
+        log.debug("sondeo VIDAA: %s", e)
+        return False
+
+
+def _teles_nuevas(timeout: float = 4.0) -> list[dict]:
+    """Teles que hay en la red y todavía no están configuradas."""
+    from modulos.tv.webos import buscar_lg
+    lg = buscar_lg(timeout)
+    ajenas = {c["host"] for c in lg}
+    halladas = [{"driver": "webos", **c} for c in lg]
+    halladas += [{"driver": "vidaa", "nombre": "", **c}
+                 for c in _rastrear_vidaa(timeout) if c["host"] not in ajenas]
+    configuradas = listar_teles()
+    hosts = {t["host"] for t in configuradas}
+    conocidas = set().union(*(_claves(t) for t in configuradas)) if configuradas else set()
+    return [c for c in halladas
+            if c["host"] not in hosts and not _claves(c) & conocidas]
+
+
+class AsistenteConexion:
+    """La conversación de «conecta la tele».
+
+    `atender(texto)` devuelve lo que hay que contestar, o None si la frase no es
+    para él. Las esperas (rastreo, autorización) corren en `hilo` y se cuentan
+    con `hablar`, así que no retienen el turno.
+    """
+
+    CADUCA_SEG = 180.0
+    ESPERA_LG_SEG = 125.0
+
+    def __init__(self, hablar, puente, arrancar=None, reloj=time.monotonic):
+        self._hablar = hablar
+        self._puente = puente
+        self._arrancar = arrancar
+        self._reloj = reloj
+        self._lock = threading.RLock()
+        self._version = 0
+        self.hilo: threading.Thread | None = None
+        self._reiniciar()
+
+    # --- estado -------------------------------------------------------------
+
+    def _reiniciar(self):
+        tv = getattr(self, "_tv", None)
+        if tv is not None:
+            try:
+                tv.disconnect()
+            except Exception:
+                pass
+        self._version += 1
+        self.paso = None
+        self._vence = 0.0
+        self._candidatas: list = []
+        self._elegida = None
+        self._datos: dict = {}
+        self._tv = None
+
+    def _pasar(self, paso: str):
+        self.paso = paso
+        self._vence = self._reloj() + self.CADUCA_SEG
+
+    def _lanzar(self, paso: str, tarea, *args):
+        self._pasar(paso)
+        version = self._version
+
+        def _correr():
+            try:
+                tarea(version, *args)
+            except Exception:
+                log.exception("Conectando la tele")
+                with self._lock:
+                    if version == self._version:
+                        self._reiniciar()
+                        self._hablar("No pude conectar la tele. Inténtelo más tarde.")
+
+        self.hilo = threading.Thread(target=_correr, name="modulo-tv-asistente", daemon=True)
+        self.hilo.start()
+
+    def _avisar(self, version: int, paso: str | None, mensaje: str) -> bool:
+        """Desde el hilo: cambia de paso y habla, si el flujo sigue siendo este."""
+        with self._lock:
+            if version != self._version:
+                return False
+            if paso is None:
+                self._reiniciar()
+            else:
+                self._pasar(paso)
+        self._hablar(mensaje)
+        return True
+
+    # --- turnos -------------------------------------------------------------
+
+    def atender(self, texto: str) -> str | None:
+        with self._lock:
+            if self.paso and self._reloj() > self._vence:
+                self._reiniciar()
+            llano = _llano(texto)
+            if self.paso is None:
+                if not _RE_PEDIR_CONEXION.fullmatch(llano):
+                    return None
+                return self._buscar()
+            if _RE_CANCELAR.fullmatch(llano):
+                self._reiniciar()
+                return "Cancelado. No conecté ninguna tele."
+            if self.paso == "nombre":
+                return self._poner_nombre(texto)
+            if self.paso == "pin":
+                return self._recibir_pin(llano)
+            if _RE_PEDIR_CONEXION.fullmatch(llano):
+                if self.paso in ("buscando", "autorizando"):
+                    return "Sigo en ello. Si quiere dejarlo, diga cancela."
+                return self._buscar()
+            if self.paso in ("sin_hallazgos", "eligiendo"):
+                if _RE_REINTENTAR.fullmatch(llano):
+                    if self._elegida is not None:
+                        return self._autorizar(self._elegida)
+                    return self._buscar()
+                ip = _leer_ip(llano)
+                if ip:
+                    self._lanzar("autorizando", self._tarea_por_ip, ip)
+                    return f"Pruebo en {ip}."
+            if self.paso == "eligiendo":
+                elegida = self._elegir(llano)
+                if elegida is not None:
+                    return self._autorizar(elegida)
+            return None
+
+    def _buscar(self) -> str:
+        self._reiniciar()
+        self._lanzar("buscando", self._tarea_buscar)
+        return "Voy a buscar televisores en la red. Tarda unos segundos."
+
+    def _tarea_buscar(self, version: int):
+        nuevas = _teles_nuevas()
+        with self._lock:
+            if version != self._version:
+                return
+            if len(nuevas) == 1:
+                self._autorizar(nuevas[0], anunciar=True)
+                return
+            self._candidatas = nuevas
+        if nuevas:
+            lista = "; ".join(
+                f"la {i}, {self._describir(c)}" for i, c in enumerate(nuevas, 1))
+            self._avisar(version, "eligiendo",
+                         f"Encontré {len(nuevas)} teles: {lista}. ¿Cuál conecto?")
+            return
+        ya = " y ".join(t["nombre"] for t in listar_teles())
+        inicio = f"Solo encontré las que ya tiene: {ya}." if ya else "No encontré ninguna tele."
+        self._avisar(
+            version, "sin_hallazgos",
+            f"{inicio} Compruebe que la tele esté encendida y en la misma red que este "
+            "equipo. Luego diga inténtalo de nuevo, o dícteme su dirección IP.")
+
+    @staticmethod
+    def _describir(candidata: dict) -> str:
+        nombre = candidata.get("nombre") or "televisor"
+        return f"{_MARCA_DE[candidata['driver']]} «{nombre}» en {candidata['host']}"
+
+    def _elegir(self, llano: str) -> dict | None:
+        t = re.sub(r"^(?:(?:conecta|la|el|numero)\s+)+", "", llano)
+        num = int(t) if t.isdigit() else _ORDINALES.get(t)
+        if num is not None:
+            return self._candidatas[num - 1] if 0 < num <= len(self._candidatas) else None
+        casan = [c for c in self._candidatas
+                 if t in (_MARCA_DE[c["driver"]].lower(), _llano(c.get("nombre") or ""),
+                          c["host"])]
+        return casan[0] if len(casan) == 1 else None
+
+    def _tarea_por_ip(self, version: int, ip: str):
+        if any(t["host"] == ip for t in listar_teles()):
+            self._avisar(version, None, "Esa tele ya está conectada.")
+            return
+        from modulos.tv.webos import lg_en_puertos
+        if lg_en_puertos(ip):
+            driver = "webos"
+        elif _sondear_vidaa(ip):
+            driver = "vidaa"
+        else:
+            self._avisar(
+                version, "sin_hallazgos",
+                f"No encontré ninguna tele en {ip}. Compruebe que esté encendida y en "
+                "la misma red, y dígame la dirección otra vez o diga cancela.")
+            return
+        candidata = {"driver": driver, "host": ip, "id": "", "nombre": ""}
+        with self._lock:
+            if version == self._version:
+                self._autorizar(candidata, anunciar=True)
+
+    # --- autorización -------------------------------------------------------
+
+    def _autorizar(self, candidata: dict, anunciar: bool = False) -> str:
+        self._elegida = candidata
+        if candidata["driver"] == "webos":
+            tarea = self._tarea_lg
+            mensaje = ("Encontré una tele LG. Acepte el aviso que va a aparecer en "
+                       "su pantalla; le espero unos dos minutos.")
+        else:
+            tarea = self._tarea_vidaa
+            mensaje = "Encontré una tele VIDAA. Un momento mientras le pido el código."
+        if anunciar:
+            self._hablar(mensaje)
+        self._lanzar("autorizando", tarea, candidata)
+        return mensaje
+
+    def _fallo_de_autorizacion(self, version: int):
+        self._avisar(
+            version, "sin_hallazgos",
+            "No se completó la autorización. Compruebe que la tele siga encendida y "
+            "diga inténtalo de nuevo, o diga cancela.")
+
+    def _tarea_lg(self, version: int, candidata: dict):
+        from modulos.tv.webos import WebOsDriver
+        host = candidata["host"]
+        driver = WebOsDriver(host, client_key=leer_clave(candidata.get("id") or ""))
+        if not driver.disponible():
+            self._avisar(version, None,
+                         "Esta instalación no incluye el componente para teles LG.")
+            return
+        if not driver.connect(timeout=self.ESPERA_LG_SEG):
+            self._fallo_de_autorizacion(version)
+            return
+        mac = _mac_por_arp(host) or driver.mac_de_la_tele()
+        clave = driver.client_key
+        driver.disconnect()
+        with self._lock:
+            if version != self._version:
+                return
+            self._datos = {"driver": "webos", "host": host, "mac": mac, "clave": clave,
+                           "id": candidata.get("id") or mac or host}
+        self._pedir_nombre(version)
+
+    def _tarea_vidaa(self, version: int, candidata: dict):
+        try:
+            from vidaa import VidaaTV
+        except ImportError:
+            self._avisar(version, None,
+                         "Esta instalación no incluye el componente para teles VIDAA.")
+            return
+        host = candidata["host"]
+        tv = VidaaTV(host=host, use_dynamic_auth=True)
+        try:
+            autorizada = bool(tv.connect(auto_auth=True))
+        except Exception as e:
+            log.debug("sesión VIDAA previa: %s", e)
+            autorizada = False
+        if not autorizada:
+            try:
+                tv.connect(auto_auth=False)
+            except Exception as e:
+                log.debug("conexión VIDAA: %s", e)
+            # Hay firmwares que muestran el código aunque esto devuelva False
+            tv.start_pairing()
+        with self._lock:
+            if version != self._version:
+                tv.disconnect()
+                return
+            self._tv = tv
+        if autorizada:
+            self._vidaa_autorizada(version, host)
+        else:
+            self._avisar(version, "pin",
+                         "Mire la tele: aparece un código de cuatro cifras. Dígamelo.")
+
+    def _recibir_pin(self, llano: str) -> str:
+        pin = _leer_pin(llano)
+        if len(pin) != 4:
+            return ("Necesito las cuatro cifras del código que aparece en la tele. "
+                    "Si no aparece, diga cancela.")
+        self._lanzar("autorizando", self._tarea_pin, pin)
+        return "Compruebo el código."
+
+    def _tarea_pin(self, version: int, pin: str):
+        tv = self._tv
+        if tv is None:
+            return
+        if not tv.authenticate(pin):
+            tv.start_pairing()
+            self._avisar(version, "pin",
+                         "Ese código no funcionó. Dígame el que aparece ahora, o diga cancela.")
+            return
+        self._vidaa_autorizada(version, self._elegida["host"])
+
+    def _vidaa_autorizada(self, version: int, host: str):
+        mac = _mac_por_arp(host)
+        with self._lock:
+            if version != self._version:
+                return
+            tv, self._tv = self._tv, None
+            self._datos = {"driver": "vidaa", "host": host, "mac": mac}
+        try:
+            tv.disconnect()
+        except Exception:
+            pass
+        self._pedir_nombre(version)
+
+    # --- nombre y alta ------------------------------------------------------
+
+    def _pedir_nombre(self, version: int):
+        self._avisar(version, "nombre", "Autorizada. ¿Cómo quiere llamar a esta tele?")
+
+    def _poner_nombre(self, texto: str) -> str:
+        nombre = _norm_nombre_tele(texto)
+        nombre = re.sub(r"^(?:dark\s+)?(?:(?:ll[aá]mala|ponle(?:\s+de\s+nombre)?|se\s+llama|"
+                        r"que\s+se\s+llame)\s+)?", "", nombre)
+        nombre = re.sub(r"^(?:(?:la\s+)?(?:tele|tv|televisor)\s+)?(?:(?:de\s+la|del|de)\s+)?"
+                        r"(?:(?:la|el)\s+)?", "", nombre)
+        if _RE_PEDIR_CONEXION.fullmatch(_llano(texto)) or not nombre or len(nombre.split()) > 3:
+            return "Dígame un nombre corto para esta tele, por ejemplo cuarto. O diga cancela."
+        if any(t["nombre"] == nombre for t in listar_teles()):
+            return f"Ya hay una tele llamada {nombre}. Dígame otro nombre."
+        datos = self._datos
+        self._reiniciar()
+        return self._dar_de_alta(nombre, datos)
+
+    def _dar_de_alta(self, nombre: str, datos: dict) -> str:
+        # La principal de ahora se fija: añadir una tele no debe cambiarla
+        principal = nombre_principal()
+        if principal:
+            fijar_principal(principal)
+        campos = {"driver": datos["driver"], "host": datos["host"], "mac_address": datos["mac"]}
+        if datos["driver"] == "webos":
+            campos["id"] = datos["id"]
+            guardar_clave(datos["id"], datos["clave"])
+        else:
+            campos["id"] = datos["mac"]
+        guardar_tele(nombre, **campos)
+        cfg = _load_tv_config()
+        if cfg.pop("mock", None) is not None:
+            _save_tv_config(cfg)
+
+        puente = self._puente()
+        if puente is None and self._arrancar is not None:
+            self._arrancar()
+            puente = self._puente()
+        elif puente is not None:
+            puente.incorporar(nombre)
+        if puente is None:
+            return f"Guardé la tele {nombre}. Estará disponible cuando reinicie D.A.R.K."
+        puente.recordar_tele(nombre)
+        return (f"Listo, la tele {nombre} está conectada. "
+                f"Puede decir: sube el volumen de la tele {nombre}.")
+
+
+# ===========================================================================
 # Arranque embebido (desde el Núcleo)
 # ===========================================================================
 
 class EmbeddedTvBridge:
-    """Controlador del bridge cuando corre dentro del proceso del Núcleo."""
+    """Controlador de las teles cuando el módulo corre dentro del proceso del Núcleo.
 
-    def __init__(self, bridge: TvBridge, driver: VidaaDriver, thread: threading.Thread, loop):
+    Guarda un driver por tele. El registro en el Hub (`bridge`) es siempre el de
+    la VIDAA; sin VIDAA no hay registro.
+    """
+
+    SEGUIMIENTO_SEG = 120.0
+    PAUSA_RASTREO_SEG = 30.0
+
+    def __init__(self, bridge: TvBridge | None = None, driver: VidaaDriver | None = None,
+                 thread: threading.Thread | None = None, loop=None,
+                 drivers: dict | None = None, principal: str | None = None):
         self.bridge = bridge
-        self.driver = driver
+        self._drivers = dict(drivers or {NOMBRE_TELE_DEFECTO: driver})
+        self._principal = (
+            principal if principal in self._drivers else next(iter(self._drivers))
+        )
         self._thread = thread
         self._loop = loop
+        self._reciente: tuple[str, float] | None = None
+        self._ultimo_rastreo: dict = {}
+        # (url, token) del Hub; None si no hay Hub donde registrarse
+        self.hub: tuple | None = None
 
-    def apply_mac(self, mac: str) -> str:
-        """Actualiza MAC en config + driver en vivo. Mensaje hablable."""
-        ok, msg = save_tv_mac(mac)
+    def registrar_en_hub(self, driver) -> None:
+        """Registra la VIDAA en el Hub, en un hilo propio."""
+        if self.hub is None or self.bridge is not None:
+            return
+        url, token = self.hub
+        try:
+            token = token or _hub_token()
+        except SystemExit as e:
+            log.warning("Módulo TV: %s", e)
+            return
+        bridge = TvBridge(
+            hub_url=url, token=token, driver=driver,
+            module_id=_load_tv_config().get("module_id"),
+        )
+        loop = asyncio.new_event_loop()
+
+        def _run():
+            asyncio.set_event_loop(loop)
+            try:
+                loop.run_until_complete(bridge.run())
+            except Exception:
+                log.exception("Módulo TV: el bridge se detuvo")
+            finally:
+                try:
+                    driver.disconnect()
+                except Exception:
+                    pass
+                try:
+                    loop.close()
+                except Exception:
+                    pass
+
+        self.bridge, self._loop = bridge, loop
+        self._thread = threading.Thread(target=_run, name="modulo-tv", daemon=True)
+        self._thread.start()
+
+    def activar(self, driver, mock: bool = False) -> None:
+        """Pone en marcha un driver: rastreo y conexión sin bloquear."""
+        if not mock:
+            driver.rastreador = lambda: self.rastrear(driver)
+        threading.Thread(
+            target=_conectar_de_fondo, args=(driver,),
+            name="modulo-tv-conexion", daemon=True,
+        ).start()
+
+    def incorporar(self, nombre: str) -> None:
+        """Añade en caliente una tele recién guardada en la configuración."""
+        tele = next((t for t in listar_teles() if t["nombre"] == nombre), None)
+        if tele is None:
+            return
+        driver = _crear_driver(tele, False)
+        self._drivers[nombre] = driver
+        principal = nombre_principal()
+        if principal in self._drivers:
+            self._principal = principal
+        self.activar(driver)
+        if driver.tipo == "vidaa":
+            self.registrar_en_hub(driver)
+
+    # --- teles --------------------------------------------------------------
+
+    def teles(self) -> list[dict]:
+        return [{"nombre": n, "driver": getattr(d, "tipo", "vidaa"),
+                 "host": getattr(d, "host", "")}
+                for n, d in self._drivers.items()]
+
+    @property
+    def principal(self) -> str:
+        return self._principal
+
+    @property
+    def driver(self):
+        return self._drivers[self._principal]
+
+    def tipo_de(self, nombre: str) -> str:
+        return getattr(self._drivers.get(nombre), "tipo", "vidaa")
+
+    def driver_de(self, nombre: str | None = None):
+        return self._drivers.get(nombre or self._principal)
+
+    def _vidaa(self):
+        return next(
+            (d for d in self._drivers.values()
+             if getattr(d, "tipo", "vidaa") == "vidaa"), None,
+        )
+
+    def recordar_tele(self, nombre: str, ahora: float | None = None) -> None:
+        self._reciente = (nombre, time.monotonic() if ahora is None else ahora)
+
+    def tele_reciente(self, ahora: float | None = None) -> str | None:
+        """La tele de la última orden, si fue hace menos de 2 minutos."""
+        if self._reciente is None:
+            return None
+        nombre, cuando = self._reciente
+        ahora = time.monotonic() if ahora is None else ahora
+        if ahora - cuando > self.SEGUIMIENTO_SEG or nombre not in self._drivers:
+            return None
+        return nombre
+
+    def olvidar_tele(self) -> None:
+        self._reciente = None
+
+    def renombrar(self, actual: str, nuevo: str) -> str:
+        ok, msg = renombrar_tele(actual, nuevo)
         if ok:
-            norm = WakeOnLan.normalize_mac(mac) or mac
-            self.driver.mac = norm
+            nuevo = _norm_nombre_tele(nuevo)
+            self._drivers = {(nuevo if n == actual else n): d
+                             for n, d in self._drivers.items()}
+            if self._principal == actual:
+                self._principal = nuevo
+            if self._reciente and self._reciente[0] == actual:
+                self._reciente = (nuevo, self._reciente[1])
         return msg
 
-    def apply_host(self, host: str) -> str:
-        """Actualiza host en config + driver en vivo. Mensaje hablable."""
-        ok, msg = save_tv_host(host)
+    def fijar_principal(self, nombre: str) -> str:
+        ok, msg = fijar_principal(nombre)
         if ok:
-            self.driver.host = host.strip()
+            self._principal = _norm_nombre_tele(nombre)
+        return msg
+
+    def rastrear(self, driver) -> str | None:
+        """IP nueva de la tele de este driver; como mucho una vez cada 30 s."""
+        nombre = next((n for n, d in self._drivers.items() if d is driver), None)
+        ahora = time.monotonic()
+        antes = self._ultimo_rastreo.get(id(driver))
+        if nombre is None or (antes is not None and ahora - antes < self.PAUSA_RASTREO_SEG):
+            return None
+        self._ultimo_rastreo[id(driver)] = ahora
+        return rastrear_tele(nombre)
+
+    def buscar(self) -> str:
+        msg = buscar_teles()
+        hosts = {t["nombre"]: t["host"] for t in listar_teles()}
+        for nombre, driver in self._drivers.items():
+            host = hosts.get(nombre)
+            if host and host != driver.host:
+                driver.disconnect()
+                driver.host = host
+        return msg
+
+    # --- configuración en vivo ----------------------------------------------
+
+    def apply_mac(self, mac: str, nombre: str | None = None) -> str:
+        """Actualiza MAC en config + driver en vivo. Mensaje hablable."""
+        driver = self.driver_de(nombre) if nombre else self._vidaa()
+        if getattr(driver, "tipo", None) == "webos":
+            norm = WakeOnLan.normalize_mac(mac)
+            if not norm:
+                return "No reconocí una dirección MAC válida."
+            guardar_tele(nombre, mac_address=norm)
+            driver.mac = norm
+            return f"Guardé la MAC de la tele {nombre}: {norm}."
+        ok, msg = save_tv_mac(mac)
+        if ok and driver is not None:
+            driver.mac = WakeOnLan.normalize_mac(mac) or mac
+        return msg
+
+    def apply_host(self, host: str, nombre: str | None = None) -> str:
+        """Actualiza host en config + driver en vivo. Mensaje hablable."""
+        driver = self.driver_de(nombre) if nombre else self._vidaa()
+        if getattr(driver, "tipo", None) == "webos":
+            guardar_tele(nombre, host=host.strip())
+            ok, msg = True, f"La tele {nombre} queda en {host}."
+        else:
+            ok, msg = save_tv_host(host)
+        if ok and driver is not None:
+            driver.host = host.strip()
             # Forzar reconexión en el próximo comando
             try:
-                self.driver.disconnect()
+                driver.disconnect()
             except Exception:
                 pass
         return msg
 
     def wake_now(self) -> str:
-        """Intento de despertar. Mensaje hablable (honesto si no hay WOL)."""
-        if not getattr(self.driver, "WOL_ENABLED", False):
+        """Intento de despertar la VIDAA. Mensaje hablable (honesto si no hay WOL)."""
+        driver = self._vidaa() or self.driver
+        if not getattr(driver, "WOL_ENABLED", False):
             # Sin WOL: solo comprobar si ya responde MQTT
-            if self.driver.ensure(wake=False):
+            if driver.ensure(wake=False):
                 try:
-                    self.driver.power("on")
+                    driver.power("on")
                 except Exception:
                     pass
                 return (
@@ -1346,9 +2244,9 @@ class EmbeddedTvBridge:
                 "No puedo encender la tele por red en este equipo. "
                 "Enciéndala con el mando; apagar y el resto de mandos sí."
             )
-        if self.driver.connect_with_wake():
+        if driver.connect_with_wake():
             return "Tele despertada."
-        mac = self.driver.mac or "(sin MAC)"
+        mac = driver.mac or "(sin MAC)"
         return (
             f"No pude despertar la tele (MAC {mac}). "
             "Enciéndala con el mando."
@@ -1356,13 +2254,15 @@ class EmbeddedTvBridge:
 
     def stop(self):
         try:
-            self.bridge.stop()
+            if self.bridge is not None:
+                self.bridge.stop()
         except Exception:
             pass
-        try:
-            self.driver.disconnect()
-        except Exception:
-            pass
+        for driver in self._drivers.values():
+            try:
+                driver.disconnect()
+            except Exception:
+                pass
         if self._loop and self._loop.is_running():
             try:
                 self._loop.call_soon_threadsafe(lambda: None)
@@ -1370,79 +2270,73 @@ class EmbeddedTvBridge:
                 pass
 
 
-def start_embedded(hub_host: str = "127.0.0.1", hub_port: int = HUB_DEFAULT_PORT,
-                   token: str | None = None, mock: bool | None = None):
-    """Arranca el Módulo TV en un hilo daemon y devuelve EmbeddedTvBridge o None.
-
-    - Si no hay config/tv_bridge.json con host y mock no está forzado, no arranca
-      (el Núcleo sigue normal; el TV se puede emparejar después).
-    - mock=True fuerza el driver simulado aunque no haya TV.
-    - mock=None: usa mock solo si config dice "mock": true.
-    """
-    cfg = _load_tv_config()
-    host = cfg.get("host") or ""
-    mac = cfg.get("mac_address") or ""
-    if mock is None:
-        mock = bool(cfg.get("mock"))
-
-    if not host and not mock:
-        log.info(
-            "Módulo TV no configurado (falta host en %s). "
-            "Empareja con: python -m modulos.tv.modulo pair --host IP",
-            TV_CONFIG_PATH,
+def _crear_driver(tele: dict, mock: bool):
+    if tele["driver"] == "webos":
+        from modulos.tv.webos import WebOsDriver
+        tele_id = tele.get("id") or tele["nombre"]
+        return WebOsDriver(
+            tele.get("host") or "mock-tv",
+            mac_address=tele.get("mac_address"),
+            mock=mock,
+            client_key=leer_clave(tele_id),
+            al_emparejar=lambda clave: guardar_clave(tele_id, clave),
         )
-        return None
+    return VidaaDriver(
+        host=tele.get("host") or "mock-tv",
+        mac_address=tele.get("mac_address") or "",
+        mock=mock,
+    )
 
-    try:
-        tok = token or _hub_token()
-    except SystemExit as e:
-        log.warning("Módulo TV: %s", e)
-        return None
 
-    hub_url = f"ws://{hub_host}:{hub_port}"
-    driver = VidaaDriver(host=host or "mock-tv", mac_address=mac, mock=bool(mock))
-    # No bloqueamos el arranque del Núcleo si el TV no responde aún.
-    # Si hay MAC, intentamos WOL por si está en standby profundo.
+def _conectar_de_fondo(driver) -> None:
     try:
-        if mac and not mock:
+        if driver.tipo == "vidaa" and driver.mac and not driver.mock:
             driver.connect_with_wake(wake_retries=2, wake_delay=2.0)
         else:
             driver.connect()
     except Exception as e:
         log.warning("Módulo TV: no se pudo conectar al hardware (%s); se reintentará", e)
 
-    bridge = TvBridge(
-        hub_url=hub_url,
-        token=tok,
-        driver=driver,
-        module_id=cfg.get("module_id"),
-    )
 
-    loop = asyncio.new_event_loop()
+def start_embedded(hub_host: str = "127.0.0.1", hub_port: int = HUB_DEFAULT_PORT,
+                   token: str | None = None, mock: bool | None = None,
+                   registrar_hub: bool = True):
+    """Arranca el Módulo TV en segundo plano y devuelve EmbeddedTvBridge o None.
 
-    def _run():
-        asyncio.set_event_loop(loop)
-        try:
-            loop.run_until_complete(bridge.run())
-        except Exception:
-            log.exception("Módulo TV: el bridge se detuvo")
-        finally:
-            try:
-                driver.disconnect()
-            except Exception:
-                pass
-            try:
-                loop.close()
-            except Exception:
-                pass
+    - Sin ninguna tele configurada (y sin mock forzado) no arranca
+      (el Núcleo sigue normal; el TV se puede emparejar después).
+    - mock=True fuerza el driver simulado aunque no haya TV.
+    - mock=None: usa mock solo si config dice "mock": true.
+    """
+    cfg = _load_tv_config()
+    if mock is None:
+        mock = bool(cfg.get("mock"))
+    mock = bool(mock)
 
-    th = threading.Thread(target=_run, name="modulo-tv", daemon=True)
-    th.start()
+    teles = listar_teles()
+    if mock and not any(t["driver"] == "vidaa" for t in teles):
+        teles.insert(0, {"nombre": NOMBRE_TELE_DEFECTO, "driver": "vidaa"})
+    if not teles:
+        log.info(
+            "Módulo TV sin ninguna tele. Se puede conectar diciendo «conecta la tele».")
+        return None
+
+    drivers = {t["nombre"]: _crear_driver(t, mock) for t in teles}
+    vidaa = next((d for d in drivers.values() if d.tipo == "vidaa"), None)
+
+    puente = EmbeddedTvBridge(drivers=drivers, principal=nombre_principal())
+    if registrar_hub:
+        puente.hub = (f"ws://{hub_host}:{hub_port}", token)
+    # No bloqueamos el arranque del Núcleo si una tele está apagada.
+    for driver in drivers.values():
+        puente.activar(driver, mock)
+    if vidaa is not None:
+        puente.registrar_en_hub(vidaa)
     log.info(
-        "Módulo TV arrancado en segundo plano → %s (%s)",
-        hub_url, "mock" if mock else host,
+        "Módulo TV arrancado en segundo plano → %s",
+        ", ".join(f"{t['nombre']} ({t['driver']})" for t in puente.teles()),
     )
-    return EmbeddedTvBridge(bridge, driver, th, loop)
+    return puente
 
 
 # ===========================================================================
@@ -1450,7 +2344,12 @@ def start_embedded(hub_host: str = "127.0.0.1", hub_port: int = HUB_DEFAULT_PORT
 # ===========================================================================
 
 def cmd_discover(args):
-    """Busca TVs VIDAA en la red local (SSDP + UDP)."""
+    """Busca TVs VIDAA y LG en la red local (SSDP + UDP)."""
+    from modulos.tv.webos import rastrear_lg
+    lg = rastrear_lg(float(args.timeout or 5.0))
+    print(f"Teles LG: {len(lg)}")
+    for tele in lg:
+        print(f"  {tele['host']}  {tele['nombre']}  (id {tele['id']})")
     try:
         from vidaa import discover_all
         from vidaa.discovery import probe_ip
@@ -1526,6 +2425,59 @@ def cmd_discover(args):
         cmd_pair(SimpleNamespace(host=ip, mac=mac_dev, pin=None, force=False))
 
 
+def _mac_por_arp(host: str) -> str:
+    """MAC de la tabla ARP del sistema (la de la interfaz con la que se habló)."""
+    try:
+        salida = subprocess.run(
+            ["arp", "-a", host], capture_output=True, text=True,
+            errors="ignore", timeout=5,
+        ).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    m = re.search(r"(?:[0-9a-fA-F]{2}[-:]){5}[0-9a-fA-F]{2}", salida)
+    return (WakeOnLan.normalize_mac(m.group(0)) or "") if m else ""
+
+
+def _emparejar_lg(args):
+    """Empareja una LG webOS: se acepta el aviso en la pantalla de la tele."""
+    from modulos.tv.webos import WebOsDriver, rastrear_lg
+
+    candidatas = rastrear_lg()
+    host = args.host
+    if not host:
+        if not candidatas:
+            sys.exit("No encontré ninguna LG. Enciéndala o indique --host IP.")
+        if len(candidatas) > 1:
+            lista = "\n".join(f"  {c['host']}  {c['nombre']}" for c in candidatas)
+            sys.exit(f"Hay varias LG; indique --host:\n{lista}")
+        host = candidatas[0]["host"]
+    tele_id = next((c["id"] for c in candidatas if c["host"] == host), "")
+
+    teles = listar_teles()
+    misma = next(
+        (t for t in teles if t["driver"] == "webos"
+         and (t.get("id") == tele_id if tele_id else t.get("host") == host)), None,
+    )
+    nombre = (_norm_nombre_tele(args.nombre)
+              or (misma["nombre"] if misma else "lg"))
+    if any(t["nombre"] == nombre and t != misma for t in teles):
+        sys.exit(f"Ya hay otra tele llamada {nombre}; elija otro --nombre.")
+
+    driver = WebOsDriver(
+        host, client_key=leer_clave(tele_id or (misma or {}).get("id") or ""))
+    print(f"Conectando a {host}… Acepte el aviso en la pantalla de la tele.")
+    if not driver.connect(timeout=135):
+        sys.exit("No se pudo emparejar (¿encendida?, ¿aceptó el aviso?).")
+    mac = _mac_por_arp(host) or driver.mac_de_la_tele()
+    tele_id = tele_id or mac or host
+    if misma and misma["nombre"] != nombre:
+        renombrar_tele(misma["nombre"], nombre)
+    guardar_clave(tele_id, driver.client_key)
+    guardar_tele(nombre, driver="webos", host=host, mac_address=mac, id=tele_id)
+    driver.disconnect()
+    print(f"Emparejada como «{nombre}» en {host} (MAC {mac or 'desconocida'}).")
+
+
 def cmd_pair(args):
     """Empareja con el TV (PIN en pantalla).
 
@@ -1533,7 +2485,15 @@ def cmd_pair(args):
       python -m modulos.tv.modulo pair --host 192.168.1.62
       python -m modulos.tv.modulo pair --host 192.168.1.62 --pin 1145
       python -m modulos.tv.modulo pair --host 192.168.1.62 --force
+      python -m modulos.tv.modulo pair --driver webos --nombre cuarto
     """
+    if getattr(args, "driver", "vidaa") == "webos":
+        _emparejar_lg(args)
+        return
+    nombre = _norm_nombre_tele(getattr(args, "nombre", "") or "")
+    if nombre and any(t["nombre"] == nombre and t["driver"] != "vidaa"
+                      for t in listar_teles()):
+        sys.exit(f"Ya hay otra tele llamada {nombre}; elija otro --nombre.")
     host = args.host
     mac = getattr(args, "mac", "") or ""
     pin_arg = (getattr(args, "pin", None) or "").strip()
@@ -1565,6 +2525,8 @@ def cmd_pair(args):
                 if mac:
                     cfg["mac_address"] = mac
                 cfg["driver"] = "vidaa"
+                if nombre:
+                    cfg["nombre"] = nombre
                 _save_tv_config(cfg)
                 print(f"Config guardada en {TV_CONFIG_PATH}")
                 try:
@@ -1617,6 +2579,8 @@ def cmd_pair(args):
             "  (la encuentras en Ajustes → Red → Información de red del TV)"
         )
     cfg["driver"] = "vidaa"
+    if nombre:
+        cfg["nombre"] = nombre
     cfg.pop("mock", None)
     _save_tv_config(cfg)
     print(f"Config guardada en {TV_CONFIG_PATH}")
@@ -1789,7 +2753,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Módulo TV Bridge (VIDAA)")
     sub = parser.add_subparsers(dest="cmd")
 
-    p_disc = sub.add_parser("discover", help="Buscar TVs VIDAA en la red local")
+    p_disc = sub.add_parser("discover", help="Buscar TVs en la red local")
     p_disc.add_argument("--timeout", type=float, default=5.0, help="Segundos de escaneo")
     p_disc.add_argument("--interface", default="", help="IP de la interfaz a usar")
     p_disc.add_argument("--host", default="", help="Sondear una IP concreta además del escaneo")
@@ -1799,8 +2763,11 @@ def main(argv=None):
     )
     p_disc.set_defaults(func=cmd_discover)
 
-    p_pair = sub.add_parser("pair", help="Emparejar con el TV (PIN en pantalla)")
-    p_pair.add_argument("--host", required=True, help="IP del televisor")
+    p_pair = sub.add_parser("pair", help="Emparejar con el TV (PIN o aviso en pantalla)")
+    p_pair.add_argument("--driver", choices=("vidaa", "webos"), default="vidaa",
+                        help="vidaa (por defecto) o webos (LG)")
+    p_pair.add_argument("--nombre", default="", help="Nombre con el que se llamará a la tele")
+    p_pair.add_argument("--host", default="", help="IP del televisor (LG: opcional)")
     p_pair.add_argument("--mac", default="", help="MAC (para Wake-on-LAN)")
     p_pair.add_argument("--pin", default="", help="PIN de 4 dígitos (si no, se pide por teclado)")
     p_pair.add_argument("--force", action="store_true", help="Borrar token y forzar nuevo emparejamiento")

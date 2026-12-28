@@ -418,6 +418,78 @@ def _enviar_tecla(driver, key: str, times: int = 1) -> None:
             time.sleep(0.42)
 
 
+# ---------------------------------------------------------------------------
+# Mando por voz: teclas sueltas, repetidas y en cadena
+# ---------------------------------------------------------------------------
+
+_PALABRAS_MANDO = {
+    "arriba": "KEY_UP", "sube": "KEY_UP",
+    "abajo": "KEY_DOWN", "baja": "KEY_DOWN",
+    "izquierda": "KEY_LEFT", "derecha": "KEY_RIGHT",
+    "ok": "KEY_OK", "okey": "KEY_OK", "aceptar": "KEY_OK", "acepta": "KEY_OK",
+    "atras": "KEY_BACK", "inicio": "KEY_HOME",
+}
+
+_NUM_MANDO = {
+    **_NUM,
+    "once": 11, "doce": 12, "trece": 13, "catorce": 14, "quince": 15,
+    "dieciseis": 16, "diecisiete": 17, "dieciocho": 18, "diecinueve": 19,
+    "veinte": 20,
+}
+
+_RE_NUM = r"(?:\d{1,3}|" + "|".join(sorted(_NUM_MANDO, key=len, reverse=True)) + r")\b"
+
+_RE_PASO_MANDO = re.compile(
+    r"\s*(?:(?P<verbo>muevete|mueve)\b\s*)?"
+    rf"(?:(?P<antes>{_RE_NUM})\s*(?:(?:veces|vez)\b\s*)?)?"
+    r"(?:(?:a\s+la|al|a|hacia(?:\s+la)?)\b\s*)?"
+    r"(?P<tecla>" + "|".join(_PALABRAS_MANDO) + r")\b"
+    # Un número detrás sin «veces» solo cuenta si cierra el paso
+    rf"(?:\s+(?P<despues>{_RE_NUM})(?:\s+(?:veces|vez)\b|(?=\s*(?:,|y\b|$))))?"
+    r"(?:\s*(?:,|\by\b|\bluego\b|\bdespues\b))*"
+)
+
+
+def parse_mando(texto: str) -> list[tuple[str, int]] | None:
+    """«3 abajo y 2 a la derecha» → [("KEY_DOWN", 3), ("KEY_RIGHT", 2)].
+
+    None si algo de la frase no es de mando.
+    """
+    t = (texto or "").strip().lower().translate(str.maketrans("áéíóú", "aeiou"))
+    t = re.sub(r"\b(?:en\s+(?:la\s+|el\s+)?(?:smart\s*)?"
+               r"(?:tele|tv|televisor|television)|dark)\b", " ", t)
+    t = re.sub(r"[.;!¡?¿]", " ", t).strip(" ,")
+    pasos = []
+    con_verbo = False
+    pos = 0
+    while pos < len(t):
+        m = _RE_PASO_MANDO.match(t, pos)
+        if m is None:
+            return None
+        con_verbo = con_verbo or bool(m.group("verbo"))
+        palabra = m.group("tecla")
+        # «sube» y «baja» sueltos son volumen
+        if palabra in ("sube", "baja") and not con_verbo:
+            return None
+        num = m.group("antes") or m.group("despues")
+        veces = 1 if not num else (int(num) if num.isdigit() else _NUM_MANDO[num])
+        pasos.append((_PALABRAS_MANDO[palabra], max(1, min(veces, 15))))
+        pos = m.end()
+    return pasos or None
+
+
+def enviar_mando(driver, pasos: list[tuple[str, int]]) -> bool:
+    """Pulsa la secuencia con las pausas de `_enviar_tecla`; para al primer fallo."""
+    for tecla, veces in pasos:
+        for _ in range(veces):
+            if _es_ok(tecla):
+                time.sleep(0.55)
+            if not driver.pulsar(tecla):
+                return False
+            time.sleep(0.90 if _es_ok(tecla) else 0.42)
+    return True
+
+
 def ejecutar_ruta(driver, nombre: str) -> str:
     nombre = _norm_nombre(nombre)
     cfg = _load()

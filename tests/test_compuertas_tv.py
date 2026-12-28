@@ -515,7 +515,7 @@ class PruebasCompuerta17(PruebaCompuertasTV):
         e = self.dueno(destino="pc", con_tele=False)
         respuesta = e._manejar_netflix_tv("abre netflix en la tele")
         self.assertIsNotNone(respuesta)
-        self.assertIn("bridge del TV no está activo", respuesta)
+        self.assertIn("conecta la tele", respuesta)
         self.assertEqual(self.ejecutados_netflix, [])
 
 
@@ -708,6 +708,7 @@ class PruebasMatrizDeLasCuatroCompuertas(PruebaCompuertasTV):
         for numero, metodo in (
             (15, "_manejar_config_tv"),
             (16, "_manejar_destino_ui"),
+            ("mando", "_manejar_mando_tv"),
             (17, "_manejar_netflix_tv"),
             (18, "_manejar_control_tv"),
         ):

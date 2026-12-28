@@ -61,7 +61,7 @@ Cada una tiene su propio plan y se puede probar sola. En todas se hace primero e
 **Estado de la parte 6** (28-12-2026):
 
 - Hecho: pedidos de código en inglés y urdu (crear, cambiar, continuar, deshacer); cada llamada al programador lleva la instrucción de idioma; `lang`/`dir` de las páginas copiadas; catálogo con rótulos, categorías y productos en el idioma; opciones de cuota y despedida.
-- Probado con el modelo de la nube: catálogo en urdu e inglés. Falta una web completa con el programador y el modelo local.
+- Probado con el modelo de la nube: catálogo en urdu e inglés. También una web completa en urdu con el coder real, revisada en el navegador; se corrigieron las etiquetas fijas de los ejemplares, la alineación a la derecha, la moneda de países nuevos y los avisos hablados. Falta el modelo local.
 - Pendiente: revisar visualmente la maquetación de derecha a izquierda; las voces del progreso del programador que no estén en el catálogo salen en español.
 
 ## Voz

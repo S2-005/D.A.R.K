@@ -32,7 +32,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from centro.idiomas import POR_DEFECTO, idioma_vigente, pagina_en_su_idioma
+from centro.idiomas import POR_DEFECTO, idioma_vigente, pagina_en_su_idioma, traducir
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -575,7 +575,13 @@ _PAISES = {"Spain": ("ES", "EUR", "euros", "34", 9), "Mexico": ("MX", "MXN", "pe
            "Paraguay": ("PY", "PYG", "guaraníes", "595", 9), "Bolivia": ("BO", "BOB", "bolivianos", "591", 8), "Guatemala": ("GT", "GTQ", "quetzales", "502", 8),
            "Honduras": ("HN", "HNL", "lempiras", "504", 8), "El Salvador": ("SV", "USD", "dólares", "503", 8), "Nicaragua": ("NI", "NIO", "córdobas", "505", 8),
            "Costa Rica": ("CR", "CRC", "colones", "506", 8), "Panama": ("PA", "USD", "dólares", "507", 8), "Dominican Republic": ("DO", "DOP", "pesos dominicanos", "1", 10),
-           "Puerto Rico": ("PR", "USD", "dólares", "1", 10), "United States": ("US", "USD", "dólares", "1", 10)}
+           "Puerto Rico": ("PR", "USD", "dólares", "1", 10), "United States": ("US", "USD", "dólares", "1", 10),
+           "Pakistan": ("PK", "PKR", "rupias pakistaníes", "92", 10), "India": ("IN", "INR", "rupias indias", "91", 10),
+           "United Kingdom": ("GB", "GBP", "libras", "44", 10), "United Arab Emirates": ("AE", "AED", "dírhams", "971", 9),
+           "Saudi Arabia": ("SA", "SAR", "riales", "966", 9), "Canada": ("CA", "CAD", "dólares canadienses", "1", 10),
+           "Australia": ("AU", "AUD", "dólares australianos", "61", 9)}
+#: Si el ordenador no dice un país conocido, el que corresponde al idioma elegido.
+_PAIS_DEL_IDIOMA = {"en": "United States", "ur": "Pakistan"}
 
 
 @dataclass(frozen=True)
@@ -1190,8 +1196,10 @@ def telefono_dicho(texto: str, cifras: int, prefijo: str = "") -> str:
 def aqui(encargo: str = "") -> Aqui:
     """El país de este ordenador; la moneda, la que diga el encargo si dice alguna."""
     _, _, sitio = (locale.getlocale()[0] or "").partition("_")
-    pais, moneda, dinero, prefijo, cifras = next((v for k, v in _PAISES.items() if sitio.upper() == v[0] or k.lower() in sitio.lower()), _PAISES["Spain"])
+    pais, moneda, dinero, prefijo, cifras = next((v for k, v in _PAISES.items() if sitio.upper() == v[0] or k.lower() in sitio.lower()),
+                                              _PAISES[_PAIS_DEL_IDIOMA.get(idioma_vigente(), "Spain")])
     for dice, cual, nombre in ((r"€|\beuros?\b", "EUR", "euros"), (r"\bd[oó]lares?\b|\bUSD\b|US\$", "USD", "dólares"),
+                               (r"\bRs\.?\s*\d|\bPKR\b|روپ", "PKR", "rupias pakistaníes"),
                                (r"(?:\d|\ben)\s*soles\b", "PEN", "soles"), (r"(?:\d|\ben)\s*quetzales\b", "GTQ", "quetzales")):      # «Los Tres Soles» es un bar
         if re.search(dice, encargo, re.I):
             moneda, dinero = cual, nombre
@@ -1402,8 +1410,8 @@ def de_aqui(archivos: dict[str, str], sitio: Aqui, whatsapp: bool = False) -> di
     """El ejemplar cobra en la moneda de quien lo pide y, si lo quiere por WhatsApp, prepara el mensaje allí y no en un correo."""
     listo = {}
     for ruta, texto in archivos.items():
-        if sitio.moneda != "EUR":
-            texto = texto.replace("toLocaleString('es', { style: 'currency', currency: 'EUR'", f"toLocaleString('es-{sitio.pais}', {{ style: 'currency', currency: '{sitio.moneda}'")
+        if sitio.moneda != "EUR" or idioma_vigente() != POR_DEFECTO:
+            texto = texto.replace("toLocaleString('es', { style: 'currency', currency: 'EUR'", f"toLocaleString('{idioma_vigente()}-{sitio.pais}', {{ style: 'currency', currency: '{sitio.moneda}'")
         if whatsapp:
             texto = _MAILTO.sub(lambda m: f"open(`https://wa.me/${{WHATSAPP}}?text={m[2]}`, '_blank')" if m[1] else f"`https://wa.me/${{WHATSAPP}}?text={m[2]}`", texto)
             texto = _MAILTO_CARTA.sub("const carta = (asunto, cuerpo = '') => `https://wa.me/${typeof WHATSAPP === 'undefined' ? '' : WHATSAPP}?text=${encodeURIComponent(cuerpo || asunto)}`;", texto)
@@ -5022,6 +5030,7 @@ class AgenteCodigo:
             *(f"Hay {c} que no me dijo y son de ejemplo: repáselos." for c, cuantas in ajenas.items() if cuantas == "Algunos"),
             f"No me dijo {' ni '.join(sin_dar)}: dígamelo y lo pongo." if sin_dar else "",
         ) if x]
+        dichas = [traducir(x) for x in dichas]
         return " ".join(x for i, x in enumerate(dichas) if i == 0 or len(" ".join(dichas[:i + 1]).split()) <= 60)      # se oye de una vez: más largo, no se recuerda
 
     def _sin_huellas(self) -> None:

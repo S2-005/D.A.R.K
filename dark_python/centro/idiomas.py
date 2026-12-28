@@ -95,17 +95,63 @@ def instruccion_coder() -> str:
     return f"\n\n{bloque}" if bloque else ""
 
 
+# Textos fijos del código de los ejemplares (el coder reescribe los datos, no estos).
+_ROTULOS_EJEMPLARES = (
+    ('Acercar', 'Zoom in', 'قریب کریں'),
+    ('Alejar', 'Zoom out', 'دور کریں'),
+    ('Bicicleta desmontable', 'Take-apart bicycle', 'کھلنے والی سائیکل'),
+    ('Cajón de discos. Usa las flechas para pasar las fundas', 'Record crate. Use the arrows to flip through the sleeves', 'ریکارڈ کا ڈبہ۔ کور پلٹنے کے لیے تیر استعمال کریں'),
+    ('Cartel de la noche, con quien has elegido en grande', 'Poster of the night, with your pick shown large', 'رات کا پوسٹر، آپ کا انتخاب بڑا'),
+    ('Cerrar', 'Close', 'بند کریں'),
+    ('Cuántas', 'How many', 'کتنے'),
+    ('Desmontar la bicicleta', 'Take the bicycle apart', 'سائیکل کھولیں'),
+    ('Disco anterior', 'Previous record', 'پچھلا ریکارڈ'),
+    ('Disco que asoma', 'Record peeking out', 'جھانکتا ریکارڈ'),
+    ('Disco siguiente', 'Next record', 'اگلا ریکارڈ'),
+    ('El pedido, en grande', 'The order, enlarged', 'آرڈر، بڑا کر کے'),
+    ('Elegir noche', 'Choose a night', 'رات چنیں'),
+    ('Filtrar las obras', 'Filter the works', 'کام چھانٹیں'),
+    ('Grupos', 'Groups', 'گروپ'),
+    ('Horario por escenarios', 'Schedule by stage', 'اسٹیج کے مطابق اوقات'),
+    ('Horario. Desplázalo hacia los lados', 'Schedule. Scroll sideways', 'اوقات۔ دائیں بائیں سرکائیں'),
+    ('Ordenar las obras', 'Sort the works', 'کام ترتیب دیں'),
+    ('Piezas de la bicicleta', 'Bicycle parts', 'سائیکل کے پرزے'),
+    ('Plano del mercado. Arrastra o usa las flechas para moverte', 'Market map. Drag or use the arrows to move', 'بازار کا نقشہ۔ گھسیٹیں یا تیر استعمال کریں'),
+    ('Qué le pasa a tu animal', 'What is wrong with your pet', 'آپ کے جانور کو کیا ہوا ہے'),
+    ('Tu lista de la compra', 'Your shopping list', 'آپ کی خریداری کی فہرست'),
+    ('Tu mesa', 'Your table', 'آپ کی میز'),
+    ('Una menos de', 'One less of', 'ایک کم:'),
+    ('Una menos', 'One less', 'ایک کم'),
+    ('Una más de', 'One more of', 'ایک اور:'),
+    ('Una más', 'One more', 'ایک اور'),
+    ('Unidades apartadas:', 'Reserved:', 'محفوظ تعداد:'),
+    ('Uno menos', 'One less', 'ایک کم'),
+    ('Uno más', 'One more', 'ایک اور'),
+    ('Guardar', 'Reserve', 'محفوظ کریں'),
+    ('Quitar uno:', 'Remove one:', 'ایک ہٹائیں:'),
+    ('Quitar', 'Remove', 'ہٹائیں'),
+    ('Escribe su nombre', 'Write their name', 'ان کا نام لکھیں'),
+    ('A qué hora', 'What time', 'کس وقت'),
+)
+
+
 def pagina_en_su_idioma(archivos: dict[str, str]) -> dict[str, str]:
     """Las páginas copiadas de un ejemplar siguen diciendo que son españolas: devuelve las que cambian."""
     idioma = idioma_vigente()
     if idioma == POR_DEFECTO:
         return {}
     atributos = f'lang="{idioma}"' + (' dir="rtl"' if es_rtl(idioma) else "")
+    indice = 1 if idioma == "en" else 2
     cambiadas = {}
     for ruta, contenido in archivos.items():
-        if not ruta.endswith((".html", ".htm")):
-            continue
-        nuevo = re.sub(r'(<html\b[^>]*?)\s+lang=["\']es[^"\']*["\']', lambda m: f"{m[1]} {atributos}", contenido, count=1)
+        nuevo = contenido
+        if ruta.endswith((".html", ".htm")):
+            nuevo = re.sub(r'(<html\b[^>]*?)\s+lang=["\']es[^"\']*["\']', lambda m: f"{m[1]} {atributos}", nuevo, count=1)
+        if ruta.endswith((".html", ".htm", ".js")):
+            for rotulo in _ROTULOS_EJEMPLARES:   # solo al empezar un texto: tras comillas o una etiqueta
+                nuevo = re.sub(rf"""(?<=["'`>]){re.escape(rotulo[0])}(?![A-Za-zÁ-úñ])""", lambda _: rotulo[indice], nuevo)
+        elif ruta.endswith(".css") and es_rtl(idioma):
+            nuevo = re.sub(r"(text-align:\s*)(left|right)\b", lambda m: m[1] + ("start" if m[2] == "left" else "end"), nuevo)
         if nuevo != contenido:
             cambiadas[ruta] = nuevo
     return cambiadas

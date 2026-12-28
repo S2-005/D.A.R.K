@@ -4418,5 +4418,57 @@
  "De acuerdo, el proyecto seguirá pausado.": [
   "All right, the project stays paused.",
   "ٹھیک ہے، منصوبہ رکا رہے گا۔"
+ ],
+ "Lo que pidan le llega por WhatsApp al {0}, porque no me dio un correo: si ese número no tiene WhatsApp, dígamelo.": [
+  "Orders reach you on WhatsApp at {0}, because you did not give me an email: if that number has no WhatsApp, tell me.",
+  "آرڈر آپ کو WhatsApp پر {0} پر ملیں گے، کیونکہ آپ نے ای میل نہیں دی: اگر اس نمبر پر WhatsApp نہیں تو مجھے بتائیں۔"
+ ],
+ "Los precios y los horarios son de ejemplo: dígame los suyos y los pongo.": [
+  "The prices and opening hours are examples: tell me yours and I will add them.",
+  "قیمتیں اور اوقات مثال کے ہیں: اپنے بتائیں، میں لگا دوں گا۔"
+ ],
+ "Los {0} son de ejemplo: dígame los suyos y los pongo.": [
+  "The {0} are examples: tell me yours and I will add them.",
+  "{0} مثال کے ہیں: اپنے بتائیں، میں لگا دوں گا۔"
+ ],
+ "precios y los horarios": [
+  "prices and opening hours",
+  "قیمتیں اور اوقات"
+ ],
+ "precios": [
+  "prices",
+  "قیمتیں"
+ ],
+ "horarios": [
+  "opening hours",
+  "اوقات"
+ ],
+ "Faltan su teléfono y su correo: hasta que me los diga, nadie puede llamarle ni le llega lo que pidan.": [
+  "Your phone and email are missing: until you tell me, nobody can call you and orders will not reach you.",
+  "آپ کا فون اور ای میل نہیں ہیں: جب تک نہ بتائیں، کوئی کال نہیں کر سکتا اور آرڈر نہیں پہنچیں گے۔"
+ ],
+ "Falta su correo: hasta que me lo diga, lo que pidan en la página no le llega a nadie.": [
+  "Your email is missing: until you tell me, orders from the page reach nobody.",
+  "آپ کی ای میل نہیں ہے: جب تک نہ بتائیں، صفحے کے آرڈر کسی کو نہیں پہنچیں گے۔"
+ ],
+ "Falta su teléfono: hasta que me lo diga, no sale el botón de llamar.": [
+  "Your phone is missing: until you tell me, the call button does not appear.",
+  "آپ کا فون نمبر نہیں ہے: جب تک نہ بتائیں، کال کا بٹن نہیں دکھے گا۔"
+ ],
+ "Falta su número de WhatsApp: hasta que me lo diga, lo que pidan en la página no le llega a nadie.": [
+  "Your WhatsApp number is missing: until you tell me, orders from the page reach nobody.",
+  "آپ کا WhatsApp نمبر نہیں ہے: جب تک نہ بتائیں، صفحے کے آرڈر کسی کو نہیں پہنچیں گے۔"
+ ],
+ "Lo que pidan en la página no le llega a nadie, porque no hay ni correo ni WhatsApp donde recibirlo: dígame uno y lo pongo.": [
+  "Orders from the page reach nobody, because there is no email or WhatsApp to receive them: give me one and I will add it.",
+  "صفحے کے آرڈر کسی کو نہیں پہنچتے کیونکہ کوئی ای میل یا WhatsApp نہیں: ایک بتائیں، میں لگا دوں گا۔"
+ ],
+ "El nombre «{0}» es inventado: dígame el suyo y lo cambio.": [
+  "The name “{0}” is made up: tell me yours and I will change it.",
+  "نام «{0}» فرضی ہے: اپنا بتائیں، میں بدل دوں گا۔"
+ ],
+ "No me dijo {0}: dígamelo y lo pongo.": [
+  "You did not tell me {0}: tell me and I will add it.",
+  "آپ نے {0} نہیں بتایا: بتائیں، میں لگا دوں گا۔"
  ]
 }

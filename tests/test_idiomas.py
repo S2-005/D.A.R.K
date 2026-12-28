@@ -794,3 +794,39 @@ class TestLosPedidosInternosNoExigenEspanol(Base):
                   / "especialista_codigo.py").read_text(encoding="utf-8-sig")
         self.assertNotIn("nombres cortos en español", fuente)
         self.assertNotIn("específico, en español", fuente)
+
+
+class TestLaWebCopiadaNoConservaEspanol(Base):
+    KIT = Path(__file__).resolve().parents[1] / "dark_python" / "especialistas" / "kit" / "ejemplares"
+
+    def test_las_etiquetas_fijas_de_los_ejemplares_cambian(self):
+        archivos = {str(f): f.read_text(encoding="utf-8") for f in self.KIT.glob("*/*") if f.name in ("guion.js", "index.html")}
+        self.del_instalador('{"idioma": "ur"}')
+        cambiados = idiomas.pagina_en_su_idioma(archivos)
+        restos = set()
+        for ruta, texto in {**archivos, **cambiados}.items():
+            restos.update(re.findall(r"""aria-label(?:="|', ['"`])([A-ZÁÉÍÓÚ][a-záéíóúñ][^"'`$<]*)""", texto))
+            restos.update(re.findall(r">(Quitar|Guardar|Uno más|A qué hora)<", texto))
+        self.assertEqual(restos, set())
+
+    def test_de_derecha_a_izquierda_la_alineacion_no_es_fisica(self):
+        css = {"estilo.css": ".a { text-align: left; } .b { text-align:right; left: 4vw; }"}
+        self.del_instalador('{"idioma": "en"}')
+        self.assertEqual(idiomas.pagina_en_su_idioma(css), {})
+        self.del_instalador('{"idioma": "ur"}')
+        self.assertEqual(idiomas.pagina_en_su_idioma(css)["estilo.css"],
+                         ".a { text-align: start; } .b { text-align:end; left: 4vw; }")
+
+    def test_cada_quien_cobra_en_su_moneda(self):
+        from especialistas import agente_codigo as a
+
+        with patch("locale.getlocale", return_value=("English_Pakistan", "UTF-8")):
+            self.assertEqual(a.aqui().moneda, "PKR")
+        with patch("locale.getlocale", return_value=("Spanish_Colombia", "UTF-8")):
+            self.assertEqual(a.aqui().moneda, "COP")
+            self.assertEqual(a.aqui("cakes, price Rs 300").moneda, "PKR")
+        guion = {"guion.js": "n.toLocaleString('es', { style: 'currency', currency: 'EUR' })"}
+        self.del_instalador('{"idioma": "ur"}')
+        with patch("locale.getlocale", return_value=("", None)):
+            self.assertEqual(a.aqui().moneda, "PKR")
+            self.assertIn("toLocaleString('ur-PK', { style: 'currency', currency: 'PKR'", a.de_aqui(guion, a.aqui())["guion.js"])

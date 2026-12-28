@@ -62,6 +62,7 @@ import requests
 from herramientas.internas.model_broker import broker
 from especialistas import agente_codigo, compositor_web, figuras_edicion, figuras_kit, revisor_visual
 from contratos.manager import CARGA_RECHAZADA
+from centro.idiomas import en_que_idioma, idioma_vigente, instruccion_coder, pagina_en_su_idioma
 from proveedores.llm.contrato import (HOLGURA_RAZONAMIENTO_TOKENS, MARGEN_TOPE_PETICION,
                                       ChatRequest, estimar_tokens_texto,
                                       salida_que_cabe, sin_razonamiento)
@@ -215,7 +216,7 @@ class _ModeloDelAgente:
 
     def _nube(self, proveedor, sistema, situacion, max_tokens):
         resultado = proveedor.complete_paciente(
-            ChatRequest(model="", messages=[{"role": "system", "content": sistema},
+            ChatRequest(model="", messages=[{"role": "system", "content": sistema + instruccion_coder()},
                                             {"role": "user", "content": situacion}],
                         options=self.coder._opciones_salida(max_tokens)),
             al_esperar=self._al_esperar, cancelado=lambda: self._saltar or self.coder._cancelado())
@@ -1806,6 +1807,64 @@ class BuscadorImagenes:
 # Tokens __ASI__ se sustituyen con str.replace (no hay llaves que escapar).
 # =====================================================================
 
+# Rótulos fijos de la plantilla. Cada uno lleva su contorno (etiqueta o comillas) para no tocar otra cosa.
+_ROTULOS_CATALOGO = (
+    ('class="orden">', 'Ordenar', 'Sort', 'ترتیب', ''),
+    (' ', 'Todos los derechos reservados.', 'All rights reserved.', 'جملہ حقوق محفوظ ہیں۔', '</p>'),
+    ('| ', 'Catálogo', 'Catalogue', 'فہرست', '</title>'),
+    ('>', 'Buscar productos', 'Search products', 'مصنوعات تلاش کریں', '<'),
+    ('"', 'Buscar productos…', 'Search products…', 'مصنوعات تلاش کریں…', '"'),
+    ('"', 'Principal', 'Main', 'مرکزی', '"'),
+    ('>', 'Catálogo', 'Catalogue', 'فہرست', '<'),
+    ('>', 'Nosotros', 'About us', 'ہمارے بارے میں', '<'),
+    ('"', 'Abrir carrito', 'Open cart', 'ٹوکری کھولیں', '"'),
+    ('>', 'Ver catálogo', 'See catalogue', 'فہرست دیکھیں', '<'),
+    ('"', 'Categorías', 'Categories', 'زمرے', '"'),
+    ('>', 'Destacados', 'Featured', 'نمایاں', '<'),
+    ('>', 'Precio: menor a mayor', 'Price: low to high', 'قیمت: کم سے زیادہ', '<'),
+    ('>', 'Precio: mayor a menor', 'Price: high to low', 'قیمت: زیادہ سے کم', '<'),
+    ('>', 'Nombre (A–Z)', 'Name (A–Z)', 'نام', '<'),
+    ('>', 'No encontramos productos con esa búsqueda.', 'No products match that search.', 'اس تلاش سے کوئی چیز نہیں ملی۔', '<'),
+    ('>', 'Sobre ', 'About ', 'تعارف: ', ''),
+    ('"', 'Carrito de compras', 'Shopping cart', 'خریداری کی ٹوکری', '"'),
+    ('>', 'Tu pedido', 'Your order', 'آپ کا آرڈر', '<'),
+    ('"', 'Cerrar carrito', 'Close cart', 'ٹوکری بند کریں', '"'),
+    ('>', 'Tu carrito está vacío.', 'Your cart is empty.', 'آپ کی ٹوکری خالی ہے۔', '<'),
+    ('>', 'Total', 'Total', 'کل', '<'),
+    ('>', 'Vaciar carrito', 'Empty cart', 'ٹوکری خالی کریں', '<'),
+    ('"', 'Cerrar', 'Close', 'بند کریں', '"'),
+    ('"', 'Menos', 'Less', 'کم', '"'),
+    ('"', 'Más', 'More', 'زیادہ', '"'),
+    ('>', 'Agregar al carrito', 'Add to cart', 'ٹوکری میں ڈالیں', '<'),
+    ('>', 'Contacto', 'Contact', 'رابطہ', '<'),
+    ('"', 'Ver detalle de ', 'See details of ', 'تفصیل دیکھیں: ', '"'),
+    ('"', 'Agregar', 'Add', 'شامل کریں', '"'),
+    ('"', 'Agregar ', 'Add ', 'شامل کریں: ', '"'),
+    ('"', ' al carrito', ' to the cart', ' (ٹوکری)', '"'),
+    ('"', 'Todos', 'All', 'سب', '"'),
+    ('"', 'Una menos de ', 'One less of ', 'ایک کم: ', '"'),
+    ('"', 'Una más de ', 'One more of ', 'ایک اور: ', '"'),
+    ('"', 'Quitar', 'Remove', 'ہٹائیں', '"'),
+    ('"', 'Hola, quiero hacer este pedido en ', 'Hello, I would like to place this order at ', 'السلام علیکم، میں یہ آرڈر دینا چاہتا ہوں: ', '"'),
+    ('"', 'Pedido copiado. Pégalo donde quieras enviarlo.', 'Order copied. Paste it wherever you want to send it.', 'آرڈر کاپی ہو گیا۔ جہاں بھیجنا ہو وہاں پیسٹ کریں۔', '"'),
+    ('"', 'Copia tu pedido:', 'Copy your order:', 'اپنا آرڈر کاپی کریں:', '"'),
+    ('"', 'Pedido ', 'Order ', 'آرڈر ', '"'),
+    ('"', 'Pedir por WhatsApp', 'Order on WhatsApp', 'WhatsApp پر آرڈر کریں', '"'),
+    ('"', 'Pedir por correo', 'Order by email', 'ای میل سے آرڈر کریں', '"'),
+    ('"', 'Copiar pedido', 'Copy order', 'آرڈر کاپی کریں', '"'),
+)
+
+
+def _rotulos_catalogo(texto):
+    """Los rótulos del catálogo en el idioma elegido; en español sale como venía."""
+    idioma = idioma_vigente()
+    if idioma == "es":
+        return texto
+    for antes, es, en, ur, despues in _ROTULOS_CATALOGO:
+        texto = texto.replace(f"{antes}{es}{despues}", f"{antes}{en if idioma == 'en' else ur}{despues}")
+    return texto
+
+
 _PLANTILLA_CATALOGO_HTML = r"""<!DOCTYPE html>
 <html lang="es">
 <head>
@@ -2952,7 +3011,7 @@ class EspecialistaCodigo:
                     ChatRequest(
                         model=modelo_efectivo,
                         messages=[
-                            {"role": "system", "content": system},
+                            {"role": "system", "content": system + instruccion_coder()},
                             {"role": "user", "content": user},
                         ],
                         residency="5m",
@@ -3008,7 +3067,7 @@ class EspecialistaCodigo:
         try:
             resultado = proveedor.complete_paciente(
                 ChatRequest(model="", messages=[
-                    {"role": "system", "content": system},
+                    {"role": "system", "content": system + instruccion_coder()},
                     {"role": "user", "content": user},
                 ], response_format="json" if extension == "json" else None,
                 options=self._opciones_salida(max_tokens, min_tokens)),
@@ -3021,7 +3080,7 @@ class EspecialistaCodigo:
                     return decision
                 if decision == "esperar":
                     solicitud = ChatRequest(model="", messages=[
-                        {"role": "system", "content": system},
+                        {"role": "system", "content": system + instruccion_coder()},
                         {"role": "user", "content": user},
                     ], response_format="json" if extension == "json" else None,
                     options=self._opciones_salida(max_tokens, min_tokens))
@@ -4970,7 +5029,7 @@ class EspecialistaCodigo:
             "REGLAS:\n"
             "- Si la petición ya trae nombre de marca, úsalo EXACTO, con sus\n"
             "  mayúsculas (BellaVida, no bellavida); si no, invéntalo.\n"
-            "- 3 a 6 categorías, con nombres cortos en español.\n"
+            f"- 3 a 6 categorías, con nombres cortos en {en_que_idioma()}.\n"
             "- color_primario oscuro u oscuro-medio (se usa como texto sobre blanco),\n"
             "  coherente con el rubro. color_acento contrastante.\n"
             "- moneda: código ISO de 3 letras; COP si menciona pesos colombianos,\n"
@@ -5018,7 +5077,7 @@ class EspecialistaCodigo:
             f"- Moneda: {meta['moneda']}. 'precio' es un NÚMERO sin símbolo ni "
             "separador de miles (ej. 45000 o 12.5), realista para esa moneda "
             "y ese tipo de producto.\n"
-            "- nombre: específico, en español, máximo 60 caracteres. "
+            f"- nombre: específico, en {en_que_idioma()}, máximo 60 caracteres. "
             "Nada de 'Producto 1'. NO incluyas el nombre de la tienda ni la "
             "marca en el nombre del producto.\n"
             "- descripcion: UNA frase de máximo 110 caracteres sobre cómo es o "
@@ -5114,6 +5173,7 @@ class EspecialistaCodigo:
                 .replace("__ANIO__", str(datetime.date.today().year))
                 .replace("__NAV_CONTACTO__", nav_contacto)
                 .replace("__SECCION_CONTACTO__", seccion_contacto))
+        html = _rotulos_catalogo(pagina_en_su_idioma({"index.html": html}).get("index.html", html))
         if creditos:
             bloque = self._bloque_creditos(creditos, con_estilo=False)
             html = html.replace("    </footer>", f"        {bloque}\n    </footer>", 1)
@@ -5122,7 +5182,7 @@ class EspecialistaCodigo:
                .replace("__SOBRE_PRIMARIO__", _color_sobre(primario))
                .replace("__ACENTO__", meta["color_acento"])
                .replace("__HERO_FONDO__", hero_fondo))
-        js = _PLANTILLA_CATALOGO_JS.replace("__DATOS__", datos_js)
+        js = _rotulos_catalogo(_PLANTILLA_CATALOGO_JS).replace("__DATOS__", datos_js)
         self._escribir_texto_atomico(os.path.join(carpeta, "index.html"), html)
         self._escribir_texto_atomico(os.path.join(carpeta, "styles.css"), css)
         self._escribir_texto_atomico(os.path.join(carpeta, "script.js"), js)
@@ -5739,7 +5799,7 @@ class EspecialistaCodigo:
                                                max_tokens=max_tokens or 4000)
                 try:
                     resultado = proveedor_largo.complete_paciente(
-                        ChatRequest(model="", messages=[{"role": "system", "content": system},
+                        ChatRequest(model="", messages=[{"role": "system", "content": system + instruccion_coder()},
                                                         {"role": "user", "content": user}],
                                     response_format="json" if json_ else None,
                                     options=self._opciones_salida(max_tokens or 4000)),

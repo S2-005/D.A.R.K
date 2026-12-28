@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -699,3 +700,97 @@ class TestElTelevisorEnOtrosIdiomas(unittest.TestCase):
         self.assertTrue(modulo.es_peticion_conexion("conecta la tele"))
         self.assertEqual(rutas.parse_mando("3 abajo y 2 derecha"), [("KEY_DOWN", 3), ("KEY_RIGHT", 2)])
         self.assertEqual(rutas.try_parse("ejecuta la ruta movies")["action"], "ruta_ejecutar")
+
+
+class TestElCoderEnOtrosIdiomas(Base):
+    def test_los_pedidos_llegan_como_ordenes_de_codigo(self):
+        from nucleo.intenciones.gestor import pedido_sobre_codigo as relacion_con_codigo
+        from nucleo.intenciones.patrones_idiomas import orden_de_codigo
+
+        for frase in ("make me a website for my bakery", "can you build an app to track expenses",
+                      "میری بیکری کے لیے ایک ویب سائٹ بناؤ", "create a program that renames photos"):
+            orden = orden_de_codigo(frase)
+            self.assertTrue(orden and orden.startswith("crea "), frase)
+            self.assertIn(frase.split()[-1], orden)
+        casos = {"undo the last change": "deshacer", "آخری تبدیلی واپس کرو": "deshacer",
+                 "continue with the page": "seguir", "صفحہ جاری رکھو": "seguir",
+                 "change the title on the website": "cambiar", "ویب سائٹ میں عنوان بدلو": "cambiar"}
+        for frase, relacion in casos.items():
+            self.assertEqual(relacion_con_codigo(orden_de_codigo(frase)), relacion, frase)
+        for frase in ("make me a coffee", "what is a website", "change the volume"):
+            self.assertIsNone(orden_de_codigo(frase), frase)
+
+    def test_el_modelo_recibe_el_idioma_de_lo_que_construye(self):
+        self.assertEqual(idiomas.instruccion_coder(), "")
+        self.del_instalador('{"idioma": "en"}')
+        self.assertIn('lang="en"', idiomas.instruccion_coder())
+        self.del_instalador('{"idioma": "ur"}')
+        self.assertIn('dir="rtl"', idiomas.instruccion_coder())
+
+    def test_las_paginas_copiadas_cambian_de_idioma_y_direccion(self):
+        html = {"index.html": '<!doctype html>\n<html lang="es">\n<body></body></html>', "datos.js": "x"}
+        self.assertEqual(idiomas.pagina_en_su_idioma(html), {})
+        self.del_instalador('{"idioma": "ur"}')
+        cambiado = idiomas.pagina_en_su_idioma(html)
+        self.assertEqual(list(cambiado), ["index.html"])
+        self.assertIn('<html lang="ur" dir="rtl">', cambiado["index.html"])
+        self.del_instalador('{"idioma": "en"}')
+        self.assertIn('<html lang="en">', idiomas.pagina_en_su_idioma(html)["index.html"])
+
+    def test_la_cuota_y_la_despedida_se_entienden(self):
+        from nucleo.dark_nucleo import DarkNucleo
+
+        n = DarkNucleo.__new__(DarkNucleo)
+        for frase in ("goodbye", "see you later", "that's all", "خدا حافظ", "اللہ حافظ"):
+            self.assertTrue(n.es_despedida(frase), frase)
+        self.assertFalse(n.es_despedida("how do I say maybe"))
+        n._cuota_coder_lock = threading.Lock()
+        n.speak = lambda *_: None
+        for frase, decision in {"use the local one": "modelo_local", "wait": "esperar_reinicio",
+                                "cancel": "cancelar", "انتظار کرو": "esperar_reinicio",
+                                "منسوخ کرو": "cancelar", "لوکل": "modelo_local"}.items():
+            n._cuota_coder_pendiente = {"evento": threading.Event()}
+            self.assertTrue(n._procesar_decision_cuota_coder(frase), frase)
+            self.assertEqual(n._cuota_coder_pendiente["decision"], decision, frase)
+
+
+class TestLoQueSeConstruyeSaleEnElIdioma(unittest.TestCase):
+    def test_cada_llamada_al_programador_lleva_la_instruccion(self):
+        ruta = Path(__file__).resolve().parents[1] / "dark_python" / "especialistas" / "especialista_codigo.py"
+        fuente = ruta.read_text(encoding="utf-8-sig")
+        llamadas = [n for n in ast.walk(ast.parse(fuente))
+                    if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "ChatRequest"]
+        self.assertTrue(llamadas)
+        for llamada in llamadas:
+            self.assertIn("instruccion_coder()", ast.get_source_segment(fuente, llamada), llamada.lineno)
+
+    def test_los_ejemplares_copiados_y_el_catalogo_cambian_de_idioma(self):
+        carpeta = Path(__file__).resolve().parents[1] / "dark_python" / "especialistas"
+        self.assertIn("pagina_en_su_idioma(", (carpeta / "agente_codigo.py").read_text(encoding="utf-8-sig"))
+        self.assertIn("pagina_en_su_idioma(", (carpeta / "especialista_codigo.py").read_text(encoding="utf-8-sig"))
+
+
+class TestElCatalogoEnOtroIdioma(Base):
+    def test_no_quedan_rotulos_en_espanol(self):
+        from especialistas import especialista_codigo as e
+
+        html, js = e._PLANTILLA_CATALOGO_HTML, e._PLANTILLA_CATALOGO_JS
+        self.assertEqual(e._rotulos_catalogo(html), html)
+        for idioma, muestra in (("en", "Add to cart"), ("ur", "ٹوکری")):
+            self.del_instalador(json.dumps({"idioma": idioma}))
+            salida = e._rotulos_catalogo(html + js)
+            self.assertIn(muestra, salida)
+            for resto in ("Buscar productos", "carrito está", ">Catálogo<", "Precio: menor", "Agregar al", '"Quitar"',
+                          "Pedir por", "Copiar pedido", "quiero hacer", ">Nosotros<", "Ver catálogo", "Ordenar", "derechos reservados", "| Catálogo"):
+                self.assertNotIn(resto, salida, idioma)
+
+
+class TestLosPedidosInternosNoExigenEspanol(Base):
+    def test_el_catalogo_pide_los_nombres_en_el_idioma_elegido(self):
+        self.assertEqual(idiomas.en_que_idioma(), "español")
+        self.del_instalador('{"idioma": "ur"}')
+        self.assertEqual(idiomas.en_que_idioma(), "urdu")
+        fuente = (Path(__file__).resolve().parents[1] / "dark_python" / "especialistas"
+                  / "especialista_codigo.py").read_text(encoding="utf-8-sig")
+        self.assertNotIn("nombres cortos en español", fuente)
+        self.assertNotIn("específico, en español", fuente)

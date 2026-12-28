@@ -72,6 +72,45 @@ def instruccion_idioma() -> str:
     return _INSTRUCCION.get(idioma_vigente(), "")
 
 
+_INSTRUCCION_CODER = {
+    "en": ('LANGUAGE OF WHAT YOU BUILD (overrides any instruction about Spanish): every text a person will see '
+           '(titles, buttons, messages, sample content, dates, numbers) is written in English, with '
+           '<html lang="en">. Wherever they say «en español», write in English. Code identifiers, file names and the keys these instructions require stay exactly as asked.'),
+    "ur": ('LANGUAGE OF WHAT YOU BUILD (overrides any instruction about Spanish): every text a person will see '
+           '(titles, buttons, messages, sample content) is written in Urdu, with <html lang="ur" dir="rtl">. Lay it out '
+           'right to left using logical CSS properties (margin-inline, padding-inline, text-align: start) and a font '
+           'stack that includes "Noto Nastaliq Urdu" and "Segoe UI". Wherever they say «en español», write in Urdu. Code identifiers, file names and the keys these '
+           'instructions require stay exactly as asked.'),
+}
+
+
+def en_que_idioma() -> str:
+    """El idioma de lo que se construye, como se nombra dentro de un pedido en español."""
+    return {"en": "inglés", "ur": "urdu"}.get(idioma_vigente(), "español")
+
+
+def instruccion_coder() -> str:
+    """Se añade a lo que lee el modelo programador; en español, nada."""
+    bloque = _INSTRUCCION_CODER.get(idioma_vigente())
+    return f"\n\n{bloque}" if bloque else ""
+
+
+def pagina_en_su_idioma(archivos: dict[str, str]) -> dict[str, str]:
+    """Las páginas copiadas de un ejemplar siguen diciendo que son españolas: devuelve las que cambian."""
+    idioma = idioma_vigente()
+    if idioma == POR_DEFECTO:
+        return {}
+    atributos = f'lang="{idioma}"' + (' dir="rtl"' if es_rtl(idioma) else "")
+    cambiadas = {}
+    for ruta, contenido in archivos.items():
+        if not ruta.endswith((".html", ".htm")):
+            continue
+        nuevo = re.sub(r'(<html\b[^>]*?)\s+lang=["\']es[^"\']*["\']', lambda m: f"{m[1]} {atributos}", contenido, count=1)
+        if nuevo != contenido:
+            cambiadas[ruta] = nuevo
+    return cambiadas
+
+
 def texto(clave: str, idioma: str, **datos: Any) -> str:
     return TEXTOS[clave][idioma].format(**datos)
 

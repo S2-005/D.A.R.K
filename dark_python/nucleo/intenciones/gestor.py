@@ -3366,6 +3366,8 @@ class GestorIntenciones:
                     ctx_entidades: Any = None) -> Any:
         with self._lock:
             texto = (texto or "").strip()
+            if idioma_vigente() != POR_DEFECTO:
+                texto = patrones_idiomas.orden_de_codigo(texto) or texto
             partes = self._separar_multipaso(texto)
             if len(partes) > 1:
                 resultados = []

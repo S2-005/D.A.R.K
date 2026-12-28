@@ -176,6 +176,42 @@ def orden_de_tele(texto: str) -> str | None:
     return None
 
 
+# --- Programador ---------------------------------------------------------------
+# El gestor decide qué se pide sobre el código leyendo verbos españoles: se le entrega la orden
+# en español y, detrás, las palabras de la persona, que son las que lee el programador.
+_COSA = {"website": "una página web", "web site": "una página web", "web page": "una página web",
+         "webpage": "una página web", "landing page": "una página web", "page": "una página web",
+         "site": "una página web", "ویب سائٹ": "una página web", "ویب صفحہ": "una página web", "صفحہ": "una página web",
+         "app": "una aplicación", "application": "una aplicación", "ایپ": "una aplicación",
+         "program": "un programa", "پروگرام": "un programa", "game": "un juego web", "گیم": "un juego web"}
+_UNA_COSA = "|".join(sorted(_COSA, key=len, reverse=True))
+_DE_CODIGO = r"(?:page|website|site|app|program)"
+_ORDENES_CODIGO = (
+    (rf"(?:make|build|create|design|develop|write|code)(?: me)? (?:a|an) (?:[\w-]+ )??({_UNA_COSA})\b.*",
+     lambda m, frase: f"crea {_COSA[m[1].lower()]}: {frase}"),
+    (rf".*({_UNA_COSA}) (?:بناؤ|بنا دو|بنا دیں|بنائیں)", lambda m, frase: f"crea {_COSA[m[1].lower()]}: {frase}"),
+    (rf"(?:undo|revert) (?:the )?(?:last )?(?:change|edit)s?|(?:آخری )?تبدیلی (?:واپس {_KARO}|ہٹاؤ)",
+     lambda m, frase: "deshaz el último cambio"),
+    (rf"(?:continue|carry on|keep going|resume)(?: with)? (?:the|my) {_DE_CODIGO}|(?:صفحہ|ویب سائٹ|ایپ|پروگرام) جاری رکھو",
+     lambda m, frase: "sigue con la página"),
+    (rf"(?:change|update|modify|fix|improve) (.+) (?:on|in|of) (?:the|my) {_DE_CODIGO}",
+     lambda m, frase: f"cambia en la página: {frase}"),
+    (rf"(?:ویب سائٹ|صفحہ|صفحے|ایپ|پروگرام) (?:میں|پر) .+ (?:بدلو|بدل دو|تبدیل {_KARO}|ٹھیک {_KARO})",
+     lambda m, frase: f"cambia en la página: {frase}"),
+)
+_COMPILADAS_CODIGO = tuple((re.compile(patron, re.IGNORECASE), orden) for patron, orden in _ORDENES_CODIGO)
+
+
+def orden_de_codigo(texto: str) -> str | None:
+    """La orden de código en español para una frase en inglés o urdu; None si no es del programador."""
+    frase = _limpia(texto)
+    for patron, orden in _COMPILADAS_CODIGO:
+        coincide = patron.fullmatch(frase)
+        if coincide:
+            return orden(coincide, frase)
+    return None
+
+
 def reconocer(texto: str) -> tuple[str, dict[str, Any]] | None:
     frase = _limpia(texto)
     for patron, accion in _COMPILADAS:

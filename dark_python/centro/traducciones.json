@@ -2100,8 +2100,8 @@
   "ابھی کرتا ہوں۔"
  ],
  "Se agotó la cuota diaria de {0}. El proyecto quedó guardado. Diga «local» para seguir con el modelo de su equipo, que va mucho más despacio, «esperar» para continuar cuando se reinicie la cuota, o «cancelar» para dejarlo pausado. No hay una clave de pago con tarifa declarada para estimar un costo.": [
-  "The daily quota of {0} has run out. The project is saved. Say “local” to continue with the model on your computer, which is much slower, “esperar” to continue when the quota resets, or “cancel” to leave it paused. There is no paid key with a stated rate to estimate a cost.",
-  "{0} کا روزانہ کوٹا ختم ہو گیا ہے۔ منصوبہ محفوظ ہے۔ اپنے کمپیوٹر کے ماڈل سے جاری رکھنے کے لیے «local» کہیں، جو بہت سست ہے؛ کوٹا دوبارہ ملنے پر جاری رکھنے کے لیے «esperar»؛ یا اسے روکنے کے لیے «cancelar»۔ لاگت کا اندازہ لگانے کے لیے معلوم نرخ والی کوئی ادا شدہ کلید نہیں ہے۔"
+  "The daily quota of {0} has run out. The project is saved. Say “local” to continue with the model on your computer, which is much slower, “wait” to continue when the quota resets, or “cancel” to leave it paused. There is no paid key with a stated rate to estimate a cost.",
+  "{0} کا روزانہ کوٹا ختم ہو گیا ہے۔ منصوبہ محفوظ ہے۔ اپنے کمپیوٹر کے ماڈل سے جاری رکھنے کے لیے «local» کہیں، جو بہت سست ہے؛ کوٹا دوبارہ ملنے پر جاری رکھنے کے لیے «انتظار»؛ یا اسے روکنے کے لیے «منسوخ»۔ لاگت کا اندازہ لگانے کے لیے معلوم نرخ والی کوئی ادا شدہ کلید نہیں ہے۔"
  ],
  "Tienes {0} tareas pendientes. La primera es: {1}.": [
   "You have {0} pending tasks. The first one is: {1}.",
@@ -2316,8 +2316,8 @@
   "میں فائل آپ کی Drive پر اپ لوڈ نہیں کر سکا۔"
  ],
  "No puedo ofrecer esa salida: no hay un proveedor configurado con tarifa declarada para calcular el costo. Diga «local», «esperar» o «cancelar».": [
-  "I cannot offer that option: there is no configured provider with a stated rate to work out the cost. Say “local”, “esperar” or “cancel”.",
-  "میں یہ راستہ نہیں دے سکتا: لاگت نکالنے کے لیے معلوم نرخ والا کوئی فراہم کنندہ ترتیب نہیں دیا گیا۔ «local»، «esperar» یا «cancelar» کہیں۔"
+  "I cannot offer that option: there is no configured provider with a stated rate to work out the cost. Say “local”, “wait” or “cancel”.",
+  "میں یہ راستہ نہیں دے سکتا: لاگت نکالنے کے لیے معلوم نرخ والا کوئی فراہم کنندہ ترتیب نہیں دیا گیا۔ «local»، «انتظار» یا «منسوخ» کہیں۔"
  ],
  "Buenas, señor. Antes de empezar, cree una contraseña para acceder al sistema.": [
   "Hello. Before we start, create a password to access the system.",
@@ -2880,8 +2880,8 @@
   "اس نام کے کئی ہیں: {0}۔ بتائیں کون سا، میں واپس کر دوں گا۔"
  ],
  "No encuentro eso que quiere deshacer. Si es lo último que cambié, dígame «deshaz el último cambio».": [
-  "I cannot find what you want to undo. If it is the last thing I changed, say “deshaz el último cambio”.",
-  "جو آپ واپس کرنا چاہتے ہیں وہ نہیں ملا۔ اگر یہ میری آخری تبدیلی ہے تو «deshaz el último cambio» کہیں۔"
+  "I cannot find what you want to undo. If it is the last thing I changed, say “undo the last change”.",
+  "جو آپ واپس کرنا چاہتے ہیں وہ نہیں ملا۔ اگر یہ میری آخری تبدیلی ہے تو «آخری تبدیلی واپس کرو» کہیں۔"
  ],
  "No pude reservar memoria para {0}": [
   "I could not reserve memory for {0}",
@@ -4406,5 +4406,17 @@
  "Ya casi, señor.": [
   "Almost there.",
   "بس ہو گیا سمجھیں۔"
+ ],
+ "De acuerdo, sigo con el modelo de su equipo. Una página entera puede llevarle horas; un cambio pequeño, unos minutos.": [
+  "All right, I will continue with the model on your computer. A whole page can take hours; a small change, a few minutes.",
+  "ٹھیک ہے، میں آپ کے کمپیوٹر کے ماڈل سے جاری رکھوں گا۔ پورا صفحہ گھنٹے لے سکتا ہے؛ چھوٹی تبدیلی چند منٹ۔"
+ ],
+ "De acuerdo, esperaré el reinicio de la cuota.": [
+  "All right, I will wait for the quota to reset.",
+  "ٹھیک ہے، میں کوٹا دوبارہ ملنے کا انتظار کروں گا۔"
+ ],
+ "De acuerdo, el proyecto seguirá pausado.": [
+  "All right, the project stays paused.",
+  "ٹھیک ہے، منصوبہ رکا رہے گا۔"
  ]
 }

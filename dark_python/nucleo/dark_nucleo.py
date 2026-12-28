@@ -564,6 +564,9 @@ FAREWELL_PHRASES = [
     "chao", "chau", "hasta la proxima",
 ]
 
+_RE_DESPEDIDA_OTROS = re.compile(
+    r"\b(?:goodbye|good bye|bye|see you(?: later| soon)?|that(?:'s| is) all)\b|خدا حافظ|اللہ حافظ")
+
 FRASES_ALUCINADAS = [
     "suscríbete", "subscribe", "gracias por ver", "dale like",
     "nos vemos en el próximo video", "no olvides suscribirte",
@@ -4571,11 +4574,12 @@ class DarkNucleo:
             pendiente = self._cuota_coder_pendiente
             if pendiente is None:
                 return False
-            if re.search(r"\b(?:local|modelo local|ollama)\b", normalizado):
+            urdu = self._texto_sin_acentos      # las marcas también se quitan del patrón
+            if re.search(r"\b(?:local|modelo local|ollama)\b|" + urdu("لوکل"), normalizado):
                 decision = "modelo_local"
-            elif re.search(r"\b(?:esperar|reinicio|cuota)\b", normalizado):
+            elif re.search(r"\b(?:esperar|reinicio|cuota|wait)\b|" + urdu("انتظار"), normalizado):
                 decision = "esperar_reinicio"
-            elif re.search(r"\b(?:cancelar|cancela|dejarlo pausado)\b", normalizado):
+            elif re.search(r"\b(?:cancelar|cancela|dejarlo pausado|cancel)\b|" + urdu("منسوخ"), normalizado):
                 decision = "cancelar"
             elif re.search(r"\b(?:pago|pagada|clave de pago)\b", normalizado):
                 self.speak(
@@ -9215,7 +9219,10 @@ class DarkNucleo:
         return codigo.strip()
 
     def es_despedida(self, text):
-        return any(frase in text for frase in FAREWELL_PHRASES)
+        if any(frase in text for frase in FAREWELL_PHRASES):
+            return True
+        # Con límites de palabra: «bye» no puede salir de dentro de otra.
+        return bool(_RE_DESPEDIDA_OTROS.search((text or "").lower()))
 
     # =========================================================================
     #  VERIFICACIÓN DE TAREAS INTERRUMPIDAS

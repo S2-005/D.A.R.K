@@ -32,6 +32,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from centro.idiomas import POR_DEFECTO, idioma_vigente, pagina_en_su_idioma
 from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
@@ -4271,6 +4272,8 @@ class AgenteCodigo:
         if not self.cambio:
             for ruta, texto in con_tildes(self.taller.foto(), self.encargo).items():
                 self.taller.escribir(ruta, texto)
+        for ruta, texto in pagina_en_su_idioma(self.taller.foto()).items():
+            self.taller.escribir(ruta, texto)
         errores = [*self._poner_dibujos(), *self._traer_letras(), *self._referencias_rotas(), *self._sintaxis()]
         if errores or not any(r.endswith((".html", ".htm")) for r in self.taller.archivos()):
             self.informe = {"ok": False, "errores": errores}
@@ -4402,7 +4405,7 @@ class AgenteCodigo:
         hace = f"QUÉ SE PUEDE HACER EN LA PÁGINA (esto no se lee en ella: es para que sepas si promete algo que no hace)\n{por_su_canal(suya['hace'], 'wa.me' in self.taller.foto().get('guion.js', ''))}\n\n" if suya else ""
         lleva = "\n".join(f"- {n}: {d}" for n, d in _dibujo_de_cada_cosa(self.taller.foto().get("datos.js", "")))
         self.lo_leido = "\n".join([*textos, lleva])
-        if self.lecturas == 1:
+        if self.lecturas == 1 and idioma_vigente() == POR_DEFECTO:     # el corrector es solo de español
             dicho = _con_comillas(self._preguntar(_QUE_ESTA_MAL_ESCRITO, "\n".join(f"- {t}" for t in textos)[:7000]))
             por_cambiar = [f for f in self._sin_erratas(dicho.splitlines()) if len(re.findall(r"«[^»]+»", f)) == 2 and _es_de_la_pagina(f, self.lo_leido)][:3]
             textos = self.textos_leidos

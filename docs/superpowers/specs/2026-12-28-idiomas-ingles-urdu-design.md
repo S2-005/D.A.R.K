@@ -58,6 +58,12 @@ Cada una tiene su propio plan y se puede probar sola. En todas se hace primero e
 - Pendiente: despedida, orden no reconocida y las opciones de cuota («local», «esperar», «cancelar»), que van con el coder.
 - Probado con el modelo de la nube; falta el local.
 
+**Estado de la parte 6** (28-12-2026):
+
+- Hecho: pedidos de código en inglés y urdu (crear, cambiar, continuar, deshacer); cada llamada al programador lleva la instrucción de idioma; `lang`/`dir` de las páginas copiadas; catálogo con rótulos, categorías y productos en el idioma; opciones de cuota y despedida.
+- Probado con el modelo de la nube: catálogo en urdu e inglés. Falta una web completa con el programador y el modelo local.
+- Pendiente: revisar visualmente la maquetación de derecha a izquierda; las voces del progreso del programador que no estén en el catálogo salen en español.
+
 ## Voz
 
 Investigado el 28-12-2026.

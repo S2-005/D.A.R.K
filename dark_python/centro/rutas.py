@@ -49,5 +49,10 @@ def ruta_perfiles_modelos() -> Path:
     return Path(__file__).resolve().parents[2] / "config" / "model-profiles.json"
 
 
+def ruta_idioma_instalador() -> Path:
+    """El idioma elegido al instalar: `{"idioma": "en"}`."""
+    return dir_setup() / "idioma.json"
+
+
 def ruta_aceptacion_instalador() -> Path:
     return dir_setup() / "terms-acceptance.json"

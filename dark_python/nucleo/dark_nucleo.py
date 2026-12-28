@@ -63,7 +63,8 @@ from capacidades import ServicioCapacidades
 import credenciales
 import plataforma
 from centro import carpetas
-from centro.idiomas import idioma_vigente
+from centro.idiomas import (aplicar_deteccion, deteccion_activa, detectar_idioma, idioma_oido,
+                            idioma_vigente)
 from centro.carpetas import SeccionCarpetas
 from centro import (AdaptadorPensamiento, AdaptadorVoces, Biblioteca, DescriptorEquipo, DirectorCentro,
                     EstadoPrimerArranque, Preferencias, SeccionClaves, SeccionIdioma, SeccionMemoria, SeccionPrivacidad,
@@ -568,6 +569,7 @@ FRASES_ALUCINADAS = [
     "suscribete al canal", "activa la campanita",
     "subtítulos realizados", "subtitulos realizados",
     "amara.org", "comunidad de",
+    "thanks for watching", "thank you for watching", "سبسکرائب",
 ]
 
 CODE_SIGNS = ["<!doctype", "<html", "<?php", "#include", "def ",
@@ -2529,7 +2531,7 @@ class DarkNucleo:
                 modelo=str(voz_api.ruta_modelo_whisper(modelo_voz)), hilos=WHISPER_CPU_THREADS, log=print,
                 motor="faster-whisper")
         return voz_api.crear_transcriptor_local(
-            modelo=WHISPER_SIZE, hilos=WHISPER_CPU_THREADS, log=print, motor="windows")
+            modelo=WHISPER_SIZE, hilos=WHISPER_CPU_THREADS, log=print, motor="windows", idioma=idioma_vigente())
 
     def _piper_local_compartido(self):
         """Un solo motor de voz local (proceso aparte) para la prueba del Centro y para hablar."""
@@ -2558,7 +2560,8 @@ class DarkNucleo:
             if envoltorio is None:
                 envoltorio = voz_api.crear_tts_por_cadena(
                     None, lambda: getattr(self, "_preferencias", None), credenciales.clave_de,
-                    lambda: getattr(self, "_http", None), log=print, piper_local=self._piper_local_compartido())
+                    lambda: getattr(self, "_http", None), log=print, piper_local=self._piper_local_compartido(),
+                    idioma=idioma_vigente)
                 self._tts_cadena = envoltorio
             actual = self._tts_voz
             if envoltorio.hay_cadena():
@@ -2581,6 +2584,10 @@ class DarkNucleo:
 
     def _tras_cambio_idioma(self, _idioma):
         self._publicar_idioma()
+        if getattr(self, "_reiniciar_escucha", None) is not None:
+            self._reiniciar_escucha.set()  # el reconocedor de Windows es uno por idioma
+        if getattr(self, "_preferencias", None) is not None:
+            self._sincronizar_tts_cadena()
         self._refrescar_centro()
 
     def _publicar_espejo(self):
@@ -6135,6 +6142,31 @@ class DarkNucleo:
             wav.writeframes(pcm or b"")
         return salida.getvalue()
 
+    def _oir_local(self, wav_data, timeout):
+        """Reconoce en el idioma elegido; si el motor sabe adivinarlo y está seguro, cambia a ese."""
+        def oir(idioma):
+            return self._stt_local.transcribir_wav(
+                wav_data, language=idioma, prompt=WHISPER_PROMPT if idioma in ("es", None) else "",
+                timeout=timeout)
+
+        vigente = idioma_vigente()
+        if not (getattr(self._stt_local, "detecta_idioma", False) and deteccion_activa()):
+            return oir(vigente)
+        resultado = oir(None)
+        if not resultado.get("ok"):
+            return resultado
+        oido = idioma_oido(resultado.get("idioma"), resultado.get("probabilidad", 0.0), resultado.get("texto"))
+        if aplicar_deteccion(oido):
+            self._tras_cambio_idioma(oido)
+        elegido = idioma_vigente()
+        # Sin seguridad (o escrito en devanagari, que es hindi) se repite en el idioma que vale.
+        return resultado if resultado.get("idioma") == elegido else oir(elegido)
+
+    def _detectar_en_texto(self, texto):
+        idioma = detectar_idioma(texto)
+        if aplicar_deteccion(idioma):
+            self._tras_cambio_idioma(idioma)
+
     def transcribir(self, audio, timeout=None):
         if isinstance(audio, (bytes, bytearray)):
             wav_data = bytes(audio)
@@ -6158,7 +6190,7 @@ class DarkNucleo:
 
         if self._stt_voz is not None:
             try:
-                resultado = self._stt_voz.transcribir_wav(wav_data, language="es", timeout=timeout)
+                resultado = self._stt_voz.transcribir_wav(wav_data, language=idioma_vigente(), timeout=timeout)
             except TimeoutError:
                 print("DEBUG - ASR Wyoming: timeout superado")
                 return ""
@@ -6190,8 +6222,7 @@ class DarkNucleo:
                 origen = "local"
 
         if origen == "local":
-            resultado = self._stt_local.transcribir_wav(
-                wav_data, language="es", prompt=WHISPER_PROMPT, timeout=timeout)
+            resultado = self._oir_local(wav_data, timeout)
             if not resultado.get("ok"):
                 print(f"DEBUG - STT local no disponible: {resultado.get('error', 'sin detalle')}")
                 return ""
@@ -6226,8 +6257,9 @@ class DarkNucleo:
             print(f"DEBUG - whisper: incoherente (dur={dur:.2f}s, {palabras} palabras)")
             return ""
         texto_antes = texto
-        texto = self._corregir_texto_comun(texto)
-        texto = self._corregir_difuso(texto)
+        if idioma_vigente() == "es":  # las correcciones son de confusiones en español
+            texto = self._corregir_texto_comun(texto)
+            texto = self._corregir_difuso(texto)
         if texto != texto_antes and texto.lower().strip() != texto_antes.lower().strip():
             print(f"DEBUG - whisper corregido (local): {texto_antes!r} -> {texto!r}")
         print(f"DEBUG - {origen}: total={time.time()-t0:.2f}s "
@@ -6786,6 +6818,7 @@ class DarkNucleo:
         if self.overlay.estado() != "showing_results":
             self._set_overlay("thinking", text=self._rotulo_texto_manual(texto))
         try:
+            self._detectar_en_texto(texto)
             self.handle_command(texto)
         except Exception as e:
             self._recuperar_turno_fallido(e, "texto manual")
@@ -10264,7 +10297,9 @@ class DarkNucleo:
         try:
             nuevo = self._crear_stt_local()
             actual = getattr(self, "_stt_local", None)
-            if type(nuevo) is not type(actual) or getattr(nuevo, "modelo", None) != getattr(actual, "modelo", None):
+            if type(nuevo) is not type(actual) or (
+                    getattr(nuevo, "modelo", None), getattr(nuevo, "idioma", None)) != (
+                    getattr(actual, "modelo", None), getattr(actual, "idioma", None)):
                 if actual is not None:
                     try:
                         actual.liberar()

@@ -15,12 +15,27 @@ import hashlib
 import threading
 from typing import Any, Callable
 
+from centro.idiomas import idioma_del_texto
 from proveedores.llm.cadena import ordenar
 
 from .pronunciacion import para_voz
 from .proveedores_voz import PROVEEDORES_NUBE, ErrorVoz, VocesDeWindows
 from .salida_nativa import SalidaNativa
+from .tts_edge import TtsEdge
 from .tts_nube import TtsSintetizado
+
+#: Voz en línea de cada idioma; la española es la de siempre.
+VOZ_EN_LINEA = {"es": "es-EC-LuisNeural", "en": "en-US-GuyNeural", "ur": "ur-PK-AsadNeural"}
+
+
+class _VozEnLinea(TtsEdge):
+    def __init__(self, voz: str, log: Callable[..., None]) -> None:
+        super().__init__(voz_nombre=voz, log=log)
+        self.nombre = f"Edge/{voz}"
+
+    def hablar(self, texto, parar=None, al_pcm=None, solo_pcm=False):
+        ok = super().hablar(texto, parar=parar)
+        return {"ok": bool(ok), "motor": self.nombre, "error": "" if ok else "La voz en línea no respondió."}
 
 
 class _VozBase:
@@ -43,8 +58,10 @@ class TtsPorCadena:
     def __init__(self, base: Any, preferencias: Callable[[], Any], clave_de: Callable[[str], str],
                  sesion: Callable[[], Any], salida: SalidaNativa | None = None,
                  windows: VocesDeWindows | None = None, log: Callable[..., None] = print,
-                 piper_local: Any = None) -> None:
+                 piper_local: Any = None, idioma: Callable[[], str] = lambda: "es") -> None:
         self.base = base
+        self._idioma = idioma
+        self._voces_windows: list[tuple[str, str]] | None = None
         self._piper_local = piper_local
         self._prefs, self._clave_de, self._sesion = preferencias, clave_de, sesion
         self._salida = salida or SalidaNativa()
@@ -62,8 +79,41 @@ class TtsPorCadena:
         except Exception:  # una configuración rota no debe romper una frase
             return {}
 
+    def _culturas(self) -> list[tuple[str, str]]:
+        if self._voces_windows is None:  # preguntar a Windows lanza un proceso: una vez basta
+            try:
+                self._voces_windows = list(self._windows.listar())
+            except Exception:
+                self._voces_windows = []
+        return self._voces_windows
+
+    def _habla(self, recurso: dict, idioma: str) -> bool:
+        origen = recurso.get("origen")
+        if origen == "nube":
+            return True  # las voces de proveedor leen en varios idiomas
+        if origen == "piper":
+            return idioma == "es"
+        if origen == "piper_local":
+            return str(recurso.get("voz") or "").startswith(idioma)
+        voz = str(recurso.get("voz") or "")
+        return any(n == voz and c.lower().startswith(idioma) for n, c in self._culturas())
+
+    def _de_idioma(self, idioma: str, ya: list) -> list:
+        """Voces de respaldo en un idioma extranjero: la de Windows y, si se permite, la de internet."""
+        voces = []
+        for nombre, cultura in self._culturas():
+            if cultura.lower().startswith(idioma):
+                voces.append(self._crear({"origen": "sistema", "voz": nombre}))
+                break
+        if self._asignacion().get("politica") != "solo_local" and idioma in VOZ_EN_LINEA:
+            voces.append(_VozEnLinea(VOZ_EN_LINEA[idioma], self._log))
+        nombres = {t.nombre for t in ya}
+        return [t for t in voces if t is not None and t.nombre not in nombres]
+
     def hay_cadena(self) -> bool:
         try:
+            if self._idioma() != "es":
+                return True
             return bool(self._candidatos())
         except Exception:
             return False
@@ -97,7 +147,15 @@ class TtsPorCadena:
                                   self._salida, self._log)
         return None
 
-    def _candidatos(self) -> list[TtsSintetizado]:
+    def _candidatos(self, texto: str = "") -> list[TtsSintetizado]:
+        idioma = idioma_del_texto(texto, self._idioma()) if texto else "es"
+        elegidas = self._elegidas(idioma)
+        # En español solo hace falta cuando el envoltorio se puso por el idioma y no hay nada más que hable.
+        if idioma == "es" and (elegidas or self.base is not None or self._idioma() == "es"):
+            return elegidas
+        return elegidas + self._de_idioma(idioma, elegidas)
+
+    def _elegidas(self, idioma: str) -> list[TtsSintetizado]:
         prefs = self._prefs()
         if prefs is None:
             return []
@@ -107,6 +165,8 @@ class TtsPorCadena:
             return []
         recursos = {r["id"]: r for r in prefs.obtener("bibliotecas.voces", []) or []}
         elegidos = ordenar(asignacion.get("politica", ""), [recursos[i] for i in ids if i in recursos])
+        if idioma != "es" or self._idioma() != "es":
+            elegidos = [r for r in elegidos if self._habla(r, idioma)]
         cuentas = sorted({str(r.get("proveedor")) for r in elegidos if r.get("origen") == "nube"})
         # La huella de las claves hace que cambiar una clave en Claves valga en la siguiente frase.
         huellas = [hashlib.sha256(self._clave_de(c).encode("utf-8")).hexdigest()[:6] for c in cuentas]
@@ -120,7 +180,7 @@ class TtsPorCadena:
     def hablar(self, texto: str, parar: Any = None, al_pcm: Any = None, solo_pcm: bool = False) -> Any:
         texto = para_voz(texto)  # «D.A.R.K.» se lee «Dark», no se deletrea (también con la voz de respaldo)
         try:
-            candidatos = self._candidatos()
+            candidatos = self._candidatos(texto)
         except Exception as error:  # la configuración nunca debe dejar un turno mudo
             self._log(f"[voz] se ignora la cadena de voces: {type(error).__name__}")
             candidatos = []
@@ -133,7 +193,8 @@ class TtsPorCadena:
             self._ultimo_error = str(resultado.get("error", ""))
             self._log(f"[voz] {tts.nombre} no pudo hablar ({self._ultimo_error}); sigo con la siguiente")
         solo_nube = self._asignacion().get("politica") == "solo_nube"
-        if self.base is not None and not solo_nube:
+        en_espanol = idioma_del_texto(texto, self._idioma()) == "es"
+        if self.base is not None and not solo_nube and en_espanol:
             return self.base.hablar(texto, parar=parar, al_pcm=al_pcm, solo_pcm=solo_pcm)
         return ultimo or {"ok": False, "error": "No hay una voz disponible."}
 

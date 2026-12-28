@@ -34,7 +34,7 @@ def _dividir_frases(texto, max_len=140):
     texto = (texto or "").strip()
     if not texto:
         return []
-    partes = re.split(r"(?<=[.!?])\s+", texto)
+    partes = re.split(r"(?<=[.!?۔؟])\s+", texto)
     resultado = []
     for parte in partes:
         parte = parte.strip()

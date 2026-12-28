@@ -30,7 +30,7 @@ _ALIAS = {
 }
 
 
-def crear_transcriptor_local(modelo="small", hilos=4, log=print, motor=None):
+def crear_transcriptor_local(modelo="small", hilos=4, log=print, motor=None, idioma="es"):
     """Transcriptor según `motor` (preferencia de la persona) o `DARK_STT_LOCAL_PROVIDER`; por defecto faster-whisper."""
     pedido = (motor or os.environ.get("DARK_STT_LOCAL_PROVIDER", "faster-whisper")).strip().lower()
     proveedor = _ALIAS.get(pedido)
@@ -43,7 +43,7 @@ def crear_transcriptor_local(modelo="small", hilos=4, log=print, motor=None):
     if proveedor == "windows":
         from voz.stt_windows import WindowsTranscriptor
 
-        return WindowsTranscriptor(log=log)
+        return WindowsTranscriptor(idioma=idioma, log=log)
 
     if proveedor == "whisper.cpp":
         from voz.stt_whispercpp import WhisperCppTranscriptor

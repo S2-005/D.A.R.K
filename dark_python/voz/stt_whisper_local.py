@@ -51,13 +51,17 @@ class WhisperLocal:
             self._log(f"[voz] no pude cargar el STT local: {error}")
             return False
 
+    detecta_idioma = True
+
     def transcribir_wav(self, wav_bytes, language="es", prompt="", timeout=None):
-        """Transcribe WAV y aplica los filtros de confianza de la ruta local."""
+        """Transcribe WAV y aplica los filtros de confianza de la ruta local.
+
+        Con `language=None` Whisper adivina el idioma y lo devuelve con su probabilidad."""
         if not self.asegurar():
             return {"ok": False, "texto": "", "error": "proveedor STT local no disponible"}
         inicio = time.perf_counter()
         try:
-            segments, _info = self._model.transcribe(
+            segments, info = self._model.transcribe(
                 io.BytesIO(wav_bytes), language=language, beam_size=1,
                 vad_filter=True,
                 vad_parameters=dict(min_silence_duration_ms=500, threshold=0.6,
@@ -76,6 +80,8 @@ class WhisperLocal:
             return {
                 "ok": True,
                 "texto": decision.texto,
+                "idioma": getattr(info, "language", None),
+                "probabilidad": float(getattr(info, "language_probability", 0.0) or 0.0),
                 "segundos": time.perf_counter() - inicio,
             }
         except Exception as error:

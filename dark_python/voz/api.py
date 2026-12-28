@@ -98,10 +98,10 @@ def ruta_modelo_whisper(id_):
     return modelos_whisper.ruta_de(id_)
 
 
-def crear_transcriptor_local(modelo="small", hilos=4, log=print, motor=None):
+def crear_transcriptor_local(modelo="small", hilos=4, log=print, motor=None, idioma="es"):
     """PuertoSTT según DARK_STT_LOCAL_PROVIDER (delega en fabrica_stt)."""
     return fabrica_stt.crear_transcriptor_local(
-        modelo=modelo, hilos=hilos, log=log, motor=motor)
+        modelo=modelo, hilos=hilos, log=log, motor=motor, idioma=idioma)
 
 
 def crear_tts(respaldo=None, log=print):
@@ -113,14 +113,14 @@ def crear_tts(respaldo=None, log=print):
     return fabrica_tts.crear_tts(respaldo=respaldo, log=log)
 
 
-def crear_tts_por_cadena(base, preferencias, clave_de, sesion, log=print, piper_local=None):
+def crear_tts_por_cadena(base, preferencias, clave_de, sesion, log=print, piper_local=None, idioma=lambda: "es"):
     """TTS que habla con la voz elegida en el Centro y cae a `base` (voz/tts_cadena.py).
 
     Importa perezoso, igual que el resto de la fachada: pedirlo no arrastra `requests`.
     """
     from .tts_cadena import TtsPorCadena
 
-    return TtsPorCadena(base, preferencias, clave_de, sesion, log=log, piper_local=piper_local)
+    return TtsPorCadena(base, preferencias, clave_de, sesion, log=log, piper_local=piper_local, idioma=idioma)
 
 
 def disponibilidad():

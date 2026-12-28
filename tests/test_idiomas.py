@@ -88,7 +88,7 @@ class TestSeccionIdioma(Base):
         return [a for b in seccion.bloques() for a in b.get("acciones", [])]
 
     def test_ofrece_cada_idioma_con_su_propio_nombre(self):
-        self.assertEqual([(b["etiqueta"], b["datos"]) for b in self.botones(self.seccion())],
+        self.assertEqual([(b["etiqueta"], b["datos"]) for b in self.botones(self.seccion()) if "idioma" in b["datos"]],
                          [(idiomas.NOMBRES[i], {"idioma": i}) for i in idiomas.IDIOMAS])
 
     def test_elegir_guarda_avisa_y_contesta_en_el_idioma_nuevo(self):
@@ -247,3 +247,136 @@ class TestCentroTraducido(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestDeteccion(Base):
+    def test_reconoce_el_idioma_de_una_frase_clara(self):
+        self.assertEqual(idiomas.detectar_idioma("can you open the music for me please"), "en")
+        self.assertEqual(idiomas.detectar_idioma("ڈارک میرے لیے موسیقی چلا دو"), "ur")
+        self.assertEqual(idiomas.detectar_idioma("oye dark ponme la música que me gusta"), "es")
+
+    def test_con_poca_cosa_o_mezcla_no_se_atreve(self):
+        for frase in ("open spotify", "ok", "", "pon the game of thrones en la tele", "Undertale Deltarune Hollow Knight"):
+            self.assertIsNone(idiomas.detectar_idioma(frase), frase)
+
+    def test_cambia_solo_y_deja_de_hacerlo_cuando_se_elige_a_mano(self):
+        self.del_instalador('{"idioma": "es"}')
+        self.assertTrue(idiomas.aplicar_deteccion("en"))
+        self.assertEqual(idiomas.idioma_vigente(), "en")
+        SeccionIdioma().operar("idioma_elegir", {"idioma": "ur"})
+        self.assertFalse(idiomas.deteccion_activa())
+        self.assertFalse(idiomas.aplicar_deteccion("es"))
+        self.assertEqual(idiomas.idioma_vigente(), "ur")
+
+    def test_la_deteccion_se_enciende_y_apaga_en_el_centro(self):
+        seccion = SeccionIdioma()
+        self.assertTrue(idiomas.deteccion_activa())
+        seccion.operar("idioma_detectar", {"activa": False})
+        self.assertFalse(idiomas.deteccion_activa())
+        seccion.operar("idioma_detectar", {"activa": True})
+        self.assertTrue(idiomas.deteccion_activa())
+        self.assertIn("idioma_detectar", repr(seccion.bloques()))
+
+    def test_al_oir_pide_confianza_y_varias_palabras(self):
+        self.assertEqual(idiomas.idioma_oido("en", 0.95, "what time is it now"), "en")
+        self.assertEqual(idiomas.idioma_oido("hi", 0.9, "मेरे लिए संगीत चलाओ"), "ur")
+        self.assertIsNone(idiomas.idioma_oido("en", 0.5, "what time is it now"))
+        self.assertIsNone(idiomas.idioma_oido("en", 0.99, "okay"))
+        self.assertIsNone(idiomas.idioma_oido("fr", 0.99, "quelle heure est il"))
+
+
+class TestVozPorIdioma(Base):
+    def cadena(self, asignada=(), politica="", windows=(), vigente="es"):
+        from voz.tts_cadena import TtsPorCadena
+
+        class Prefs:
+            def obtener(_, clave, defecto=None):
+                if clave == "asignaciones.vozSalida.principal":
+                    return {"cadena": [r["id"] for r in asignada], "politica": politica}
+                return list(asignada) if clave == "bibliotecas.voces" else defecto
+
+        class Windows:
+            def listar(_):
+                return list(windows)
+
+        return TtsPorCadena(None, Prefs, lambda _p: "", lambda: None, windows=Windows(), log=lambda *a: None,
+                            idioma=lambda: vigente)
+
+    DAVID = {"id": "voz:sistema:Helena", "origen": "sistema", "voz": "Helena"}
+
+    def nombres(self, cadena, frase):
+        return [t.nombre for t in cadena._candidatos(frase)]
+
+    def test_en_espanol_manda_la_voz_elegida(self):
+        c = self.cadena([self.DAVID], windows=[("Helena", "es-ES"), ("Zira", "en-US")])
+        self.assertEqual(self.nombres(c, "Listo, señor, ya lo hice."), ["Windows/Helena"])
+
+    def test_una_frase_en_ingles_usa_una_voz_inglesa(self):
+        c = self.cadena([self.DAVID], windows=[("Helena", "es-ES"), ("Zira", "en-US")], vigente="en")
+        self.assertEqual(self.nombres(c, "I have opened the music for you."), ["Windows/Zira", "Edge/en-US-GuyNeural"])
+
+    def test_una_frase_en_urdu_usa_la_voz_urdu_aunque_no_haya_nada_elegido(self):
+        c = self.cadena(vigente="ur")
+        self.assertTrue(c.hay_cadena())
+        self.assertEqual(self.nombres(c, "میں نے موسیقی چلا دی ہے۔"), ["Edge/ur-PK-AsadNeural"])
+
+    def test_sin_ninguna_voz_en_espanol_una_respuesta_en_espanol_no_queda_muda(self):
+        c = self.cadena(windows=[("Zira", "en-US")], vigente="en")
+        self.assertEqual(self.nombres(c, "Ya quedó puesta la canción."), ["Edge/es-EC-LuisNeural"])
+
+    def test_solo_local_nunca_sale_a_internet(self):
+        c = self.cadena([self.DAVID], "solo_local", [("Helena", "es-ES")], "ur")
+        self.assertEqual(self.nombres(c, "میں نے موسیقی چلا دی ہے۔"), [])
+
+    def test_una_respuesta_en_espanol_no_se_lee_con_voz_extranjera(self):
+        c = self.cadena([self.DAVID], windows=[("Helena", "es-ES")], vigente="ur")
+        self.assertEqual(self.nombres(c, "Ya quedó puesta la canción."), ["Windows/Helena"])
+
+
+class TestNucleoOye(Base):
+    def nucleo(self, *respuestas, detecta=True):
+        from nucleo.dark_nucleo import DarkNucleo
+
+        pedidos, cambios = [], []
+
+        class Stt:
+            detecta_idioma = detecta
+
+            def transcribir_wav(_, wav, language="es", prompt="", timeout=None):
+                pedidos.append((language, prompt))
+                return respuestas[len(pedidos) - 1]
+
+        n = DarkNucleo.__new__(DarkNucleo)
+        n._stt_local = Stt()
+        n._tras_cambio_idioma = cambios.append
+        return n, pedidos, cambios
+
+    def test_en_ingles_oye_en_ingles_y_sin_las_pistas_en_espanol(self):
+        self.del_instalador('{"idioma": "en", "auto": false}')
+        n, pedidos, _ = self.nucleo({"ok": True, "texto": "hello there"})
+        n._oir_local(b"", None)
+        self.assertEqual(pedidos, [("en", "")])
+
+    def test_si_oye_con_seguridad_otro_idioma_cambia(self):
+        n, pedidos, cambios = self.nucleo({"ok": True, "texto": "what time is it", "idioma": "en", "probabilidad": 0.95})
+        self.assertEqual(n._oir_local(b"", None)["texto"], "what time is it")
+        self.assertEqual((pedidos[0][0], cambios, idiomas.idioma_vigente()), (None, ["en"], "en"))
+
+    def test_si_duda_vuelve_a_oir_en_el_idioma_elegido(self):
+        n, pedidos, cambios = self.nucleo({"ok": True, "texto": "kay ora es", "idioma": "pt", "probabilidad": 0.4},
+                                          {"ok": True, "texto": "qué hora es"})
+        self.assertEqual(n._oir_local(b"", None)["texto"], "qué hora es")
+        self.assertEqual([p[0] for p in pedidos], [None, "es"])
+        self.assertEqual(cambios, [])
+
+    def test_el_reconocedor_que_no_detecta_recibe_el_idioma_elegido(self):
+        self.del_instalador('{"idioma": "en"}')
+        n, pedidos, _ = self.nucleo({"ok": True, "texto": "hi"}, detecta=False)
+        n._oir_local(b"", None)
+        self.assertEqual([p[0] for p in pedidos], ["en"])
+
+    def test_escribir_en_otro_idioma_tambien_cambia(self):
+        n, _p, cambios = self.nucleo()
+        n._detectar_en_texto("can you open the music for me please")
+        n._detectar_en_texto("open spotify")
+        self.assertEqual(cambios, ["en"])

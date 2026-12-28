@@ -43,6 +43,13 @@ Cada una tiene su propio plan y se puede probar sola. En todas se hace primero e
 
 **La palabra de activación** sigue siendo «Dark».
 
+**Decidido al hacer la parte 4** (28-12-2026):
+
+- Elegir el idioma a mano apaga la detección; se vuelve a encender en el Centro.
+- La voz sigue el idioma de cada frase, no el elegido: hasta la parte 5 las respuestas salen en español.
+- Solo Whisper local detecta al oír; el reconocedor de Windows no sabe. El texto escrito se detecta siempre.
+- Pendiente: voces de Piper en inglés y urdu en el catálogo (falta decidir las licencias).
+
 ## Voz
 
 Investigado el 28-12-2026.

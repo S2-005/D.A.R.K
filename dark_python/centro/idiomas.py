@@ -39,6 +39,23 @@ TEXTOS: dict[str, dict[str, str]] = {
         "en": "Done. From now on I will speak English.",
         "ur": "ٹھیک ہے، اب سے میں اردو میں بات کروں گا۔",
     },
+    "idioma.detectar.si": {
+        "es": "Si me habla o me escribe en otro de estos idiomas, cambio solo.",
+        "en": "If you speak or write to me in another of these languages, I switch on my own.",
+        "ur": "اگر آپ مجھ سے ان میں سے کسی دوسری زبان میں بات کریں یا لکھیں تو میں خود بدل جاتا ہوں۔",
+    },
+    "idioma.detectar.no": {
+        "es": "No cambio de idioma por mi cuenta.",
+        "en": "I do not switch languages on my own.",
+        "ur": "میں خود سے زبان نہیں بدلتا۔",
+    },
+    "idioma.detectar.encender": {"es": "Detectar el idioma", "en": "Detect the language", "ur": "زبان خود پہچانیں"},
+    "idioma.detectar.apagar": {"es": "No detectar", "en": "Do not detect", "ur": "خود نہ پہچانیں"},
+    "idioma.oido": {
+        "es": "Para oírle en este idioma, Windows necesita tenerlo instalado; si no, active Whisper en «Voz de entrada».",
+        "en": "To hear you in this language, Windows needs it installed; otherwise turn on Whisper in “Voice input”.",
+        "ur": "اس زبان میں آپ کو سننے کے لیے «آواز کا ان پٹ» میں Whisper چالو کیجیے۔",
+    },
 }
 
 
@@ -62,11 +79,76 @@ def idioma_vigente() -> str:
     return _guardado() or POR_DEFECTO
 
 
-def _guardar(idioma: str) -> None:
+def deteccion_activa() -> bool:
+    try:
+        return bool(json.loads(rutas.ruta_idioma_instalador().read_text(encoding="utf-8-sig")).get("auto", True))
+    except (OSError, ValueError, AttributeError):
+        return True
+
+
+def aplicar_deteccion(idioma: str | None) -> bool:
+    """Cambia al idioma detectado si la detección está encendida. True si cambió."""
+    if idioma not in IDIOMAS or not deteccion_activa() or idioma == idioma_vigente():
+        return False
+    _guardar(idioma)
+    return True
+
+
+_PALABRAS = {
+    "en": frozenset("the you your what when where how why can could would will please is are am it this that these "
+                    "my i of to and for with from have has do does did not open close play turn show tell make "
+                    "find search done ready today now some".split()),
+    "es": frozenset("el la los las un una unos unas de del que en y o por para con mi mis tu su te se lo le "
+                    "es son está estoy quiero puedes pon ponme abre cierra busca hazme dime oye gracias hola ya "
+                    "señor listo qué cómo cuándo dónde".split()),
+}
+_ARABE = re.compile(r"[\u0600-\u06ff]")
+
+
+def _cuenta(texto: str) -> tuple[list[str], int, int]:
+    palabras = re.findall(r"[^\W\d_]+", (texto or "").lower())
+    return palabras, sum(p in _PALABRAS["en"] for p in palabras), sum(p in _PALABRAS["es"] for p in palabras)
+
+
+def _en_arabe(texto: str) -> bool:
+    letras = [c for c in texto or "" if c.isalpha()]
+    return bool(letras) and sum(bool(_ARABE.match(c)) for c in letras) > len(letras) / 2
+
+
+def detectar_idioma(texto: str) -> str | None:
+    """El idioma de una frase escrita, solo si está claro y tiene varias palabras."""
+    if _en_arabe(texto):
+        return "ur" if len(texto.split()) >= 3 else None
+    palabras, en, es = _cuenta(texto)
+    if len(palabras) < 4:
+        return None
+    if en >= 3 and not es:
+        return "en"
+    return "es" if es >= 3 and not en else None
+
+
+def idioma_del_texto(texto: str, vigente: str) -> str:
+    """Con qué voz se lee una frase: la del idioma en que está escrita, no la del elegido."""
+    if _en_arabe(texto):
+        return "ur"
+    _palabras, en, es = _cuenta(texto)
+    return "en" if not es and (en >= 2 or (en and vigente == "en")) else "es"
+
+
+def idioma_oido(codigo: str | None, probabilidad: float, texto: str) -> str | None:
+    """El idioma que dice Whisper, solo con confianza alta y varias palabras. Hindi hablado es urdu aquí."""
+    codigo = "ur" if codigo == "hi" else codigo
+    if codigo not in IDIOMAS or probabilidad < 0.8 or len((texto or "").split()) < 3:
+        return None
+    return codigo
+
+
+def _guardar(idioma: str, auto: bool | None = None) -> None:
     ruta = rutas.ruta_idioma_instalador()
     ruta.parent.mkdir(parents=True, exist_ok=True)
     temporal = ruta.with_name(ruta.name + ".tmp")
-    temporal.write_text(json.dumps({"idioma": idioma}), encoding="utf-8")
+    auto = deteccion_activa() if auto is None else auto
+    temporal.write_text(json.dumps({"idioma": idioma, "auto": auto}), encoding="utf-8")
     os.replace(temporal, ruta)
 
 
@@ -175,14 +257,25 @@ class SeccionIdioma:
 
     def bloques(self) -> list[dict[str, Any]]:
         vigente = idioma_vigente()
-        return [s.parrafo(texto("idioma.actual", vigente, nombre=NOMBRES[vigente])),
-                s.acciones(*(s.accion(NOMBRES[i], "idioma_elegir", {"idioma": i}) for i in IDIOMAS))]
+        auto = deteccion_activa()
+        bloques = [s.parrafo(texto("idioma.actual", vigente, nombre=NOMBRES[vigente])),
+                   s.acciones(*(s.accion(NOMBRES[i], "idioma_elegir", {"idioma": i}) for i in IDIOMAS)),
+                   s.parrafo(texto("idioma.detectar.si" if auto else "idioma.detectar.no", vigente)),
+                   s.acciones(s.accion(texto("idioma.detectar.apagar" if auto else "idioma.detectar.encender", vigente),
+                                       "idioma_detectar", {"activa": not auto}))]
+        if vigente != POR_DEFECTO:
+            bloques.append(s.parrafo(texto("idioma.oido", vigente)))
+        return bloques
 
     def operar(self, operacion: str, datos: dict) -> str:
+        if operacion == "idioma_detectar":
+            _guardar(idioma_vigente(), auto=bool(datos.get("activa")))
+            vigente = idioma_vigente()
+            return texto("idioma.detectar.si" if deteccion_activa() else "idioma.detectar.no", vigente)
         elegido = datos.get("idioma")
         if operacion != "idioma_elegir" or elegido not in IDIOMAS:
             raise s.ErrorSeccion("No reconozco ese idioma.")
-        _guardar(elegido)
+        _guardar(elegido, auto=False)  # lo elegido a mano manda
         self._al_cambiar(elegido)
         return texto("idioma.cambiado", elegido)
 

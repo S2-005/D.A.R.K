@@ -1,3 +1,6 @@
+import hashlib
+import json
+import re
 """Idioma de conversación: quién lo decide, qué textos tiene y cómo se elige en el Centro."""
 import os
 import re
@@ -96,6 +99,41 @@ class TestSeccionIdioma(Base):
             with self.assertRaises(ErrorSeccion):
                 s.operar(operacion, datos)
         self.assertEqual((idiomas.idioma_vigente(), self.avisos), ("es", []))
+
+
+class TestInstaladorTraducido(unittest.TestCase):
+    """La pantalla del instalador traduce con `tr("frase en español", …)` sobre su tabla `TRAD`."""
+
+    @classmethod
+    def setUpClass(cls):
+        raiz = Path(__file__).resolve().parents[1]
+        cls.pagina = (raiz / "DarkInstaller" / "ui" / "instalador.html").read_text(encoding="utf-8")
+        cls.condiciones = (raiz / "docs" / "installer" / "CONDICIONES_PUBLIC_PREVIEW.md").read_text(encoding="utf-8")
+        bloque = re.search(r"const TRAD = (\{.*?\n\});", cls.pagina, re.S)
+        cls.tabla = json.loads(bloque.group(1)) if bloque else {}
+
+    def frases(self):
+        usadas = [json.loads(f'"{m}"') for m in re.findall(r'\btr\("((?:[^"\\]|\\.)*)"', self.pagina)]
+        listas = re.findall(r"const (?:PARTES_APP|PASOS_QUITAR) = \[(.*?)\n\];", self.pagina, re.S)
+        for lista in listas:
+            usadas += re.findall(r'(?:nombre|corto): "([^"]*)"', lista)
+        return usadas
+
+    def test_cada_frase_esta_en_ingles_y_urdu_con_los_mismos_huecos(self):
+        frases = self.frases()
+        self.assertGreater(len(frases), 100)
+        faltan = sorted({f for f in frases if len(self.tabla.get(f, [])) != 2 or not all(self.tabla[f])})
+        self.assertEqual(faltan, [])
+        for es, traducidas in self.tabla.items():
+            for otra in traducidas:
+                self.assertEqual(sorted(re.findall(r"\{\d\}", otra)), sorted(re.findall(r"\{\d\}", es)), es)
+
+    def test_las_condiciones_traducidas_son_las_del_texto_vigente(self):
+        """Si cambian las condiciones firmadas, hay que volver a traducirlas."""
+        huella = hashlib.sha256(self.condiciones.replace("\r\n", "\n").encode("utf-8")).hexdigest()
+        self.assertIn(f'const CONDICIONES_HUELLA = "{huella}"', self.pagina)
+        version = re.search(r"\*\*Versión:\*\* (\S+)", self.condiciones).group(1)
+        self.assertRegex(self.pagina, rf'CONDICIONES = \{{\s*"{re.escape(version)}":')
 
 
 if __name__ == "__main__":

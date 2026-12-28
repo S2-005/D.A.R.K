@@ -61,6 +61,7 @@
   /* Mientras quede texto sin traducir, cada bloque se ordena según lo que dice. */
   html[dir="rtl"] * { unicode-bidi: plaintext; }
   html[dir="rtl"] canvas { direction: ltr; }
+  html[lang="ur"] * { letter-spacing: 0 !important; }   /* separar las letras árabes las desliga */
   button.boton.grande { padding: 16px 34px; font-size: 13px; }
   button.boton.peligro { background: rgba(255,107,107,.12); border-color: rgba(255,107,107,.55); color: #ffd0d0; }
   button.boton.peligro:hover { background: rgba(255,107,107,.25); }
@@ -107,8 +108,536 @@ const puente = { enviar: (o) => window.chrome.webview.postMessage(o) };
 let D = null, FIN = null, RI = null;       // estado y resultado que manda el instalador
 let idioma = null;                         // null = no se tocó: al actualizar se respeta el que ya había
 const IDIOMAS = { es: "Español", en: "English", ur: "اردو" };
+const TRAD = {
+"Continuar": [
+"Continue",
+"جاری رکھیں"
+],
+"Voy a instalarme en su equipo. Antes, déjeme mirar qué veo.": [
+"I am going to install myself on your computer. First, let me take a look.",
+"میں آپ کے کمپیوٹر پر انسٹال ہونے والا ہوں۔ پہلے مجھے ایک نظر ڈالنے دیں۔"
+],
+"Esto es lo que veo de su equipo. Con ello le propongo lo que instalar: lo demás lo decide usted solo si quiere.": [
+"This is what I see on your computer. Based on it I suggest what to install; anything else is only if you want it.",
+"آپ کے کمپیوٹر میں مجھے یہ نظر آ رہا ہے۔ اسی بنیاد پر میں تجویز دیتا ہوں کہ کیا انسٹال کرنا ہے؛ باقی سب آپ کی مرضی پر ہے۔"
+],
+"SU EQUIPO": [
+"YOUR COMPUTER",
+"آپ کا کمپیوٹر"
+],
+"Lectura del hardware": [
+"Hardware check",
+"ہارڈویئر کا جائزہ"
+],
+"Memoria": [
+"Memory",
+"میموری"
+],
+"Gráfica · {0}": [
+"Graphics · {0}",
+"گرافکس · {0}"
+],
+"Gráfica": [
+"Graphics",
+"گرافکس"
+],
+"el disco": [
+"the disk",
+"ڈسک"
+],
+"Disco libre en {0}": [
+"Free space on {0}",
+"{0} پر خالی جگہ"
+],
+"Le propongo la instalación recomendada": [
+"I suggest the recommended installation",
+"میں تجویز کردہ انسٹالیشن کا مشورہ دیتا ہوں"
+],
+"Le propongo la instalación equilibrada": [
+"I suggest the balanced installation",
+"میں متوازن انسٹالیشن کا مشورہ دیتا ہوں"
+],
+"Ocupa {0} de descarga con lo recomendado. Los opcionales y el destino se pueden cambiar. Es una recomendación, no una garantía.": [
+"The recommended set is a {0} download. You can change the optional parts and the folder. This is a recommendation, not a guarantee.",
+"تجویز کردہ حصوں کا ڈاؤن لوڈ {0} ہے۔ اختیاری حصے اور فولڈر بدلے جا سکتے ہیں۔ یہ ایک مشورہ ہے، ضمانت نہیں۔"
+],
+"Perfil del equipo: {0}.": [
+"Computer profile: {0}.",
+"کمپیوٹر کا درجہ: {0}۔"
+],
+"Ocupa {0} e incluye la voz, el oído y un modelo para pensar en su equipo. Es una recomendación, no una garantía.": [
+"It takes {0} and includes the voice, hearing and a model to think on your computer. This is a recommendation, not a guarantee.",
+"اس کا حجم {0} ہے اور اس میں آواز، سماعت اور آپ کے کمپیوٹر پر سوچنے والا ماڈل شامل ہے۔ یہ ایک مشورہ ہے، ضمانت نہیں۔"
+],
+"Ver detalles": [
+"See details",
+"تفصیلات دیکھیں"
+],
+"Voy a volver a comprobar y reinstalar mis piezas en su carpeta de instalación. Antes, lo de siempre.": [
+"I will check and reinstall my parts in the installation folder. First, the usual.",
+"میں انسٹالیشن فولڈر میں اپنے حصے دوبارہ جانچ کر انسٹال کروں گا۔ پہلے ضروری باتیں۔"
+],
+"Antes de instalar, lo que debe saber. Todo queda en su equipo y puede quitarme cuando quiera.": [
+"Before installing, what you should know. Everything stays on your computer and you can remove me whenever you like.",
+"انسٹال کرنے سے پہلے چند ضروری باتیں۔ سب کچھ آپ کے کمپیوٹر پر رہتا ہے اور آپ جب چاہیں مجھے ہٹا سکتے ہیں۔"
+],
+"Reparar": [
+"Repair",
+"مرمت کریں"
+],
+"Instalar": [
+"Install",
+"انسٹال کریں"
+],
+"CONDICIONES": [
+"TERMS",
+"شرائط"
+],
+"Antes de reparar": [
+"Before repairing",
+"مرمت سے پہلے"
+],
+"Antes de instalar": [
+"Before installing",
+"انسٹال کرنے سے پہلے"
+],
+"D.A.R.K. se instala en su equipo y funciona sin conexión salvo lo que usted conecte (por ejemplo, Google). No envía su voz, su cámara ni sus archivos a ningún sitio sin que usted lo elija. Los componentes de terceros se descargan de sus orígenes oficiales y se verifican con su huella antes de instalarse; sus licencias se listan en «Ver detalles». Puede reparar o quitar D.A.R.K. cuando quiera desde este mismo instalador.": [
+"D.A.R.K. is installed on your computer and works offline, except for what you connect (for example, Google). It does not send your voice, your camera or your files anywhere unless you choose to. Third-party components are downloaded from their official sources and verified before installing; their licences are listed under “See details”. You can repair or remove D.A.R.K. at any time from this installer.",
+"D.A.R.K. آپ کے کمپیوٹر پر انسٹال ہوتا ہے اور انٹرنیٹ کے بغیر چلتا ہے، سوائے ان چیزوں کے جنہیں آپ خود جوڑیں (مثلاً Google)۔ آپ کی آواز، کیمرا یا فائلیں آپ کی مرضی کے بغیر کہیں نہیں بھیجی جاتیں۔ دوسرے اداروں کے اجزا ان کے سرکاری ذرائع سے ڈاؤن لوڈ ہوتے ہیں اور انسٹال سے پہلے جانچے جاتے ہیں؛ ان کے لائسنس «تفصیلات دیکھیں» میں درج ہیں۔ آپ اسی انسٹالر سے جب چاہیں D.A.R.K. کی مرمت کر سکتے ہیں یا اسے ہٹا سکتے ہیں۔"
+],
+"Carpeta": [
+"Folder",
+"فولڈر"
+],
+"Cambiar carpeta…": [
+"Change folder…",
+"فولڈر تبدیل کریں…"
+],
+"He leído y acepto las condiciones": [
+"I have read and accept the terms",
+"میں نے شرائط پڑھ لی ہیں اور قبول کرتا ہوں"
+],
+"Versión {0} · huella {1}…": [
+"Version {0} · fingerprint {1}…",
+"ورژن {0} · فنگر پرنٹ {1}…"
+],
+"Versión Usuario v2 · huella 9F3A·C21E·77B0": [
+"User version v2 · fingerprint 9F3A·C21E·77B0",
+"صارف ورژن v2 · فنگر پرنٹ 9F3A·C21E·77B0"
+],
+"Ver detalles: componentes, orígenes y licencias": [
+"See details: components, sources and licences",
+"تفصیلات: اجزا، ذرائع اور لائسنس"
+],
+"Cerrar": [
+"Close",
+"بند کریں"
+],
+"Atrás": [
+"Back",
+"پیچھے"
+],
+"Empiezo. Cada pieza que llega se une a mí; cuando estén todas, estaré completo.": [
+"Starting. Each part that arrives joins me; when they are all here, I will be complete.",
+"شروع کرتا ہوں۔ ہر آنے والا حصہ مجھ سے جڑتا ہے؛ سب آ جائیں تو میں مکمل ہو جاؤں گا۔"
+],
+"Todo está instalado, pero falta reiniciar Windows para terminar. Después podrá abrirme.": [
+"Everything is installed, but Windows must restart to finish. After that you can open me.",
+"سب کچھ انسٹال ہو گیا ہے، لیکن مکمل کرنے کے لیے Windows کو دوبارہ چلانا ہوگا۔ اس کے بعد آپ مجھے کھول سکتے ہیں۔"
+],
+"Ya estoy completo. Abra D.A.R.K. cuando quiera: el primer arranque le guiará.": [
+"I am complete. Open D.A.R.K. whenever you like: the first start will guide you.",
+"میں مکمل ہو چکا ہوں۔ جب چاہیں D.A.R.K. کھولیں: پہلی بار چلنے پر آپ کی رہنمائی کی جائے گی۔"
+],
+"Abrir D.A.R.K.": [
+"Open D.A.R.K.",
+"D.A.R.K. کھولیں"
+],
+"Revisé mis piezas. Dos están dañadas: las vuelvo a descargar si me lo permite.": [
+"I checked my parts. Two are damaged: I will download them again if you allow it.",
+"میں نے اپنے حصے جانچے۔ دو خراب ہیں: اجازت ہو تو انہیں دوبارہ ڈاؤن لوڈ کر لوں۔"
+],
+"Reparado. Todas mis piezas están en orden.": [
+"Repaired. All my parts are in order.",
+"مرمت ہو گئی۔ میرے تمام حصے درست ہیں۔"
+],
+"Puedo quitarme de su equipo. Le cuento qué quito y qué conservo, y me despido.": [
+"I can remove myself from your computer. I will tell you what I remove and what I keep, and say goodbye.",
+"میں آپ کے کمپیوٹر سے ہٹ سکتا ہوں۔ بتا دیتا ہوں کہ کیا ہٹے گا اور کیا رہے گا، پھر رخصت لوں گا۔"
+],
+"DESINSTALAR": [
+"UNINSTALL",
+"ان انسٹال"
+],
+"¿Quitar D.A.R.K.?": [
+"Remove D.A.R.K.?",
+"D.A.R.K. ہٹائیں؟"
+],
+"Se quitará": [
+"Will be removed",
+"یہ ہٹا دیا جائے گا"
+],
+"La aplicación, en {0}, y su inicio con Windows.": [
+"The application in {0}, and its start with Windows.",
+"{0} میں موجود ایپلیکیشن، اور Windows کے ساتھ اس کا آغاز۔"
+],
+"La aplicación, en {0} y {1} copia(s) de versiones anteriores, y su inicio con Windows.": [
+"The application in {0}, {1} copy(ies) of earlier versions, and its start with Windows.",
+"{0} میں موجود ایپلیکیشن، پچھلے ورژنز کی {1} کاپیاں، اور Windows کے ساتھ اس کا آغاز۔"
+],
+"Se conservará": [
+"Will be kept",
+"یہ محفوظ رہے گا"
+],
+"Su configuración, sus tareas, sus modelos y sus registros, en %LOCALAPPDATA%\\DARK. Si algún día quiere borrarlos, elimine esa carpeta. Lo instalado aparte (como Ollama) no se desinstala.": [
+"Your settings, tasks, models and logs, in %LOCALAPPDATA%\\DARK. To delete them one day, remove that folder. Software installed separately (such as Ollama) is not uninstalled.",
+"آپ کی ترتیبات، کام، ماڈلز اور لاگز %LOCALAPPDATA%\\DARK میں۔ کبھی مٹانا چاہیں تو وہ فولڈر حذف کر دیں۔ الگ سے انسٹال شدہ پروگرام (جیسے Ollama) نہیں ہٹائے جاتے۔"
+],
+"Cancelar": [
+"Cancel",
+"منسوخ کریں"
+],
+"Desinstalar": [
+"Uninstall",
+"ان انسٹال کریں"
+],
+"¿Qué conservo?": [
+"What should I keep?",
+"میں کیا محفوظ رکھوں؟"
+],
+"Mi configuración y mis preferencias": [
+"My settings and preferences",
+"میری ترتیبات اور پسند"
+],
+"Trato, voz elegida, conexiones. Por si me vuelve a instalar.": [
+"Form of address, chosen voice, connections. In case you install me again.",
+"مخاطب کرنے کا انداز، منتخب آواز، کنکشنز۔ تاکہ دوبارہ انسٹال کرنے پر کام آئیں۔"
+],
+"Las voces y los modelos descargados": [
+"Downloaded voices and models",
+"ڈاؤن لوڈ شدہ آوازیں اور ماڈلز"
+],
+"Ocupan 5,3 GB; son lo más pesado.": [
+"They take 5.3 GB; they are the heaviest part.",
+"یہ 5.3 GB جگہ لیتے ہیں؛ سب سے بھاری حصہ یہی ہیں۔"
+],
+"Mi memoria y mis recuerdos": [
+"My memory and recollections",
+"میری یادداشت اور یادیں"
+],
+"Cifrados en su equipo. Si no los conserva, se borran.": [
+"Encrypted on your computer. If you do not keep them, they are deleted.",
+"آپ کے کمپیوٹر پر خفیہ شکل میں محفوظ۔ اگر آپ انہیں نہ رکھیں تو مٹا دی جائیں گی۔"
+],
+"Me despido de su equipo, paso a paso.": [
+"I am saying goodbye to your computer, step by step.",
+"میں آپ کے کمپیوٹر کو قدم بہ قدم الوداع کہہ رہا ہوں۔"
+],
+"Hasta pronto. Gracias por haberme tenido.": [
+"See you soon. Thank you for having me.",
+"پھر ملیں گے۔ مجھے رکھنے کا شکریہ۔"
+],
+"Pausar": [
+"Pause",
+"وقفہ"
+],
+"Reanudar": [
+"Resume",
+"جاری کریں"
+],
+"OPCIONAL": [
+"OPTIONAL",
+"اختیاری"
+],
+"(el instalador se cierra)": [
+"(the installer closes)",
+"(انسٹالر بند ہو جاتا ہے)"
+],
+"DETALLES": [
+"DETAILS",
+"تفصیلات"
+],
+"Qué se instala y de dónde": [
+"What is installed and from where",
+"کیا انسٹال ہوگا اور کہاں سے"
+],
+"Los opcionales se pueden quitar ahora. Cada descarga se verifica con su huella antes de instalarse.": [
+"Optional parts can be removed now. Every download is verified before installing.",
+"اختیاری حصے ابھی ہٹائے جا سکتے ہیں۔ ہر ڈاؤن لوڈ انسٹال سے پہلے جانچا جاتا ہے۔"
+],
+"En pausa. Lo descargado se conserva.": [
+"Paused. What has been downloaded is kept.",
+"وقفہ۔ ڈاؤن لوڈ شدہ حصہ محفوظ ہے۔"
+],
+"PULSE REANUDAR": [
+"PRESS RESUME",
+"جاری کریں دبائیں"
+],
+"No pude descargar «{0}»: se cortó la conexión. Reintento en {1} s…": [
+"I could not download “{0}”: the connection dropped. Retrying in {1} s…",
+"«{0}» ڈاؤن لوڈ نہ ہو سکا: کنکشن ٹوٹ گیا۔ {1} سیکنڈ میں دوبارہ کوشش…"
+],
+"LO DESCARGADO SE CONSERVA": [
+"DOWNLOADED DATA IS KEPT",
+"ڈاؤن لوڈ شدہ حصہ محفوظ ہے"
+],
+"{0} DE {1}": [
+"{0} OF {1}",
+"{1} میں سے {0}"
+],
+"Comprobando que «{0}» está intacto…": [
+"Checking that “{0}” is intact…",
+"جانچ رہا ہوں کہ «{0}» صحیح سلامت ہے…"
+],
+"HUELLA SHA-256": [
+"SHA-256 FINGERPRINT",
+"SHA-256 فنگر پرنٹ"
+],
+"Todo está en su sitio.": [
+"Everything is in place.",
+"ہر چیز اپنی جگہ پر ہے۔"
+],
+"{0} INSTALADOS": [
+"{0} INSTALLED",
+"{0} انسٹال ہو گئے"
+],
+"Volviendo a descargar «{0}»…": [
+"Downloading “{0}” again…",
+"«{0}» دوبارہ ڈاؤن لوڈ ہو رہا ہے…"
+],
+"REPARANDO": [
+"REPAIRING",
+"مرمت جاری ہے"
+],
+"Reparado.": [
+"Repaired.",
+"مرمت ہو گئی۔"
+],
+"Quitando «{0}»…": [
+"Removing “{0}”…",
+"«{0}» ہٹایا جا رہا ہے…"
+],
+"DESINSTALANDO": [
+"UNINSTALLING",
+"ان انسٹال ہو رہا ہے"
+],
+"Solo queda lo que usted quiso conservar.": [
+"Only what you chose to keep remains.",
+"صرف وہی باقی ہے جو آپ نے رکھنا چاہا۔"
+],
+"Cerrar D.A.R.K.": [
+"Close D.A.R.K.",
+"D.A.R.K. بند کرنا"
+],
+"Inicio con Windows": [
+"Start with Windows",
+"Windows کے ساتھ آغاز"
+],
+"La aplicación": [
+"The application",
+"ایپلیکیشن"
+],
+"Versiones anteriores": [
+"Earlier versions",
+"پچھلے ورژن"
+],
+"Limpieza final": [
+"Final cleanup",
+"آخری صفائی"
+],
+"Inicio": [
+"Startup",
+"آغاز"
+],
+"App": [
+"App",
+"ایپ"
+],
+"Anteriores": [
+"Earlier",
+"پچھلے"
+],
+"Limpieza": [
+"Cleanup",
+"صفائی"
+],
+"Núcleo": [
+"Core",
+"مرکز"
+],
+"Interfaz": [
+"Interface",
+"انٹرفیس"
+],
+"Gestor": [
+"Manager",
+"منتظم"
+],
+"Voz": [
+"Voice",
+"آواز"
+],
+"Motor": [
+"Engine",
+"انجن"
+],
+"Avisos": [
+"Notices",
+"نوٹس"
+],
+"el núcleo": [
+"the core",
+"مرکزی حصہ"
+],
+"la interfaz y su presencia": [
+"the interface and its presence",
+"انٹرفیس اور اس کی موجودگی"
+],
+"el gestor de procesos": [
+"the process manager",
+"پروسیس منیجر"
+],
+"la voz": [
+"the voice",
+"آواز"
+],
+"el motor que me hace funcionar": [
+"the engine that runs me",
+"مجھے چلانے والا انجن"
+],
+"los avisos de licencias": [
+"the licence notices",
+"لائسنس کے نوٹس"
+],
+"No encuentro una instalación de D.A.R.K. que pueda quitar.": [
+"I cannot find a D.A.R.K. installation to remove.",
+"مجھے ہٹانے کے لیے D.A.R.K. کی کوئی انسٹالیشن نہیں ملی۔"
+],
+"No puedo continuar con este paquete.": [
+"I cannot continue with this package.",
+"میں اس پیکیج کے ساتھ آگے نہیں بڑھ سکتا۔"
+],
+"Descargando «{0}»": [
+"Downloading “{0}”",
+"«{0}» ڈاؤن لوڈ ہو رہا ہے"
+],
+"Comprobando su carpeta y el espacio libre…": [
+"Checking your folder and free space…",
+"آپ کا فولڈر اور خالی جگہ جانچی جا رہی ہے…"
+],
+"UN MOMENTO": [
+"ONE MOMENT",
+"ایک لمحہ"
+],
+"«{0}» está intacto.": [
+"“{0}” is intact.",
+"«{0}» صحیح سلامت ہے۔"
+],
+"HUELLA SHA-256 COMPROBADA": [
+"SHA-256 FINGERPRINT VERIFIED",
+"SHA-256 فنگر پرنٹ کی تصدیق ہو گئی"
+],
+"Colocando {0}…": [
+"Setting up {0}…",
+"{0} کو جگہ پر رکھا جا رہا ہے…"
+],
+"EXTRAYENDO": [
+"EXTRACTING",
+"فائلیں نکالی جا رہی ہیں"
+],
+"Colocando «{0}»…": [
+"Setting up “{0}”…",
+"«{0}» کو جگہ پر رکھا جا رہا ہے…"
+],
+"Se abrió el instalador de «{0}» en otra ventana: complete sus pasos.": [
+"The installer for “{0}” opened in another window: complete its steps.",
+"«{0}» کا انسٹالر دوسری ونڈو میں کھل گیا ہے: اس کے مراحل مکمل کریں۔"
+],
+"ESPERANDO": [
+"WAITING",
+"انتظار"
+],
+"CANCELADO": [
+"CANCELLED",
+"منسوخ"
+],
+"HAY UN PROBLEMA": [
+"THERE IS A PROBLEM",
+"ایک مسئلہ ہے"
+],
+"Reintentar": [
+"Retry",
+"دوبارہ کوشش کریں"
+],
+"Volver": [
+"Go back",
+"واپس"
+],
+"Abrir D.A.R.K. al encender el equipo": [
+"Open D.A.R.K. when the computer starts",
+"کمپیوٹر چلتے ہی D.A.R.K. کھولیں"
+],
+"No encontré VLC. Con él pongo música sin abrir el navegador.": [
+"I did not find VLC. With it I can play music without opening the browser.",
+"مجھے VLC نہیں ملا۔ اس سے میں براؤزر کھولے بغیر موسیقی چلا سکتا ہوں۔"
+],
+"Instalar VLC (46 MB)": [
+"Install VLC (46 MB)",
+"VLC انسٹال کریں (46 MB)"
+],
+"Avisos de terceros": [
+"Third-party notices",
+"دوسرے اداروں کے نوٹس"
+],
+"Descargando VLC de videolan.org… {0} %": [
+"Downloading VLC from videolan.org… {0} %",
+"videolan.org سے VLC ڈاؤن لوڈ ہو رہا ہے… {0} %"
+],
+"Instalando VLC. Windows le pedirá permiso…": [
+"Installing VLC. Windows will ask for your permission…",
+"VLC انسٹال ہو رہا ہے۔ Windows آپ سے اجازت مانگے گا…"
+],
+"VLC quedó instalado.": [
+"VLC is installed.",
+"VLC انسٹال ہو گیا۔"
+],
+"Sin VLC, abriré la música en YouTube o Spotify.": [
+"Without VLC, I will open music on YouTube or Spotify.",
+"VLC کے بغیر میں موسیقی YouTube یا Spotify پر کھولوں گا۔"
+],
+"Empiezo…": [
+"Starting…",
+"شروع کر رہا ہوں…"
+],
+"{0}: hecho.": [
+"{0}: done.",
+"{0}: ہو گیا۔"
+],
+"Traducción informativa. La versión firmada, que es la que se acepta, está en español a continuación.": [
+"Translation for information. The signed version, which is the one you accept, follows in Spanish.",
+"یہ ترجمہ صرف معلومات کے لیے ہے۔ دستخط شدہ متن، جسے آپ قبول کرتے ہیں، نیچے ہسپانوی میں ہے۔"
+]
+};
+/* Las condiciones firmadas están en español; esto es su traducción informativa, atada a ese texto. */
+const CONDICIONES_HUELLA = "df4ca77644d186cc16e413338facce8cdf46f3d3071fbe571ca8a984626f530b";
+const CONDICIONES = {
+  "public-preview-v1": ["Terms of use — D.A.R.K. (Public Open Source version)\n\nD.A.R.K. is distributed openly and free of charge on GitHub, with full access to all its features and no access codes or subscription.\n\n1. Use of the application\n- You may download, install and use this copy of D.A.R.K. on your Windows x64 computer.\n- The software is provided as is, without any express or implied warranty of continuous availability or dedicated commercial support.\n\n2. Third-party components and licences\n- D.A.R.K. includes third-party components whose licences and legal notices are kept inside the application and can be read in THIRD-PARTY-NOTICES.md from the installer itself or in the installation folder.\n- The terms of this release do not restrict the rights granted by the licences of the included third-party components.\n\n3. External services and privacy\n- If you choose to set up external providers of artificial intelligence, voice or other services through an API, the access keys are your responsibility and the data sent to those providers is subject to their own terms and privacy policies.\n- Uninstalling removes the application and keeps your local settings, tasks, models and logs in %LOCALAPPDATA%\\DARK\\, unless you delete them yourself.\n\nBy ticking the acceptance box and installing D.A.R.K., you confirm that you have read and accept these terms of use.", "استعمال کی شرائط — D.A.R.K. (عوامی اوپن سورس ورژن)\n\nD.A.R.K. کو GitHub پر کھلے اور مفت طور پر تقسیم کیا جاتا ہے، اس کی تمام سہولتوں تک مکمل رسائی کے ساتھ، بغیر کسی رسائی کوڈ یا سبسکرپشن کے۔\n\n1. ایپلیکیشن کا استعمال\n- آپ D.A.R.K. کی یہ کاپی اپنے Windows x64 کمپیوٹر پر ڈاؤن لوڈ، انسٹال اور استعمال کر سکتے ہیں۔\n- سافٹ ویئر جیسا ہے ویسا ہی فراہم کیا جاتا ہے؛ مسلسل دستیابی یا خصوصی تجارتی معاونت کی کوئی صریح یا ضمنی ضمانت نہیں۔\n\n2. دوسرے اداروں کے اجزا اور لائسنس\n- D.A.R.K. میں دوسرے اداروں کے اجزا شامل ہیں جن کے لائسنس اور قانونی نوٹس ایپلیکیشن کے اندر محفوظ ہیں اور انسٹالر یا انسٹالیشن فولڈر میں THIRD-PARTY-NOTICES.md میں پڑھے جا سکتے ہیں۔\n- اس اجرا کی شرائط شامل اجزا کے لائسنس سے ملنے والے حقوق کو محدود نہیں کرتیں۔\n\n3. بیرونی خدمات اور رازداری\n- اگر آپ API کے ذریعے مصنوعی ذہانت، آواز یا دیگر خدمات کے بیرونی فراہم کنندگان ترتیب دیتے ہیں تو رسائی کی کلیدیں آپ کی ذمہ داری ہیں اور انہیں بھیجا گیا ڈیٹا ان کی اپنی شرائط اور رازداری پالیسی کے تابع ہے۔\n- ان انسٹال کرنے سے ایپلیکیشن ہٹ جاتی ہے اور آپ کی ترتیبات، کام، ماڈلز اور لاگز %LOCALAPPDATA%\\DARK\\ میں محفوظ رہتے ہیں، جب تک آپ انہیں خود حذف نہ کریں۔\n\nقبولیت کے خانے پر نشان لگا کر اور D.A.R.K. انسٹال کر کے آپ تصدیق کرتے ہیں کہ آپ نے یہ شرائط پڑھ لی ہیں اور قبول کرتے ہیں۔"],
+};
+const enUso = () => idioma || D?.idioma || "es";   // lo pulsado; si no, lo que ya tenía el equipo
+function tr(es, ...datos) {
+  const otra = enUso() === "es" ? null : TRAD[es]?.[enUso() === "en" ? 0 : 1];
+  // La marca RLM mantiene de derecha a izquierda una frase urdu que empiece por un nombre latino.
+  const frase = otra && enUso() === "ur" ? "\u200f" + otra : otra ?? es;
+  return frase.replace(/\{(\d)\}/g, (_, i) => datos[i]);
+}
+function ponerIdioma() { document.documentElement.lang = enUso(); document.documentElement.dir = enUso() === "ur" ? "rtl" : "ltr"; }
 const botonesIdioma = () => Object.entries(IDIOMAS).map(([id, nombre]) =>
-  `<button class="boton ${(idioma || "es") === id ? "elegido" : ""}" lang="${id}" data-a="idioma-${id}" aria-pressed="${(idioma || "es") === id}">${nombre}</button>`).join("");
+  `<button class="boton ${enUso() === id ? "elegido" : ""}" lang="${id}" data-a="idioma-${id}" aria-pressed="${enUso() === id}">${nombre}</button>`).join("");
+const condiciones = (t) => {
+  const otra = enUso() === "es" ? null : CONDICIONES[t.version]?.[enUso() === "en" ? 0 : 1];
+  return otra ? `${esc(otra)}\n\n— ${tr("Traducción informativa. La versión firmada, que es la que se acepta, está en español a continuación.")} —\n\n<span lang="es" dir="ltr">${esc(t.texto)}</span>` : esc(t.texto);
+};
+const botonesDespertar = () => `${botonesIdioma()}<button class="boton principal" data-a="siguiente">${tr("Continuar")}</button>`;
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 /* ===================================================================
    Utilidades
@@ -125,12 +654,12 @@ const $ = (s, r = document) => r.querySelector(s);
 const GLIFOS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>#+";
 function descifrar(texto, p) {
   const f = Math.floor(clamp(p) * texto.length);
-  if (f >= texto.length) return texto;
+  if (f >= texto.length || document.documentElement.dir === "rtl") return texto;
   let s = texto.slice(0, f);
   for (let i = f; i < Math.min(texto.length, f + 6); i++) s += " .,;:¿?¡!«»—-()".includes(texto[i]) ? texto[i] : GLIFOS[Math.floor(Math.random() * GLIFOS.length)];
   return s;
 }
-const gb = (mb) => (mb >= 1000 ? (mb / 1000).toFixed(1).replace(".", ",") + " GB" : Math.round(mb) + " MB");
+const gb = (mb) => (mb >= 1000 ? (mb / 1000).toFixed(1).replace(".", enUso() === "es" ? "," : ".") + " GB" : Math.round(mb) + " MB");
 
 /* ===================================================================
    Los componentes (simulados)
@@ -277,7 +806,7 @@ function cuadro(ahora) {
       ctx.globalCompositeOperation = "source-over";
       ctx.font = "11px ui-monospace, Consolas, monospace"; ctx.textAlign = p.x < n.x - 4 ? "right" : p.x > n.x + 4 ? "left" : "center";
       const dx = p.x < n.x - 4 ? -26 : p.x > n.x + 4 ? 26 : 0, dy = Math.abs(p.x - n.x) <= 4 ? (p.y < n.y ? -28 : 36) : 4;
-      ctx.fillStyle = rgba(e.est === "pendiente" ? GRIS : [225, 236, 245], e.est === "pendiente" ? .8 : .95); ctx.fillText(c.corto, p.x + dx, p.y + dy);
+      ctx.fillStyle = rgba(e.est === "pendiente" ? GRIS : [225, 236, 245], e.est === "pendiente" ? .8 : .95); ctx.fillText(tr(c.corto), p.x + dx, p.y + dy);
       ctx.fillStyle = rgba(col, .85); ctx.fillText(e.est === "descargando" ? Math.round(e.frac * 100) + " %" : e.est === "listo" ? "listo" : e.est === "verificando" ? "verificando" : e.est === "error" ? "reintentando" : e.est === "danado" ? "dañado" : gb(c.mb), p.x + dx, p.y + dx * 0 + dy + 14);
       ctx.globalCompositeOperation = "lighter";
     });
@@ -351,7 +880,7 @@ async function construir(m) {
   if (tit) { const t0 = performance.now(); const f = () => { const p = (performance.now() - t0) / 420; tit.textContent = descifrar(tx, p); if (p < 1) requestAnimationFrame(f); else tit.textContent = tx; }; f(); }
 }
 async function deshacer() { const ms = [...escena.querySelectorAll(".menu")]; if (!ms.length) return; absorber([...escena.querySelectorAll(".pieza"), ...ms]); ms.forEach((m) => m.classList.add("sale")); await espera(260); escena.innerHTML = ""; await espera(380); }
-const botones = (l) => `<div class="acciones pieza">${l.map(([t, a, c]) => `<button class="boton ${c || ""}" data-a="${a}">${t}</button>`).join("")}</div>`;
+const botones = (l) => `<div class="acciones pieza">${l.map(([t, a, c]) => `<button class="boton ${c || ""}" data-a="${a}">${tr(t)}</button>`).join("")}</div>`;
 function enlazar(raiz) { raiz.querySelectorAll("[data-a]").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); accion(b.dataset.a); })); }
 
 /* ===================================================================
@@ -359,7 +888,7 @@ function enlazar(raiz) { raiz.querySelectorAll("[data-a]").forEach((b) => b.addE
    =================================================================== */
 const TOTAL_MB = () => COMP.filter((c) => elegidos[c.id]).reduce((s, c) => s + c.mb, 0);
 let pausado = false, detallesAbiertos = false, acepta = false;
-const tablaComp = () => `<table class="comp">${COMP.map((c) => `<tr><td>${c.nombre}${c.op ? '<span class="op mono">OPCIONAL</span>' : ""}</td><td>${gb(c.mb)}</td><td>${REAL ? `<button class="enlace" data-lic="${esc(c.id)}">${esc(c.lic)}</button>` : c.lic}</td><td class="tenue">${esc(c.origen)}</td><td style="text-align:right"><input type="checkbox" data-c="${c.id}" ${elegidos[c.id] ? "checked" : ""} ${c.op ? "" : "disabled"} /></td></tr>`).join("")}</table>`;
+const tablaComp = () => `<table class="comp">${COMP.map((c) => `<tr><td>${tr(c.nombre)}${c.op ? `<span class="op mono">${tr("OPCIONAL")}</span>` : ""}</td><td>${gb(c.mb)}</td><td>${REAL ? `<button class="enlace" data-lic="${esc(c.id)}">${esc(c.lic)}</button>` : c.lic}</td><td class="tenue">${esc(c.origen)}</td><td style="text-align:right"><input type="checkbox" data-c="${c.id}" ${elegidos[c.id] ? "checked" : ""} ${c.op ? "" : "disabled"} /></td></tr>`).join("")}</table>`;
 
 /* Lo que se ve del equipo: lo medido por el instalador, o unos números de muestra en el navegador. */
 function eqDatos() {
@@ -367,39 +896,39 @@ function eqDatos() {
   const e = D?.equipo ?? {}, G = 2 ** 30;
   return {
     ram: e.ramBytes ? Math.round(e.ramBytes / G) + " GB" : "—", ramPct: clamp((e.ramBytes || 0) / G / 32) * 100,
-    gpu: e.gpu ? "Gráfica · " + e.gpu : "Gráfica", vram: e.vramBytes ? Math.round(e.vramBytes / G) + " GB" : "—", vramPct: clamp((e.vramBytes || 0) / G / 12) * 100,
+    gpu: e.gpu ? tr("Gráfica · {0}", e.gpu) : tr("Gráfica"), vram: e.vramBytes ? Math.round(e.vramBytes / G) + " GB" : "—", vramPct: clamp((e.vramBytes || 0) / G / 12) * 100,
     libre: e.libreBytes ? gb(e.libreBytes / 1048576) : "—", librePct: clamp((e.libreBytes || 0) / G / 500) * 100,
-    unidad: e.unidad || "el disco", perfil: e.perfil || "",
+    unidad: e.unidad || tr("el disco"), perfil: e.perfil || "",
   };
 }
 const ESCENAS = {
   despertar: { pose: "centro", centro: true, guia: "Voy a instalarme en su equipo. Antes, déjeme mirar qué veo.", extra: [], ign: true },
   equipo: {
     pose: "lado", guia: "Esto es lo que veo de su equipo. Con ello le propongo lo que instalar: lo demás lo decide usted solo si quiere.",
-    menus: () => [crearMenu(caja(36, 8, 94, 90), `<div class="barrido"></div><span class="etiqueta mono pieza">SU EQUIPO</span><h2>Lectura del hardware</h2>
+    menus: () => [crearMenu(caja(36, 8, 94, 90), `<div class="barrido"></div><span class="etiqueta mono pieza">${tr("SU EQUIPO")}</span><h2>${tr("Lectura del hardware")}</h2>
       ${(() => { const q = eqDatos(); return `
-      <div class="pieza"><div class="fila" style="border:0;padding-bottom:0"><span>Memoria</span><b>${esc(q.ram)}</b></div><div class="barra"><i data-v="${Math.round(q.ramPct)}"></i></div></div>
+      <div class="pieza"><div class="fila" style="border:0;padding-bottom:0"><span>${tr("Memoria")}</span><b>${esc(q.ram)}</b></div><div class="barra"><i data-v="${Math.round(q.ramPct)}"></i></div></div>
       <div class="pieza"><div class="fila" style="border:0;padding-bottom:0"><span>${esc(q.gpu)}</span><b>${esc(q.vram)}</b></div><div class="barra"><i data-v="${Math.round(q.vramPct)}"></i></div></div>
-      <div class="pieza"><div class="fila" style="border:0;padding-bottom:0"><span>Disco libre en ${esc(q.unidad)}</span><b>${esc(q.libre)}</b></div><div class="barra"><i data-v="${Math.round(q.librePct)}"></i></div></div>
-      <div class="perfil pieza"><b>${REAL ? "Le propongo la instalación recomendada" : "Le propongo la instalación equilibrada"}</b><br><span class="tenue">${REAL
-        ? `Ocupa ${gb(TOTAL_MB())} de descarga con lo recomendado${q.perfil ? ` (perfil del equipo: ${esc(q.perfil)})` : ""}. Los opcionales y el destino se pueden cambiar. Es una recomendación, no una garantía.`
-        : `Ocupa ${gb(TOTAL_MB())} e incluye la voz, el oído y un modelo para pensar en su equipo. Es una recomendación, no una garantía.`}</span></div>`; })()}
+      <div class="pieza"><div class="fila" style="border:0;padding-bottom:0"><span>${tr("Disco libre en {0}", esc(q.unidad))}</span><b>${esc(q.libre)}</b></div><div class="barra"><i data-v="${Math.round(q.librePct)}"></i></div></div>
+      <div class="perfil pieza"><b>${REAL ? tr("Le propongo la instalación recomendada") : tr("Le propongo la instalación equilibrada")}</b><br><span class="tenue">${REAL
+        ? tr("Ocupa {0} de descarga con lo recomendado. Los opcionales y el destino se pueden cambiar. Es una recomendación, no una garantía.", gb(TOTAL_MB())) + (q.perfil ? " " + tr("Perfil del equipo: {0}.", esc(q.perfil)) : "")
+        : tr("Ocupa {0} e incluye la voz, el oído y un modelo para pensar en su equipo. Es una recomendación, no una garantía.", gb(TOTAL_MB()))}</span></div>`; })()}
       ${botones([["Ver detalles", "detalles"], ["Continuar", "siguiente", "principal"]])}`)],
     despues: (m) => { m.querySelectorAll(".barra i").forEach((b, i) => setTimeout(() => (b.style.width = b.dataset.v + "%"), 700 + i * 380)); setTimeout(() => $(".perfil", m)?.classList.add("encendido"), 2000); },
   },
   condiciones: {
     pose: "lado",
     guia: () => (modo === "reparar"
-      ? "Voy a volver a comprobar y reinstalar mis piezas en su carpeta de instalación. Antes, lo de siempre."
-      : "Antes de instalar, lo que debe saber. Todo queda en su equipo y puede quitarme cuando quiera."),
+      ? tr("Voy a volver a comprobar y reinstalar mis piezas en su carpeta de instalación. Antes, lo de siempre.")
+      : tr("Antes de instalar, lo que debe saber. Todo queda en su equipo y puede quitarme cuando quiera.")),
     menus: () => {
-      const t = REAL ? D.terminos : null, boton = modo === "reparar" ? "Reparar" : "Instalar";
-      return [crearMenu(caja(36, 4, 94, 94), `<span class="etiqueta mono pieza">CONDICIONES</span><h2>${modo === "reparar" ? "Antes de reparar" : "Antes de instalar"}</h2>
-      <div class="condiciones pieza" ${REAL ? 'style="max-height:190px;white-space:pre-wrap"' : ""}>${REAL ? esc(t.texto) : "D.A.R.K. se instala en su equipo y funciona sin conexión salvo lo que usted conecte (por ejemplo, Google). No envía su voz, su cámara ni sus archivos a ningún sitio sin que usted lo elija. Los componentes de terceros se descargan de sus orígenes oficiales y se verifican con su huella antes de instalarse; sus licencias se listan en «Ver detalles». Puede reparar o quitar D.A.R.K. cuando quiera desde este mismo instalador."}</div>
-      ${REAL ? `<div class="fila pieza"><span>Carpeta</span><b id="dest" style="word-break:break-all;max-width:72%">${esc(D.destino)}</b></div>${D.destinoFijo ? "" : `<div class="pieza"><button class="enlace" data-a="examinar">Cambiar carpeta…</button></div>`}` : ""}
-      <label class="casilla pieza"><input type="checkbox" id="acepto" ${acepta ? "checked" : ""} /><span><b>He leído y acepto las condiciones</b><span class="tenue">${REAL ? `Versión ${esc(t.version)} · huella ${esc(t.huella.slice(0, 12))}…` : "Versión Usuario v2 · huella 9F3A·C21E·77B0"}</span></span></label>
-      <div class="pieza"><button class="enlace" data-a="detalles">Ver detalles: componentes, orígenes y licencias</button></div>
-      ${botones([[modo === "reparar" && REAL ? "Cerrar" : "Atrás", modo === "reparar" && REAL ? "cerrar" : "atras"], [boton, "siguiente", "principal grande"]])}`)];
+      const t = REAL ? D.terminos : null, boton = modo === "reparar" ? tr("Reparar") : tr("Instalar");
+      return [crearMenu(caja(36, 4, 94, 94), `<span class="etiqueta mono pieza">${tr("CONDICIONES")}</span><h2>${modo === "reparar" ? tr("Antes de reparar") : tr("Antes de instalar")}</h2>
+      <div class="condiciones pieza" ${REAL ? 'style="max-height:190px;white-space:pre-wrap"' : ""}>${REAL ? condiciones(t) : tr("D.A.R.K. se instala en su equipo y funciona sin conexión salvo lo que usted conecte (por ejemplo, Google). No envía su voz, su cámara ni sus archivos a ningún sitio sin que usted lo elija. Los componentes de terceros se descargan de sus orígenes oficiales y se verifican con su huella antes de instalarse; sus licencias se listan en «Ver detalles». Puede reparar o quitar D.A.R.K. cuando quiera desde este mismo instalador.")}</div>
+      ${REAL ? `<div class="fila pieza"><span>${tr("Carpeta")}</span><b id="dest" style="word-break:break-all;max-width:72%">${esc(D.destino)}</b></div>${D.destinoFijo ? "" : `<div class="pieza"><button class="enlace" data-a="examinar">${tr("Cambiar carpeta…")}</button></div>`}` : ""}
+      <label class="casilla pieza"><input type="checkbox" id="acepto" ${acepta ? "checked" : ""} /><span><b>${tr("He leído y acepto las condiciones")}</b><span class="tenue">${REAL ? tr("Versión {0} · huella {1}…", esc(t.version), esc(t.huella.slice(0, 12))) : tr("Versión Usuario v2 · huella 9F3A·C21E·77B0")}</span></span></label>
+      <div class="pieza"><button class="enlace" data-a="detalles">${tr("Ver detalles: componentes, orígenes y licencias")}</button></div>
+      ${botones([[modo === "reparar" && REAL ? tr("Cerrar") : tr("Atrás"), modo === "reparar" && REAL ? "cerrar" : "atras"], [boton, "siguiente", "principal grande"]])}`)];
     },
     despues: (m) => { const c = $("#acepto", m), b = $("[data-a=siguiente]", m); b.disabled = !acepta; c.addEventListener("change", () => { acepta = c.checked; b.disabled = !acepta; }); },
   },
@@ -414,13 +943,15 @@ const ESCENAS = {
   reparado: { pose: "centro", guia: "Reparado. Todas mis piezas están en orden.", centro: [["Abrir D.A.R.K.", "abrir", "principal grande"]], ign: true, nodos: true },
   quitar: {
     pose: "lado", guia: "Puedo quitarme de su equipo. Le cuento qué quito y qué conservo, y me despido.",
-    menus: () => REAL ? [crearMenu(caja(36, 8, 94, 90), `<span class="etiqueta mono pieza">DESINSTALAR</span><h2>¿Quitar D.A.R.K.?</h2>
-      <div class="pieza"><b>Se quitará</b><p class="tenue" style="margin:4px 0 0">La aplicación, en ${esc(D.desinstalacion?.ruta)}${D.desinstalacion?.anteriores ? ` y ${D.desinstalacion.anteriores} copia(s) de versiones anteriores` : ""}, y su inicio con Windows.</p></div>
-      <div class="pieza"><b>Se conservará</b><p class="tenue" style="margin:4px 0 0">Su configuración, sus tareas, sus modelos y sus registros, en %LOCALAPPDATA%\\DARK. Si algún día quiere borrarlos, elimine esa carpeta. Lo instalado aparte (como Ollama) no se desinstala.</p></div>
-      ${botones([["Cancelar", "cerrar"], ["Desinstalar", "desinstalar", "peligro grande"]])}`)] : [crearMenu(caja(36, 8, 94, 90), `<span class="etiqueta mono pieza">DESINSTALAR</span><h2>¿Qué conservo?</h2>
-      <label class="casilla pieza"><input type="checkbox" checked /><span><b>Mi configuración y mis preferencias</b><span class="tenue">Trato, voz elegida, conexiones. Por si me vuelve a instalar.</span></span></label>
-      <label class="casilla pieza"><input type="checkbox" /><span><b>Las voces y los modelos descargados</b><span class="tenue">Ocupan 5,3 GB; son lo más pesado.</span></span></label>
-      <label class="casilla pieza"><input type="checkbox" /><span><b>Mi memoria y mis recuerdos</b><span class="tenue">Cifrados en su equipo. Si no los conserva, se borran.</span></span></label>
+    menus: () => REAL ? [crearMenu(caja(36, 8, 94, 90), `<span class="etiqueta mono pieza">${tr("DESINSTALAR")}</span><h2>${tr("¿Quitar D.A.R.K.?")}</h2>
+      <div class="pieza"><b>${tr("Se quitará")}</b><p class="tenue" style="margin:4px 0 0">${D.desinstalacion?.anteriores
+        ? tr("La aplicación, en {0} y {1} copia(s) de versiones anteriores, y su inicio con Windows.", esc(D.desinstalacion?.ruta), D.desinstalacion.anteriores)
+        : tr("La aplicación, en {0}, y su inicio con Windows.", esc(D.desinstalacion?.ruta))}</p></div>
+      <div class="pieza"><b>${tr("Se conservará")}</b><p class="tenue" style="margin:4px 0 0">${tr("Su configuración, sus tareas, sus modelos y sus registros, en %LOCALAPPDATA%\\DARK. Si algún día quiere borrarlos, elimine esa carpeta. Lo instalado aparte (como Ollama) no se desinstala.")}</p></div>
+      ${botones([["Cancelar", "cerrar"], ["Desinstalar", "desinstalar", "peligro grande"]])}`)] : [crearMenu(caja(36, 8, 94, 90), `<span class="etiqueta mono pieza">${tr("DESINSTALAR")}</span><h2>${tr("¿Qué conservo?")}</h2>
+      <label class="casilla pieza"><input type="checkbox" checked /><span><b>${tr("Mi configuración y mis preferencias")}</b><span class="tenue">${tr("Trato, voz elegida, conexiones. Por si me vuelve a instalar.")}</span></span></label>
+      <label class="casilla pieza"><input type="checkbox" /><span><b>${tr("Las voces y los modelos descargados")}</b><span class="tenue">${tr("Ocupan 5,3 GB; son lo más pesado.")}</span></span></label>
+      <label class="casilla pieza"><input type="checkbox" /><span><b>${tr("Mi memoria y mis recuerdos")}</b><span class="tenue">${tr("Cifrados en su equipo. Si no los conserva, se borran.")}</span></span></label>
       ${botones([["Cancelar", "atras"], ["Desinstalar", "desinstalar", "peligro grande"]])}`)],
   },
   quitando: { pose: "centro", guia: "Me despido de su equipo, paso a paso.", progreso: true, nodos: true },
@@ -448,27 +979,28 @@ async function ir(id) {
   if (id === "quitar") { carga = 1; aristasVisibles = 1; }   // D.A.R.K. está instalado: el núcleo está completo
   if (id === "despertar") { carga = 0; aristasVisibles = 1; await espera(300); ignicion(.7); carga = .5; }
   const menus = esc.menus ? esc.menus() : []; menus.forEach(enlazar);
-  const habla = decir(typeof esc.guia === "function" ? esc.guia() : esc.guia);
+  const habla = decir(tr(typeof esc.guia === "function" ? esc.guia() : esc.guia));
   for (const m of menus) { await construir(m); esc.despues?.(m); }
   ocupado = false;
-  if (id === "instalando") { const c = document.getElementById("acciones"); c.innerHTML = REAL ? `<button class="boton" data-a="cancelar">Cancelar</button>` : `<button class="boton" data-a="pausa">Pausar</button>`; enlazar(c); REAL ? preparaInstalacionReal() : instalar(); } else if (id === "quitando") (REAL ? quitarReal() : quitar()); else if (id === "reparar") prepararReparar(); else if (id === "reparado") { estadoTodos("listo", 1); carga = 1; }
+  if (id === "instalando") { const c = document.getElementById("acciones"); c.innerHTML = REAL ? `<button class="boton" data-a="cancelar">${tr("Cancelar")}</button>` : `<button class="boton" data-a="pausa">${tr("Pausar")}</button>`; enlazar(c); REAL ? preparaInstalacionReal() : instalar(); } else if (id === "quitando") (REAL ? quitarReal() : quitar()); else if (id === "reparar") prepararReparar(); else if (id === "reparado") { estadoTodos("listo", 1); carga = 1; }
   else if (id === "listo") { carga = 1; }
   await habla;
   // Con el progreso en marcha, el espacio es de las piezas y del porcentaje.
   if (esc.progreso && actual === id) { await espera(1500); if (actual === id) sub.classList.add("callado"); }
   const centro = typeof esc.centro === "function" ? esc.centro() : esc.centro;
-  if (centro && centro !== true && actual === id) { const c = document.getElementById("acciones"); c.innerHTML = centro.map(([t, a, k]) => `<button class="boton ${k || ""}" data-a="${a}">${t}</button>`).join(""); enlazar(c); }
+  if (centro && centro !== true && actual === id) { const c = document.getElementById("acciones"); c.innerHTML = centro.map(([t, a, k]) => `<button class="boton ${k || ""}" data-a="${a}">${tr(t)}</button>`).join(""); enlazar(c); }
   if (id === "listo" && REAL && actual === id) finReal();
-  if (id === "despertar" && actual === id) { const c = document.getElementById("acciones"); c.innerHTML = `${botonesIdioma()}<button class="boton principal" data-a="siguiente">Continuar</button>`; enlazar(c); }
+  if (id === "despertar" && actual === id) { const c = document.getElementById("acciones"); c.innerHTML = botonesDespertar(); enlazar(c); }
 }
 function estadoTodos(est, linea) { COMP.forEach((c) => { estadoDe[c.id] = { est, frac: est === "listo" ? 1 : 0, linea }; }); }
 
 function accion(a) {
   if (a.startsWith("idioma-")) {
     idioma = a.slice(7);
-    document.documentElement.lang = idioma;
-    document.documentElement.dir = idioma === "ur" ? "rtl" : "ltr";
-    document.querySelectorAll("[data-a^=idioma-]").forEach((b) => { const si = b.dataset.a === a; b.classList.toggle("elegido", si); b.setAttribute("aria-pressed", si); });
+    ponerIdioma();
+    turno++; dicho.textContent = tr(ESCENAS.despertar.guia);
+    const c = document.getElementById("acciones"); c.innerHTML = botonesDespertar(); enlazar(c);
+    if (REAL) puente.enviar({ op: "idioma", idioma });
     return;
   }
   const flujo = FLUJOS[modo], i = flujo.indexOf(actual);
@@ -478,11 +1010,11 @@ function accion(a) {
   } else if (a === "siguiente") ir(flujo[i + 1]);
   else if (a === "atras") ir(flujo[Math.max(0, i - 1)]);
   else if (a === "detalles") abrirDetalles();
-  else if (a === "pausa") { pausado = !pausado; $("[data-a=pausa]").textContent = pausado ? "Reanudar" : "Pausar"; }
+  else if (a === "pausa") { pausado = !pausado; $("[data-a=pausa]").textContent = pausado ? tr("Reanudar") : tr("Pausar"); }
   else if (a === "desinstalar") ir("quitando");
   else if (a === "reparar") repararAhora();
   else if (a === "abrir") abrirDark();
-  else if (a === "cerrar") { if (REAL) puente.enviar({ op: "cerrar" }); else document.getElementById("info").textContent = "(el instalador se cierra)"; }
+  else if (a === "cerrar") { if (REAL) puente.enviar({ op: "cerrar" }); else document.getElementById("info").textContent = tr("(el instalador se cierra)"); }
   else if (a === "examinar") puente.enviar({ op: "examinar", actual: D?.destino });
   else if (a === "cancelar") puente.enviar({ op: "cancelar" });
   else if (a === "reintentar") reintentarReal();
@@ -495,7 +1027,7 @@ function accion(a) {
 /* Ver detalles: la lista técnica, a demanda. */
 async function abrirDetalles() {
   const previo = [...escena.querySelectorAll(".menu")];
-  const m = crearMenu(caja(30, 6, 96, 94), `<span class="etiqueta mono pieza">DETALLES</span><h2>Qué se instala y de dónde</h2><div class="pieza">${tablaComp()}</div><p class="tenue pieza">Los opcionales se pueden quitar ahora. Cada descarga se verifica con su huella antes de instalarse.</p>${botones([["Cerrar", "cerrar-det", "principal"]])}`);
+  const m = crearMenu(caja(30, 6, 96, 94), `<span class="etiqueta mono pieza">${tr("DETALLES")}</span><h2>${tr("Qué se instala y de dónde")}</h2><div class="pieza">${tablaComp()}</div><p class="tenue pieza">${tr("Los opcionales se pueden quitar ahora. Cada descarga se verifica con su huella antes de instalarse.")}</p>${botones([["Cerrar", "cerrar-det", "principal"]])}`);
   m.style.zIndex = 5; m.style.background = "rgba(4,9,15,.96)";
   m.querySelectorAll("input[data-c]").forEach((c) => c.addEventListener("change", () => {
     elegidos[c.dataset.c] = c.checked;
@@ -524,23 +1056,23 @@ async function instalar() {
       if (actual !== "instalando") return;
       await new Promise((r) => requestAnimationFrame(r));
       const ahora = performance.now(), dt = ahora - t0; t0 = ahora;
-      if (pausado) { poner((hecho / total) * 100, "En pausa. Lo descargado se conserva.", "PULSE REANUDAR"); continue; }
+      if (pausado) { poner((hecho / total) * 100, tr("En pausa. Lo descargado se conserva."), tr("PULSE REANUDAR")); continue; }
       consumido += dt * VEL(); e.frac = Math.min(1, consumido / dur);
       if (document.getElementById("fallo").checked && !fallado && c.id === "voz" && e.frac > .5) {
         fallado = true; e.est = "error"; prog.classList.add("error");
-        for (let s = 3; s > 0; s--) { poner(((hecho + c.mb * e.frac) / total) * 100, `No pude descargar «${c.nombre}»: se cortó la conexión. Reintento en ${s} s…`, "LO DESCARGADO SE CONSERVA"); await espera(1000); }
+        for (let s = 3; s > 0; s--) { poner(((hecho + c.mb * e.frac) / total) * 100, tr("No pude descargar «{0}»: se cortó la conexión. Reintento en {1} s…", tr(c.nombre), s), tr("LO DESCARGADO SE CONSERVA")); await espera(1000); }
         prog.classList.remove("error"); e.est = "descargando"; continue;
       }
-      poner(((hecho + c.mb * e.frac) / total) * 100, c.frase + "…", `${gb(hecho + c.mb * e.frac)} DE ${gb(total)}`);
+      poner(((hecho + c.mb * e.frac) / total) * 100, fraseDe(c) + "…", tr("{0} DE {1}", gb(hecho + c.mb * e.frac), gb(total)));
     }
-    e.est = "verificando"; poner((hecho + c.mb) / total * 100, "Comprobando que «" + c.nombre + "» está intacto…", "HUELLA SHA-256"); await espera(650);
+    e.est = "verificando"; poner((hecho + c.mb) / total * 100, tr("Comprobando que «{0}» está intacto…", tr(c.nombre)), tr("HUELLA SHA-256")); await espera(650);
     e.est = "listo"; hecho += c.mb; latido = performance.now();
     const l0 = performance.now(); (function estira() { const u = (performance.now() - l0) / (600 / VEL()); e.linea = suave(u); if (u < 1) requestAnimationFrame(estira); })();
     carga = .1 + .9 * (hecho / total);
     // la energía del componente viaja por su haz hasta sus vértices y los enciende
     await espera(enviarEnergia(lista.indexOf(c), +1) * 0.7);
   }
-  energiaObj.fill(1); poner(100, "Todo está en su sitio.", `${gb(total)} INSTALADOS`); carga = 1; await espera(1200);
+  energiaObj.fill(1); poner(100, tr("Todo está en su sitio."), tr("{0} INSTALADOS", gb(total))); carga = 1; await espera(1200);
   if (actual === "instalando") ir("listo");
 }
 
@@ -558,11 +1090,11 @@ async function repararAhora() {
   for (const c of danadas) {
     const e = estadoDe[c.id]; e.est = "descargando"; e.linea = 0.3; const dur = 1600 / VEL(); const t0 = performance.now();
     while (e.frac < 1) { await new Promise((r) => requestAnimationFrame(r)); e.frac = clamp((performance.now() - t0) / dur);
-      document.getElementById("pct").innerHTML = `${Math.round(((hecho + c.mb * e.frac) / total) * 100)}<small>%</small>`; document.getElementById("frase").textContent = `Volviendo a descargar «${c.nombre}»…`; document.getElementById("detalle").textContent = "REPARANDO"; }
+      document.getElementById("pct").innerHTML = `${Math.round(((hecho + c.mb * e.frac) / total) * 100)}<small>%</small>`; document.getElementById("frase").textContent = tr("Volviendo a descargar «{0}»…", tr(c.nombre)); document.getElementById("detalle").textContent = tr("REPARANDO"); }
     e.est = "verificando"; await espera(600); e.est = "listo"; e.linea = 1; hecho += c.mb; latido = performance.now(); carga = 1;
     await espera(enviarEnergia(elegidosLista().indexOf(c), +1) * 0.7);
   }
-  document.getElementById("frase").textContent = "Reparado."; await espera(700); if (actual === "reparar") ir("reparado");
+  document.getElementById("frase").textContent = tr("Reparado."); await espera(700); if (actual === "reparar") ir("reparado");
 }
 
 /* Quitar: el núcleo se desarma, línea a línea, y sus puntos se apagan. */
@@ -573,7 +1105,7 @@ async function quitar() {
   for (let i = lista.length - 1; i >= 0; i--) {
     if (actual !== "quitando") return;
     const c = lista[i], e = estadoDe[c.id], p = posNodo(i, lista.length);
-    document.getElementById("pct").innerHTML = `${Math.round((i / lista.length) * 100)}<small>%</small>`; document.getElementById("frase").textContent = `Quitando «${c.nombre}»…`; document.getElementById("detalle").textContent = "DESINSTALANDO";
+    document.getElementById("pct").innerHTML = `${Math.round((i / lista.length) * 100)}<small>%</small>`; document.getElementById("frase").textContent = tr("Quitando «{0}»…", tr(c.nombre)); document.getElementById("detalle").textContent = tr("DESINSTALANDO");
     // la energía sale de sus vértices y vuelve al punto, que se apaga
     const dur = enviarEnergia(i, -1);
     await espera(dur * 0.85);
@@ -582,7 +1114,7 @@ async function quitar() {
     for (let k = 0; k < 14; k++) particulas.push({ x: p.x, y: p.y, vx: (Math.random() - .5) * 80, vy: (Math.random() - .8) * 50, t0: performance.now() + Math.random() * 80, dur: 700, b: .8, col: CIAN });
     await espera(300);
   }
-  document.getElementById("frase").textContent = "Solo queda lo que usted quiso conservar."; await espera(900);
+  document.getElementById("frase").textContent = tr("Solo queda lo que usted quiso conservar."); await espera(900);
   const n = nucleoAhora(); for (let k = 0; k < 40; k++) particulas.push({ x: n.x + (Math.random() - .5) * 120, y: n.y + (Math.random() - .5) * 120, vx: (Math.random() - .5) * 160, vy: (Math.random() - .8) * 90, t0: performance.now() + Math.random() * 300, dur: 1100, b: .9 });
   // el núcleo, ya sin energía, se disuelve
   const t1 = performance.now(); await new Promise((ok) => (function f() { const u = (performance.now() - t1) / (900 / VEL()); presenciaNucleo = 1 - suave(u); if (u < 1) requestAnimationFrame(f); else ok(); })());
@@ -601,6 +1133,8 @@ async function abrirDark() {
    El instalador real: lo que llega de .NET
    =================================================================== */
 const corto = (n) => String(n).split(/[ ·(—:-]/)[0].slice(0, 10) || String(n).slice(0, 10);
+// La frase de cada pieza se arma al decirla: el idioma se puede elegir después de recibir la lista.
+const fraseDe = (c) => (c.frase ? tr(c.frase) : tr("Descargando «{0}»", tr(c.nombre)));
 const PASOS_QUITAR = [
   { id: "cerrar", corto: "Cerrar", nombre: "Cerrar D.A.R.K." }, { id: "inicio", corto: "Inicio", nombre: "Inicio con Windows" },
   { id: "aplicacion", corto: "App", nombre: "La aplicación" }, { id: "anteriores", corto: "Anteriores", nombre: "Versiones anteriores" },
@@ -615,7 +1149,7 @@ function aplicarEstado() {
   } else {
     for (const k in elegidos) delete elegidos[k];
     D.artefactos.forEach((a) => {
-      COMP.push({ id: a.id, corto: corto(a.nombre), nombre: a.nombre, mb: a.bytes / 1048576, lic: a.licencia, origen: a.editor, op: a.opcional, dep: a.dependeDe, version: a.version, frase: "Descargando «" + a.nombre + "»" });
+      COMP.push({ id: a.id, corto: corto(a.nombre), nombre: a.nombre, mb: a.bytes / 1048576, lic: a.licencia, origen: a.editor, op: a.opcional, dep: a.dependeDe, version: a.version });
       elegidos[a.id] = a.seleccionado;
     });
   }
@@ -624,7 +1158,7 @@ function aplicarEstado() {
   FLUJOS.desinstalar = ["quitar", "quitando", "adios"];
   // Si el paquete no es válido, no se ofrece instalar: se dice por qué.
   const mal = modo === "desinstalar" ? D.desinstalacion?.error : !D.manifiesto.ok ? D.manifiesto.error : null;
-  if (mal) { PROBLEMA = (modo === "desinstalar" ? "No encuentro una instalación de D.A.R.K. que pueda quitar. " : "No puedo continuar con este paquete. ") + mal; FLUJOS[modo] = ["problema"]; }
+  if (mal) { PROBLEMA = (modo === "desinstalar" ? tr("No encuentro una instalación de D.A.R.K. que pueda quitar.") : tr("No puedo continuar con este paquete.")) + " " + mal; FLUJOS[modo] = ["problema"]; }
 }
 
 function arrancarReal() {
@@ -639,7 +1173,7 @@ function preparaInstalacionReal() {
   PARTES_APP.forEach((p) => { p.mb = 0; estadoDe[p.id] = { est: "pendiente", frac: 0, linea: 0 }; });
   carga = .08; aristasVisibles = 1; nodosVisibles = true; presenciaNucleo = 1; ponerEnergia(0.07);
   document.getElementById("progreso").classList.add("visible");
-  ponerProgreso(0, "Comprobando su carpeta y el espacio libre…", "UN MOMENTO");
+  ponerProgreso(0, tr("Comprobando su carpeta y el espacio libre…"), tr("UN MOMENTO"));
   progresoYaListo();
 }
 function ponerProgreso(pct, frase, det) { document.getElementById("pct").innerHTML = `${Math.round(pct)}<small>%</small>`; document.getElementById("frase").textContent = frase; document.getElementById("detalle").textContent = det ?? ""; }
@@ -657,7 +1191,7 @@ function progresoYaListo() { progresoListo = true; encadenar(async () => { for (
 async function alMensaje(m) {
   if (TIPOS_PROGRESO.includes(m.tipo) && !progresoListo) { colaProgreso.push(m); return; }
   switch (m.tipo) {
-    case "estado": D = m; aplicarEstado(); arrancarReal(); break;
+    case "estado": D = m; ponerIdioma(); aplicarEstado(); arrancarReal(); break;
     case "destino": D.destino = m.ruta; { const el = $("#dest"); if (el) el.textContent = m.ruta; } break;
     case "vlc": vlcReal(m); break;
     case "aviso": document.getElementById("detalle").textContent = m.mensaje; break;
@@ -676,7 +1210,7 @@ async function alMensaje(m) {
       e.est = "descargando"; e.frac = m.frac;
       if (m.id === "dark-app" && REAL) PARTES_APP.forEach((p) => { const ep = estadoDe[p.id]; if (ep) { ep.est = "descargando"; ep.frac = m.frac; } });
       const hechoOk = Math.min(m.hecho, m.total);  // nunca más de lo que hay que descargar
-      ponerProgreso((hechoOk / m.total) * 90, c.frase + "…", `${gb(hechoOk / 1048576)} DE ${gb(m.total / 1048576)}`);
+      ponerProgreso((hechoOk / m.total) * 90, fraseDe(c) + "…", tr("{0} DE {1}", gb(hechoOk / 1048576), gb(m.total / 1048576)));
       break;
     }
     case "descargado": {
@@ -687,7 +1221,7 @@ async function alMensaje(m) {
         e.est = "verificando"; e.frac = 1; latido = performance.now();
         PARTES_APP.forEach((p) => { const ep = estadoDe[p.id]; if (ep) { ep.est = "pendiente"; ep.frac = 0; } });
       } else { e.est = "listo"; e.frac = 1; latido = performance.now(); tiendeLinea(e); enviarEnergia(idx(m.id), +1); }
-      ponerProgreso((m.hecho / m.total) * 90, `«${c.nombre}» está intacto.`, "HUELLA SHA-256 COMPROBADA");
+      ponerProgreso((m.hecho / m.total) * 90, tr("«{0}» está intacto.", tr(c.nombre)), tr("HUELLA SHA-256 COMPROBADA"));
       carga = .1 + .9 * (m.hecho / m.total);
       break;
     }
@@ -698,23 +1232,23 @@ async function alMensaje(m) {
     case "parte": {
       const p = PARTES_APP.find((q) => q.clave === m.id), e = p && estadoDe[p.id]; if (!p || !e || e.est === "listo") break;
       e.est = "descargando"; e.frac = m.frac;   // el arco del nodo muestra lo que lleva colocado
-      ponerProgreso(90 + 10 * (m.hecho / m.total), `Colocando ${p.nombre}…`, "EXTRAYENDO");
+      ponerProgreso(90 + 10 * (m.hecho / m.total), tr("Colocando {0}…", tr(p.nombre)), tr("EXTRAYENDO"));
       if (m.frac >= 1) { e.est = "listo"; e.frac = 1; latido = performance.now(); tiendeLinea(e); enviarEnergia(idx(p.id), +1); }
       break;
     }
     case "instalando": {
       const c = COMP.find((x) => x.id === m.id);
-      ponerProgreso(90 + 10 * ((RI?.inst ?? 0) / (RI?.n || 1)), `Colocando «${c?.nombre ?? m.id}»…`, String(m.accion).toUpperCase());
+      ponerProgreso(90 + 10 * ((RI?.inst ?? 0) / (RI?.n || 1)), tr("Colocando «{0}»…", tr(c?.nombre ?? m.id)), String(m.accion).toUpperCase());
       break;
     }
-    case "externo": ponerProgreso(95, `Se abrió el instalador de «${COMP.find((x) => x.id === m.id)?.nombre ?? m.id}» en otra ventana: complete sus pasos.`, "ESPERANDO"); break;
+    case "externo": ponerProgreso(95, tr("Se abrió el instalador de «{0}» en otra ventana: complete sus pasos.", tr(COMP.find((x) => x.id === m.id)?.nombre ?? m.id)), tr("ESPERANDO")); break;
     case "instalado":
       if (RI) RI.inst++;
       // Por si algún aviso de parte no llegó: al terminar la aplicación, todas sus partes quedan unidas.
       if (m.id === "dark-app" && REAL) PARTES_APP.forEach((p) => { const ep = estadoDe[p.id]; if (ep && ep.est !== "listo") { ep.est = "listo"; ep.frac = 1; tiendeLinea(ep); enviarEnergia(idx(p.id), +1); } });
       break;
     case "fin": {
-      if (actual === "instalando") { FIN = m; energiaObj.fill(1); carga = 1; ponerProgreso(100, "Todo está en su sitio.", ""); await espera(1200); if (actual === "instalando") ir("listo"); }
+      if (actual === "instalando") { FIN = m; energiaObj.fill(1); carga = 1; ponerProgreso(100, tr("Todo está en su sitio."), ""); await espera(1200); if (actual === "instalando") ir("listo"); }
       else if (actual === "quitando") await terminarQuitarReal();
       break;
     }
@@ -727,15 +1261,15 @@ if (REAL) window.chrome.webview.addEventListener("message", (e) => encadenar(() 
 /* Un fallo no cierra nada: se explica y se puede reintentar (lo descargado a medias se conserva). */
 function errorReal(m) {
   const prog = document.getElementById("progreso"); prog.classList.add("visible", "error");
-  document.getElementById("frase").textContent = m.mensaje; document.getElementById("detalle").textContent = m.tipo === "cancelado" ? "CANCELADO" : "HAY UN PROBLEMA";
+  document.getElementById("frase").textContent = m.mensaje; document.getElementById("detalle").textContent = m.tipo === "cancelado" ? tr("CANCELADO") : tr("HAY UN PROBLEMA");
   const c = document.getElementById("acciones"); sub.classList.add("callado");
-  const reintentar = actual === "instalando" ? `<button class="boton principal" data-a="reintentar">Reintentar</button>` : actual === "quitando" ? `<button class="boton principal" data-a="desinstalar">Reintentar</button>` : "";
-  const volver = actual === "instalando" && !RI ? `<button class="boton" data-a="atras">Volver</button>` : "";
-  c.innerHTML = reintentar + volver + `<button class="boton" data-a="cerrar">Cerrar</button>`; enlazar(c);
+  const reintentar = actual === "instalando" ? `<button class="boton principal" data-a="reintentar">${tr("Reintentar")}</button>` : actual === "quitando" ? `<button class="boton principal" data-a="desinstalar">${tr("Reintentar")}</button>` : "";
+  const volver = actual === "instalando" && !RI ? `<button class="boton" data-a="atras">${tr("Volver")}</button>` : "";
+  c.innerHTML = reintentar + volver + `<button class="boton" data-a="cerrar">${tr("Cerrar")}</button>`; enlazar(c);
 }
 function reintentarReal() {
   progresoListo = false;
-  document.getElementById("acciones").innerHTML = `<button class="boton" data-a="cancelar">Cancelar</button>`; enlazar(document.getElementById("acciones"));
+  document.getElementById("acciones").innerHTML = `<button class="boton" data-a="cancelar">${tr("Cancelar")}</button>`; enlazar(document.getElementById("acciones"));
   preparaInstalacionReal();
   puente.enviar({ op: "instalar", idioma: modo === "reparar" ? null : idioma, destino: D.destino, acepto: acepta, seleccion: COMP.filter((c) => elegidos[c.id]).map((c) => c.id) });
 }
@@ -744,12 +1278,12 @@ function reintentarReal() {
 function finReal() {
   const c = document.getElementById("acciones"), f = FIN || {};
   c.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center">${(f.advertencias || []).map((a) => `<p class="tenue" style="margin:0 0 6px;color:var(--ambar)">${esc(a)}</p>`).join("")}
-    ${f.puedeAbrir ? `<label class="tenue" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:10px"><input type="checkbox" id="inicioWin" checked style="accent-color:#8fdcf2" /> Abrir D.A.R.K. al encender el equipo</label>` : ""}
-    ${f.ofrecerVlc ? `<div id="ofertaVlc" class="tenue" role="status" style="display:flex;gap:10px;justify-content:center;align-items:center;margin-bottom:14px"><span id="textoVlc">No encontré VLC. Con él pongo música sin abrir el navegador.</span><button class="boton" data-a="vlc">Instalar VLC (46 MB)</button></div>` : ""}
+    ${f.puedeAbrir ? `<label class="tenue" style="display:flex;gap:8px;justify-content:center;align-items:center;margin-bottom:10px"><input type="checkbox" id="inicioWin" checked style="accent-color:#8fdcf2" /> ${tr("Abrir D.A.R.K. al encender el equipo")}</label>` : ""}
+    ${f.ofrecerVlc ? `<div id="ofertaVlc" class="tenue" role="status" style="display:flex;gap:10px;justify-content:center;align-items:center;margin-bottom:14px"><span id="textoVlc">${tr("No encontré VLC. Con él pongo música sin abrir el navegador.")}</span><button class="boton" data-a="vlc">${tr("Instalar VLC (46 MB)")}</button></div>` : ""}
     <div style="display:flex;gap:10px;justify-content:center">
-      ${f.puedeAbrir ? `<button class="boton principal grande" data-a="abrirReal">Abrir D.A.R.K.</button>` : ""}
-      ${f.hayAvisos ? `<button class="boton" data-a="avisos">Avisos de terceros</button>` : ""}
-      <button class="boton" data-a="cerrarReal">Cerrar</button>
+      ${f.puedeAbrir ? `<button class="boton principal grande" data-a="abrirReal">${tr("Abrir D.A.R.K.")}</button>` : ""}
+      ${f.hayAvisos ? `<button class="boton" data-a="avisos">${tr("Avisos de terceros")}</button>` : ""}
+      <button class="boton" data-a="cerrarReal">${tr("Cerrar")}</button>
     </div></div>`;
   enlazar(c);
 }
@@ -761,10 +1295,10 @@ function vlcReal(m) {
   document.querySelectorAll("#acciones button").forEach((b) => (b.disabled = enCurso));
   boton.hidden = enCurso || m.fase === "listo";
   boton.style.display = boton.hidden ? "none" : "";
-  boton.textContent = "Reintentar";
-  texto.textContent = m.fase === "descargando" ? `Descargando VLC de videolan.org… ${m.pct} %`
-    : m.fase === "instalando" ? "Instalando VLC. Windows le pedirá permiso…"
-    : m.fase === "listo" ? "VLC quedó instalado." : `${m.mensaje} Sin VLC, abriré la música en YouTube o Spotify.`;
+  boton.textContent = tr("Reintentar");
+  texto.textContent = m.fase === "descargando" ? tr("Descargando VLC de videolan.org… {0} %", m.pct)
+    : m.fase === "instalando" ? tr("Instalando VLC. Windows le pedirá permiso…")
+    : m.fase === "listo" ? tr("VLC quedó instalado.") : `${m.mensaje} ${tr("Sin VLC, abriré la música en YouTube o Spotify.")}`;
 }
 
 /* Desinstalar: cada tramo del desinstalador es un punto; al acabar, su energía vuelve y se apaga. */
@@ -772,19 +1306,19 @@ async function quitarReal() {
   COMP.forEach((c) => (estadoDe[c.id] = { est: "listo", frac: 1, linea: 1 }));
   carga = 1; aristasVisibles = 1; nodosVisibles = true; paquetes = []; presenciaNucleo = 1; ponerEnergia(1);
   document.getElementById("progreso").classList.add("visible");
-  ponerProgreso(0, "Empiezo…", "DESINSTALANDO");
+  ponerProgreso(0, tr("Empiezo…"), tr("DESINSTALANDO"));
   puente.enviar({ op: "desinstalar" });
   progresoYaListo();
 }
 async function pasoQuitarReal(m) {
   const i = COMP.findIndex((c) => c.id === m.id), c = COMP[i]; if (!c) return;
-  if (m.fase === "haciendo") { ponerProgreso((i / COMP.length) * 100, c.nombre + "…", "DESINSTALANDO"); return; }
+  if (m.fase === "haciendo") { ponerProgreso((i / COMP.length) * 100, tr(c.nombre) + "…", tr("DESINSTALANDO")); return; }
   const e = estadoDe[c.id], p = posNodo(i, COMP.length);
   const dur = enviarEnergia(i, -1); await espera(dur * 0.85);
   const t0 = performance.now(); (function retira() { const u = (performance.now() - t0) / 400; e.linea = 1 - suave(u); if (u < 1) requestAnimationFrame(retira); })();
   await espera(420); e.est = "quitado";
   for (let k = 0; k < 14; k++) particulas.push({ x: p.x, y: p.y, vx: (Math.random() - .5) * 80, vy: (Math.random() - .8) * 50, t0: performance.now() + Math.random() * 80, dur: 700, b: .8, col: CIAN });
-  ponerProgreso(((i + 1) / COMP.length) * 100, c.nombre + ": hecho.", "DESINSTALANDO");
+  ponerProgreso(((i + 1) / COMP.length) * 100, tr("{0}: hecho.", tr(c.nombre)), tr("DESINSTALANDO"));
 }
 async function terminarQuitarReal() {
   await espera(600);

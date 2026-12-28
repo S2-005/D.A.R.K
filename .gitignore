@@ -150,3 +150,6 @@ M0_INVENTORY.md
 
 # Prototipo coder-piezas: capturas, mosaicos y webs ensambladas, todo regenerable (ensamblar.py/capturar.py)
 prototipos/coder-piezas/salida/
+
+# Voces y modelos que descarga el Centro en desarrollo
+dark_python/modelos/

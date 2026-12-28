@@ -4049,7 +4049,8 @@ class DarkNucleo:
         # Filtro Semántico ONNX previo: si el clasificador semántico determina
         # que es una pregunta explicativa, charla o plan futuro ("más tarde quiero..."),
         # cancelamos el disparo automático de herramientas para evitar falsos positivos.
-        if self.clasificador_semantico is not None:
+        # El clasificador aprendió en español: fuera de él vetaría órdenes reales.
+        if self.clasificador_semantico is not None and idioma_vigente() == "es":
             try:
                 res_sem = self.clasificador_semantico.clasificar(texto)
                 if not res_sem.get("es_orden_real", True) and res_sem.get("confianza", 0) >= 0.70:

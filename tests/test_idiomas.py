@@ -437,3 +437,44 @@ class TestElModeloContestaEnElIdioma(Base):
         self.assertFalse(parece("turn the lights down"))
         self.del_instalador('{"idioma": "en"}')
         self.assertTrue(parece("turn the lights down"))
+
+
+class TestOrdenesEnOtrosIdiomas(Base):
+    CASOS = {
+        ("what time is it?", "ابھی کیا وقت ہوا ہے؟"): ("hora", {}),
+        ("Dark, what day is it today", "آج کیا تاریخ ہے"): ("fecha", {}),
+        ("open the calculator please", "ڈارک، کیلکولیٹر کھول دو"): ("abrir_aplicacion", {"nombre": "calculadora"}),
+        ("close spotify", "spotify بند کرو"): ("cerrar_aplicacion", {"nombre": "spotify"}),
+        ("turn the volume up", "آواز بڑھاؤ"): ("ajustar_volumen_musica", {"direccion": "up"}),
+        ("volume down", "آواز کم کر دو"): ("ajustar_volumen_musica", {"direccion": "down"}),
+        ("mute", "آواز بند کرو"): ("ajustar_volumen_musica", {"mute": True}),
+        ("set the volume to 30", "آواز 30 کر دو"): ("ajustar_volumen_musica", {"nivel": 30}),
+        ("stop the music", "گانا بند کرو"): ("detener_musica", {}),
+        ("play Bohemian Rhapsody", "Bohemian Rhapsody چلا دو"): ("reproducir_musica", {"query": "Bohemian Rhapsody"}),
+        ("search the web for cheap flights", "cheap flights تلاش کرو"): ("investigar", {"query": "cheap flights"}),
+    }
+
+    def test_las_ordenes_comunes_se_reconocen_en_ingles_y_urdu(self):
+        from nucleo.intenciones.patrones_idiomas import reconocer
+
+        for frases, esperado in self.CASOS.items():
+            for frase in frases:
+                self.assertEqual(reconocer(frase), esperado, frase)
+
+    def test_lo_dudoso_se_deja_al_modelo(self):
+        from nucleo.intenciones.patrones_idiomas import reconocer
+
+        for frase in ("open the file report.pdf", "open it", "close the tv", "turn up the tv volume",
+                      "play something on the tv", "how do I open a jar", "فائل کھولو", "ٹی وی بند کرو", "آپ کیسے ہیں"):
+            self.assertIsNone(reconocer(frase), frase)
+
+    def test_el_gestor_entrega_la_misma_intencion_que_en_espanol(self):
+        from nucleo.intenciones.gestor import CAPACIDADES_NUCLEO, GestorIntenciones
+
+        gestor = GestorIntenciones(CAPACIDADES_NUCLEO, ruta_persistencia=str(self.base / "i.json"), ruta_log=str(self.base / "l.jsonl"))
+        self.assertNotEqual(getattr(gestor.interpretar("close spotify"), "action", ""), "cerrar_aplicacion")
+        self.del_instalador('{"idioma": "en"}')
+        orden = gestor.interpretar("close spotify")
+        self.assertEqual((orden.action, orden.params_planos(), orden.peligrosa, orden.completa()),
+                         ("cerrar_aplicacion", {"nombre": "spotify"}, True, True))
+        self.assertEqual(gestor.interpretar("abre la calculadora").action, "abrir_aplicacion")

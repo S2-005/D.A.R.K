@@ -62,6 +62,8 @@ import difflib
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
+from centro.idiomas import POR_DEFECTO, idioma_vigente
+from nucleo.intenciones import patrones_idiomas
 from nucleo.intenciones.normalizador import normalizar
 from nucleo.intenciones.matcher_palabras_clave import (
     VocabularioCapacidad, candidatas as candidatas_v3,
@@ -3382,6 +3384,11 @@ class GestorIntenciones:
             if not texto:
                 return self._generica("", COMENTARIO)
 
+            if idioma_vigente() != POR_DEFECTO:
+                orden = self._orden_en_otro_idioma(texto)
+                if orden is not None:
+                    return orden
+
             # V4.1 — la coletilla de conservación no forma parte del nombre
             # de la aplicación capturado por el patrón de apertura.
             no_deshacer = bool(_RE_NO_DESHACER.search(texto))
@@ -3942,6 +3949,17 @@ class GestorIntenciones:
         # V2.2.a — registrar entidades para referencias futuras.
         self._registrar_entidades(intencion, cap, ctx_entidades)
         return intencion
+    def _orden_en_otro_idioma(self, texto: str) -> Optional[Intencion]:
+        reconocida = patrones_idiomas.reconocer(texto)
+        if reconocida is None:
+            return None
+        intencion = self.intencion_desde_cache(texto, *reconocida)
+        if intencion is not None:
+            self._intenciones[intencion.id] = intencion
+            self._logear(texto, intencion, "nueva")
+            self.persistir()
+        return intencion
+
     def intencion_desde_cache(self, frase_original: str, action: str,
                               params_dict: dict) -> Optional[Intencion]:
         """V2.4 Parte B — construye una Intencion a partir de un hit de

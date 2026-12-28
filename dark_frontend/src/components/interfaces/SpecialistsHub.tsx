@@ -14,6 +14,7 @@ import {
   ordenGirado,
   vistaZona,
 } from "@/lib/gestos/zona";
+import { tr } from "@/lib/idioma/idioma";
 
 const ID_RECUERDOS = "especialista-recuerdos";
 
@@ -198,7 +199,7 @@ export function SpecialistsHub({
     <div
       className="dark-specialists-hub pointer-events-none select-none"
       role="group"
-      aria-label="Zona de especialistas"
+      aria-label={tr("Zona de especialistas")}
     >
       {onRecuerdos && !saliendo && (
         <CerebroIcono
@@ -245,7 +246,7 @@ export function SpecialistsHub({
               data-obstaculo="nombre-especialista"
               style={{ color: spec.accent, textShadow: `0 0 14px ${spec.glow}` }}
             >
-              {spec.name}
+              {tr(spec.name)}
             </span>
             <div
               className={`dark-core-transform dark-specialist-core ${manipulable ? "pointer-events-auto cursor-pointer" : "pointer-events-none"} ${spec.filterClass}`}
@@ -263,7 +264,7 @@ export function SpecialistsHub({
                     }
                   : undefined
               }
-              title={manipulable ? `Conectar con ${spec.name}` : undefined}
+              title={manipulable ? tr("Conectar con {0}", tr(spec.name)) : undefined}
             >
               <div className="dark-specialist-flota">
                 <EntityComponent

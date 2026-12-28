@@ -1,5 +1,6 @@
 import { useEffect, type CSSProperties } from "react";
 import type { ResultItem } from "@/lib/dark-state";
+import { tr } from "@/lib/idioma/idioma";
 
 export type ImageAction = "download" | "wallpaper" | "similar";
 
@@ -44,7 +45,7 @@ export function ImageLightbox({
       className="dark-lightbox-root pointer-events-auto fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 px-6"
       role="dialog"
       aria-modal="true"
-      aria-label={item.title || `Imagen ${index + 1}`}
+      aria-label={item.title || tr("Imagen {0}", index + 1)}
       onClick={onClose}
       data-interfaz={skin}
       style={
@@ -79,7 +80,7 @@ export function ImageLightbox({
         onClick={(e) => e.stopPropagation()}
       >
         <p className="dark-lightbox-title mb-3 line-clamp-2 text-center text-sm text-foreground/90">
-          {item.title || `Imagen #${index + 1}`}
+          {item.title || tr("Imagen #{0}", index + 1)}
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -88,21 +89,21 @@ export function ImageLightbox({
             className="dark-lightbox-btn"
             onClick={() => onAction(index, "similar")}
           >
-            Buscar más como esta
+            {tr("Buscar más como esta")}
           </button>
           <button
             type="button"
             className="dark-lightbox-btn"
             onClick={() => onAction(index, "download")}
           >
-            Descargar
+            {tr("Descargar")}
           </button>
           <button
             type="button"
             className="dark-lightbox-btn dark-lightbox-btn-primary"
             onClick={() => onAction(index, "wallpaper")}
           >
-            Fondo de pantalla
+            {tr("Fondo de pantalla")}
           </button>
         </div>
 
@@ -111,7 +112,7 @@ export function ImageLightbox({
           className="dark-lightbox-close mt-3 block w-full text-center text-[11px] uppercase tracking-[0.2em] text-muted-foreground/80 hover:text-foreground"
           onClick={onClose}
         >
-          Cerrar · Esc
+          {tr("Cerrar · Esc")}
         </button>
       </div>
     </div>

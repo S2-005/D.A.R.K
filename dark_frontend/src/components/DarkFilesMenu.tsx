@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { MarcoLleno } from "@/components/TesseractEnvelope";
 import { tamañoLegible } from "@/lib/dark-state";
 import { chaflan } from "@/lib/teseracto/geometria";
+import { tr } from "@/lib/idioma/idioma";
 
 type FileEntry = {
   path: string;
@@ -105,7 +106,7 @@ export function DarkFilesMenu({
             isText: false,
             preview: "",
             size: null,
-            error: error instanceof Error ? error.message : "sin lectura",
+            error: error instanceof Error ? error.message : tr("sin lectura"),
           };
         }
       }),
@@ -191,7 +192,7 @@ export function DarkFilesMenu({
       <MarcoLleno />
 
       <header className="dark-files-head">
-        <h3 className="dark-files-title">// ARCHIVOS</h3>
+        <h3 className="dark-files-title">{tr("// ARCHIVOS")}</h3>
         <ol className="dark-files-pasos">
           {PASOS.map((nombre, index) => (
             <li data-activo={index === paso ? "1" : undefined} key={nombre}>
@@ -208,13 +209,13 @@ export function DarkFilesMenu({
           <MarcoLleno />
           <FiguraMarca />
           <p className="dark-files-invito">
-            arrastra o{" "}
+            {tr("arrastra o")}{" "}
             <button
               className="dark-files-explore"
               onClick={() => void pickFiles()}
               type="button"
             >
-              [explorar]
+              {tr("[explorar]")}
             </button>
           </p>
           <ul className="dark-files-formatos">
@@ -238,7 +239,7 @@ export function DarkFilesMenu({
                   </span>
                 </div>
                 <button
-                  aria-label={`Quitar ${file.name}`}
+                  aria-label={tr("Quitar {0}", file.name)}
                   className="dark-file-remove"
                   onClick={() =>
                     setFiles((current) =>
@@ -261,7 +262,7 @@ export function DarkFilesMenu({
               onClick={() => void pickFiles()}
               type="button"
             >
-              + explorar
+              {tr("+ explorar")}
             </button>
           </li>
         </ul>
@@ -269,7 +270,7 @@ export function DarkFilesMenu({
 
       <div className="dark-files-instruction">
         <label htmlFor="dark-files-instruction">
-          &gt; ¿Qué hago con este archivo?
+          {tr("> ¿Qué hago con este archivo?")}
         </label>
         <textarea
           dir="auto"
@@ -286,7 +287,7 @@ export function DarkFilesMenu({
             }
             if (event.key === "Escape") onClose();
           }}
-          placeholder="resume, traduce o extrae puntos clave…"
+          placeholder={tr("resume, traduce o extrae puntos clave…")}
           rows={3}
           value={instruction}
         />
@@ -294,14 +295,13 @@ export function DarkFilesMenu({
 
       {sinEnviar && (
         <p className="dark-core-input-error" role="alert">
-          No llegó: no hay conexión con el Núcleo. Los archivos siguen aquí para
-          reintentarlo.
+          {tr("No llegó: no hay conexión con el Núcleo. Los archivos siguen aquí para reintentarlo.")}
         </p>
       )}
 
       <div className="dark-files-actions">
         <button className="dark-files-cancel" onClick={onClose} type="button">
-          cancelar
+          {tr("cancelar")}
         </button>
         <button
           className="dark-files-send"
@@ -309,12 +309,12 @@ export function DarkFilesMenu({
           onClick={send}
           type="button"
         >
-          {sending ? "enviando…" : files.length ? "enviar" : "sube un archivo"}
+          {sending ? tr("enviando…") : files.length ? tr("enviar") : tr("sube un archivo")}
         </button>
       </div>
 
       {dragging && (
-        <p className="dark-files-aviso">suelta para añadir al trámite</p>
+        <p className="dark-files-aviso">{tr("suelta para añadir al trámite")}</p>
       )}
     </section>
   );

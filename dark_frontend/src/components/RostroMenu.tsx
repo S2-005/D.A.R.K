@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { TesseractEnvelope } from "@/components/TesseractEnvelope";
 import type { RostroData } from "@/lib/dark-state";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * Panel del registro facial OPCIONAL.
@@ -53,7 +54,7 @@ export function RostroMenu({
     evento.preventDefault();
     if (!acepta || !nombre.trim() || ocupado) return;
     if (!onAccion("registrar", { nombre: nombre.trim(), aceptado: true })) {
-      setAviso("Sin puente: no se envió nada.");
+      setAviso(tr("Sin puente: no se envió nada."));
       return;
     }
     setAviso("");
@@ -70,7 +71,7 @@ export function RostroMenu({
 
   return (
     <section
-      aria-label="Registro facial"
+      aria-label={tr("Registro facial")}
       className="dark-sitios is-active"
       data-interactive
       onKeyDown={(evento) => {
@@ -79,48 +80,42 @@ export function RostroMenu({
     >
       <TesseractEnvelope>
         <div className="dark-sitios-card">
-          <h3 className="dark-hud-title mb-3">Registro facial (opcional)</h3>
+          <h3 className="dark-hud-title mb-3">{tr("Registro facial (opcional)")}</h3>
 
           <ul className="dark-rostro-texto">
             <li>
-              Se usa la cámara para obtener una representación numérica de su
-              rostro. No se guardan fotografías.
+              {tr("Se usa la cámara para obtener una representación numérica de su rostro. No se guardan fotografías.")}
             </li>
             <li>
-              Se guarda solo en este equipo, en su carpeta de datos de D.A.R.K.,
-              protegida con su usuario de Windows. No se envía al titular.
+              {tr("Se guarda solo en este equipo, en su carpeta de datos de D.A.R.K., protegida con su usuario de Windows. No se envía al titular.")}
             </li>
             <li>
-              La primera vez se descargan dos modelos de visión: uno desde servidores
-              de Google y otro (≈39 MB, licencia Apache 2.0) desde Hugging Face. Esos
-              servidores pueden ver su dirección IP.
+              {tr("La primera vez se descargan dos modelos de visión: uno desde servidores de Google y otro (≈39 MB, licencia Apache 2.0) desde Hugging Face. Esos servidores pueden ver su dirección IP.")}
             </li>
             <li>
-              Es un dato biométrico (sensible). No está obligado a activarlo:
-              sin él, D.A.R.K. funciona igual y se abre con su contraseña. No
-              necesita cámara.
+              {tr("Es un dato biométrico (sensible). No está obligado a activarlo: sin él, D.A.R.K. funciona igual y se abre con su contraseña. No necesita cámara.")}
             </li>
-            <li>Puede borrarlo cuando quiera y se elimina el archivo.</li>
+            <li>{tr("Puede borrarlo cuando quiera y se elimina el archivo.")}</li>
           </ul>
 
           <p className="dark-rostro-estado" role="status">
             {datos?.registrado
               ? datos?.activo
-                ? "Estado: registro activo."
-                : "Estado: registro guardado (se aplica al reiniciar)."
+                ? tr("Estado: registro activo.")
+                : tr("Estado: registro guardado (se aplica al reiniciar).")
               : datos?.consentimiento
-                ? "Estado: consentimiento dado, sin registro."
-                : "Estado: sin registro facial."}
+                ? tr("Estado: consentimiento dado, sin registro.")
+                : tr("Estado: sin registro facial.")}
           </p>
 
           <form className="dark-sitios-form" onSubmit={registrar}>
             <label className="dark-sitios-campo">
-              <span>Nombre para el registro</span>
+              <span>{tr("Nombre para el registro")}</span>
               <input
                 disabled={ocupado}
                 maxLength={40}
                 onChange={(evento) => setNombre(evento.target.value)}
-                placeholder="Tu nombre"
+                placeholder={tr("Tu nombre")}
                 ref={nombreRef}
                 type="text"
                 value={nombre}
@@ -134,8 +129,7 @@ export function RostroMenu({
                 type="checkbox"
               />
               <span>
-                Entiendo y acepto el tratamiento de mi dato biométrico facial
-                descrito arriba.
+                {tr("Entiendo y acepto el tratamiento de mi dato biométrico facial descrito arriba.")}
               </span>
             </label>
 
@@ -154,7 +148,7 @@ export function RostroMenu({
                 onClick={onClose}
                 type="button"
               >
-                Cerrar
+                {tr("Cerrar")}
               </button>
               {hayRegistro && (
                 <button
@@ -163,7 +157,7 @@ export function RostroMenu({
                   onClick={borrar}
                   type="button"
                 >
-                  {confirmaBorrar ? "Confirmar borrado" : "Borrar registro"}
+                  {confirmaBorrar ? tr("Confirmar borrado") : tr("Borrar registro")}
                 </button>
               )}
               <button
@@ -171,7 +165,7 @@ export function RostroMenu({
                 disabled={!acepta || !nombre.trim() || ocupado}
                 type="submit"
               >
-                {ocupado ? "Registrando…" : "Registrar rostro"}
+                {ocupado ? tr("Registrando…") : tr("Registrar rostro")}
               </button>
             </div>
           </form>

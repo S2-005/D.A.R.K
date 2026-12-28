@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { BibliotecaVozGaleria } from "@/lib/dark-state";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * Galería de voces: la persona oye cada una con una frase real de D.A.R.K. antes de elegir.
@@ -34,11 +35,11 @@ export function GaleriaVoces({
   const [confirmando, setConfirmando] = useState<string | null>(null);
 
   return (
-    <section aria-label="Galería de voces" className="dark-galeria" data-foco="galeria">
-      <h5 className="dark-galeria-titulo">Escuche y elija mi voz</h5>
+    <section aria-label={tr("Galería de voces")} className="dark-galeria" data-foco="galeria">
+      <h5 className="dark-galeria-titulo">{tr("Escuche y elija mi voz")}</h5>
       <p className="dark-capacidades-datos">
-        Pulse «Escuchar» para oírme con cada voz. Cuando elija una, la dejo como mi voz
-        {voces.some((v) => v.tamanoBytes > 0) ? " (si hay que descargarla, se lo aviso antes)" : ""}.
+        {tr("Pulse «Escuchar» para oírme con cada voz. Cuando elija una, la dejo como mi voz")}
+        {voces.some((v) => v.tamanoBytes > 0) ? tr(" (si hay que descargarla, se lo aviso antes)") : ""}.
       </p>
       <ul className="dark-galeria-lista">
         {voces.map((voz) => {
@@ -59,15 +60,15 @@ export function GaleriaVoces({
                 <span className="dark-capacidades-datos">{voz.detalle}</span>
                 <span className="dark-capacidades-datos">
                   {voz.enUso
-                    ? "Es mi voz ahora."
+                    ? tr("Es mi voz ahora.")
                     : voz.origen === "nube"
-                      ? "Ya está configurada."
+                      ? tr("Ya está configurada.")
                       : voz.origen === "piper_local"
                       ? voz.instalada
-                        ? "Ya está en su equipo."
-                        : `Se descarga al elegirla (≈${mb(voz.tamanoBytes)}).`
-                      : "Ya está en su equipo."}
-                  {voz.licencia ? ` Licencia: ${voz.licencia}.` : ""}
+                        ? tr("Ya está en su equipo.")
+                        : tr("Se descarga al elegirla (≈{0}).", mb(voz.tamanoBytes))
+                      : tr("Ya está en su equipo.")}
+                  {voz.licencia ? ` ${tr("Licencia: {0}", voz.licencia)}.` : ""}
                 </span>
                 {prueba && (
                   <span
@@ -94,7 +95,7 @@ export function GaleriaVoces({
                   }
                   type="button"
                 >
-                  Escuchar
+                  {tr("Escuchar")}
                 </button>
                 {!voz.enUso && !porConfirmar && (
                   <button
@@ -106,7 +107,7 @@ export function GaleriaVoces({
                     }}
                     type="button"
                   >
-                    Elegir
+                    {tr("Elegir")}
                   </button>
                 )}
                 {porConfirmar && (
@@ -120,14 +121,14 @@ export function GaleriaVoces({
                       }}
                       type="button"
                     >
-                      Descargar y usar
+                      {tr("Descargar y usar")}
                     </button>
                     <button
                       className="dark-sitios-cerrar"
                       onClick={() => setConfirmando(null)}
                       type="button"
                     >
-                      Ahora no
+                      {tr("Ahora no")}
                     </button>
                   </>
                 )}
@@ -140,7 +141,7 @@ export function GaleriaVoces({
             <div className="dark-galeria-texto">
               <strong>{p.nombre}</strong>
               <span className="dark-capacidades-datos">
-                Voces en la nube, las más naturales. Necesita internet y una clave de su cuenta.
+                {tr("Voces en la nube, las más naturales. Necesita internet y una clave de su cuenta.")}
               </span>
             </div>
             <div className="dark-galeria-acciones">
@@ -150,7 +151,7 @@ export function GaleriaVoces({
                 onClick={() => onProveedor(p.id)}
                 type="button"
               >
-                Configurar
+                {tr("Configurar")}
               </button>
             </div>
           </li>

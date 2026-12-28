@@ -8,6 +8,7 @@ import {
 import type { ResultItem } from "@/lib/dark-state";
 import { ImageLightbox, type ImageAction } from "@/components/ImageLightbox";
 import { MarcoLleno } from "@/components/TesseractEnvelope";
+import { tr } from "@/lib/idioma/idioma";
 
 const VISIBLES = 3;
 const CARD_W = 360;
@@ -171,8 +172,8 @@ export function ResultsCarousel({
 
   const hint =
     intencion === "wallpaper"
-      ? "Click para ampliar · flechas / rueda para navegar"
-      : "Click para ampliar · flechas / rueda para navegar";
+      ? tr("Click para ampliar · flechas / rueda para navegar")
+      : tr("Click para ampliar · flechas / rueda para navegar");
 
   return (
     <>
@@ -189,7 +190,7 @@ export function ResultsCarousel({
         data-interfaz={skin}
       >
         <p className="text-center text-xs uppercase tracking-[0.3em] text-muted-foreground">
-          {total} imágenes · {hint}
+          {tr("{0} imágenes", total)} · {hint}
         </p>
 
         <div className="flex items-center gap-6">
@@ -197,7 +198,7 @@ export function ResultsCarousel({
             type="button"
             onClick={() => go(-1)}
             disabled={start === 0}
-            aria-label="Ver anteriores"
+            aria-label={tr("Ver anteriores")}
             className="dark-nav-btn dark-recorte flex h-14 w-14 flex-shrink-0 items-center justify-center text-2xl disabled:opacity-20 disabled:cursor-not-allowed"
           >
             ←
@@ -237,20 +238,20 @@ export function ResultsCarousel({
                       (e.target as HTMLImageElement).style.opacity = "0";
                     }}
                   />
-                  <span className="dark-recorte absolute left-3 top-3 bg-black/75 px-2.5 py-1 text-[11px] uppercase tracking-widest text-white">
+                  <span className="dark-recorte absolute start-3 top-3 bg-black/75 px-2.5 py-1 text-[11px] uppercase tracking-widest text-white">
                     #{i + 1}
                   </span>
                   {hovered === i && (
                     <div className="absolute inset-0 flex items-center justify-center bg-[var(--dark-cyan)]/25">
                       <span className="dark-recorte bg-black/80 px-5 py-2.5 text-sm font-semibold text-[var(--dark-cyan)]">
-                        Ver opciones
+                        {tr("Ver opciones")}
                       </span>
                     </div>
                   )}
                 </div>
-                <div className="px-4 py-3 text-left">
+                <div className="px-4 py-3 text-start">
                   <p className="line-clamp-2 text-sm font-medium text-foreground/90">
-                    {r.title || "Sin título"}
+                    {r.title || tr("Sin título")}
                   </p>
                 </div>
               </button>
@@ -261,7 +262,7 @@ export function ResultsCarousel({
             type="button"
             onClick={() => go(1)}
             disabled={start === maxStart}
-            aria-label="Ver siguientes"
+            aria-label={tr("Ver siguientes")}
             className="dark-nav-btn dark-recorte flex h-14 w-14 flex-shrink-0 items-center justify-center text-2xl disabled:opacity-20 disabled:cursor-not-allowed"
           >
             →

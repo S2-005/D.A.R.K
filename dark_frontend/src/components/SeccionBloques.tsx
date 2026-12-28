@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Bloque, BloqueAccion, BloquesData } from "@/lib/dark-state";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * Pinta una sección hecha de bloques (Memoria, Privacidad, Sistema…). No sabe nada de memoria ni de
@@ -186,7 +187,7 @@ function Accion({
           disabled={!textoValido}
           type="submit"
         >
-          Confirmar
+          {tr("Confirmar")}
         </button>
         <button
           className="dark-sitios-cerrar"
@@ -196,7 +197,7 @@ function Accion({
           }}
           type="button"
         >
-          Cancelar
+          {tr("Cancelar")}
         </button>
       </div>
     </form>

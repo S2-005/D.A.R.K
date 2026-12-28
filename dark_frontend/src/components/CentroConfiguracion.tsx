@@ -10,6 +10,7 @@ import { LADO_GAS, NebulosaCentro } from "@/components/NebulosaCentro";
 import type { DarkState } from "@/lib/dark-state";
 import { colorDe, estiloDe, figuraDe } from "@/lib/presencia/centro-perfil";
 import type { CentroData } from "@/lib/dark-state";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * Centro de configuración (prototipos/centro-configuracion).
@@ -314,7 +315,7 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true, 
 
   return (
     <section
-      aria-label="Centro de configuración"
+      aria-label={tr("Centro de configuración")}
       className={`dark-luz dark-pa dark-centro dark-pa-${fase}`}
       data-interactive
       ref={raizRef}
@@ -329,11 +330,11 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true, 
         hablando={hablando}
         key={`g:${vista?.seccion ?? ""}`}
         left={tam.w * NX}
-        texto={datos ? guia : "Un momento…"}
+        texto={datos ? guia : tr("Un momento…")}
         top={tam.h * NY + Math.min(tam.w, tam.h) * 0.26}
       />
 
-      <nav aria-label="Secciones">
+      <nav aria-label={tr("Secciones")}>
         {secciones.map((s, i) => (
           <button
             aria-current={i === activa ? "page" : undefined}
@@ -347,7 +348,7 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true, 
             type="button"
           >
             {s.titulo}
-            {s.aviso && <span aria-label="requiere atención" className="dark-centro-aviso" />}
+            {s.aviso && <span aria-label={tr("requiere atención")} className="dark-centro-aviso" />}
           </button>
         ))}
       </nav>
@@ -384,9 +385,9 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true, 
         )}
         {tarda && conectado && (
           <p className="dark-sitios-aviso" role="alert">
-            No pude cargar los ajustes.{" "}
+            {tr("No pude cargar los ajustes.")}{" "}
             <button className="dark-sitios-cerrar" onClick={() => onConfig("abrir", { seccion: "resumen" })} type="button">
-              Reintentar
+              {tr("Reintentar")}
             </button>
           </p>
         )}
@@ -410,7 +411,7 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true, 
         onClick={() => setCerrando(true)}
         type="button"
       >
-        Cerrar
+        {tr("Cerrar")}
       </button>
     </section>
   );

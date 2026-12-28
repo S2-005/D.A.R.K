@@ -63,6 +63,7 @@ import { EspacioRecuerdos } from "@/components/interfaces/EspacioRecuerdos";
 import { resincronizarClics } from "@/hooks/useOverlayClickThrough";
 import { ZONA, construccionDe, reclamoZona } from "@/lib/gestos/zona";
 import type { DarkInterfaceDefinition } from "@/types/interfaces";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * Las transiciones de la zona son estados con reloj, no cortes: el core que
@@ -903,8 +904,8 @@ export function DarkOverlay({
               despertando
                 ? []
                 : piezasArranque ?? [
-                { id: "nucleo", nombre: "Núcleo", estado: "en_linea" },
-                { id: "puente", nombre: "Puente de interfaz", estado: "en_linea" },
+                { id: "nucleo", nombre: tr("Núcleo"), estado: "en_linea" },
+                { id: "puente", nombre: tr("Puente de interfaz"), estado: "en_linea" },
               ]
             }
             rojo={ignicion.rojo}
@@ -973,28 +974,28 @@ export function DarkOverlay({
                     <LineaViva
                       titulo={
                         filesActive
-                          ? "ARCHIVOS"
+                          ? tr("ARCHIVOS")
                           : centroActivo
-                            ? "CONFIGURACIÓN"
+                            ? tr("CONFIGURACIÓN")
                             : rostroActivo
-                              ? "REGISTRO FACIAL"
+                              ? tr("REGISTRO FACIAL")
                               : sitiosActivo
-                                ? "MIS SITIOS"
+                                ? tr("MIS SITIOS")
                                 : activeSpecialist
-                                  ? `MODO ${activeSpecialist.toUpperCase()}`
+                                  ? tr("MODO {0}", tr(activeSpecialist).toUpperCase())
                                   : inputActive && !locked
                                     ? // Sin puente el campo no puede decir «Listo»: nadie lo leería.
                                       connected
-                                      ? rotuloDeBarra(state, escribiendo)
-                                      : "SIN CONEXIÓN"
+                                      ? tr(rotuloDeBarra(state, escribiendo))
+                                      : tr("SIN CONEXIÓN")
                                     : locked
                                       ? ignicion?.activa && ignicion.fase === "marca"
-                                        ? "EN LÍNEA"
-                                        : STATE_LABEL[state]
+                                        ? tr("EN LÍNEA")
+                                        : tr(STATE_LABEL[state])
                                       : arranque.activo
-                                        ? "ACCESO CONCEDIDO"
+                                        ? tr("ACCESO CONCEDIDO")
                                         : ignicionActiva && !despertando
-                                          ? "EN LÍNEA"
+                                          ? tr("EN LÍNEA")
                                           : linea.titulo
                       }
                       detalle={
@@ -1027,7 +1028,7 @@ export function DarkOverlay({
                 onDoubleClick={() => {
                   if (entidadAgarrable) abrirHub();
                 }}
-                title="Doble clic o zoom gestual para abrir Zona de Especialistas"
+                title={tr("Doble clic o zoom gestual para abrir Zona de Especialistas")}
               >
                 {!teleApagada && !specialistsHubActive && (
                   <div
@@ -1117,9 +1118,9 @@ export function DarkOverlay({
                   type="button"
                   onClick={abrirHub}
                   className="dark-enlace-zona pointer-events-auto"
-                  title="Abrir Zona de Especialistas (o haz zoom gestual rápido al máximo)"
+                  title={tr("Abrir Zona de Especialistas (o haz zoom gestual rápido al máximo)")}
                 >
-                  Zona Especialistas
+                  {tr("Zona Especialistas")}
                 </button>
                 {activeSpecialist && (
                   <button
@@ -1129,9 +1130,9 @@ export function DarkOverlay({
                       onFocusSpecialist?.(null);
                     }}
                     className="dark-enlace-zona dark-enlace-zona-salir pointer-events-auto"
-                    title="Salir del especialista enfocado y volver al núcleo general"
+                    title={tr("Salir del especialista enfocado y volver al núcleo general")}
                   >
-                    Salir de {activeSpecialist}
+                    {tr("Salir de {0}", tr(activeSpecialist))}
                   </button>
                 )}
               </div>

@@ -11,6 +11,7 @@ import {
   posicionEn,
   type Punto,
 } from "@/lib/teseracto/despliegue";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * Los resultados nacen del núcleo (decidido en `prototipos/overlay-conectado/`):
@@ -181,7 +182,7 @@ function NodoResultado({
           // Hasta que llega su punto la etiqueta no existe: ni se pulsa ni se anuncia.
           inert={!llegado}
           onClick={onAbrir}
-          aria-label={`Ver opciones: ${resultado.title || "Sin título"}`}
+          aria-label={tr("Ver opciones: {0}", resultado.title || tr("Sin título"))}
         >
           <MarcoLleno />
           <img
@@ -193,7 +194,7 @@ function NodoResultado({
               (e.target as HTMLImageElement).style.opacity = "0";
             }}
           />
-          <span>{resultado.title || "Sin título"}</span>
+          <span>{resultado.title || tr("Sin título")}</span>
         </button>
       </div>
     </div>

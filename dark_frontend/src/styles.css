@@ -1148,7 +1148,7 @@ vive por encima de todo el overlay. */
 
 .dark-files-pasos li + li::before {
   content: "→";
-  margin-right: 9px;
+  margin-inline-end: 9px;
 }
 
 .dark-files-pasos li[data-activo] {
@@ -1906,7 +1906,7 @@ vive por encima de todo el overlay. */
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-left: 4px;
+  padding-inline-start: 4px;
   font-size: 10px;
   letter-spacing: 0.22em;
   text-transform: uppercase;
@@ -1916,7 +1916,7 @@ vive por encima de todo el overlay. */
 }
 
 .dark-text-input-hint {
-  margin-left: auto;
+  margin-inline-start: auto;
   letter-spacing: 0.12em;
   color: var(--color-muted-foreground);
   opacity: 0.7;
@@ -2069,7 +2069,7 @@ vive por encima de todo el overlay. */
 }
 
 .dark-anillo-actual {
-  margin-left: 10px;
+  margin-inline-start: 10px;
   padding: 1px 6px;
   font-size: 9px;
   letter-spacing: 0.14em;
@@ -2257,7 +2257,7 @@ vive por encima de todo el overlay. */
 /* Panel del registro facial opcional: reutiliza la card de "Mis sitios". */
 .dark-rostro-texto {
   margin: 0 0 0.75rem;
-  padding-left: 1.1rem;
+  padding-inline-start: 1.1rem;
   max-width: 34rem;
   font-size: 0.82rem;
   line-height: 1.35;
@@ -2291,7 +2291,7 @@ vive por encima de todo el overlay. */
 /* Estado de capacidades (P1): insignia discreta y panel de solo lectura. */
 .dark-capacidades-insignia {
   position: absolute;
-  left: 18px;
+  inset-inline-start: 18px;
   bottom: 18px;
   z-index: 3;
   display: inline-flex;
@@ -2347,20 +2347,20 @@ vive por encima de todo el overlay. */
 
 .dark-capacidades-fila {
   padding: 0.5rem 0.7rem;
-  border-left: 2px solid rgba(var(--pa-rgb, 131, 182, 202), 0.35);
+  border-inline-start  : 2px solid rgba(var(--pa-rgb, 131, 182, 202), 0.35);
   background: rgba(8, 12, 20, 0.5);
 }
 
 .dark-capacidades-fila.nivel-ok {
-  border-left-color: rgba(120, 220, 160, 0.7);
+  border-inline-start  : rgba(120, 220, 160, 0.7);
 }
 
 .dark-capacidades-fila.nivel-atencion {
-  border-left-color: rgba(198, 167, 123, 0.9);
+  border-inline-start  : rgba(198, 167, 123, 0.9);
 }
 
 .dark-capacidades-fila.nivel-error {
-  border-left-color: rgba(255, 90, 90, 0.9);
+  border-inline-start  : rgba(255, 90, 90, 0.9);
 }
 
 .dark-capacidades-cabecera {
@@ -2401,7 +2401,7 @@ vive por encima de todo el overlay. */
   display: inline-block;
   width: 6px;
   height: 6px;
-  margin-left: 0.5rem;
+  margin-inline-start: 0.5rem;
   border-radius: 50%;
   background: rgba(198, 167, 123, 0.95);
 }
@@ -2498,7 +2498,7 @@ vive por encima de todo el overlay. */
 
 .dark-biblioteca-revision ul {
   margin: 0 0 0.4rem;
-  padding-left: 1.1rem;
+  padding-inline-start: 1.1rem;
 }
 
 .dark-biblioteca-ok {
@@ -2554,7 +2554,7 @@ vive por encima de todo el overlay. */
 .dark-claves-acciones {
   display: flex;
   gap: 0.4rem;
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 
 .dark-claves-formulario {
@@ -2626,7 +2626,7 @@ vive por encima de todo el overlay. */
 .dark-bloques-tabla th,
 .dark-bloques-tabla td {
   padding: 0.3rem 0.5rem;
-  text-align: left;
+  text-align: start;
   vertical-align: top;
   border-bottom: 1px solid rgba(var(--pa-rgb, 131, 182, 202), 0.15);
 }
@@ -2848,7 +2848,7 @@ vive por encima de todo el overlay. */
   justify-content: space-between;
   gap: 0.4rem 0.9rem;
   padding: 8px 10px;
-  border-left: 2px solid var(--dark-cyan);
+  border-inline-start  : 2px solid var(--dark-cyan);
   background: rgba(var(--pa-rgb, 131, 182, 202), 0.1);
   color: var(--color-foreground);
   font-size: 13px;
@@ -2934,7 +2934,7 @@ vive por encima de todo el overlay. */
   display: flex;
   align-items: center;
   gap: 12px;
-  text-align: left;
+  text-align: start;
   opacity: 0;
   transform: translateY(-4px);
   transition:

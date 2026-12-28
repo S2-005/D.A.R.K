@@ -37,6 +37,7 @@ import {
 } from "@/lib/presencia/ignicion";
 import { ignicionGas } from "@/lib/presencia/ignicion-gas";
 import type { PiezaArranque } from "@/lib/dark-state";
+import { tr } from "@/lib/idioma/idioma";
 
 
 /** Un punto de luz con halo: la chispa del despertar. */
@@ -398,8 +399,8 @@ export function Ignicion({
           const puntos = ".".repeat(Math.max(2, 24 - pieza.nombre.length));
           const nombre = descifrar(pieza.nombre, (t - ti) / 0.25);
           const estado = resuelto
-            ? descifrar(est.texto, (t - ti - LOG_VERIFICA) / 0.25)
-            : "VERIFICANDO…";
+            ? descifrar(tr(est.texto), (t - ti - LOG_VERIFICA) / 0.25)
+            : tr("VERIFICANDO…");
           fila.className = resuelto ? est.clase : "is-verificando";
           fila.innerHTML = "";
           const a = document.createElement("span");

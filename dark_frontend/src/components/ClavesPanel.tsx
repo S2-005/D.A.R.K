@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ClavesData } from "@/lib/dark-state";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * Sección «Claves» del Centro (P3). El único lugar donde se tocan secretos.
@@ -48,40 +49,38 @@ export function ClavesPanel({
   return (
     <div className="dark-biblioteca">
       <div className="dark-biblioteca-cabecera">
-        <h4 className="dark-biblioteca-titulo">Claves</h4>
+        <h4 className="dark-biblioteca-titulo">{tr("Claves")}</h4>
         <button
           className="dark-sitios-cerrar"
           onClick={() => onConfig("clave_revisar")}
           type="button"
         >
-          Importar claves anteriores
+          {tr("Importar claves anteriores")}
         </button>
       </div>
 
       <p className="dark-capacidades-datos">
-        Las claves van al almacén seguro de Windows, no a un archivo mío, y aquí nunca se
-        muestran: solo le digo si existen. Para conseguir una, pulse «Conseguir clave» y le abro la
-        página de su proveedor.
+        {tr("Las claves van al almacén seguro de Windows, no a un archivo mío, y aquí nunca se muestran: solo le digo si existen. Para conseguir una, pulse «Conseguir clave» y le abro la página de su proveedor.")}
       </p>
       {!datos.disponible && (
         <p className="dark-sitios-aviso" role="alert">
-          El almacén seguro de Windows no responde, así que no puedo guardar ninguna clave.
+          {tr("El almacén seguro de Windows no responde, así que no puedo guardar ninguna clave.")}
         </p>
       )}
 
       {migracion && (
-        <div className="dark-biblioteca-revision" role="group" aria-label="Importar claves">
+        <div className="dark-biblioteca-revision" role="group" aria-label={tr("Importar claves")}>
           {!migracion.existe || migracion.entradas.length === 0 ? (
             <p>
-              No encontré claves anteriores que importar.
+              {tr("No encontré claves anteriores que importar.")}
               {migracion.entorno &&
-                " Su sistema ya tiene una clave propia (DARK_CHAT_API_KEY): no la toco desde aquí."}
+                tr(" Su sistema ya tiene una clave propia (DARK_CHAT_API_KEY): no la toco desde aquí.")}
             </p>
           ) : (
             <>
               <p>
-                Encontré estas claves en <strong>{migracion.archivo}</strong>
-                . Las copio al almacén seguro de Windows y compruebo que se leen de vuelta.
+                {tr("Encontré estas claves en")} <strong>{migracion.archivo}</strong>
+                {tr(". Las copio al almacén seguro de Windows y compruebo que se leen de vuelta.")}
               </p>
               <ul className="dark-biblioteca-lista">
                 {migracion.entradas.map((e) => (
@@ -92,8 +91,8 @@ export function ClavesPanel({
                     </span>
                     <span className="dark-capacidades-datos">
                       {e.yaGuardada && !reemplazar
-                        ? "ya hay una guardada: no se cambia"
-                        : "se importará"}
+                        ? tr("ya hay una guardada: no se cambia")
+                        : tr("se importará")}
                     </span>
                   </li>
                 ))}
@@ -104,7 +103,7 @@ export function ClavesPanel({
                   onChange={(ev) => setAcepta(ev.target.checked)}
                   type="checkbox"
                 />
-                <span>Autorizo pasar estas claves al almacén seguro de Windows.</span>
+                <span>{tr("Autorizo pasar estas claves al almacén seguro de Windows.")}</span>
               </label>
               <label className="dark-rostro-check">
                 <input
@@ -113,8 +112,7 @@ export function ClavesPanel({
                   type="checkbox"
                 />
                 <span>
-                  Reemplazar las claves ya guardadas por las del archivo (si un proveedor rechaza la
-                  suya).
+                  {tr("Reemplazar las claves ya guardadas por las del archivo (si un proveedor rechaza la suya).")}
                 </span>
               </label>
               <label className="dark-rostro-check">
@@ -123,7 +121,7 @@ export function ClavesPanel({
                   onChange={(ev) => setBorrarOrigen(ev.target.checked)}
                   type="checkbox"
                 />
-                <span>Después, quitar las claves del archivo (queda solo una referencia).</span>
+                <span>{tr("Después, quitar las claves del archivo (queda solo una referencia).")}</span>
               </label>
               <div className="dark-sitios-acciones">
                 <button
@@ -134,14 +132,14 @@ export function ClavesPanel({
                   }
                   type="button"
                 >
-                  Importar
+                  {tr("Importar")}
                 </button>
                 <button
                   className="dark-sitios-cerrar"
                   onClick={() => onConfig("bib_limpiar")}
                   type="button"
                 >
-                  Ahora no
+                  {tr("Ahora no")}
                 </button>
               </div>
             </>
@@ -162,8 +160,8 @@ export function ClavesPanel({
               <strong>{p.nombre}</strong>
               <span className="dark-capacidades-datos">
                 {p.guardada
-                  ? `guardada${p.escritaEn ? ` el ${fechaLegible(p.escritaEn)}` : ""}`
-                  : "sin clave"}
+                  ? `${tr("guardada")}${p.escritaEn ? tr(" el {0}", fechaLegible(p.escritaEn)) : ""}`
+                  : tr("sin clave")}
               </span>
               {editando !== p.id && aBorrar !== p.id && (
                 <span className="dark-claves-acciones">
@@ -176,7 +174,7 @@ export function ClavesPanel({
                     }}
                     type="button"
                   >
-                    {p.guardada ? "Reemplazar" : "Agregar clave"}
+                    {p.guardada ? tr("Reemplazar") : tr("Agregar clave")}
                   </button>
                   {p.tieneEnlace && !p.guardada && (
                     <button
@@ -184,7 +182,7 @@ export function ClavesPanel({
                       onClick={() => onConfig("proveedor_abrir", { datos: { proveedor: p.id } })}
                       type="button"
                     >
-                      Conseguir clave
+                      {tr("Conseguir clave")}
                     </button>
                   )}
                   {p.guardada && (
@@ -193,7 +191,7 @@ export function ClavesPanel({
                       onClick={() => setABorrar(p.id)}
                       type="button"
                     >
-                      Borrar
+                      {tr("Borrar")}
                     </button>
                   )}
                 </span>
@@ -209,9 +207,9 @@ export function ClavesPanel({
                 }}
               >
                 <label>
-                  Clave de {p.nombre}
+                  {tr("Clave de {0}", p.nombre)}
                   <input
-                    aria-label={`Clave de ${p.nombre}`}
+                    aria-label={tr("Clave de {0}", p.nombre)}
                     autoComplete="off"
                     autoFocus
                     onChange={(ev) => setValor(ev.target.value)}
@@ -222,10 +220,10 @@ export function ClavesPanel({
                 </label>
                 <div className="dark-sitios-acciones">
                   <button className="dark-sitios-guardar" disabled={!valor.trim()} type="submit">
-                    Guardar
+                    {tr("Guardar")}
                   </button>
                   <button className="dark-sitios-cerrar" onClick={cancelar} type="button">
-                    Cancelar
+                    {tr("Cancelar")}
                   </button>
                 </div>
               </form>
@@ -233,8 +231,7 @@ export function ClavesPanel({
             {aBorrar === p.id && (
               <div className="dark-biblioteca-confirmar" role="alertdialog">
                 <p>
-                  ¿Borro la clave de {p.nombre}? Lo que dependa de ella dejará de estar
-                  disponible.
+                  {tr("¿Borro la clave de {0}? Lo que dependa de ella dejará de estar disponible.", p.nombre)}
                 </p>
                 <div className="dark-sitios-acciones">
                   <button
@@ -245,14 +242,14 @@ export function ClavesPanel({
                     }}
                     type="button"
                   >
-                    Sí, borrar
+                    {tr("Sí, borrar")}
                   </button>
                   <button
                     className="dark-sitios-cerrar"
                     onClick={() => setABorrar(null)}
                     type="button"
                   >
-                    Cancelar
+                    {tr("Cancelar")}
                   </button>
                 </div>
               </div>
@@ -275,7 +272,7 @@ export function ClavesPanel({
         }}
       >
         <label>
-          Otro proveedor (un nombre corto, por ejemplo «mi-proveedor»)
+          {tr("Otro proveedor (un nombre corto, por ejemplo «mi-proveedor»)")}
           <input
             autoComplete="off"
             onChange={(ev) => setPropio(ev.target.value)}
@@ -285,7 +282,7 @@ export function ClavesPanel({
           />
         </label>
         <button className="dark-sitios-cerrar" disabled={!propio.trim()} type="submit">
-          Agregar clave de otro proveedor
+          {tr("Agregar clave de otro proveedor")}
         </button>
       </form>
       {editando && !datos.proveedores.some((p) => p.id === editando) && (
@@ -297,9 +294,9 @@ export function ClavesPanel({
           }}
         >
           <label>
-            Clave de {editando}
+            {tr("Clave de {0}", editando)}
             <input
-              aria-label={`Clave de ${editando}`}
+              aria-label={tr("Clave de {0}", editando)}
               autoComplete="off"
               autoFocus
               onChange={(ev) => setValor(ev.target.value)}
@@ -310,10 +307,10 @@ export function ClavesPanel({
           </label>
           <div className="dark-sitios-acciones">
             <button className="dark-sitios-guardar" disabled={!valor.trim()} type="submit">
-              Guardar
+              {tr("Guardar")}
             </button>
             <button className="dark-sitios-cerrar" onClick={cancelar} type="button">
-              Cancelar
+              {tr("Cancelar")}
             </button>
           </div>
         </form>

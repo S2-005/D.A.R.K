@@ -7,6 +7,7 @@ import {
   trazosDeMano,
   type Estado,
 } from "@/lib/gestos/gestos-logica";
+import { tr } from "@/lib/idioma/idioma";
 
 /** Zonas del espacio: nombre y centro (x, y, z) de cada grupo. */
 const GRUPOS: Record<string, [string, number, number, number]> = {
@@ -118,11 +119,11 @@ export function CerebroIcono({
       type="button"
       className="dark-cerebro pointer-events-auto"
       onClick={onClick}
-      aria-label="Abrir mis recuerdos"
+      aria-label={tr("Abrir mis recuerdos")}
       data-agarrable={agarrable}
       data-agarrable-fijo="1"
       style={escala > 1 ? { scale: String(escala) } : undefined}
-      title="Recuerdos"
+      title={tr("Recuerdos")}
     >
       <canvas ref={ref} width={360} height={280} />
     </button>
@@ -365,7 +366,7 @@ export function EspacioRecuerdos({ datos, color, constelacion, manos, onClose }:
         if (lejos) {
           ctx.fillStyle = "rgb(255, 120, 120)";
           ctx.font = "13px Consolas, monospace";
-          ctx.fillText("Suelta para borrar", p.X, p.Y - 20);
+          ctx.fillText(tr("Suelta para borrar"), p.X, p.Y - 20);
         }
       }
       for (const m of enMano) dibujarMano(m, c);
@@ -424,10 +425,10 @@ export function EspacioRecuerdos({ datos, color, constelacion, manos, onClose }:
         .filter((v) => !no.has(v));
       borrados.push({ uid, puente: vecinos.slice(1).map((v, i) => [vecinos[i]!, v]) });
       arrastre.delete(uid);
-      setAviso("Recuerdo borrado. Ctrl+Z para deshacer");
+      setAviso(tr("Recuerdo borrado. Ctrl+Z para deshacer"));
     };
     const deshacer = () => {
-      setAviso(borrados.pop() ? "Recuerdo restablecido" : "No hay nada que deshacer");
+      setAviso(borrados.pop() ? tr("Recuerdo restablecido") : tr("No hay nada que deshacer"));
     };
     const salir = () => {
       enviado = true;
@@ -600,7 +601,7 @@ export function EspacioRecuerdos({ datos, color, constelacion, manos, onClose }:
 
   const recuerdo = datos?.nodos.find((n) => n.uid === abierto);
   const vacio =
-    datos && !datos.nodos.length ? datos.aviso || "Todavía no hay recuerdos guardados." : "";
+    datos && !datos.nodos.length ? datos.aviso || tr("Todavía no hay recuerdos guardados.") : "";
   return (
     <div
       className="dark-recuerdos pointer-events-auto"
@@ -611,13 +612,13 @@ export function EspacioRecuerdos({ datos, color, constelacion, manos, onClose }:
       <blockquote className={recuerdo ? "ver" : ""} aria-live="polite">
         <h2>{recuerdo?.titulo}</h2>
         {recuerdo && recuerdo.resumen !== recuerdo.titulo && <p>{recuerdo.resumen}</p>}
-        <footer>{recuerdo && `— ${GRUPOS[zonaDe(recuerdo.grupo)]![0]}`}</footer>
+        <footer>{recuerdo && `— ${tr(GRUPOS[zonaDe(recuerdo.grupo)]![0])}`}</footer>
       </blockquote>
       {vacio && <p className="dark-recuerdos-aviso ver">{vacio}</p>}
       <p className={`dark-recuerdos-aviso ${aviso ? "ver" : ""}`} role="status">
         {aviso}
       </p>
-      <p className="dark-recuerdos-ayuda">Esc para salir · Ctrl+Z deshace</p>
+      <p className="dark-recuerdos-ayuda">{tr("Esc para salir · Ctrl+Z deshace")}</p>
     </div>
   );
 }

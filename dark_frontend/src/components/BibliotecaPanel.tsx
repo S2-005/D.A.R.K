@@ -6,6 +6,7 @@ import type {
   BibliotecaRecurso,
 } from "@/lib/dark-state";
 import { GaleriaVoces } from "@/components/GaleriaVoces";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * Pantalla genérica de biblioteca de recursos (diseño §5.1).
@@ -89,7 +90,7 @@ export function BibliotecaPanel({
           }}
           type="button"
         >
-          Agregar
+          {tr("Agregar")}
         </button>
       </div>
 
@@ -101,18 +102,18 @@ export function BibliotecaPanel({
           {trabajo.estado === "en_curso" && (
             <>
               <progress max={1} value={trabajo.progreso} />
-              <p>{trabajo.mensaje || "Trabajando…"}</p>
+              <p>{trabajo.mensaje || tr("Trabajando…")}</p>
               <button
                 className="dark-sitios-cerrar"
                 onClick={() => enviar("bib_cancelar", { trabajo: trabajo.id })}
                 type="button"
               >
-                Cancelar
+                {tr("Cancelar")}
               </button>
             </>
           )}
-          {trabajo.estado === "ok" && <p>{trabajo.mensaje || "Listo."}</p>}
-          {trabajo.estado === "cancelado" && <p>Cancelado. No guardé nada.</p>}
+          {trabajo.estado === "ok" && <p>{trabajo.mensaje || tr("Listo.")}</p>}
+          {trabajo.estado === "cancelado" && <p>{tr("Cancelado. No guardé nada.")}</p>}
           {trabajo.estado === "error" && (
             <p role="alert">{trabajo.error}</p>
           )}
@@ -122,7 +123,7 @@ export function BibliotecaPanel({
               onClick={() => enviar("bib_limpiar")}
               type="button"
             >
-              Entendido
+              {tr("Entendido")}
             </button>
           )}
         </div>
@@ -159,7 +160,7 @@ export function BibliotecaPanel({
       )}
 
       {datos.recursos.length === 0 ? (
-        datos.galeria.length === 0 && <p className="dark-sitios-vacio">Todavía no hay nada en esta lista.</p>
+        datos.galeria.length === 0 && <p className="dark-sitios-vacio">{tr("Todavía no hay nada en esta lista.")}</p>
       ) : (
         <ul className="dark-biblioteca-lista">
           {datos.recursos.map((recurso) => (
@@ -214,7 +215,7 @@ function FilaRecurso({
       </div>
       {enUso && (
         <p className="dark-capacidades-datos">
-          En uso para: {recurso.enUso.map((u) => funciones.find((f) => f.id === u.funcion)?.nombre ?? u.funcion).join(", ")}
+          {tr("En uso para:")} {recurso.enUso.map((u) => funciones.find((f) => f.id === u.funcion)?.nombre ?? u.funcion).join(", ")}
         </p>
       )}
       {prueba && (
@@ -232,7 +233,7 @@ function FilaRecurso({
           onClick={() => enviar("bib_probar", { recurso: recurso.id })}
           type="button"
         >
-          {prueba?.probando === true ? "Probando…" : "Probar"}
+          {prueba?.probando === true ? tr("Probando…") : tr("Probar")}
         </button>
         {confirmando ? (
           <>
@@ -244,14 +245,14 @@ function FilaRecurso({
               }}
               type="button"
             >
-              {enUso ? "Quitar de donde se usa y eliminar" : "Confirmar eliminar"}
+              {enUso ? tr("Quitar de donde se usa y eliminar") : tr("Confirmar eliminar")}
             </button>
             <button
               className="dark-sitios-cerrar"
               onClick={() => onConfirmar(null)}
               type="button"
             >
-              No
+              {tr("No")}
             </button>
           </>
         ) : (
@@ -260,7 +261,7 @@ function FilaRecurso({
             onClick={() => onConfirmar(recurso.id)}
             type="button"
           >
-            Eliminar
+            {tr("Eliminar")}
           </button>
         )}
       </div>
@@ -308,27 +309,27 @@ function Asignacion({
     <fieldset className="dark-biblioteca-asignacion">
       <legend>{funcion.nombre}</legend>
       <label className="dark-sitios-campo">
-        <span>Prioridad</span>
+        <span>{tr("Prioridad")}</span>
         <select
           onChange={(e) => setPolitica(e.target.value)}
           value={politica}
         >
           {POLITICAS.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.nombre}
+              {tr(p.nombre)}
             </option>
           ))}
         </select>
       </label>
       {cadena.length === 0 ? (
-        <p className="dark-capacidades-datos">Nada asignado todavía.</p>
+        <p className="dark-capacidades-datos">{tr("Nada asignado todavía.")}</p>
       ) : (
         <ol className="dark-biblioteca-cadena">
           {cadena.map((id, i) => (
             <li key={id}>
               <span>{nombres.get(id) ?? id}</span>
               <button
-                aria-label={`Subir ${nombres.get(id) ?? id}`}
+                aria-label={tr("Subir {0}", nombres.get(id) ?? id)}
                 disabled={i === 0}
                 onClick={() => mover(i, -1)}
                 type="button"
@@ -336,7 +337,7 @@ function Asignacion({
                 ↑
               </button>
               <button
-                aria-label={`Bajar ${nombres.get(id) ?? id}`}
+                aria-label={tr("Bajar {0}", nombres.get(id) ?? id)}
                 disabled={i === cadena.length - 1}
                 onClick={() => mover(i, 1)}
                 type="button"
@@ -344,7 +345,7 @@ function Asignacion({
                 ↓
               </button>
               <button
-                aria-label={`Quitar ${nombres.get(id) ?? id}`}
+                aria-label={tr("Quitar {0}", nombres.get(id) ?? id)}
                 onClick={() => setCadena(cadena.filter((x) => x !== id))}
                 type="button"
               >
@@ -357,13 +358,13 @@ function Asignacion({
       <div className="dark-sitios-acciones">
         {disponibles.length > 0 && (
           <select
-            aria-label={`Agregar a ${funcion.nombre}`}
+            aria-label={tr("Agregar a {0}", funcion.nombre)}
             onChange={(e) => {
               if (e.target.value) setCadena([...cadena, e.target.value]);
             }}
             value=""
           >
-            <option value="">Añadir…</option>
+            <option value="">{tr("Añadir…")}</option>
             {disponibles.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.nombre}
@@ -376,7 +377,7 @@ function Asignacion({
           onClick={() => enviar("bib_asignar", { funcion: funcion.id, cadena, politica })}
           type="button"
         >
-          Guardar
+          {tr("Guardar")}
         </button>
       </div>
     </fieldset>
@@ -439,9 +440,9 @@ function AgregarRecurso({
   };
 
   return (
-    <div className="dark-biblioteca-agregar" role="group" aria-label="Agregar">
+    <div className="dark-biblioteca-agregar" role="group" aria-label={tr("Agregar")}>
       <label className="dark-sitios-campo">
-        <span>Origen</span>
+        <span>{tr("Origen")}</span>
         <select
           onChange={(e) => {
             setOrigenId(e.target.value);
@@ -476,13 +477,13 @@ function AgregarRecurso({
           if (claveYaGuardada(proveedor)) {
             return (
               <div className="dark-biblioteca-clave-lista" key={campo.id} role="status">
-                <span>✓ Ya tengo su clave de este proveedor. No hace falta ponerla otra vez.</span>
+                <span>{tr("✓ Ya tengo su clave de este proveedor. No hace falta ponerla otra vez.")}</span>
                 <button
                   className="dark-sitios-cerrar"
                   onClick={() => setOtraClave(true)}
                   type="button"
                 >
-                  Usar otra
+                  {tr("Usar otra")}
                 </button>
               </div>
             );
@@ -517,7 +518,7 @@ function AgregarRecurso({
                 onChange={(e) => cambiar(campo.id, e.target.value)}
                 value={textoDe(campo.id)}
               >
-                <option value="">Elija…</option>
+                <option value="">{tr("Elija…")}</option>
                 {campo.opciones.map((op) => (
                   <option key={op} value={op}>
                     {etiquetaDe(op)}
@@ -551,11 +552,11 @@ function AgregarRecurso({
                   datos.listado.cuenta ===
                     (dependeDe === "otro" ? textoDe("nombre_cuenta").trim().toLowerCase() : dependeDe) && (
                     <select
-                      aria-label="Modelos del proveedor"
+                      aria-label={tr("Modelos del proveedor")}
                       onChange={(e) => cambiar(campo.id, e.target.value)}
                       value={textoDe(campo.id)}
                     >
-                      <option value="">Elija de la lista…</option>
+                      <option value="">{tr("Elija de la lista…")}</option>
                       {datos.listado.modelos.map((m) => (
                         <option key={m} value={m}>
                           {m}
@@ -591,13 +592,13 @@ function AgregarRecurso({
               <li key={linea}>{linea}</li>
             ))}
             {revision.tamanoBytes !== null && (
-              <li>Tamaño: {tamanoLegible(revision.tamanoBytes)}</li>
+              <li>{tr("Tamaño: {0}", tamanoLegible(revision.tamanoBytes))}</li>
             )}
-            {revision.licencia && <li>Licencia: {revision.licencia}</li>}
+            {revision.licencia && <li>{tr("Licencia: {0}", revision.licencia)}</li>}
           </ul>
           {revision.datosQueSalen.length > 0 && (
             <p className="dark-capacidades-datos">
-              Sale de su equipo: {revision.datosQueSalen.join("; ")}.
+              {tr("Sale de su equipo: {0}.", revision.datosQueSalen.join("; "))}
             </p>
           )}
           {revision.advertencias.map((aviso) => (
@@ -620,7 +621,7 @@ function AgregarRecurso({
 
       <div className="dark-sitios-acciones">
         <button className="dark-sitios-cerrar" onClick={onCerrar} type="button">
-          Cancelar
+          {tr("Cancelar")}
         </button>
         {!revision ? (
           <button
@@ -629,7 +630,7 @@ function AgregarRecurso({
             onClick={() => enviar("bib_revisar", { origen: origenId, datos: valores })}
             type="button"
           >
-            Revisar
+            {tr("Revisar")}
           </button>
         ) : (
           <button
@@ -650,7 +651,7 @@ function AgregarRecurso({
             }}
             type="button"
           >
-            Agregar
+            {tr("Agregar")}
           </button>
         )}
       </div>

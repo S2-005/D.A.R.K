@@ -25,6 +25,7 @@ import {
   suave,
   type Caja,
 } from "@/lib/presencia/ignicion";
+import { tr } from "@/lib/idioma/idioma";
 
 interface InterfaceRingCarouselProps {
   open: boolean;
@@ -257,7 +258,7 @@ export function InterfaceRingCarousel({
       }
       role="dialog"
       aria-modal="true"
-      aria-label="Selector de interfaces visuales"
+      aria-label={tr("Selector de interfaces visuales")}
       data-interfaz={skin}
       // Es la superficie modal: sin esto, `useOverlayClickThrough` —que solo conoce
       // las zonas interactivas del overlay— devuelve la ventana a click-through a
@@ -280,22 +281,24 @@ export function InterfaceRingCarousel({
           onClose();
         }}
         type="button"
-        className="dark-nav-btn dark-recorte absolute top-6 right-8 p-2"
-        aria-label="Cerrar selector"
+        className="dark-nav-btn dark-recorte absolute top-6 end-8 p-2"
+        aria-label={tr("Cerrar selector")}
       >
         <X className="w-5 h-5" />
       </button>
 
       {/* Lo que está delante: su nombre, para qué es y cómo se mueve el anillo. */}
       <div className="dark-anillo-rotulo" aria-live="polite">
-        <p className="dark-anillo-matriz">MATRIZ DE INTERFACES</p>
+        <p className="dark-anillo-matriz">{tr("MATRIZ DE INTERFACES")}</p>
         <h2>
-          {delante?.name}
-          {esActual && <span className="dark-anillo-actual">ACTUAL</span>}
+          {tr(delante?.name ?? "")}
+          {esActual && <span className="dark-anillo-actual">{tr("ACTUAL")}</span>}
         </h2>
-        <p className="dark-anillo-descripcion">{delante?.description}</p>
+        <p className="dark-anillo-descripcion">{tr(delante?.description ?? "")}</p>
         <p className="dark-anillo-pista">
-          ← → O RUEDA PARA GIRAR · ENTER PARA {esActual ? "MANTENER" : "ACTIVAR"}
+          {esActual
+            ? tr("← → O RUEDA PARA GIRAR · ENTER PARA MANTENER")
+            : tr("← → O RUEDA PARA GIRAR · ENTER PARA ACTIVAR")}
         </p>
       </div>
     </div>

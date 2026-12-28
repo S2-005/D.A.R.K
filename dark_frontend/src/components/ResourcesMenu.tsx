@@ -1,4 +1,5 @@
 import { MarcoLleno } from "@/components/TesseractEnvelope";
+import { tr } from "@/lib/idioma/idioma";
 
 export function ResourcesMenu({
   data,
@@ -31,10 +32,10 @@ export function ResourcesMenu({
               el marco mida la caja visible y no la columna de contenido. */}
           <MarcoLleno />
           <div className="dark-menu-scroll">
-            <h3 className="dark-hud-title mb-3">Recursos</h3>
+            <h3 className="dark-hud-title mb-3">{tr("Recursos")}</h3>
             <div className="space-y-2.5 text-sm">
               <div className="flex justify-between items-center">
-                <span className="text-muted-foreground">RAM sistema</span>
+                <span className="text-muted-foreground">{tr("RAM sistema")}</span>
                 <span className="font-mono font-semibold text-[var(--dark-cyan)]">
                   {resources.ramDisponibleMB ?? "N/A"} MB
                 </span>
@@ -54,7 +55,7 @@ export function ResourcesMenu({
 
               <div className="flex justify-between items-center py-1 border-b border-white/10">
                 <span className="text-muted-foreground">
-                  Presupuesto D.A.R.K
+                  {tr("Presupuesto D.A.R.K")}
                 </span>
                 <span className="font-mono font-semibold text-violet-300">
                   {presupuestoTotal} MB
@@ -63,7 +64,7 @@ export function ResourcesMenu({
 
               <div>
                 <div className="flex justify-between items-center mb-1">
-                  <span className="text-muted-foreground">Utilizado</span>
+                  <span className="text-muted-foreground">{tr("Utilizado")}</span>
                   <span className="font-mono font-semibold text-orange-300">
                     {presupuestoUtilizado} MB
                   </span>
@@ -75,7 +76,7 @@ export function ResourcesMenu({
 
               <div className="flex justify-between items-center">
                 <span className="text-muted-foreground">
-                  Disponible D.A.R.K
+                  {tr("Disponible D.A.R.K")}
                 </span>
                 <span className="font-mono font-semibold text-emerald-300">
                   {presupuestoRestante} MB
@@ -99,7 +100,7 @@ export function ResourcesMenu({
                 resources.modelosActivos.length > 0 && (
                   <div className="mt-2 pt-2 border-t border-white/10">
                     <span className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground block mb-1.5">
-                      Modelos
+                      {tr("Modelos")}
                     </span>
                     <div className="space-y-1">
                       {resources.modelosActivos.map(

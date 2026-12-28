@@ -1,4 +1,5 @@
 import type { CapacidadesPayload } from "@/lib/dark-state";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * Insignia discreta del estado de capacidades (P1 del primer arranque).
@@ -26,7 +27,7 @@ export function CapacidadesInsignia({
 
   return (
     <button
-      aria-label={`${texto}. Abrir el estado de D.A.R.K.`}
+      aria-label={tr("{0}. Abrir el estado de D.A.R.K.", texto)}
       className={`dark-capacidades-insignia ${hayError ? "is-error" : ""}`}
       data-interactive
       onClick={onAbrir}

@@ -453,11 +453,11 @@ function PasoEquipo({ equipo }: { equipo: CentroPrimerArranque["equipo"] }) {
     <div className="dark-centro-equipo" data-foco="equipo">
       <dl className="dark-centro-datos">
         <dt>{tr("Memoria (RAM)")}</dt>
-        <dd>{equipo.ramTexto}</dd>
+        <dd>{tr(equipo.ramTexto)}</dd>
         <dt>{tr("Espacio libre para modelos")}</dt>
-        <dd>{equipo.libreTexto}</dd>
+        <dd>{tr(equipo.libreTexto)}</dd>
         <dt>{tr("Tarjeta gráfica (VRAM)")}</dt>
-        <dd>{equipo.vram}</dd>
+        <dd>{tr(equipo.vram)}</dd>
         <dt>{tr("Perfil recomendado")}</dt>
         <dd>{equipo.perfil}</dd>
         <dt>Ollama</dt>

@@ -6,7 +6,7 @@ import { useActiveInterface } from "@/hooks/useActiveInterface";
 import { resincronizarClics } from "@/hooks/useOverlayClickThrough";
 import { Button } from "@/components/ui/button";
 import { useDarkBridge } from "@/hooks/useDarkBridge";
-import { direccion } from "@/lib/idioma/idioma";
+import { direccion, tr } from "@/lib/idioma/idioma";
 import { FRASE_CERRAR_SITIOS } from "@/lib/sitios-web";
 import { paletaDe } from "@/lib/interfaces/nebulosa";
 import { STATE_LABEL, rotuloDeEntrada, type DarkState } from "@/lib/dark-state";
@@ -134,10 +134,11 @@ const SITIOS_SEMBRADOS = [
 function Index() {
   const bridge = useDarkBridge();
 
-  useEffect(() => {
+  // Durante el pintado y no en un efecto: `tr()` lee `lang`, y los hijos se pintan justo después.
+  if (typeof document !== "undefined") {
     document.documentElement.lang = bridge.idioma;
     document.documentElement.dir = direccion(bridge.idioma);
-  }, [bridge.idioma]);
+  }
   const { activeInterface, setInterface, availableInterfaces } =
     useActiveInterface(bridge.activeInterface);
   const [transparent, setTransparent] = useState(false);
@@ -338,7 +339,7 @@ function Index() {
     if (isSecondary) return;
     const desktop = window.darkDesktop;
     if (!desktop) {
-      setPasswordError("No está disponible el input seguro del overlay.");
+      setPasswordError(tr("No está disponible el input seguro del overlay."));
       return;
     }
     if (cambiando) return;
@@ -356,7 +357,7 @@ function Index() {
           error,
         );
         setPasswordError(
-          "No se pudo preparar el acceso. Reinicia D.A.R.K. para intentarlo de nuevo.",
+          tr("No se pudo preparar el acceso. Reinicia D.A.R.K. para intentarlo de nuevo."),
         );
       });
     return () => {
@@ -468,7 +469,7 @@ function Index() {
       setPasswordError(undefined);
       const desktop = window.darkDesktop;
       if (!desktop) {
-        setPasswordError("No está disponible el input seguro del overlay.");
+        setPasswordError(tr("No está disponible el input seguro del overlay."));
         return;
       }
       try {
@@ -481,7 +482,7 @@ function Index() {
             if (text !== pendingNewPassword) {
               setPendingNewPassword(null);
               setPasswordError(
-                "Las contraseñas no coinciden: escríbala de nuevo.",
+                tr("Las contraseñas no coinciden: escríbala de nuevo."),
               );
               return;
             }
@@ -498,7 +499,7 @@ function Index() {
         const result = await desktop.verifyLockPassword(text);
         if (!result.matches) {
           setPasswordError(
-            "Contraseña incorrecta, tiene prohibido acceder a este dispositivo hasta que ingrese de una manera valida",
+            tr("Contraseña incorrecta, tiene prohibido acceder a este dispositivo hasta que ingrese de una manera valida"),
           );
           return;
         }
@@ -509,7 +510,7 @@ function Index() {
           error,
         );
         setPasswordError(
-          "No se pudo validar la contraseña. Inténtalo de nuevo.",
+          tr("No se pudo validar la contraseña. Inténtalo de nuevo."),
         );
       }
     },
@@ -617,7 +618,7 @@ function Index() {
         transparent ? "" : "bg-background"
       }`}
     >
-      <h1 className="sr-only">Interfaz flotante de Dark</h1>
+      <h1 className="sr-only">{tr("Interfaz flotante de Dark")}</h1>
 
       <DarkOverlay
         state={bridge.state}
@@ -698,8 +699,8 @@ function Index() {
         <section className="fixed inset-x-0 bottom-8 z-10 flex flex-col items-center gap-4 px-6">
           <p className="text-sm text-muted-foreground">
             {bridge.connected
-              ? "Conectado al puente de D.A.R.K."
-              : "Sin puente activo — comprueba que el Núcleo esté en marcha."}
+              ? tr("Conectado al puente de D.A.R.K.")
+              : tr("Sin puente activo — comprueba que el Núcleo esté en marcha.")}
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             {STATES.map((s) => (
@@ -717,21 +718,21 @@ function Index() {
                 }
                 className="rounded-full"
               >
-                {STATE_LABEL[s]}
+                {tr(STATE_LABEL[s])}
               </Button>
             ))}
           </div>
           <div className="flex flex-wrap justify-center items-center gap-2">
             <span className="text-xs uppercase tracking-wider text-muted-foreground mr-1">
-              Superficie:
+              {tr("Superficie:")}
             </span>
             {(
               [
-                ["campo", "Campo"],
-                ["archivos", "Archivos"],
-                ["menus", "Menús"],
-                ["resultados", "Resultados"],
-                ["sitios", "Sitios"],
+                ["campo", tr("Campo")],
+                ["archivos", tr("Archivos")],
+                ["menus", tr("Menús")],
+                ["resultados", tr("Resultados")],
+                ["sitios", tr("Sitios")],
               ] as const
             ).map(([clave, rotulo]) => (
               <Button
@@ -748,7 +749,7 @@ function Index() {
           </div>
           <div className="flex flex-wrap justify-center items-center gap-2 pt-2 border-t border-border/40">
             <span className="text-xs uppercase tracking-wider text-muted-foreground mr-1">
-              Interfaz:
+              {tr("Interfaz:")}
             </span>
             {availableInterfaces.map((item) => (
               <Button
@@ -759,7 +760,7 @@ function Index() {
                 onClick={() => setInterface(item.id)}
                 className="text-xs rounded-full h-7 px-3"
               >
-                {item.name}
+                {tr(item.name)}
               </Button>
             ))}
           </div>

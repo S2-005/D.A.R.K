@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { MarcoLleno } from "@/components/TesseractEnvelope";
+import { tr } from "@/lib/idioma/idioma";
 
 const esSubPaso = (paso: any): boolean =>
   typeof paso?.id === "string" && paso.id.includes(".");
@@ -95,15 +96,15 @@ export function TasksMenu({
   if (!data || data.length === 0) {
     return (
       <PanelShell open={open}>
-        <h3 className="dark-hud-title mb-2">Tareas</h3>
-        <p className="text-sm text-muted-foreground">Sin tareas activas</p>
+        <h3 className="dark-hud-title mb-2">{tr("Tareas")}</h3>
+        <p className="text-sm text-muted-foreground">{tr("Sin tareas activas")}</p>
       </PanelShell>
     );
   }
 
   return (
     <PanelShell open={open}>
-      <h3 className="dark-hud-title mb-3">Tareas</h3>
+      <h3 className="dark-hud-title mb-3">{tr("Tareas")}</h3>
       <div className="space-y-2 text-sm">
         {data.map((tarea: any) => {
           const pasos: any[] = tarea.pasos || [];
@@ -150,12 +151,12 @@ export function TasksMenu({
                       tarea.estado,
                     )}`}
                   >
-                    {tarea.estado}
+                    {tr(tarea.estado)}
                   </span>
                 </div>
                 {total > 0 && (
-                  <div className="text-[11px] text-muted-foreground pl-0.5">
-                    {hechos}/{total} pasos
+                  <div className="text-[11px] text-muted-foreground ps-0.5">
+                    {tr("{0}/{1} pasos", hechos, total)}
                   </div>
                 )}
               </div>
@@ -198,7 +199,7 @@ export function TasksMenu({
                           )}
                         </div>
                         {tieneError && (
-                          <div className="ml-4 mt-0.5 text-red-400/80 break-words">
+                          <div className="ms-4 mt-0.5 text-red-400/80 break-words">
                             {paso.error}
                           </div>
                         )}

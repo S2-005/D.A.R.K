@@ -6,6 +6,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { MarcoLleno } from "@/components/TesseractEnvelope";
+import { tr } from "@/lib/idioma/idioma";
 
 export function DarkTextInput({
   active,
@@ -118,7 +119,7 @@ export function DarkTextInput({
               setSinEnviar(false);
             }}
             onKeyDown={alTeclado}
-            placeholder={placeholder}
+            placeholder={placeholder && tr(placeholder)}
             ref={ponerRef}
             tabIndex={active ? 0 : -1}
             type="password"
@@ -134,7 +135,7 @@ export function DarkTextInput({
               setSinEnviar(false);
             }}
             onKeyDown={alTeclado}
-            placeholder={placeholder}
+            placeholder={placeholder && tr(placeholder)}
             ref={ponerRef}
             rows={1}
             tabIndex={active ? 0 : -1}
@@ -144,10 +145,10 @@ export function DarkTextInput({
 
         {!lockedStyle && onOpenFiles && active && (
           <button
-            aria-label="Adjuntar archivos"
+            aria-label={tr("Adjuntar archivos")}
             className="dark-text-input-attach dark-recorte flex h-10 w-10 flex-shrink-0 items-center justify-center transition active:scale-95"
             onClick={onOpenFiles}
-            title="Enviar archivos a Dark"
+            title={tr("Enviar archivos a Dark")}
             type="button"
           >
             <svg
@@ -168,7 +169,7 @@ export function DarkTextInput({
       {(error || sinEnviar) && (
         <span className="dark-core-input-error" role="alert">
           {error ??
-            "No llegó: no hay conexión con el Núcleo. Su mensaje sigue aquí; pulse Enter para reintentar."}
+            tr("No llegó: no hay conexión con el Núcleo. Su mensaje sigue aquí; pulse Enter para reintentar.")}
         </span>
       )}
     </form>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { tr } from "@/lib/idioma/idioma";
 
 type Props = {
   open: boolean;
@@ -188,13 +189,13 @@ export function FileDropModal({ open, onClose, onSend }: Props) {
               style={{ boxShadow: "0 0 10px oklch(0.62 0.28 291)" }}
             />
             <span className="text-primary text-xs font-semibold uppercase tracking-[0.3em]">
-              Enviar a Dark
+              {tr("Enviar a Dark")}
             </span>
           </div>
           <button
             onClick={onClose}
             className="cursor-pointer border-none bg-transparent p-1 text-2xl leading-none text-muted-foreground hover:text-foreground transition"
-            aria-label="Cerrar"
+            aria-label={tr("Cerrar")}
           >
             ×
           </button>
@@ -226,13 +227,13 @@ export function FileDropModal({ open, onClose, onSend }: Props) {
             >
               <div className="mb-2.5 text-4xl opacity-85">📎</div>
               <div className="mb-1.5 text-[15px] text-foreground">
-                Arrastra archivos aquí
+                {tr("Arrastra archivos aquí")}
               </div>
               <div className="mb-4 text-xs text-muted-foreground">
-                .txt · .md · .docx · .pdf · imágenes · código
+                {tr(".txt · .md · .docx · .pdf · imágenes · código")}
               </div>
               <div className="inline-block rounded-full border border-primary/40 bg-primary/15 px-4 py-2 text-xs tracking-wider text-primary">
-                Seleccionar archivos
+                {tr("Seleccionar archivos")}
               </div>
               <input
                 ref={inputRef}
@@ -264,7 +265,7 @@ export function FileDropModal({ open, onClose, onSend }: Props) {
                   <button
                     onClick={() => removeFile(f.path)}
                     className="cursor-pointer border-none bg-transparent px-1.5 text-lg text-muted-foreground hover:text-foreground transition"
-                    aria-label="Quitar"
+                    aria-label={tr("Quitar")}
                   >
                     ×
                   </button>
@@ -295,7 +296,7 @@ export function FileDropModal({ open, onClose, onSend }: Props) {
                       background: "oklch(0.6 0.24 20 / 0.08)",
                     }}
                   >
-                    No pude leer el contenido: {f.previewError}
+                    {tr("No pude leer el contenido: {0}", f.previewError)}
                   </div>
                 )}
                 {!f.isText && (
@@ -303,7 +304,7 @@ export function FileDropModal({ open, onClose, onSend }: Props) {
                     className="text-[11px] italic text-muted-foreground/70"
                     style={{ padding: "12px 16px" }}
                   >
-                    (Sin preview para este tipo de archivo)
+                    {tr("(Sin preview para este tipo de archivo)")}
                   </div>
                 )}
               </div>
@@ -315,7 +316,7 @@ export function FileDropModal({ open, onClose, onSend }: Props) {
               onClick={handlePick}
               className="cursor-pointer self-start rounded-full border border-dashed border-primary/30 bg-primary/5 px-4 py-2 text-xs tracking-wider text-primary hover:bg-primary/10 transition"
             >
-              + Añadir más
+              {tr("+ Añadir más")}
             </button>
           )}
         </div>
@@ -326,12 +327,12 @@ export function FileDropModal({ open, onClose, onSend }: Props) {
           style={{ padding: "14px 24px" }}
         >
           <div className="mb-2 text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
-            ¿Qué hago con {files.length === 1 ? "él" : "ellos"}?
+            {files.length === 1 ? tr("¿Qué hago con él?") : tr("¿Qué hago con ellos?")}
           </div>
           <input
             value={instruction}
             onChange={(e) => setInstruction(e.target.value)}
-            placeholder="Traduce al inglés, resúmelos, extrae puntos clave…"
+            placeholder={tr("Traduce al inglés, resúmelos, extrae puntos clave…")}
             className="w-full rounded-xl border border-input bg-background/60 px-4 py-3 text-sm text-foreground outline-none transition focus:border-primary/60 focus:ring-1 focus:ring-primary/30"
             style={{ boxSizing: "border-box" }}
             onKeyDown={(e) => {
@@ -352,7 +353,7 @@ export function FileDropModal({ open, onClose, onSend }: Props) {
             onClick={onClose}
             className="cursor-pointer rounded-full border border-border bg-transparent px-5 py-2.5 text-[13px] text-muted-foreground hover:bg-muted/30 transition"
           >
-            Cancelar
+            {tr("Cancelar")}
           </button>
           <button
             onClick={handleSend}
@@ -368,7 +369,7 @@ export function FileDropModal({ open, onClose, onSend }: Props) {
                 : undefined
             }
           >
-            ENVIAR A DARK
+            {tr("ENVIAR A DARK")}
           </button>
         </div>
       </div>

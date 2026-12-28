@@ -1,6 +1,7 @@
 import { TextoDescifrado } from "@/components/LineaViva";
 import type { FaseArranque } from "@/hooks/useArranque";
 import { veredicto } from "@/lib/presencia/arranque";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * La lista de sistemas del arranque, debajo del núcleo: cada línea entra
@@ -21,14 +22,14 @@ export function SecuenciaArranque({ fase }: { fase: FaseArranque }) {
             <span className="dark-arranque-nombre">{s.nombre}</span>
             <span aria-hidden="true" className="dark-arranque-guia" />
             <span className="dark-arranque-estado">
-              <TextoDescifrado texto={s.estado.toUpperCase()} />
+              <TextoDescifrado texto={tr(s.estado).toUpperCase()} />
             </span>
           </li>
         ))}
       </ul>
       {fase.final && (
         <p className="dark-arranque-veredicto" data-nivel={nivel}>
-          <TextoDescifrado texto={texto.toUpperCase()} />
+          <TextoDescifrado texto={tr(texto).toUpperCase()} />
         </p>
       )}
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { TesseractEnvelope } from "@/components/TesseractEnvelope";
 import type { Sitio } from "@/lib/dark-state";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * El panel de sitios del overlay.
@@ -41,7 +42,7 @@ export function SitiosMenu({
   const guardar = (evento: FormEvent) => {
     evento.preventDefault();
     if (!onSubmit(nombre, url)) {
-      setAviso("Sin puente: el sitio no se envió.");
+      setAviso(tr("Sin puente: el sitio no se envió."));
       return;
     }
     // El panel se queda abierto: lo normal es agregar más de uno. La lista la
@@ -54,7 +55,7 @@ export function SitiosMenu({
 
   return (
     <section
-      aria-label="Mis sitios"
+      aria-label={tr("Mis sitios")}
       className="dark-sitios is-active"
       data-interactive
       onKeyDown={(evento) => {
@@ -65,14 +66,14 @@ export function SitiosMenu({
         {/* El cuerpo y el borde los pone la envoltura: sin `dark-hud-panel` la card
             es solo caja de texto. */}
         <div className="dark-sitios-card">
-          <h3 className="dark-hud-title mb-3">Mis sitios</h3>
+          <h3 className="dark-hud-title mb-3">{tr("Mis sitios")}</h3>
 
           <ul className="dark-sitios-lista">
             {sitios == null ? (
-              <li className="dark-sitios-vacio">No pude leer la lista.</li>
+              <li className="dark-sitios-vacio">{tr("No pude leer la lista.")}</li>
             ) : sitios.length === 0 ? (
               <li className="dark-sitios-vacio">
-                Todavía no hay sitios guardados.
+                {tr("Todavía no hay sitios guardados.")}
               </li>
             ) : (
               sitios.map((sitio) => (
@@ -86,20 +87,20 @@ export function SitiosMenu({
 
           <form className="dark-sitios-form" onSubmit={guardar}>
             <label className="dark-sitios-campo">
-              <span>Nombre</span>
+              <span>{tr("Nombre")}</span>
               <input
                 onChange={(evento) => setNombre(evento.target.value)}
-                placeholder="Mi banco"
+                placeholder={tr("Mi banco")}
                 ref={nombreRef}
                 type="text"
                 value={nombre}
               />
             </label>
             <label className="dark-sitios-campo">
-              <span>Dirección</span>
+              <span>{tr("Dirección")}</span>
               <input
                 onChange={(evento) => setUrl(evento.target.value)}
-                placeholder="https://… o banco.com"
+                placeholder={tr("https://… o banco.com")}
                 type="text"
                 value={url}
               />
@@ -115,14 +116,14 @@ export function SitiosMenu({
                 onClick={onClose}
                 type="button"
               >
-                Cerrar
+                {tr("Cerrar")}
               </button>
               <button
                 className="dark-sitios-guardar"
                 disabled={!nombre.trim() || !url.trim()}
                 type="submit"
               >
-                Guardar
+                {tr("Guardar")}
               </button>
             </div>
           </form>

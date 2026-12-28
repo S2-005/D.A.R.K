@@ -15,6 +15,7 @@ import {
   type Pulso,
 } from "@/lib/presencia/centinela";
 import type { CoreEntityProps } from "@/types/interfaces";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * El centinela de reposo: D.A.R.K. en pequeño en la esquina inferior derecha.
@@ -158,7 +159,7 @@ export function Centinela({
               key={l}
               className={/aviso/.test(l) ? "dark-centinela-linea-aviso" : undefined}
             >
-              {l}
+              {tr(l)}
             </span>
           ))
         )}

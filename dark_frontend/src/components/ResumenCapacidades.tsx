@@ -1,4 +1,5 @@
 import type { Capacidad, CapacidadesPayload } from "@/lib/dark-state";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * Lista de capacidades: la sección «Estado» del Centro de configuración.
@@ -22,7 +23,7 @@ export function ResumenCapacidades({
   /** Abre la sección que arregla lo que falta. Sin él no se ofrecen botones (primer arranque). */
   onIr?: (seccion: string) => void;
 }) {
-  if (!datos) return <p className="dark-sitios-vacio">Comprobando…</p>;
+  if (!datos) return <p className="dark-sitios-vacio">{tr("Comprobando…")}</p>;
 
   return (
     <ul className="dark-capacidades-lista">
@@ -34,7 +35,7 @@ export function ResumenCapacidades({
           <div className="dark-capacidades-cabecera">
             <span className="dark-capacidades-nombre">{item.nombre}</span>
             <span className="dark-capacidades-nivel">
-              {ETIQUETA_NIVEL[item.nivel]}
+              {tr(ETIQUETA_NIVEL[item.nivel])}
             </span>
           </div>
           <p className="dark-capacidades-motivo">{item.motivo}</p>
@@ -43,17 +44,17 @@ export function ResumenCapacidades({
           )}
           {onIr && item.seccion && (item.nivel === "atencion" || item.nivel === "error") && (
             <button
-              aria-label={`Ir a arreglarlo: ${item.nombre}`}
+              aria-label={tr("Ir a arreglarlo: {0}", item.nombre)}
               className="dark-sitios-cerrar"
               onClick={() => onIr(item.seccion)}
               type="button"
             >
-              Ir a arreglarlo
+              {tr("Ir a arreglarlo")}
             </button>
           )}
           {item.datosQueSalen.length > 0 && (
             <p className="dark-capacidades-datos">
-              Sale de su equipo: {item.datosQueSalen.join("; ")}.
+              {tr("Sale de su equipo: {0}.", item.datosQueSalen.join("; "))}
             </p>
           )}
         </li>

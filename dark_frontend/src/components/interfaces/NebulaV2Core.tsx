@@ -6,6 +6,7 @@ import {
   type Punto3D,
 } from "@/lib/interfaces/nebulosav2";
 import { envolventeHabla, nivelVoz, seguir } from "@/lib/voz/envolvente";
+import { tr } from "@/lib/idioma/idioma";
 
 const TOTAL_PUNTOS = 340;
 const RADIO_BASE = 135;
@@ -480,14 +481,14 @@ export function NebulaV2Core({
       ? "Desarrollo y Fases"
       : specialist === "tareas"
       ? "Razonamiento Profundo"
-      : "Comunicación y Diálogo"
+      : tr("Comunicación y Diálogo")
     : state === "speaking"
     ? "Respuestas en resonancia"
     : state === "listening"
     ? "Escuchando solicitud..."
     : state === "acting"
     ? "Ejecutando comando..."
-    : "¿En qué puedo servirle, señor?";
+    : tr("¿En qué puedo servirle, señor?");
 
   return (
     <div
@@ -499,7 +500,7 @@ export function NebulaV2Core({
         } as CSSProperties
       }
       onClick={dispararOnda}
-      title="Clic para detonar ola de choque y reconstrucción cuántica"
+      title={tr("Clic para detonar ola de choque y reconstrucción cuántica")}
     >
       <div className="dark-entidad-giro w-full h-full relative flex items-center justify-center overflow-hidden">
         {/* Canvas de renderizado 3D — ocupa exactamente la caja de la entidad */}

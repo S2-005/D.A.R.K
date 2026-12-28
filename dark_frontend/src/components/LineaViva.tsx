@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { tr } from "@/lib/idioma/idioma";
 
 const GLIFOS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/<>#+";
 const DURACION_MS = 380;
@@ -54,8 +55,8 @@ export function LineaViva({
 }) {
   return (
     <>
-      <TextoDescifrado texto={titulo.toUpperCase()} />
-      {detalle ? <span className="dark-linea-detalle">{detalle}</span> : null}
+      <TextoDescifrado texto={tr(titulo).toUpperCase()} />
+      {detalle ? <span className="dark-linea-detalle">{tr(detalle)}</span> : null}
     </>
   );
 }

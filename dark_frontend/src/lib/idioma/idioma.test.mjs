@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import { descifrarTexto } from "../primer-arranque.ts";
 
-import { direccion, normalizarIdioma, traducir } from "./idioma.ts";
+import { direccion, normalizarIdioma, tr, traducir } from "./idioma.ts";
+
+// Nombres propios o técnicos que se escriben igual en inglés.
+const IGUALES = new Set(["Coder", "Jarvis", "D.A.R.K.", "No", "Personal", "Ollama", "CPU"]);
 
 test("un idioma desconocido o ausente es español", () => {
   for (const valor of ["fr", "", undefined, null, 3]) assert.equal(normalizarIdioma(valor), "es");
@@ -32,4 +35,43 @@ test("cada frase del primer arranque está en inglés y urdu, con los mismos hue
 
 test("el urdu no se descifra letra a letra: las letras árabes se desligarían", () => {
   assert.equal(descifrarTexto("آگے بڑھیں", 0.2), "آگے بڑھیں");
+});
+
+test("una frase con huecos ya rellenos también se traduce", () => {
+  assert.equal(traducir("3 sistemas requieren atención", "en"), "3 systems need attention");
+  assert.equal(traducir("3 sistemas requieren atención", "es"), "3 sistemas requieren atención");
+});
+
+test("sin documento (SSR) tr devuelve el español", () => {
+  assert.equal(tr("Cerrar"), "Cerrar");
+});
+
+test("cada texto que la interfaz pide con tr() está en la tabla", () => {
+  const raiz = new URL("../../", import.meta.url);
+  const faltan = new Set();
+  for (const nombre of readdirSync(raiz, { recursive: true })) {
+    if (!/\.tsx?$/.test(nombre)) continue;
+    const fuente = readFileSync(new URL(nombre.replace(/\\/g, "/"), raiz), "utf8");
+    for (const [, literal] of fuente.matchAll(/\btr\(\s*("(?:[^"\\\n]|\\.)*")/g)) {
+      const es = JSON.parse(literal);
+      if (/\p{L}{2}/u.test(es) && traducir(es, "en") === es && !IGUALES.has(es)) faltan.add(es);
+    }
+  }
+  assert.deepEqual([...faltan], []);
+});
+
+test("los márgenes, bordes y alineaciones siguen el sentido de la escritura", () => {
+  const css = readFileSync(new URL("../../styles.css", import.meta.url), "utf8");
+  const fisicos = css.match(/^\s*(margin-(left|right)|border-(left|right)(-color)?|text-align:\s*(left|right))\b.*$/gm);
+  assert.deepEqual(fisicos ?? [], []);
+});
+
+test("las etiquetas de estado y los nombres de interfaz están en la tabla", () => {
+  const estados = readFileSync(new URL("../dark-state.ts", import.meta.url), "utf8").match(/STATE_LABEL[^{]*\{([^}]*)\}/)[1];
+  const etiquetas = [...estados.matchAll(/: "([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(etiquetas.length, 8);
+  const nombres = [...readFileSync(new URL("../interfaces/registry.ts", import.meta.url), "utf8").matchAll(/name: "([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(nombres.length, 5);
+  for (const es of [...etiquetas, ...nombres])
+    if (!IGUALES.has(es)) assert.notEqual(traducir(es, "en"), es, es);
 });

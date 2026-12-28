@@ -28,6 +28,7 @@ import {
   seguir,
   type ReaccionVoz,
 } from "@/lib/voz/envolvente";
+import { tr } from "@/lib/idioma/idioma";
 
 /**
  * Un solo cian, como el instalador y el primer arranque: el estado no se lee en el
@@ -527,7 +528,7 @@ export function TesseractCore({
         aria-hidden={!active}
         viewBox="0 0 240 240"
         role="img"
-        aria-label={`Núcleo geométrico: ${state}`}
+        aria-label={tr("Núcleo geométrico: {0}", state)}
         style={
           {
             "--tesseract-color": color,

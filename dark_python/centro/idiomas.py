@@ -7,6 +7,9 @@ from __future__ import annotations
 
 import json
 import os
+import re
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Callable
 
 from . import rutas
@@ -99,10 +102,58 @@ FRASES: dict[str, tuple[str, str]] = {
 }
 
 
+#: Claves de la carga del Centro que son identificadores, no texto para leer.
+_IDENTIFICADORES = frozenset({"id", "operacion", "foco", "paso", "seccion", "tipo", "datos", "valor", "modelo"})
+
+
+@lru_cache(maxsize=1)
+def tabla() -> dict[str, tuple[str, str]]:
+    """El catálogo completo: `traducciones.json` más las frases del primer arranque."""
+    try:
+        leido = json.loads((Path(__file__).with_name("traducciones.json")).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        leido = {}
+    return {**{es: tuple(otras) for es, otras in leido.items()}, **FRASES}
+
+
+def _patron(frase: str) -> re.Pattern[str]:
+    return re.compile("".join(f"(?P<h{p[1]}>.*?)" if re.fullmatch(r"\{\d\}", p) else re.escape(p)
+                              for p in re.split(r"(\{\d\})", frase)), re.S)
+
+
 def traducir(frase: str, idioma: str | None = None) -> str:
+    """La frase en `idioma`. Sin coincidencia exacta prueba las que tienen huecos ({0}, {1}…)."""
     idioma = idioma or idioma_vigente()
-    otra = FRASES.get(frase)
-    return otra[0 if idioma == "en" else 1] if otra and idioma in ("en", "ur") else frase
+    if idioma not in ("en", "ur"):
+        return frase
+    indice, catalogo = 0 if idioma == "en" else 1, tabla()
+    if frase in catalogo:
+        return catalogo[frase][indice]
+    # Las más largas primero: la plantilla más concreta gana.
+    for es in sorted((c for c in catalogo if "{" in c), key=len, reverse=True):
+        if len(re.sub(r"\{\d\}|\W", "", es)) < 4:
+            continue
+        hallado = _patron(es).fullmatch(frase)
+        if hallado:
+            salida = catalogo[es][indice]
+            for nombre, valor in hallado.groupdict().items():
+                salida = salida.replace("{" + nombre[1:] + "}", traducir(valor, idioma))
+            return salida
+    return frase
+
+
+def traducir_carga(carga: Any, idioma: str | None = None) -> Any:
+    """Traduce lo que el Centro manda a la pantalla, en un solo punto y sin tocar identificadores."""
+    idioma = idioma or idioma_vigente()
+    if idioma not in ("en", "ur"):
+        return carga
+    if isinstance(carga, str):
+        return traducir(carga, idioma)
+    if isinstance(carga, dict):
+        return {k: v if k in _IDENTIFICADORES else traducir_carga(v, idioma) for k, v in carga.items()}
+    if isinstance(carga, (list, tuple)):
+        return [traducir_carga(v, idioma) for v in carga]
+    return carga
 
 
 class SeccionIdioma:

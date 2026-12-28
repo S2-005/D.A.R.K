@@ -27,7 +27,7 @@ from .claves import SeccionClaves
 from .ollama_local import leer_catalogo
 from .secciones import ErrorSeccion, SeccionBloques
 from .preferencias import Preferencias
-from .idiomas import traducir
+from .idiomas import traducir, traducir_carga
 from .primer_arranque import PASOS, EstadoPrimerArranque, leer_aceptacion_instalador
 
 SECCION_RESUMEN = "resumen"
@@ -241,7 +241,7 @@ class DirectorCentro:
                     pa["prueba"] = self._datos_prueba()
             else:
                 self._cargar_seccion(carga, self._seccion)
-            return carga
+            return traducir_carga(carga)
 
     # ------------------------------------------------------------- guía hablada
     def _guia_de_pantalla(self, pantalla: dict) -> tuple[str, str]:

@@ -1,3 +1,4 @@
+import ast
 import hashlib
 import json
 import re
@@ -16,6 +17,8 @@ from centro import director
 from centro.guia_hablada import GuiaHablada
 from centro import SeccionIdioma, idiomas, rutas
 from centro.secciones import ErrorSeccion
+from centro.preferencias import Preferencias
+from centro.primer_arranque import EstadoPrimerArranque
 
 
 class Base(unittest.TestCase):
@@ -172,6 +175,74 @@ class TestPrimerArranqueTraducido(Base):
         self.assertEqual(guia._elegir_voz_windows(), "Zira")
         self.del_instalador('{"idioma": "ur"}')
         self.assertIsNone(guia._elegir_voz_windows())
+
+
+def frases_del_centro() -> list[str]:
+    """Todo literal de `centro/` que puede llegar a la pantalla, con los huecos de las f-strings como {0}, {1}…"""
+    parece = re.compile(r"[áéíóúñ¿¡«]|\b(el|la|los|las|de|del|que|con|para|sin|una?|su|sus|no|se|lo|ya|al)\b", re.I)
+    frases: dict[str, None] = {}
+    for archivo in sorted((Path(__file__).resolve().parents[1] / "dark_python" / "centro").glob("*.py")):
+        if archivo.name == "idiomas.py":
+            continue
+        arbol = ast.parse(archivo.read_text(encoding="utf-8-sig"))
+        fuera = {id(n.body[0].value) for n in ast.walk(arbol)
+                 if isinstance(n, (ast.Module, ast.ClassDef, ast.FunctionDef)) and n.body and isinstance(n.body[0], ast.Expr)}
+        fuera |= {id(v) for n in ast.walk(arbol) if isinstance(n, ast.JoinedStr) for v in n.values}
+        fuera |= {id(a) for n in ast.walk(arbol) if isinstance(n, ast.Call) and getattr(n.func, "id", getattr(n.func, "attr", "")) in ("print", "_log", "compile", "KeyError", "ValueError") for a in n.args}
+        for nodo in ast.walk(arbol):
+            if id(nodo) in fuera:
+                continue
+            if isinstance(nodo, ast.JoinedStr):
+                partes, hueco = [], 0
+                for v in nodo.values:
+                    if isinstance(v, ast.Constant):
+                        partes.append(v.value)
+                    else:
+                        partes.append("{%d}" % hueco)
+                        hueco += 1
+                texto = "".join(partes)
+            elif isinstance(nodo, ast.Constant) and isinstance(nodo.value, str):
+                texto = nodo.value
+            else:
+                continue
+            visible = re.sub(r"\{\d\}", "", texto).strip()
+            if (" " in visible and parece.search(visible)) or re.fullmatch(r"[A-ZÁÉÍÓÚ¿¡][a-záéíóúñ]+", visible):
+                frases[texto] = None
+    return list(frases)
+
+
+class TestCentroTraducido(unittest.TestCase):
+    def test_cada_frase_del_centro_esta_en_ingles_y_urdu(self):
+        tabla = idiomas.tabla()
+        frases = frases_del_centro()
+        self.assertEqual([f for f in frases if f not in tabla], [])
+        for es in frases:
+            for otra in tabla[es]:
+                self.assertTrue(otra, es)
+                self.assertEqual(sorted(re.findall(r"\{\d\}", otra)), sorted(re.findall(r"\{\d\}", es)), es)
+
+    def test_la_carga_se_traduce_entera_con_sus_huecos_y_sin_tocar_identificadores(self):
+        tabla = {"Atrás": ("Back", "پیچھے"), "Quedan {0} de {1}.": ("{0} of {1} left.", "{1} میں سے {0} باقی۔")}
+        carga = {"id": "Atrás", "titulo": "Atrás", "bloques": [{"parrafo": "Quedan 2 de 5.", "n": 3}], "otro": "Mi gato"}
+        with mock.patch.object(idiomas, "tabla", lambda: tabla):
+            self.assertEqual(idiomas.traducir_carga(carga, "en"),
+                             {"id": "Atrás", "titulo": "Back", "bloques": [{"parrafo": "2 of 5 left.", "n": 3}], "otro": "Mi gato"})
+            self.assertEqual(idiomas.traducir_carga(carga, "es"), carga)
+
+
+    def test_el_centro_entrega_la_pantalla_en_el_idioma_vigente(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            with mock.patch.dict(os.environ, {"DARK_USER_DATA_DIR": str(base / "data")}):
+                d = director.DirectorCentro(Preferencias(base / "p.json"), EstadoPrimerArranque(base / "f.json"),
+                                            capacidades=lambda: None)
+                ruta = rutas.ruta_idioma_instalador()
+                ruta.parent.mkdir(parents=True, exist_ok=True)
+                antes = [s["titulo"] for s in d.datos()["secciones"]]
+                ruta.write_text('{"idioma": "en"}', encoding="utf-8")
+                despues = [s["titulo"] for s in d.datos()["secciones"]]
+        self.assertEqual(despues, [idiomas.traducir(t, "en") for t in antes])
+        self.assertNotEqual(despues, antes)
 
 
 if __name__ == "__main__":

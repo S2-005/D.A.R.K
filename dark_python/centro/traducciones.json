@@ -1,0 +1,2094 @@
+{
+ "Biblioteca": [
+  "Library",
+  "لائبریری"
+ ],
+ "Campo": [
+  "Field",
+  "خانہ"
+ ],
+ "Origen": [
+  "Source",
+  "ذریعہ"
+ ],
+ "Preferencias": [
+  "Preferences",
+  "ترجیحات"
+ ],
+ "Revision": [
+  "Revision",
+  "نظرِ ثانی"
+ ],
+ "Hace falta su consentimiento expreso para continuar.": [
+  "Your explicit consent is needed to continue.",
+  "آگے بڑھنے کے لیے آپ کی واضح رضامندی ضروری ہے۔"
+ ],
+ "Ya existe un recurso con ese identificador. No se sobrescribe sin confirmarlo.": [
+  "A resource with that identifier already exists. It is not overwritten without confirmation.",
+  "اس شناخت والا وسیلہ پہلے سے موجود ہے۔ تصدیق کے بغیر اسے بدلا نہیں جاتا۔"
+ ],
+ "El adaptador devolvió un recurso sin identificador.": [
+  "The adapter returned a resource without an identifier.",
+  "اڈاپٹر نے بغیر شناخت کے وسیلہ لوٹایا۔"
+ ],
+ "Ese recurso ya no existe.": [
+  "That resource no longer exists.",
+  "وہ وسیلہ اب موجود نہیں۔"
+ ],
+ "Se usa en: {0}. Confirme para quitarlo de ahí y eliminarlo.": [
+  "It is used in: {0}. Confirm to remove it from there and delete it.",
+  "یہ یہاں استعمال ہو رہا ہے: {0}۔ وہاں سے ہٹا کر حذف کرنے کی تصدیق کریں۔"
+ ],
+ "Función desconocida: {0}.": [
+  "Unknown function: {0}.",
+  "نامعلوم کام: {0}۔"
+ ],
+ "Esa prioridad no existe.": [
+  "That priority does not exist.",
+  "وہ ترجیح موجود نہیں۔"
+ ],
+ "Algo de lo que eligió ya no está en la lista.": [
+  "Something you chose is no longer on the list.",
+  "آپ کی چنی ہوئی کوئی چیز اب فہرست میں نہیں۔"
+ ],
+ "No puede elegir lo mismo dos veces.": [
+  "You cannot choose the same thing twice.",
+  "ایک ہی چیز دو بار نہیں چنی جا سکتی۔"
+ ],
+ "No se pudo completar ({0}).": [
+  "It could not be completed ({0}).",
+  "مکمل نہ ہو سکا ({0})۔"
+ ],
+ "La prueba falló ({0}).": [
+  "The test failed ({0}).",
+  "آزمائش ناکام ہوئی ({0})۔"
+ ],
+ "Falta «{0}».": [
+  "“{0}” is missing.",
+  "«{0}» موجود نہیں۔"
+ ],
+ "Aquí decide quién puede abrirme con su rostro. Es opcional: sin cámara o sin registro me abre con su contraseña. No guardo fotos, solo un número que representa su cara, cifrado en su equipo.": [
+  "Here you decide who can open me with their face. It is optional: without a camera or a registration you open me with your password. I keep no photos, only a number that represents your face, encrypted on your computer.",
+  "یہاں آپ طے کرتے ہیں کہ کون مجھے اپنے چہرے سے کھول سکتا ہے۔ یہ اختیاری ہے: کیمرا یا اندراج نہ ہو تو آپ مجھے پاس ورڈ سے کھولتے ہیں۔ میں تصاویر محفوظ نہیں کرتا، صرف ایک عدد جو آپ کے چہرے کی نمائندگی کرتا ہے، آپ کے کمپیوٹر پر خفیہ شکل میں۔"
+ ],
+ "Si no lo reconozco, su contraseña abre D.A.R.K. la primera vez. Después de un re-bloqueo por ausencia solo vuelve a abrir su rostro (o reiniciar D.A.R.K.).": [
+  "If I do not recognise you, your password opens D.A.R.K. the first time. After a re-lock because of absence, only your face opens it again (or restarting D.A.R.K.).",
+  "اگر میں آپ کو نہ پہچانوں تو پہلی بار آپ کا پاس ورڈ D.A.R.K. کھول دیتا ہے۔ غیر موجودگی کی وجہ سے دوبارہ لاک ہونے کے بعد صرف آپ کا چہرہ ہی اسے کھولتا ہے (یا D.A.R.K. کو دوبارہ چلانا)۔"
+ ],
+ "El paquete de visión no está incluido en esta versión: no puedo registrar rostros ni abrirme por rostro. Funciono igual y me abre con su contraseña.": [
+  "The vision package is not included in this version: I cannot register faces or be opened by face. I work the same and you open me with your password.",
+  "اس ورژن میں بصارت کا پیکیج شامل نہیں: میں چہرے درج نہیں کر سکتا اور نہ چہرے سے کھل سکتا ہوں۔ باقی کام ویسے ہی چلتے ہیں اور آپ مجھے پاس ورڈ سے کھولتے ہیں۔"
+ ],
+ "Las reglas de acceso se aplican la próxima vez que abra D.A.R.K.": [
+  "The access rules apply the next time you open D.A.R.K.",
+  "رسائی کے اصول اگلی بار D.A.R.K. کھولنے پر لاگو ہوں گے۔"
+ ],
+ "Cámara y biometría": [
+  "Camera and biometrics",
+  "کیمرا اور بایومیٹرکس"
+ ],
+ "Estricta: pide más parecido (menos riesgo de abrir a otra persona)": [
+  "Strict: requires a closer match (less risk of opening to someone else)",
+  "سخت: زیادہ مشابہت درکار (کسی اور کے لیے کھلنے کا خطرہ کم)"
+ ],
+ "Equilibrada (la de siempre)": [
+  "Balanced (the usual one)",
+  "متوازن (معمول والا)"
+ ],
+ "Flexible: reconoce con más facilidad (más riesgo de falsos positivos)": [
+  "Flexible: recognises more easily (more risk of false positives)",
+  "نرم: آسانی سے پہچانتا ہے (غلط پہچان کا خطرہ زیادہ)"
+ ],
+ "7 s (el de siempre)": [
+  "7 s (the usual)",
+  "7 سیکنڈ (معمول)"
+ ],
+ "12 s: tolero que se gire": [
+  "12 s: allows turning away",
+  "12 سیکنڈ: منہ پھیرنے کی گنجائش"
+ ],
+ "Se eliminaron todos los rostros registrados.": [
+  "All registered faces were deleted.",
+  "تمام درج شدہ چہرے حذف کر دیے گئے۔"
+ ],
+ "Guardado. Se aplica al reabrir D.A.R.K.": [
+  "Saved. It applies when D.A.R.K. is reopened.",
+  "محفوظ ہو گیا۔ D.A.R.K. دوبارہ کھولنے پر لاگو ہوگا۔"
+ ],
+ "Operación de cámara desconocida.": [
+  "Unknown camera operation.",
+  "کیمرے کا نامعلوم عمل۔"
+ ],
+ "Mire a la cámara con buena luz. La primera vez descargo los modelos y tardo un poco más…": [
+  "Look at the camera in good light. The first time I download the models and take a bit longer…",
+  "اچھی روشنی میں کیمرے کی طرف دیکھیں۔ پہلی بار میں ماڈلز ڈاؤن لوڈ کرتا ہوں اور کچھ زیادہ وقت لگتا ہے…"
+ ],
+ "Consentimiento para el registro facial: {0}. Personas registradas: {1}.": [
+  "Consent for face registration: {0}. People registered: {1}.",
+  "چہرے کے اندراج کی رضامندی: {0}۔ درج افراد: {1}۔"
+ ],
+ "Todavía no hay nadie registrado.": [
+  "Nobody is registered yet.",
+  "ابھی کوئی درج نہیں۔"
+ ],
+ "Reglas de acceso por rostro": [
+  "Face access rules",
+  "چہرے سے رسائی کے اصول"
+ ],
+ "Tiempo de ausencia antes de volver a bloquear:": [
+  "Time away before locking again:",
+  "دوبارہ لاک ہونے سے پہلے غیر موجودگی کا وقت:"
+ ],
+ "El acceso de {0} quedó ": [
+  "Access for {0} was ",
+  "{0} کی رسائی ہو گئی: "
+ ],
+ "Se eliminó el registro de {0}.": [
+  "The registration of {0} was deleted.",
+  "{0} کا اندراج حذف کر دیا گیا۔"
+ ],
+ "Esa persona ya no estaba registrada.": [
+  "That person was no longer registered.",
+  "وہ شخص پہلے ہی درج نہیں تھا۔"
+ ],
+ "Hace falta el consentimiento expreso de la persona que se registra.": [
+  "The explicit consent of the person being registered is needed.",
+  "درج ہونے والے شخص کی واضح رضامندی ضروری ہے۔"
+ ],
+ "Escriba el nombre de la persona.": [
+  "Type the person's name.",
+  "شخص کا نام لکھیں۔"
+ ],
+ "Ya hay una captura en curso.": [
+  "A capture is already in progress.",
+  "تصویر پہلے ہی لی جا رہی ہے۔"
+ ],
+ "Listo: {0} quedó registrada ({1} muestras). Desde ahora la cámara puede abrirme con su rostro.": [
+  "Done: {0} is registered ({1} samples). From now on the camera can open me with their face.",
+  "ہو گیا: {0} درج ہو گئے ({1} نمونے)۔ اب کیمرا ان کے چہرے سے مجھے کھول سکتا ہے۔"
+ ],
+ "Gestos de manos: usan la cámara y la calibración llega con el paquete de visión; ": [
+  "Hand gestures: they use the camera and calibration arrives with the vision package; ",
+  "ہاتھ کے اشارے: یہ کیمرا استعمال کرتے ہیں اور ترتیب بصارت کے پیکیج کے ساتھ آئے گی؛ "
+ ],
+ "Faltan datos para cambiar el acceso.": [
+  "Data is missing to change the access.",
+  "رسائی بدلنے کے لیے معلومات نامکمل ہیں۔"
+ ],
+ "Esa persona ya no está registrada.": [
+  "That person is no longer registered.",
+  "وہ شخص اب درج نہیں۔"
+ ],
+ "Confirme que quiere eliminar este registro.": [
+  "Confirm that you want to delete this registration.",
+  "تصدیق کریں کہ آپ یہ اندراج حذف کرنا چاہتے ہیں۔"
+ ],
+ "Escriba {0} para confirmar. No se borró nada.": [
+  "Type {0} to confirm. Nothing was deleted.",
+  "تصدیق کے لیے {0} لکھیں۔ کچھ حذف نہیں ہوا۔"
+ ],
+ "Ese valor no existe.": [
+  "That value does not exist.",
+  "وہ قدر موجود نہیں۔"
+ ],
+ "¿hay cámara y conexión para la primera descarga del modelo?": [
+  "is there a camera and a connection for the first model download?",
+  "کیا کیمرا اور ماڈل کی پہلی ڈاؤن لوڈ کے لیے انٹرنیٹ موجود ہے؟"
+ ],
+ "No se pudo registrar: {0} No se guardó nada.": [
+  "Could not register: {0} Nothing was saved.",
+  "اندراج نہ ہو سکا: {0} کچھ محفوظ نہیں ہوا۔"
+ ],
+ "Eliminar": [
+  "Delete",
+  "حذف کریں"
+ ],
+ "REGISTRO FACIAL: se usa la cámara para obtener una representación numérica del rostro (no se guardan fotos), solo en este equipo y protegida con su usuario de Windows. La primera vez se descargan dos modelos de visión (Google y Hugging Face, ≈39 MB el de reconocimiento, licencia Apache 2.0), cuyos servidores pueden ver su dirección IP. Es un dato biométrico (sensible) y es opcional. Quien se registra debe estar presente y aceptar ella misma. Escriba su nombre y confirme.": [
+  "FACE REGISTRATION: the camera is used to obtain a numeric representation of the face (no photos are kept), only on this computer and protected with your Windows user. The first time, two vision models are downloaded (Google and Hugging Face, ≈39 MB for recognition, Apache 2.0 licence), whose servers can see your IP address. It is biometric (sensitive) data and it is optional. The person registering must be present and accept it themselves. Type their name and confirm.",
+  "چہرے کا اندراج: کیمرے سے چہرے کی عددی نمائندگی لی جاتی ہے (تصاویر محفوظ نہیں ہوتیں)، صرف اسی کمپیوٹر پر اور آپ کے Windows صارف سے محفوظ۔ پہلی بار بصارت کے دو ماڈل ڈاؤن لوڈ ہوتے ہیں (Google اور Hugging Face، پہچان والا تقریباً 39 MB، Apache 2.0 لائسنس)، جن کے سرور آپ کا IP پتہ دیکھ سکتے ہیں۔ یہ بایومیٹرک (حساس) ڈیٹا ہے اور اختیاری ہے۔ درج ہونے والے شخص کا موجود ہونا اور خود قبول کرنا ضروری ہے۔ ان کا نام لکھیں اور تصدیق کریں۔"
+ ],
+ "Se borrarán todos los rostros registrados, el consentimiento y el modelo descargado. Escriba {0} para confirmar.": [
+  "All registered faces, the consent and the downloaded model will be deleted. Type {0} to confirm.",
+  "تمام درج چہرے، رضامندی اور ڈاؤن لوڈ شدہ ماڈل حذف ہو جائیں گے۔ تصدیق کے لیے {0} لکھیں۔"
+ ],
+ "hoy no está incluido en esta versión.": [
+  "today it is not included in this version.",
+  "فی الحال یہ اس ورژن میں شامل نہیں۔"
+ ],
+ "todavía no se puede calibrar desde aquí.": [
+  "it cannot be calibrated from here yet.",
+  "ابھی یہاں سے اس کی ترتیب نہیں ہو سکتی۔"
+ ],
+ "Para eliminar a una sola persona hace falta el paquete de visión.": [
+  "Deleting a single person needs the vision package.",
+  "کسی ایک شخص کو حذف کرنے کے لیے بصارت کا پیکیج ضروری ہے۔"
+ ],
+ "No se pudo eliminar ({0}).": [
+  "Could not delete ({0}).",
+  "حذف نہ ہو سکا ({0})۔"
+ ],
+ "No se pudo eliminar todo ({0}).": [
+  "Could not delete everything ({0}).",
+  "سب کچھ حذف نہ ہو سکا ({0})۔"
+ ],
+ "Se borrará el registro de {0}. No se puede deshacer.": [
+  "The registration of {0} will be deleted. This cannot be undone.",
+  "{0} کا اندراج حذف ہو جائے گا۔ یہ واپس نہیں ہو سکتا۔"
+ ],
+ "Nombre de la persona": [
+  "Person's name",
+  "شخص کا نام"
+ ],
+ "Confirmación": [
+  "Confirmation",
+  "تصدیق"
+ ],
+ "registrada el {0}": [
+  "registered on {0}",
+  "اندراج کی تاریخ {0}"
+ ],
+ "Si me lo permite, busco sus carpetas y programas por su nombre para abrirlos cuando me lo pida. Solo miro nombres, nunca el contenido.": [
+  "If you allow it, I look up your folders and programs by name to open them when you ask. I only look at names, never at the content.",
+  "اجازت دیں تو میں آپ کے فولڈر اور پروگرام نام سے ڈھونڈ کر کہنے پر کھول دوں گا۔ میں صرف نام دیکھتا ہوں، اندر کا مواد کبھی نہیں۔"
+ ],
+ "Abriendo la carpeta {0}.": [
+  "Opening the folder {0}.",
+  "فولڈر {0} کھول رہا ہوں۔"
+ ],
+ "Aún no tengo permiso para buscar en sus carpetas. Puede darlo en el Centro, en Carpetas y programas.": [
+  "I do not have permission to search your folders yet. You can grant it in the control centre, under Folders and programs.",
+  "مجھے ابھی آپ کے فولڈرز میں تلاش کی اجازت نہیں۔ آپ مرکزِ ترتیبات میں «فولڈر اور پروگرام» سے دے سکتے ہیں۔"
+ ],
+ "No encontré una carpeta llamada {0}.": [
+  "I did not find a folder called {0}.",
+  "مجھے {0} نام کا کوئی فولڈر نہیں ملا۔"
+ ],
+ "No buscaré en sus carpetas ni programas.": [
+  "I will not search your folders or programs.",
+  "میں آپ کے فولڈرز یا پروگراموں میں تلاش نہیں کروں گا۔"
+ ],
+ "No pude abrir la carpeta {0}.": [
+  "I could not open the folder {0}.",
+  "فولڈر {0} نہ کھل سکا۔"
+ ],
+ "Carpetas: hasta tres niveles dentro de su carpeta de usuario.": [
+  "Folders: up to three levels inside your user folder.",
+  "فولڈر: آپ کے صارف فولڈر کے اندر تین درجوں تک۔"
+ ],
+ "No permitir": [
+  "Do not allow",
+  "اجازت نہ دیں"
+ ],
+ "Las voces por API las cobra su proveedor según lo que yo diga. Cuide su consumo desde la cuenta del proveedor: yo no lo llevo por usted.": [
+  "API voices are charged by their provider according to what I say. Watch your usage from the provider's account: I do not track it for you.",
+  "API آوازوں کا معاوضہ فراہم کنندہ میری بولی ہوئی باتوں کے مطابق لیتا ہے۔ اپنا استعمال فراہم کنندہ کے اکاؤنٹ سے دیکھتے رہیں: میں اس کا حساب نہیں رکھتا۔"
+ ],
+ "Para que piense": [
+  "For thinking",
+  "سوچنے کے لیے"
+ ],
+ "Para que hable": [
+  "For speaking",
+  "بولنے کے لیے"
+ ],
+ "Clave de {0} guardada en el almacén seguro de Windows.": [
+  "The {0} key was saved in the Windows secure store.",
+  "{0} کی کلید Windows کے محفوظ خانے میں محفوظ ہو گئی۔"
+ ],
+ "Clave borrada. Lo que dependía de ella dejará de estar disponible.": [
+  "Key deleted. Whatever depended on it will stop being available.",
+  "کلید حذف ہو گئی۔ اس پر منحصر چیزیں اب دستیاب نہیں ہوں گی۔"
+ ],
+ "Confirme que quiere borrar la clave.": [
+  "Confirm that you want to delete the key.",
+  "تصدیق کریں کہ آپ کلید حذف کرنا چاہتے ہیں۔"
+ ],
+ "Esa clave ya no estaba guardada.": [
+  "That key was no longer saved.",
+  "وہ کلید پہلے ہی محفوظ نہیں تھی۔"
+ ],
+ "Falta su consentimiento para importar las claves.": [
+  "Your consent to import the keys is missing.",
+  "کلیدیں درآمد کرنے کے لیے آپ کی رضامندی موجود نہیں۔"
+ ],
+ "{0} ya estaban guardadas": [
+  "{0} were already saved",
+  "{0} پہلے سے محفوظ تھیں"
+ ],
+ "el archivo ya no contiene las claves": [
+  "the file no longer contains the keys",
+  "فائل میں اب کلیدیں نہیں"
+ ],
+ "el archivo original sigue como estaba": [
+  "the original file stays as it was",
+  "اصل فائل ویسی ہی ہے"
+ ],
+ "Encontré {0} modelos.": [
+  "I found {0} models.",
+  "مجھے {0} ماڈلز ملے۔"
+ ],
+ "Guardado: no queda nada asignado ahí.": [
+  "Saved: nothing is assigned there now.",
+  "محفوظ ہو گیا: اب وہاں کچھ مقرر نہیں۔"
+ ],
+ "Guardado, pero con «{0}» no usaré: {1}. Cambie la prioridad si quiere que cuente.": [
+  "Saved, but with “{0}” I will not use: {1}. Change the priority if you want it to count.",
+  "محفوظ ہو گیا، لیکن «{0}» کے ساتھ میں استعمال نہیں کروں گا: {1}۔ شمار کرنا ہو تو ترجیح بدلیں۔"
+ ],
+ "Estado": [
+  "Status",
+  "حالت"
+ ],
+ "Esa biblioteca no está disponible.": [
+  "That library is not available.",
+  "وہ لائبریری دستیاب نہیں۔"
+ ],
+ "Esa sección no existe.": [
+  "That section does not exist.",
+  "وہ حصہ موجود نہیں۔"
+ ],
+ "No hay un recorrido en curso.": [
+  "There is no tour in progress.",
+  "کوئی رہنمائی جاری نہیں۔"
+ ],
+ "Esa biblioteca no ofrece lista de modelos.": [
+  "That library does not offer a list of models.",
+  "وہ لائبریری ماڈلز کی فہرست فراہم نہیں کرتی۔"
+ ],
+ "Esa ruta no existe.": [
+  "That path does not exist.",
+  "وہ طریقہ موجود نہیں۔"
+ ],
+ "Esta biblioteca no tiene ejemplos para escuchar.": [
+  "This library has no samples to listen to.",
+  "اس لائبریری میں سننے کے لیے نمونے نہیں۔"
+ ],
+ "Esta biblioteca no ofrece elegir desde la galería.": [
+  "This library does not offer choosing from the gallery.",
+  "اس لائبریری میں گیلری سے انتخاب نہیں۔"
+ ],
+ "No entendí lo que eligió.": [
+  "I did not understand what you chose.",
+  "میں سمجھ نہ سکا کہ آپ نے کیا چنا۔"
+ ],
+ "La sección de claves no está disponible.": [
+  "The keys section is not available.",
+  "کلیدوں کا حصہ دستیاب نہیں۔"
+ ],
+ "Claves": [
+  "Keys",
+  "کلیدیں"
+ ],
+ "Listo: «{0}» aplicado. {1}": [
+  "Done: “{0}” applied. {1}",
+  "ہو گیا: «{0}» لاگو ہو گیا۔ {1}"
+ ],
+ "Operación desconocida: {0}.": [
+  "Unknown operation: {0}.",
+  "نامعلوم عمل: {0}۔"
+ ],
+ "No pude completar ese cambio. Compruebe que haya espacio en el disco y vuelva a intentarlo.": [
+  "I could not complete that change. Check there is disk space and try again.",
+  "وہ تبدیلی مکمل نہ ہو سکی۔ ڈسک پر جگہ دیکھ کر دوبارہ کوشش کریں۔"
+ ],
+ "Acción de recorrido desconocida.": [
+  "Unknown tour action.",
+  "رہنمائی کا نامعلوم عمل۔"
+ ],
+ "No se pudo probar ({0}).": [
+  "Could not test ({0}).",
+  "آزمائش نہ ہو سکی ({0})۔"
+ ],
+ "No se pudo leer esta sección ({0}).": [
+  "This section could not be read ({0}).",
+  "یہ حصہ پڑھا نہ جا سکا ({0})۔"
+ ],
+ "Es una recomendación, no una garantía: el rendimiento real depende de su equipo y de lo que tenga abierto.": [
+  "This is a recommendation, not a guarantee: real performance depends on your computer and on what you have open.",
+  "یہ مشورہ ہے، ضمانت نہیں: اصل کارکردگی آپ کے کمپیوٹر اور کھلے پروگراموں پر منحصر ہے۔"
+ ],
+ "no se mide": [
+  "not measured",
+  "ناپا نہیں جاتا"
+ ],
+ "no se pudo medir": [
+  "could not be measured",
+  "ناپا نہ جا سکا"
+ ],
+ "Abrí la página de claves de {0} en su navegador. Cree allí la clave, cópiela y péguela aquí; yo la guardo en el almacén seguro de Windows.": [
+  "I opened the {0} keys page in your browser. Create the key there, copy it and paste it here; I keep it in the Windows secure store.",
+  "میں نے آپ کے براؤزر میں {0} کی کلیدوں کا صفحہ کھول دیا ہے۔ وہاں کلید بنائیں، کاپی کر کے یہاں چسپاں کریں؛ میں اسے Windows کے محفوظ خانے میں رکھتا ہوں۔"
+ ],
+ "Conversar": [
+  "Chat",
+  "گفتگو"
+ ],
+ "Tareas y órdenes": [
+  "Tasks and commands",
+  "کام اور احکامات"
+ ],
+ "Programar": [
+  "Programming",
+  "پروگرامنگ"
+ ],
+ "De ese proveedor no tengo la página de claves. Búsquela en su sitio web.": [
+  "I do not have that provider's keys page. Look for it on their website.",
+  "اس فراہم کنندہ کا کلیدوں والا صفحہ میرے پاس نہیں۔ ان کی ویب سائٹ پر دیکھیں۔"
+ ],
+ "No pude abrir el navegador. La página es {0}": [
+  "I could not open the browser. The page is {0}",
+  "براؤزر نہ کھل سکا۔ صفحہ یہ ہے: {0}"
+ ],
+ "Aquí revisa conmigo los recuerdos que guardo sobre usted y los borra cuando quiera. Le cuento con franqueza qué hago hoy y qué todavía no.": [
+  "Here you review with me the memories I keep about you and delete them whenever you want. I tell you frankly what I do today and what I do not yet.",
+  "یہاں آپ میرے ساتھ وہ یادیں دیکھتے ہیں جو میں آپ کے بارے میں رکھتا ہوں اور جب چاہیں مٹا دیتے ہیں۔ میں صاف بتاتا ہوں کہ آج کیا کرتا ہوں اور ابھی کیا نہیں۔"
+ ],
+ "D.A.R.K. puede consultar recuerdos ya guardados en este equipo; la base está cifrada con una clave del Administrador de credenciales de Windows. La extracción automática de recuerdos nuevos sigue en calibración y todavía no guarda sus conversaciones. No se guardan grabaciones de voz ni fotos.": [
+  "D.A.R.K. can consult memories already stored on this computer; the database is encrypted with a key from the Windows Credential Manager. Automatic extraction of new memories is still being calibrated and does not yet save your conversations. No voice recordings or photos are kept.",
+  "D.A.R.K. اس کمپیوٹر پر پہلے سے محفوظ یادیں دیکھ سکتا ہے؛ ڈیٹا بیس Windows Credential Manager کی کلید سے خفیہ ہے۔ نئی یادیں خودکار طور پر نکالنا ابھی زیرِ ترتیب ہے اور آپ کی گفتگو ابھی محفوظ نہیں کرتا۔ آواز کی ریکارڈنگ یا تصاویر محفوظ نہیں ہوتیں۔"
+ ],
+ "Todavía no uso la memoria a largo plazo en sus conversaciones: la parte que guarda y busca recuerdos ya existe, pero aún no está conectada a lo que digo. Por eso no hay nada que encender o apagar aquí por ahora.": [
+  "I do not use long-term memory in your conversations yet: the part that saves and searches memories exists, but it is not connected to what I say. So there is nothing to switch on or off here for now.",
+  "میں ابھی آپ کی گفتگو میں طویل مدتی یادداشت استعمال نہیں کرتا: یادیں محفوظ کرنے اور ڈھونڈنے والا حصہ موجود ہے، مگر میری باتوں سے جڑا نہیں۔ اس لیے فی الحال یہاں آن یا آف کرنے کو کچھ نہیں۔"
+ ],
+ "Consulto los recuerdos guardados en este equipo y guardo recuerdos nuevos de nuestras conversaciones; la base está cifrada con una clave del Administrador de credenciales de Windows. No se guardan contraseñas, números de tarjeta, grabaciones de voz ni fotos.": [
+  "I consult the memories stored on this computer and save new ones from our conversations; the database is encrypted with a key from the Windows Credential Manager. No passwords, card numbers, voice recordings or photos are saved.",
+  "میں اس کمپیوٹر پر محفوظ یادیں دیکھتا ہوں اور ہماری گفتگو سے نئی محفوظ کرتا ہوں؛ ڈیٹا بیس Windows Credential Manager کی کلید سے خفیہ ہے۔ پاس ورڈ، کارڈ نمبر، آواز کی ریکارڈنگ یا تصاویر محفوظ نہیں ہوتیں۔"
+ ],
+ "El modelo local puede cometer más errores que el de la nube al guardar recuerdos. Revíselos en “Ver mis recuerdos”.": [
+  "The local model can make more mistakes than the cloud one when saving memories. Review them under “See my memories”.",
+  "یادیں محفوظ کرتے وقت مقامی ماڈل کلاؤڈ ماڈل سے زیادہ غلطیاں کر سکتا ہے۔ «میری یادیں دیکھیں» میں ان کا جائزہ لیں۔"
+ ],
+ "Para guardar recuerdos, fragmentos de la conversación se envían al proveedor de nube. Si no responde, uso el modelo local, que puede cometer más errores.": [
+  "To save memories, fragments of the conversation are sent to the cloud provider. If it does not answer, I use the local model, which can make more mistakes.",
+  "یادیں محفوظ کرنے کے لیے گفتگو کے ٹکڑے کلاؤڈ فراہم کنندہ کو بھیجے جاتے ہیں۔ وہ جواب نہ دے تو میں مقامی ماڈل استعمال کرتا ہوں، جو زیادہ غلطیاں کر سکتا ہے۔"
+ ],
+ "Lo que sí guardo hoy, solo en este equipo y sin cifrar: los temas y mensajes recientes de nuestras conversaciones, y cuánto usa cada programa, la música que pone y lo que más me pide.": [
+  "What I do save today, only on this computer and unencrypted: the topics and recent messages of our conversations, how much you use each program, the music you play and what you ask me most.",
+  "آج میں جو محفوظ کرتا ہوں، صرف اسی کمپیوٹر پر اور بغیر خفیہ کاری کے: ہماری گفتگو کے موضوعات اور حالیہ پیغامات، ہر پروگرام کا استعمال، آپ کی چلائی ہوئی موسیقی اور آپ کی سب سے زیادہ فرمائشیں۔"
+ ],
+ "Memoria": [
+  "Memory",
+  "یادداشت"
+ ],
+ "Todavía no hay recuerdos guardados.": [
+  "There are no saved memories yet.",
+  "ابھی کوئی یاد محفوظ نہیں۔"
+ ],
+ "Se borraron {0} recuerdo(s).": [
+  "{0} memory(ies) deleted.",
+  "{0} یادیں حذف ہو گئیں۔"
+ ],
+ "Copia creada en {0}\\{1}. Guarde también su frase de paso.": [
+  "Copy created at {0}\\{1}. Keep your passphrase too.",
+  "کاپی {0}\\{1} میں بن گئی۔ اپنا خفیہ جملہ بھی محفوظ رکھیں۔"
+ ],
+ "Operación de memoria desconocida.": [
+  "Unknown memory operation.",
+  "یادداشت کا نامعلوم عمل۔"
+ ],
+ "Falta el componente que cifra la memoria.": [
+  "The component that encrypts the memory is missing.",
+  "یادداشت کو خفیہ کرنے والا جزو موجود نہیں۔"
+ ],
+ "No se pudo abrir la memoria ({0}).": [
+  "Could not open the memory ({0}).",
+  "یادداشت نہ کھل سکی ({0})۔"
+ ],
+ "Crear copia de recuperación de la clave": [
+  "Create a recovery copy of the key",
+  "کلید کی بازیابی کاپی بنائیں"
+ ],
+ "La memoria quedó ": [
+  "Memory is now ",
+  "یادداشت ہو گئی: "
+ ],
+ "Ese recuerdo ya no existía.": [
+  "That memory no longer existed.",
+  "وہ یاد پہلے ہی موجود نہیں تھی۔"
+ ],
+ "Guardar recuerdos sobre mí": [
+  "Save memories about me",
+  "میرے بارے میں یادیں محفوظ کریں"
+ ],
+ "Apagarla no borra lo que ya hay: para eso está «Borrar todos mis recuerdos».": [
+  "Turning it off does not delete what is there: use “Delete all my memories” for that.",
+  "اسے بند کرنے سے موجودہ یادیں نہیں مٹتیں: اس کے لیے «میری تمام یادیں مٹائیں» ہے۔"
+ ],
+ "La copia queda cifrada con esta frase. Sin la frase no se puede restaurar: guárdela en un lugar seguro.": [
+  "The copy is encrypted with this phrase. Without it, it cannot be restored: keep it somewhere safe.",
+  "کاپی اس جملے سے خفیہ ہوتی ہے۔ اس کے بغیر بحال نہیں ہو سکتی: اسے محفوظ جگہ رکھیں۔"
+ ],
+ "Sus recuerdos (los {0} con más peso)": [
+  "Your memories (the {0} with the most weight)",
+  "آپ کی یادیں (سب سے اہم {0})"
+ ],
+ "Falta el valor del interruptor.": [
+  "The switch value is missing.",
+  "سوئچ کی قدر موجود نہیں۔"
+ ],
+ "apagada. Lo que ya había sigue guardado.": [
+  "off. What was already there is still saved.",
+  "بند۔ پہلے سے موجود چیزیں محفوظ ہیں۔"
+ ],
+ "Confirme que quiere borrar este recuerdo.": [
+  "Confirm that you want to delete this memory.",
+  "تصدیق کریں کہ آپ یہ یاد مٹانا چاہتے ہیں۔"
+ ],
+ "Escriba {0} para confirmar el borrado.": [
+  "Type {0} to confirm the deletion.",
+  "حذف کی تصدیق کے لیے {0} لکھیں۔"
+ ],
+ "Confirme la frase de paso para crear la copia.": [
+  "Confirm the passphrase to create the copy.",
+  "کاپی بنانے کے لیے خفیہ جملے کی تصدیق کریں۔"
+ ],
+ "La frase de paso debe tener al menos {0} caracteres.": [
+  "The passphrase must be at least {0} characters.",
+  "خفیہ جملہ کم از کم {0} حروف کا ہونا چاہیے۔"
+ ],
+ "Se borrarán todos sus recuerdos de este equipo. No se puede deshacer. Escriba {0} para confirmar.": [
+  "All your memories on this computer will be deleted. This cannot be undone. Type {0} to confirm.",
+  "اس کمپیوٹر سے آپ کی تمام یادیں مٹ جائیں گی۔ یہ واپس نہیں ہو سکتا۔ تصدیق کے لیے {0} لکھیں۔"
+ ],
+ "Frase de paso para la copia": [
+  "Passphrase for the copy",
+  "کاپی کے لیے خفیہ جملہ"
+ ],
+ "Ya existe una copia con ese nombre; inténtelo de nuevo.": [
+  "A copy with that name already exists; try again.",
+  "اس نام کی کاپی پہلے سے موجود ہے؛ دوبارہ کوشش کریں۔"
+ ],
+ "No se pudo crear la copia ({0}). ¿Existe ya una clave de memoria en este equipo?": [
+  "Could not create the copy ({0}). Is there already a memory key on this computer?",
+  "کاپی نہ بن سکی ({0})۔ کیا اس کمپیوٹر پر یادداشت کی کلید پہلے سے موجود ہے؟"
+ ],
+ "(sin nombre)": [
+  "(no name)",
+  "(بے نام)"
+ ],
+ "Borrar": [
+  "Delete",
+  "مٹائیں"
+ ],
+ "¿Borrar este recuerdo? No se puede deshacer.": [
+  "Delete this memory? This cannot be undone.",
+  "یہ یاد مٹائیں؟ یہ واپس نہیں ہو سکتا۔"
+ ],
+ "La descarga solo puede dirigirse a un Ollama de este equipo.": [
+  "The download can only target an Ollama on this computer.",
+  "ڈاؤن لوڈ صرف اسی کمپیوٹر کے Ollama میں ہو سکتا ہے۔"
+ ],
+ "La etiqueta del modelo no tiene un formato válido (sin espacios ni «..»).": [
+  "The model tag does not have a valid format (no spaces or “..”).",
+  "ماڈل کا ٹیگ درست شکل میں نہیں (خالی جگہ یا «..» نہیں)۔"
+ ],
+ "Ollama terminó sin confirmar la descarga. Inténtelo de nuevo.": [
+  "Ollama finished without confirming the download. Try again.",
+  "Ollama نے ڈاؤن لوڈ کی تصدیق کے بغیر کام ختم کر دیا۔ دوبارہ کوشش کریں۔"
+ ],
+ "Ollama respondió con un error.": [
+  "Ollama answered with an error.",
+  "Ollama نے خرابی کا جواب دیا۔"
+ ],
+ "Ollama no responde en este equipo.": [
+  "Ollama is not responding on this computer.",
+  "اس کمپیوٹر پر Ollama جواب نہیں دے رہا۔"
+ ],
+ "No se pudo iniciar la descarga: Ollama no responde.": [
+  "Could not start the download: Ollama is not responding.",
+  "ڈاؤن لوڈ شروع نہ ہو سکا: Ollama جواب نہیں دے رہا۔"
+ ],
+ "Ollama rechazó la descarga.": [
+  "Ollama rejected the download.",
+  "Ollama نے ڈاؤن لوڈ مسترد کر دیا۔"
+ ],
+ "Se interrumpió la descarga. Si la agrega de nuevo, Ollama reanuda lo ya descargado.": [
+  "The download was interrupted. If you add it again, Ollama resumes what was already downloaded.",
+  "ڈاؤن لوڈ رک گیا۔ دوبارہ شامل کریں تو Ollama وہیں سے جاری کرے گا۔"
+ ],
+ "Ollama devolvió un estado de descarga demasiado grande.": [
+  "Ollama returned a download status that is too large.",
+  "Ollama نے حد سے بڑی ڈاؤن لوڈ کیفیت لوٹائی۔"
+ ],
+ "Ollama no pudo descargar «{0}»: {1}": [
+  "Ollama could not download “{0}”: {1}",
+  "Ollama «{0}» ڈاؤن لوڈ نہ کر سکا: {1}"
+ ],
+ "El tamaño que anuncia Ollama supera lo que se le mostró; se detuvo la descarga.": [
+  "The size Ollama announces exceeds what you were shown; the download was stopped.",
+  "Ollama کا بتایا ہوا حجم آپ کو دکھائے گئے حجم سے زیادہ ہے؛ ڈاؤن لوڈ روک دیا گیا۔"
+ ],
+ "Descargando… {0} % ({1} de {2})": [
+  "Downloading… {0} % ({1} of {2})",
+  "ڈاؤن لوڈ جاری… {0} % ({2} میں سے {1})"
+ ],
+ "Aquí elige con qué modelos pienso. Agregue uno de la nube o de su equipo y dígame para qué lo quiere: conversar, hacer tareas o programar.": [
+  "Here you choose which models I think with. Add one from the cloud or from your computer and tell me what you want it for: chatting, doing tasks or programming.",
+  "یہاں آپ چنتے ہیں کہ میں کن ماڈلز سے سوچوں۔ کلاؤڈ یا اپنے کمپیوٹر سے ایک شامل کریں اور بتائیں کہ کس لیے: گفتگو، کام یا پروگرامنگ۔"
+ ],
+ "Marque para qué lo quiere. Puede ser para varias cosas, y lo cambia después cuando guste.": [
+  "Mark what you want it for. It can be several things, and you can change it later.",
+  "نشان لگائیں کہ کس لیے چاہیے۔ کئی کام ہو سکتے ہیں اور بعد میں بدل سکتے ہیں۔"
+ ],
+ "Modelos de pensamiento": [
+  "Thinking models",
+  "سوچنے والے ماڈلز"
+ ],
+ "Los primeros de la lista son los recomendados para su equipo.": [
+  "The first on the list are the ones recommended for your computer.",
+  "فہرست کے پہلے ماڈل آپ کے کمپیوٹر کے لیے تجویز کردہ ہیں۔"
+ ],
+ "Ollama no pudo usar el modelo ({0}). Puede que no quepa en la memoria de su equipo.": [
+  "Ollama could not use the model ({0}). It may not fit in your computer's memory.",
+  "Ollama ماڈل استعمال نہ کر سکا ({0})۔ شاید یہ آپ کے کمپیوٹر کی میموری میں نہ سما سکے۔"
+ ],
+ "el proveedor no respondió bien ({0}).": [
+  "the provider did not answer properly ({0}).",
+  "فراہم کنندہ نے درست جواب نہیں دیا ({0})۔"
+ ],
+ "¿Para qué lo quiere?": [
+  "What do you want it for?",
+  "یہ کس لیے چاہیے؟"
+ ],
+ "Nombre del modelo": [
+  "Model name",
+  "ماڈل کا نام"
+ ],
+ "No se pudo leer el catálogo de modelos.": [
+  "Could not read the model catalogue.",
+  "ماڈلز کا کیٹلاگ پڑھا نہ جا سکا۔"
+ ],
+ "Pensado para {0}.": [
+  "Intended for {0}.",
+  "{0} کے لیے بنایا گیا۔"
+ ],
+ "Código de verificación: {0}…": [
+  "Verification code: {0}…",
+  "تصدیقی کوڈ: {0}…"
+ ],
+ "Probando con el proveedor…": [
+  "Testing with the provider…",
+  "فراہم کنندہ کے ساتھ آزمائش…"
+ ],
+ "Quedó en su biblioteca; elíjale abajo para qué quiere usarlo.": [
+  "It is in your library; choose below what you want to use it for.",
+  "یہ آپ کی لائبریری میں آ گیا؛ نیچے چنیں کہ کس لیے استعمال کرنا ہے۔"
+ ],
+ "Respondió «{0}» en {1} s.": [
+  "It answered “{0}” in {1} s.",
+  "اس نے {1} سیکنڈ میں «{0}» جواب دیا۔"
+ ],
+ "el modelo tardó más de {0} s en responder. Puede ser demasiado grande para su equipo: pruebe con uno más pequeño.": [
+  "the model took more than {0} s to answer. It may be too big for your computer: try a smaller one.",
+  "ماڈل نے جواب میں {0} سیکنڈ سے زیادہ لیے۔ شاید آپ کے کمپیوٹر کے لیے بڑا ہے: چھوٹا ماڈل آزمائیں۔"
+ ],
+ "no pude hablar con Ollama. Ábralo y vuelva a probar.": [
+  "I could not talk to Ollama. Open it and test again.",
+  "Ollama سے رابطہ نہ ہو سکا۔ اسے کھول کر دوبارہ آزمائیں۔"
+ ],
+ "Ollama ya no tiene ese modelo. Descárguelo de nuevo.": [
+  "Ollama no longer has that model. Download it again.",
+  "Ollama کے پاس اب وہ ماڈل نہیں۔ دوبارہ ڈاؤن لوڈ کریں۔"
+ ],
+ "el proveedor rechazó la clave. Revísela en la sección Claves.": [
+  "the provider rejected the key. Check it in the Keys section.",
+  "فراہم کنندہ نے کلید مسترد کر دی۔ «کلیدیں» والے حصے میں دیکھیں۔"
+ ],
+ "el proveedor no conoce ese modelo. Revise el nombre.": [
+  "the provider does not know that model. Check the name.",
+  "فراہم کنندہ اس ماڈل کو نہیں جانتا۔ نام جانچیں۔"
+ ],
+ "el proveedor dice que no hay cuota ahora mismo. Inténtelo más tarde.": [
+  "the provider says there is no quota right now. Try later.",
+  "فراہم کنندہ کے مطابق ابھی کوٹا نہیں۔ بعد میں کوشش کریں۔"
+ ],
+ "no hubo respuesta del proveedor (¿sin conexión?).": [
+  "there was no answer from the provider (no connection?).",
+  "فراہم کنندہ سے کوئی جواب نہیں آیا (انٹرنیٹ نہیں؟)۔"
+ ],
+ "Otro, compatible con OpenAI": [
+  "Other, OpenAI-compatible",
+  "دیگر، OpenAI سے ہم آہنگ"
+ ],
+ "Catálogo recomendado": [
+  "Recommended catalogue",
+  "تجویز کردہ کیٹلاگ"
+ ],
+ "Modelos revisados para su equipo: se descargan a su Ollama.": [
+  "Models checked for your computer: they are downloaded to your Ollama.",
+  "آپ کے کمپیوٹر کے لیے جانچے گئے ماڈلز: یہ آپ کے Ollama میں ڈاؤن لوڈ ہوتے ہیں۔"
+ ],
+ "Modelo de su Ollama": [
+  "Model from your Ollama",
+  "آپ کے Ollama کا ماڈل"
+ ],
+ "Un modelo que ya tiene instalado en Ollama.": [
+  "A model you already have installed in Ollama.",
+  "Ollama میں پہلے سے انسٹال ماڈل۔"
+ ],
+ "Otro modelo de Ollama": [
+  "Another Ollama model",
+  "Ollama کا دوسرا ماڈل"
+ ],
+ "Cualquier modelo de la biblioteca de Ollama; se descarga con su confirmación.": [
+  "Any model from the Ollama library; it is downloaded with your confirmation.",
+  "Ollama لائبریری کا کوئی بھی ماڈل؛ آپ کی تصدیق سے ڈاؤن لوڈ ہوتا ہے۔"
+ ],
+ "Modelo de un proveedor": [
+  "Model from a provider",
+  "فراہم کنندہ کا ماڈل"
+ ],
+ "Anthropic, OpenAI, DeepSeek, Gemini, Groq, OpenRouter, Mistral u otro compatible con OpenAI.": [
+  "Anthropic, OpenAI, DeepSeek, Gemini, Groq, OpenRouter, Mistral or another OpenAI-compatible one.",
+  "Anthropic، OpenAI، DeepSeek، Gemini، Groq، OpenRouter، Mistral یا کوئی اور OpenAI سے ہم آہنگ۔"
+ ],
+ "No pude leer la lista de Ollama. Por ejemplo qwen3:4b.": [
+  "I could not read the Ollama list. For example qwen3:4b.",
+  "Ollama کی فہرست پڑھی نہ جا سکی۔ مثال: qwen3:4b۔"
+ ],
+ "{0} (su archivo: {1})": [
+  "{0} (its file: {1})",
+  "{0} (اس کی فائل: {1})"
+ ],
+ "Para listar, ponga la dirección del proveedor (https://…).": [
+  "To list them, enter the provider's address (https://…).",
+  "فہرست کے لیے فراہم کنندہ کا پتہ لکھیں (https://…)۔"
+ ],
+ "Pegue primero la clave de API de ese proveedor.": [
+  "Paste that provider's API key first.",
+  "پہلے اس فراہم کنندہ کی API کلید چسپاں کریں۔"
+ ],
+ "Authorization": [
+  "Authorization",
+  "Authorization"
+ ],
+ "Bearer {0}": [
+  "Bearer {0}",
+  "Bearer {0}"
+ ],
+ "Ese modelo no está en el catálogo recomendado para su equipo.": [
+  "That model is not in the catalogue recommended for your computer.",
+  "وہ ماڈل آپ کے کمپیوٹر کے لیے تجویز کردہ کیٹلاگ میں نہیں۔"
+ ],
+ "No hay espacio suficiente: hacen falta unos {0} y hay {1} libres donde Ollama guarda los modelos. Libere espacio o elija un modelo más pequeño.": [
+  "There is not enough space: about {0} is needed and {1} is free where Ollama keeps models. Free up space or choose a smaller model.",
+  "جگہ کافی نہیں: تقریباً {0} درکار ہے اور Ollama کے ماڈلز والی جگہ پر {1} خالی ہے۔ جگہ خالی کریں یا چھوٹا ماڈل چنیں۔"
+ ],
+ "El nombre del modelo no puede estar vacío ni tener espacios.": [
+  "The model name cannot be empty or contain spaces.",
+  "ماڈل کا نام خالی یا خالی جگہوں والا نہیں ہو سکتا۔"
+ ],
+ "Ese proveedor necesita su dirección (la de una API compatible con OpenAI).": [
+  "That provider needs its address (the one of an OpenAI-compatible API).",
+  "اس فراہم کنندہ کا پتہ درکار ہے (OpenAI سے ہم آہنگ API کا)۔"
+ ],
+ "La dirección del proveedor debe empezar por https://": [
+  "The provider's address must start with https://",
+  "فراہم کنندہ کا پتہ https:// سے شروع ہونا چاہیے"
+ ],
+ "Modelo de su Ollama: no sale nada de su equipo.": [
+  "Model from your Ollama: nothing leaves your computer.",
+  "آپ کے Ollama کا ماڈل: آپ کے کمپیوٹر سے کچھ باہر نہیں جاتا۔"
+ ],
+ "Quitarlo de D.A.R.K. no lo desinstala de Ollama.": [
+  "Removing it from D.A.R.K. does not uninstall it from Ollama.",
+  "D.A.R.K. سے ہٹانے پر یہ Ollama سے ان انسٹال نہیں ہوتا۔"
+ ],
+ "Es un modelo muy pequeño: las respuestas serán básicas.": [
+  "It is a very small model: answers will be basic.",
+  "یہ بہت چھوٹا ماڈل ہے: جوابات سادہ ہوں گے۔"
+ ],
+ "No está instalado: se descargará desde la biblioteca de Ollama.": [
+  "It is not installed: it will be downloaded from the Ollama library.",
+  "یہ انسٹال نہیں: Ollama لائبریری سے ڈاؤن لوڈ ہوگا۔"
+ ],
+ "La etiqueta del modelo no puede estar vacía ni tener espacios.": [
+  "The model tag cannot be empty or contain spaces.",
+  "ماڈل کا ٹیگ خالی یا خالی جگہوں والا نہیں ہو سکتا۔"
+ ],
+ "«{0}» no está instalado en su Ollama. Instálelo con Ollama y vuelva; si prefiere, use «Etiqueta propia de Ollama» y lo descargo yo.": [
+  "“{0}” is not installed in your Ollama. Install it with Ollama and come back; or use “Custom Ollama tag” and I will download it.",
+  "«{0}» آپ کے Ollama میں انسٹال نہیں۔ Ollama سے انسٹال کر کے واپس آئیں؛ یا «Ollama کا اپنا ٹیگ» استعمال کریں اور میں ڈاؤن لوڈ کر دوں گا۔"
+ ],
+ "No se guardó nada: {0}": [
+  "Nothing was saved: {0}",
+  "کچھ محفوظ نہیں ہوا: {0}"
+ ],
+ "Quedó asignado a: ": [
+  "It was assigned to: ",
+  "یہاں مقرر ہوا: "
+ ],
+ "Conectando con Ollama…": [
+  "Connecting to Ollama…",
+  "Ollama سے جڑ رہا ہوں…"
+ ],
+ "Comprobando lo descargado…": [
+  "Checking the download…",
+  "ڈاؤن لوڈ شدہ چیز جانچ رہا ہوں…"
+ ],
+ "«{0}» quedó en su Ollama, pero no es la versión que esperaba: no lo registré en D.A.R.K.": [
+  "“{0}” is in your Ollama, but it is not the version expected: I did not register it in D.A.R.K.",
+  "«{0}» آپ کے Ollama میں ہے مگر متوقع ورژن نہیں: میں نے اسے D.A.R.K. میں درج نہیں کیا۔"
+ ],
+ "No se puede usar: falta la clave de la cuenta, el modelo o Ollama.": [
+  "It cannot be used: the account key, the model or Ollama is missing.",
+  "استعمال نہیں ہو سکتا: اکاؤنٹ کی کلید، ماڈل یا Ollama موجود نہیں۔"
+ ],
+ "sin conexion": [
+  "no connection",
+  "کنکشن نہیں"
+ ],
+ "El proveedor rechazó la clave.": [
+  "The provider rejected the key.",
+  "فراہم کنندہ نے کلید مسترد کر دی۔"
+ ],
+ "El proveedor no dio la lista (código {0}). Puede escribir el nombre a mano.": [
+  "The provider did not give the list (code {0}). You can type the name by hand.",
+  "فراہم کنندہ نے فہرست نہیں دی (کوڈ {0})۔ آپ نام خود لکھ سکتے ہیں۔"
+ ],
+ "No pude leer la lista. Puede escribir el nombre a mano.": [
+  "I could not read the list. You can type the name by hand.",
+  "فہرست پڑھی نہ جا سکی۔ آپ نام خود لکھ سکتے ہیں۔"
+ ],
+ "Ponga un nombre corto a la cuenta de ese otro proveedor.": [
+  "Give that other provider's account a short name.",
+  "اس دوسرے فراہم کنندہ کے اکاؤنٹ کو مختصر نام دیں۔"
+ ],
+ "Falta la clave de {0}: péguela en el campo «Clave de API» (el botón de arriba abre la página donde se crea).": [
+  "The {0} key is missing: paste it in the “API key” field (the button above opens the page where it is created).",
+  "{0} کی کلید موجود نہیں: اسے «API کلید» کے خانے میں چسپاں کریں (اوپر والا بٹن کلید بنانے کا صفحہ کھولتا ہے)۔"
+ ],
+ "Antes de guardar hago una llamada corta de prueba.": [
+  "Before saving I make a short test call.",
+  "محفوظ کرنے سے پہلے میں ایک مختصر آزمائشی درخواست بھیجتا ہوں۔"
+ ],
+ "«{0}» ya existe en su Ollama en una versión distinta; no se sobrescribe.": [
+  "“{0}” already exists in your Ollama in a different version; it is not overwritten.",
+  "«{0}» آپ کے Ollama میں دوسرے ورژن میں موجود ہے؛ اسے بدلا نہیں جاتا۔"
+ ],
+ "Ya está instalado en su Ollama y coincide con el catálogo: solo lo registro.": [
+  "It is already installed in your Ollama and matches the catalogue: I only register it.",
+  "یہ آپ کے Ollama میں پہلے سے انسٹال ہے اور کیٹلاگ سے ملتا ہے: میں صرف درج کرتا ہوں۔"
+ ],
+ "Su equipo se conecta a Ollama para descargar el modelo. No se envía nada suyo": [
+  "Your computer connects to Ollama to download the model. Nothing of yours is sent",
+  "ماڈل ڈاؤن لوڈ کرنے کے لیے آپ کا کمپیوٹر Ollama سے جڑتا ہے۔ آپ کی کوئی چیز نہیں بھیجی جاتی"
+ ],
+ "Autorizo descargar «{0}» (unos {1}) y guardarlo en la carpeta de modelos de mi Ollama.": [
+  "I authorise downloading “{0}” (about {1}) and keeping it in my Ollama's model folder.",
+  "میں «{0}» (تقریباً {1}) ڈاؤن لوڈ کر کے اپنے Ollama کے ماڈل فولڈر میں رکھنے کی اجازت دیتا ہوں۔"
+ ],
+ "Ya está instalado en su Ollama: solo lo registro.": [
+  "It is already installed in your Ollama: I only register it.",
+  "یہ آپ کے Ollama میں پہلے سے انسٹال ہے: میں صرف درج کرتا ہوں۔"
+ ],
+ "Autorizo descargar «{0}» con Ollama. Su tamaño y su licencia no los he verificado: revíselos en ollama.com/library antes de seguir.": [
+  "I authorise downloading “{0}” with Ollama. I have not verified its size or licence: check them at ollama.com/library before continuing.",
+  "میں Ollama سے «{0}» ڈاؤن لوڈ کرنے کی اجازت دیتا ہوں۔ اس کا حجم اور لائسنس میں نے نہیں جانچے: آگے بڑھنے سے پہلے ollama.com/library پر دیکھ لیں۔"
+ ],
+ "Al terminar se comprobará que Ollama lo muestra como instalado.": [
+  "When it finishes, it will be checked that Ollama shows it as installed.",
+  "مکمل ہونے پر جانچا جائے گا کہ Ollama اسے انسٹال شدہ دکھاتا ہے۔"
+ ],
+ "entender sus órdenes": [
+  "understand your commands",
+  "آپ کے احکامات سمجھنا"
+ ],
+ "escribir código": [
+  "write code",
+  "کوڈ لکھنا"
+ ],
+ "Ollama no muestra «{0}» después de la descarga.": [
+  "Ollama does not show “{0}” after the download.",
+  "ڈاؤن لوڈ کے بعد Ollama «{0}» نہیں دکھا رہا۔"
+ ],
+ "Modelo": [
+  "Model",
+  "ماڈل"
+ ],
+ "Si no marca ninguna, lo asigno según para qué sirve el modelo.": [
+  "If you mark none, I assign it according to what the model is good for.",
+  "اگر کوئی نشان نہ لگائیں تو میں ماڈل کی صلاحیت کے مطابق مقرر کرتا ہوں۔"
+ ],
+ "Proveedor": [
+  "Provider",
+  "فراہم کنندہ"
+ ],
+ "Clave de API": [
+  "API key",
+  "API کلید"
+ ],
+ "Nombre corto de la cuenta (solo para «otro»)": [
+  "Short account name (only for “other”)",
+  "اکاؤنٹ کا مختصر نام (صرف «دیگر» کے لیے)"
+ ],
+ "Dirección del proveedor (solo para «otro»)": [
+  "Provider address (only for “other”)",
+  "فراہم کنندہ کا پتہ (صرف «دیگر» کے لیے)"
+ ],
+ " Abra Ollama (o instálelo desde ollama.com) y vuelva.": [
+  " Open Ollama (or install it from ollama.com) and come back.",
+  " Ollama کھولیں (یا ollama.com سے انسٹال کریں) اور واپس آئیں۔"
+ ],
+ " La clave se guarda solo si esa prueba sale bien.": [
+  " The key is saved only if that test succeeds.",
+  " کلید صرف آزمائش کامیاب ہونے پر محفوظ ہوتی ہے۔"
+ ],
+ "Lo que usted escriba y lo que yo responda se envía a {0} cuando use este modelo": [
+  "What you write and what I answer is sent to {0} when you use this model",
+  "اس ماڈل کے استعمال پر آپ کی تحریر اور میرے جوابات {0} کو بھیجے جاتے ہیں"
+ ],
+ "Autorizo a D.A.R.K. a enviar lo que escribo a {0} y a usarlo automáticamente, también cuando el modelo de mi equipo falle o tarde. Aplican sus términos y tarifas.": [
+  "I authorise D.A.R.K. to send what I write to {0} and to use it automatically, also when my computer's model fails or is slow. Their terms and rates apply.",
+  "میں D.A.R.K. کو اجازت دیتا ہوں کہ میری تحریر {0} کو بھیجے اور اسے خودکار طور پر استعمال کرے، اس وقت بھی جب میرے کمپیوٹر کا ماڈل ناکام ہو یا دیر کرے۔ ان کی شرائط اور نرخ لاگو ہوں گے۔"
+ ],
+ "Cuide su consumo desde la cuenta del proveedor: yo no lo llevo por usted.": [
+  "Watch your usage from the provider's account: I do not track it for you.",
+  "اپنا استعمال فراہم کنندہ کے اکاؤنٹ سے دیکھتے رہیں: میں اس کا حساب نہیں رکھتا۔"
+ ],
+ "Responde solo con la palabra: listo": [
+  "Answer only with the word: ready",
+  "صرف یہ لفظ جواب میں دیں: تیار"
+ ],
+ "Por ejemplo modelo:variante. Revise su tamaño en ollama.com/library.": [
+  "For example model:variant. Check its size at ollama.com/library.",
+  "مثال: model:variant۔ حجم ollama.com/library پر دیکھیں۔"
+ ],
+ "Péguela aquí y yo la guardo en el almacén seguro de Windows.": [
+  "Paste it here and I keep it in the Windows secure store.",
+  "یہاں چسپاں کریں، میں اسے Windows کے محفوظ خانے میں رکھتا ہوں۔"
+ ],
+ "Tal como lo nombra su proveedor. Ejemplos: claude-sonnet-5-5, deepseek-v4-flash, llama-3.3-70b-versatile.": [
+  "As your provider names it. Examples: claude-sonnet-5-5, deepseek-v4-flash, llama-3.3-70b-versatile.",
+  "جیسا آپ کا فراہم کنندہ لکھتا ہے۔ مثالیں: claude-sonnet-5-5، deepseek-v4-flash، llama-3.3-70b-versatile۔"
+ ],
+ "Letras minúsculas, números y guiones. Por ejemplo mi-proveedor.": [
+  "Lowercase letters, numbers and hyphens. For example my-provider.",
+  "انگریزی کے چھوٹے حروف، اعداد اور ہائفن۔ مثال: my-provider۔"
+ ],
+ "Empieza por https:// y es la de una API compatible con OpenAI.": [
+  "It starts with https:// and is that of an OpenAI-compatible API.",
+  "https:// سے شروع ہوتا ہے اور OpenAI سے ہم آہنگ API کا ہوتا ہے۔"
+ ],
+ "Abrir la página para crear la clave": [
+  "Open the page to create the key",
+  "کلید بنانے کا صفحہ کھولیں"
+ ],
+ "Aquí decide cómo le llamo. Sigo hablándole de usted: solo cambio la palabra con que me dirijo a usted, por ejemplo señor, señora o su nombre.": [
+  "Here you decide what I call you. I keep addressing you formally: I only change the word I use for you, for example sir, madam or your name.",
+  "یہاں آپ طے کرتے ہیں کہ میں آپ کو کیا کہوں۔ میں ادب سے ہی مخاطب کرتا رہوں گا: صرف وہ لفظ بدلتا ہے، مثلاً جناب، محترمہ یا آپ کا نام۔"
+ ],
+ "Listo, señor. ¿Necesita algo más, señor?": [
+  "Done, sir. Do you need anything else, sir?",
+  "ہو گیا، جناب۔ کیا کچھ اور چاہیے، جناب؟"
+ ],
+ "Aquí decide si le muestro en pantalla lo que ve mi cámara, con su mano marcada, para que coordine mejor la mano con lo que quiere agarrar. La imagen no sale de su equipo.": [
+  "Here you decide whether I show on screen what my camera sees, with your hand marked, so you can better coordinate your hand with what you want to grab. The image does not leave your computer.",
+  "یہاں آپ طے کرتے ہیں کہ میں اسکرین پر وہ دکھاؤں جو میرا کیمرا دیکھتا ہے، آپ کے ہاتھ کے نشان کے ساتھ، تاکہ پکڑنے والی چیز کے ساتھ ہاتھ کا تال میل بہتر ہو۔ تصویر آپ کے کمپیوٹر سے باہر نہیں جاتی۔"
+ ],
+ "Trato": [
+  "Form of address",
+  "مخاطب کرنے کا انداز"
+ ],
+ "Gestos": [
+  "Gestures",
+  "اشارے"
+ ],
+ "Señor": [
+  "Sir",
+  "جناب"
+ ],
+ "Señora": [
+  "Madam",
+  "محترمہ"
+ ],
+ "Sin trato": [
+  "No title",
+  "کوئی لقب نہیں"
+ ],
+ "Apagado": [
+  "Off",
+  "بند"
+ ],
+ "No muestro nada: los gestos funcionan igual.": [
+  "I show nothing: gestures work the same.",
+  "میں کچھ نہیں دکھاتا: اشارے ویسے ہی چلتے ہیں۔"
+ ],
+ "Al aparecer las manos": [
+  "When hands appear",
+  "ہاتھ نظر آنے پر"
+ ],
+ "Se ve cuando la cámara ve sus manos y se va solo cuando dejan de verse.": [
+  "It shows when the camera sees your hands and goes away as soon as they are gone.",
+  "کیمرا آپ کے ہاتھ دیکھے تو نظر آتا ہے اور ہاتھ ہٹتے ہی غائب ہو جاتا ہے۔"
+ ],
+ "Siempre": [
+  "Always",
+  "ہمیشہ"
+ ],
+ "Se queda a la vista mientras los gestos estén activos.": [
+  "It stays visible while gestures are active.",
+  "اشارے فعال ہونے تک نظر آتا رہتا ہے۔"
+ ],
+ "Por su nombre": [
+  "By your name",
+  "آپ کے نام سے"
+ ],
+ "✓ Por su nombre ({0})": [
+  "✓ By your name ({0})",
+  "✓ آپ کے نام سے ({0})"
+ ],
+ "Operación de trato desconocida.": [
+  "Unknown form-of-address operation.",
+  "مخاطب کرنے کے انداز کا نامعلوم عمل۔"
+ ],
+ "Cómo quiere que le llame:": [
+  "What would you like me to call you:",
+  "آپ چاہتے ہیں کہ میں آپ کو کیا کہوں:"
+ ],
+ "Le sigo hablando de usted. El nombre queda solo en este equipo y solo lo uso para dirigirme a usted.": [
+  "I keep addressing you formally. The name stays only on this computer and I only use it to address you.",
+  "میں ادب سے ہی مخاطب کروں گا۔ نام صرف اسی کمپیوٹر پر رہتا ہے اور صرف آپ کو مخاطب کرنے کے لیے استعمال ہوتا ہے۔"
+ ],
+ "Espejo de gestos: muestra lo que ve la cámara detrás de la interfaz, muy tenue y en espejo, con su mano marcada, para coordinar la mano con el objeto.": [
+  "Gesture mirror: shows what the camera sees behind the interface, very faint and mirrored, with your hand marked, to coordinate your hand with the object.",
+  "اشاروں کا آئینہ: کیمرے کا منظر انٹرفیس کے پیچھے بہت ہلکا اور آئینے کی طرح دکھاتا ہے، آپ کے ہاتھ کے نشان کے ساتھ، تاکہ ہاتھ اور چیز کا تال میل ہو۔"
+ ],
+ "Para verlo, cierre este menú y muéstreme la palma abierta un momento: así se activan los gestos. La imagen de la cámara no sale de este equipo ni se guarda.": [
+  "To see it, close this menu and show me your open palm for a moment: that activates gestures. The camera image does not leave this computer and is not saved.",
+  "دیکھنے کے لیے یہ مینو بند کریں اور ایک لمحے کے لیے کھلی ہتھیلی دکھائیں: اشارے فعال ہو جائیں گے۔ کیمرے کی تصویر اس کمپیوٹر سے باہر نہیں جاتی اور محفوظ نہیں ہوتی۔"
+ ],
+ "Operación de gestos desconocida.": [
+  "Unknown gesture operation.",
+  "اشاروں کا نامعلوم عمل۔"
+ ],
+ "Ese modo del espejo no existe.": [
+  "That mirror mode does not exist.",
+  "آئینے کا وہ انداز موجود نہیں۔"
+ ],
+ "El espejo queda apagado.": [
+  "The mirror stays off.",
+  "آئینہ بند رہے گا۔"
+ ],
+ "El espejo se verá cuando active los gestos y aparezcan sus manos.": [
+  "The mirror will show when you activate gestures and your hands appear.",
+  "اشارے فعال کرنے اور ہاتھ نظر آنے پر آئینہ دکھائی دے گا۔"
+ ],
+ "El espejo se quedará a la vista mientras los gestos estén activos.": [
+  "The mirror will stay visible while gestures are active.",
+  "اشارے فعال ہونے تک آئینہ نظر آتا رہے گا۔"
+ ],
+ "Ese trato no existe.": [
+  "That form of address does not exist.",
+  "مخاطب کرنے کا وہ انداز موجود نہیں۔"
+ ],
+ "Seguiré llamándole señor.": [
+  "I will keep calling you sir.",
+  "میں آپ کو جناب ہی کہتا رہوں گا۔"
+ ],
+ "Desde ahora le llamo señora.": [
+  "From now on I call you madam.",
+  "اب سے میں آپ کو محترمہ کہوں گا۔"
+ ],
+ "Dejo de llamarle de ninguna manera.": [
+  "I will stop calling you anything.",
+  "میں آپ کو کسی لقب سے نہیں پکاروں گا۔"
+ ],
+ "Escriba un nombre con letras (hasta {0}), sin cifras ni símbolos.": [
+  "Type a name with letters (up to {0}), without digits or symbols.",
+  "حروف پر مشتمل نام لکھیں ({0} تک)، اعداد یا علامتوں کے بغیر۔"
+ ],
+ "Su nombre (por ejemplo, Andy)": [
+  "Your name (for example, Andy)",
+  "آپ کا نام (مثلاً Andy)"
+ ],
+ "de ninguna manera (sin trato).": [
+  "by nothing at all (no title).",
+  "کسی لقب کے بغیر۔"
+ ],
+ "Así sonará: «": [
+  "This is how it will sound: “",
+  "ایسا سنائی دے گا: «"
+ ],
+ "Lo escucho, señor. Un segundo, lo reviso… Listo, señor: ya está hecho.": [
+  "I hear you, sir. One second, let me check… Done, sir: it is ready.",
+  "سن رہا ہوں، جناب۔ ایک لمحہ، دیکھتا ہوں… ہو گیا، جناب۔"
+ ],
+ "Davefx (España)": [
+  "Davefx (Spain)",
+  "Davefx (اسپین)"
+ ],
+ "Voz masculina serena y clara. La más natural de las tres.": [
+  "Calm, clear male voice. The most natural of the three.",
+  "پرسکون اور صاف مردانہ آواز۔ تینوں میں سب سے قدرتی۔"
+ ],
+ "CC0 (dominio público)": [
+  "CC0 (public domain)",
+  "CC0 (عوامی ملکیت)"
+ ],
+ "Sharvard (España)": [
+  "Sharvard (Spain)",
+  "Sharvard (اسپین)"
+ ],
+ "Voz de calidad media con otro carácter. Usa el primer hablante.": [
+  "Medium-quality voice with a different character. Uses the first speaker.",
+  "درمیانے معیار کی مختلف مزاج آواز۔ پہلا مقرر استعمال کرتی ہے۔"
+ ],
+ "CC BY 3.0: exige atribución (queda en su MODEL_CARD)": [
+  "CC BY 3.0: requires attribution (it is in its MODEL_CARD)",
+  "CC BY 3.0: حوالہ دینا لازم ہے (اس کے MODEL_CARD میں ہے)"
+ ],
+ "Carlfm (España)": [
+  "Carlfm (Spain)",
+  "Carlfm (اسپین)"
+ ],
+ "Ligera y rápida; suena más robótica. Para equipos modestos.": [
+  "Light and fast; sounds more robotic. For modest computers.",
+  "ہلکی اور تیز؛ زیادہ مشینی سنائی دیتی ہے۔ معمولی کمپیوٹرز کے لیے۔"
+ ],
+ "Dominio público": [
+  "Public domain",
+  "عوامی ملکیت"
+ ],
+ "Esa voz no está en el catálogo.": [
+  "That voice is not in the catalogue.",
+  "وہ آواز کیٹلاگ میں نہیں۔"
+ ],
+ "No pude guardar la voz: {0}.": [
+  "I could not save the voice: {0}.",
+  "آواز محفوظ نہ ہو سکی: {0}۔"
+ ],
+ "La voz descargada no coincide con la huella esperada; la descarté.": [
+  "The downloaded voice does not match the expected fingerprint; I discarded it.",
+  "ڈاؤن لوڈ شدہ آواز متوقع فنگر پرنٹ سے نہیں ملتی؛ میں نے اسے رد کر دیا۔"
+ ],
+ "No pude descargar la voz. ¿Hay conexión a internet?": [
+  "I could not download the voice. Is there an internet connection?",
+  "آواز ڈاؤن لوڈ نہ ہو سکی۔ کیا انٹرنیٹ کنکشن ہے؟"
+ ],
+ "Descargando la voz {0}…": [
+  "Downloading the voice {0}…",
+  "آواز {0} ڈاؤن لوڈ ہو رہی ہے…"
+ ],
+ "error de disco": [
+  "disk error",
+  "ڈسک کی خرابی"
+ ],
+ "Se canceló la descarga.": [
+  "The download was cancelled.",
+  "ڈاؤن لوڈ منسوخ کر دیا گیا۔"
+ ],
+ "La búsqueda web está desactivada. Puede activarla en el Centro de configuración, en Privacidad y datos.": [
+  "Web search is turned off. You can turn it on in the control centre, under Privacy and data.",
+  "ویب تلاش بند ہے۔ آپ مرکزِ ترتیبات میں «رازداری اور ڈیٹا» سے اسے چلا سکتے ہیں۔"
+ ],
+ "el archivo no es un objeto JSON": [
+  "the file is not a JSON object",
+  "فائل JSON آبجیکٹ نہیں"
+ ],
+ "versión de esquema no soportada: {0}": [
+  "unsupported schema version: {0}",
+  "غیر معاون اسکیما ورژن: {0}"
+ ],
+ "falta «bibliotecas»": [
+  "“bibliotecas” is missing",
+  "«bibliotecas» موجود نہیں"
+ ],
+ "«cuentasNube» debe ser una lista": [
+  "“cuentasNube” must be a list",
+  "«cuentasNube» فہرست ہونی چاہیے"
+ ],
+ "falta «asignaciones»": [
+  "“asignaciones” is missing",
+  "«asignaciones» موجود نہیں"
+ ],
+ "falta «ajustes»": [
+  "“ajustes” is missing",
+  "«ajustes» موجود نہیں"
+ ],
+ "hay un campo con aspecto de secreto («api_key», «token»…): las claves van al Administrador de credenciales": [
+  "there is a field that looks like a secret (“api_key”, “token”…): keys go to the Credential Manager",
+  "ایک خانہ خفیہ معلوم ہوتا ہے («api_key»، «token»…): کلیدیں Credential Manager میں جاتی ہیں"
+ ],
+ "la biblioteca «{0}» debe ser una lista de recursos con «id»": [
+  "library “{0}” must be a list of resources with “id”",
+  "لائبریری «{0}» کو «id» والے وسائل کی فہرست ہونا چاہیے"
+ ],
+ "no se pudo leer: {0}": [
+  "could not be read: {0}",
+  "پڑھا نہ جا سکا: {0}"
+ ],
+ "Conversación": [
+  "Conversation",
+  "گفتگو"
+ ],
+ "Código": [
+  "Code",
+  "کوڈ"
+ ],
+ "Solo modelos y voces de este equipo. No sale nada de su equipo.": [
+  "Only models and voices on this computer. Nothing leaves your computer.",
+  "صرف اسی کمپیوٹر کے ماڈلز اور آوازیں۔ آپ کے کمپیوٹر سے کچھ باہر نہیں جاتا۔"
+ ],
+ "Todo en la nube": [
+  "Everything in the cloud",
+  "سب کچھ کلاؤڈ میں"
+ ],
+ "Solo modelos y voces de sus proveedores. Lo que usted escriba y lo que diga D.A.R.K. se envía a ellos.": [
+  "Only models and voices from your providers. What you write and what D.A.R.K. says is sent to them.",
+  "صرف آپ کے فراہم کنندگان کے ماڈلز اور آوازیں۔ آپ کی تحریر اور D.A.R.K. کی باتیں انہیں بھیجی جاتی ہیں۔"
+ ],
+ "Híbrido: local primero": [
+  "Hybrid: local first",
+  "ملا جلا: پہلے مقامی"
+ ],
+ "Usa su equipo y, si falla o tarda, sus proveedores de respaldo.": [
+  "Uses your computer and, if it fails or is slow, your backup providers.",
+  "آپ کا کمپیوٹر استعمال کرتا ہے، ناکامی یا تاخیر پر آپ کے متبادل فراہم کنندگان۔"
+ ],
+ "Híbrido: nube primero": [
+  "Hybrid: cloud first",
+  "ملا جلا: پہلے کلاؤڈ"
+ ],
+ "Usa sus proveedores y, si fallan, su equipo de respaldo.": [
+  "Uses your providers and, if they fail, your computer as backup.",
+  "آپ کے فراہم کنندگان استعمال کرتا ہے، ناکامی پر آپ کا کمپیوٹر متبادل۔"
+ ],
+ "de nube": [
+  "cloud",
+  "کلاؤڈ"
+ ],
+ "local (de Windows o Piper)": [
+  "local (Windows or Piper)",
+  "مقامی (Windows یا Piper)"
+ ],
+ "Voz: falta una voz {0}.": [
+  "Voice: a {0} voice is missing.",
+  "آواز: {0} آواز موجود نہیں۔"
+ ],
+ "Esa opción no existe.": [
+  "That option does not exist.",
+  "وہ اختیار موجود نہیں۔"
+ ],
+ "Falta su consentimiento: enviaré lo que usted escriba y lo que yo diga a sus proveedores, y los usará automáticamente también como respaldo.": [
+  "Your consent is missing: I will send what you write and what I say to your providers, and will use them automatically also as a backup.",
+  "آپ کی رضامندی موجود نہیں: میں آپ کی تحریر اور اپنی باتیں آپ کے فراہم کنندگان کو بھیجوں گا اور انہیں خودکار طور پر متبادل کے طور پر بھی استعمال کروں گا۔"
+ ],
+ "{0}: falta un modelo {1}.": [
+  "{0}: a {1} model is missing.",
+  "{0}: {1} ماڈل موجود نہیں۔"
+ ],
+ "Voz": [
+  "Voice",
+  "آواز"
+ ],
+ "Esta opción todavía no se puede usar: ": [
+  "This option cannot be used yet: ",
+  "یہ اختیار ابھی استعمال نہیں ہو سکتا: "
+ ],
+ "{0}: solo hay un lado configurado, así que no hay respaldo.": [
+  "{0}: only one side is set up, so there is no backup.",
+  "{0}: صرف ایک طرف ترتیب دی گئی ہے، اس لیے کوئی متبادل نہیں۔"
+ ],
+ "firstrun.json no se pudo leer ({0}); se vuelve a empezar el recorrido": [
+  "firstrun.json could not be read ({0}); the tour starts again",
+  "firstrun.json پڑھا نہ جا سکا ({0})؛ رہنمائی دوبارہ شروع ہوتی ہے"
+ ],
+ "Aquí le muestro, sin letra pequeña, qué guardo en su equipo y qué sale de él según cómo me configuró. También puede apagar la búsqueda web, sacar un diagnóstico o empezar de cero.": [
+  "Here I show you, with no small print, what I keep on your computer and what leaves it according to how you set me up. You can also turn off web search, take a diagnostic or start from scratch.",
+  "یہاں میں بغیر کسی باریک تحریر کے دکھاتا ہوں کہ آپ کے کمپیوٹر پر کیا رکھتا ہوں اور آپ کی ترتیب کے مطابق کیا باہر جاتا ہے۔ آپ ویب تلاش بند کر سکتے ہیں، تشخیصی رپورٹ لے سکتے ہیں یا نئے سرے سے شروع کر سکتے ہیں۔"
+ ],
+ "siempre que se use esa función": [
+  "whenever that function is used",
+  "جب بھی وہ کام استعمال ہو"
+ ],
+ "casi siempre; el modelo de su equipo solo entra si falla": [
+  "almost always; your computer's model only steps in if it fails",
+  "تقریباً ہمیشہ؛ آپ کے کمپیوٹر کا ماڈل صرف ناکامی پر آتا ہے"
+ ],
+ "solo si el modelo de su equipo falla o tarda": [
+  "only if your computer's model fails or is slow",
+  "صرف جب آپ کے کمپیوٹر کا ماڈل ناکام ہو یا دیر کرے"
+ ],
+ "Qué sale de su equipo ahora": [
+  "What leaves your computer now",
+  "اس وقت آپ کے کمپیوٹر سے کیا باہر جاتا ہے"
+ ],
+ "Listo: se borraron {0} elemento(s) y {1} clave(s). Cierre D.A.R.K. y ábralo otra vez: empezaré de cero y tendrá que crear una contraseña nueva.": [
+  "Done: {0} item(s) and {1} key(s) were deleted. Close D.A.R.K. and open it again: I will start from scratch and you will have to create a new password.",
+  "ہو گیا: {0} چیزیں اور {1} کلیدیں حذف ہوئیں۔ D.A.R.K. بند کر کے دوبارہ کھولیں: میں نئے سرے سے شروع کروں گا اور آپ کو نیا پاس ورڈ بنانا ہوگا۔"
+ ],
+ "Órdenes": [
+  "Commands",
+  "احکامات"
+ ],
+ " (con su configuración, ningún modelo ni voz envía su contenido a un proveedor)": [
+  " (with your settings, no model or voice sends its content to a provider)",
+  " (آپ کی ترتیب میں کوئی ماڈل یا آواز اپنا مواد فراہم کنندہ کو نہیں بھیجتا)"
+ ],
+ "no se pudo leer": [
+  "could not be read",
+  "پڑھا نہ جا سکا"
+ ],
+ "Diagnóstico guardado en {0}\\{1}.": [
+  "Diagnostic saved at {0}\\{1}.",
+  "تشخیصی رپورٹ {0}\\{1} میں محفوظ ہو گئی۔"
+ ],
+ "Operación de privacidad desconocida.": [
+  "Unknown privacy operation.",
+  "رازداری کا نامعلوم عمل۔"
+ ],
+ " No se pudo borrar: {0} (¿en uso?). Se borrará al reiniciar si lo vuelve a pedir.": [
+  " Could not delete: {0} (in use?). It will be deleted on restart if you ask again.",
+  " حذف نہ ہو سکا: {0} (استعمال میں ہے؟)۔ دوبارہ کہنے پر اگلی بار چلانے پر حذف ہوگا۔"
+ ],
+ "Descarga de modelos": [
+  "Model downloads",
+  "ماڈل ڈاؤن لوڈ"
+ ],
+ "ollama.com (a través de su Ollama)": [
+  "ollama.com (through your Ollama)",
+  "ollama.com (آپ کے Ollama کے ذریعے)"
+ ],
+ "solo cuando usted lo pide": [
+  "only when you ask",
+  "صرف آپ کے کہنے پر"
+ ],
+ "Qué": [
+  "What",
+  "کیا"
+ ],
+ "A dónde": [
+  "Where to",
+  "کہاں"
+ ],
+ "Cuándo": [
+  "When",
+  "کب"
+ ],
+ "Sus elecciones (modelos, voces, ajustes)": [
+  "Your choices (models, voices, settings)",
+  "آپ کے انتخاب (ماڈلز، آوازیں، ترتیبات)"
+ ],
+ "Progreso del primer arranque": [
+  "First-start progress",
+  "پہلی بار آغاز کی پیش رفت"
+ ],
+ "Claves de proveedores": [
+  "Provider keys",
+  "فراہم کنندگان کی کلیدیں"
+ ],
+ "Administrador de credenciales de Windows": [
+  "Windows Credential Manager",
+  "Windows Credential Manager"
+ ],
+ "Registro facial (cifrado, sin fotos)": [
+  "Face registration (encrypted, no photos)",
+  "چہرے کا اندراج (خفیہ، بغیر تصاویر)"
+ ],
+ "Todos los datos de D.A.R.K.": [
+  "All D.A.R.K. data",
+  "D.A.R.K. کا تمام ڈیٹا"
+ ],
+ "Qué guardo y dónde": [
+  "What I keep and where",
+  "میں کیا رکھتا ہوں اور کہاں"
+ ],
+ "Permitir la búsqueda web": [
+  "Allow web search",
+  "ویب تلاش کی اجازت دیں"
+ ],
+ "Si la apaga, no buscaré en internet aunque me lo pida.": [
+  "If you turn it off, I will not search the internet even if you ask.",
+  "بند کریں تو آپ کے کہنے پر بھی انٹرنیٹ پر تلاش نہیں کروں گا۔"
+ ],
+ "El diagnóstico no lleva claves, recuerdos, rutas ni su nombre de usuario.": [
+  "The diagnostic carries no keys, memories, paths or your user name.",
+  "تشخیصی رپورٹ میں کلیدیں، یادیں، راستے یا آپ کا صارف نام شامل نہیں۔"
+ ],
+ "La búsqueda web quedó ": [
+  "Web search is now ",
+  "ویب تلاش ہو گئی: "
+ ],
+ "Restablecer solo está disponible en una instalación de D.A.R.K. No se borró nada.": [
+  "Reset is only available on an installed D.A.R.K. Nothing was deleted.",
+  "ری سیٹ صرف انسٹال شدہ D.A.R.K. میں دستیاب ہے۔ کچھ حذف نہیں ہوا۔"
+ ],
+ "Su correo, calendario, documentos y notificaciones de Windows": [
+  "Your email, calendar, documents and Windows notifications",
+  "آپ کی ای میل، کیلنڈر، دستاویزات اور Windows کی اطلاعات"
+ ],
+ "solo lo que me pida leer o redactar, y sus notificaciones si tiene los avisos activos": [
+  "only what you ask me to read or write, and your notifications if alerts are on",
+  "صرف وہی جو آپ پڑھنے یا لکھنے کو کہیں، اور اطلاعات اگر الرٹ چالو ہوں"
+ ],
+ "El texto que digo en voz alta": [
+  "The text I say out loud",
+  "وہ متن جو میں بلند آواز سے بولتا ہوں"
+ ],
+ "Sus consultas de búsqueda": [
+  "Your search queries",
+  "آپ کی تلاش کے الفاظ"
+ ],
+ "solo cuando usted me pide que busque": [
+  "only when you ask me to search",
+  "صرف جب آپ تلاش کرنے کو کہیں"
+ ],
+ "Dentro de la carpeta del proyecto": [
+  "Inside the project folder",
+  "پروجیکٹ فولڈر کے اندر"
+ ],
+ "no existe": [
+  "does not exist",
+  "موجود نہیں"
+ ],
+ "Dónde": [
+  "Where",
+  "کہاں"
+ ],
+ "Tamaño": [
+  "Size",
+  "حجم"
+ ],
+ "Guardar un diagnóstico para soporte": [
+  "Save a diagnostic for support",
+  "معاونت کے لیے تشخیصی رپورٹ محفوظ کریں"
+ ],
+ "«Restablecer» solo está disponible en una instalación de D.A.R.K., no en el modo de desarrollo (aquí los datos están mezclados con el código).": [
+  "“Reset” is only available on an installed D.A.R.K., not in development mode (here the data is mixed with the code).",
+  "«ری سیٹ» صرف انسٹال شدہ D.A.R.K. میں دستیاب ہے، ڈویلپمنٹ موڈ میں نہیں (یہاں ڈیٹا کوڈ کے ساتھ ملا ہوا ہے)۔"
+ ],
+ "No se pudieron borrar las claves ({0}); no se borró nada más.": [
+  "Could not delete the keys ({0}); nothing else was deleted.",
+  "کلیدیں حذف نہ ہو سکیں ({0})؛ اور کچھ حذف نہیں ہوا۔"
+ ],
+ "Lo que usted escribe y lo que respondo ({0})": [
+  "What you write and what I answer ({0})",
+  "آپ کی تحریر اور میرے جوابات ({0})"
+ ],
+ "según la prioridad elegida": [
+  "according to the chosen priority",
+  "چنی ہوئی ترجیح کے مطابق"
+ ],
+ "Se borrarán sus elecciones, el progreso del primer arranque, la memoria, el registro facial, TODAS las claves guardadas y la contraseña. No se puede deshacer y no hay forma de recuperar la contraseña. Escriba {0} para confirmar.": [
+  "Your choices, the first-start progress, the memory, the face registration, ALL saved keys and the password will be deleted. This cannot be undone and there is no way to recover the password. Type {0} to confirm.",
+  "آپ کے انتخاب، پہلی بار آغاز کی پیش رفت، یادداشت، چہرے کا اندراج، تمام محفوظ کلیدیں اور پاس ورڈ حذف ہو جائیں گے۔ یہ واپس نہیں ہو سکتا اور پاس ورڈ بازیاب کرنے کا کوئی طریقہ نہیں۔ تصدیق کے لیے {0} لکھیں۔"
+ ],
+ "si los modelos de su equipo fallan": [
+  "if your computer's models fail",
+  "اگر آپ کے کمپیوٹر کے ماڈل ناکام ہوں"
+ ],
+ "Aquí está lo técnico: qué versión soy, dónde guardo las cosas y qué servicios están en marcha.": [
+  "Here is the technical part: which version I am, where I keep things and which services are running.",
+  "یہاں تکنیکی معلومات ہیں: میرا ورژن، چیزیں کہاں رکھتا ہوں اور کون سی خدمات چل رہی ہیں۔"
+ ],
+ "Para reproducir música y vídeo necesito la aplicación VLC y no la encuentro en su equipo. Instálela desde su página oficial; después pulse «Volver a revisar el estado» y yo la activo, sin reiniciar. Mientras tanto, la música que pida la abro en YouTube o en Spotify.": [
+  "To play music and video I need the VLC application and I cannot find it on your computer. Install it from its official page; then press “Check the status again” and I will enable it, without restarting. Meanwhile, the music you ask for opens on YouTube or Spotify.",
+  "موسیقی اور ویڈیو چلانے کے لیے مجھے VLC چاہیے جو آپ کے کمپیوٹر پر نہیں ملا۔ اس کے سرکاری صفحے سے انسٹال کریں؛ پھر «حالت دوبارہ جانچیں» دبائیں، میں بغیر دوبارہ چلائے اسے فعال کر دوں گا۔ تب تک آپ کی موسیقی YouTube یا Spotify پر کھلے گی۔"
+ ],
+ "Sistema": [
+  "System",
+  "سسٹم"
+ ],
+ "Reconocimiento de voz local (Whisper)": [
+  "Local speech recognition (Whisper)",
+  "مقامی آواز شناسی (Whisper)"
+ ],
+ "Revisé de nuevo el estado.": [
+  "I checked the status again.",
+  "میں نے حالت دوبارہ جانچ لی۔"
+ ],
+ "Abrí la página de VLC. Instálelo y pulse «Volver a revisar el estado»: yo lo activo sin reiniciar.": [
+  "I opened the VLC page. Install it and press “Check the status again”: I enable it without restarting.",
+  "میں نے VLC کا صفحہ کھول دیا۔ انسٹال کر کے «حالت دوبارہ جانچیں» دبائیں: میں بغیر دوبارہ چلائے فعال کر دوں گا۔"
+ ],
+ "Operación de sistema desconocida.": [
+  "Unknown system operation.",
+  "سسٹم کا نامعلوم عمل۔"
+ ],
+ "Ollama (modelos en su equipo)": [
+  "Ollama (models on your computer)",
+  "Ollama (آپ کے کمپیوٹر پر ماڈلز)"
+ ],
+ "Versión de D.A.R.K.": [
+  "D.A.R.K. version",
+  "D.A.R.K. کا ورژن"
+ ],
+ "Canal": [
+  "Channel",
+  "چینل"
+ ],
+ "Usuario": [
+  "User",
+  "صارف"
+ ],
+ "Avisos de software de terceros": [
+  "Third-party software notices",
+  "دوسرے اداروں کے سافٹ ویئر کے نوٹس"
+ ],
+ "Datos y configuración": [
+  "Data and settings",
+  "ڈیٹا اور ترتیبات"
+ ],
+ "Abrir D.A.R.K. al encender el equipo": [
+  "Open D.A.R.K. when the computer starts",
+  "کمپیوٹر چلتے ہی D.A.R.K. کھولیں"
+ ],
+ "Me abro solo cuando usted inicia sesión en Windows. Solo para su usuario.": [
+  "I open by myself when you sign in to Windows. Only for your user.",
+  "آپ کے Windows میں داخل ہوتے ہی میں خود کھل جاتا ہوں۔ صرف آپ کے صارف کے لیے۔"
+ ],
+ "Que D.A.R.K. le explique cada menú en voz alta": [
+  "Let D.A.R.K. explain each menu out loud",
+  "D.A.R.K. ہر مینو بلند آواز میں سمجھائے"
+ ],
+ "Es la guía hablada del Centro: cuando abre una sección, se lo cuento con la voz que eligió.": [
+  "It is the spoken guide of the control centre: when you open a section, I tell you about it with the voice you chose.",
+  "یہ مرکزِ ترتیبات کی بولنے والی رہنمائی ہے: کوئی حصہ کھولنے پر میں آپ کی چنی ہوئی آواز میں بتاتا ہوں۔"
+ ],
+ "Le explicaré cada menú en voz alta.": [
+  "I will explain each menu out loud.",
+  "میں ہر مینو بلند آواز میں سمجھاؤں گا۔"
+ ],
+ "Dejaré de explicar los menús en voz alta.": [
+  "I will stop explaining the menus out loud.",
+  "میں مینو بلند آواز میں سمجھانا بند کر دوں گا۔"
+ ],
+ "Me abriré solo al encender el equipo.": [
+  "I will open by myself when the computer starts.",
+  "کمپیوٹر چلتے ہی میں خود کھل جاؤں گا۔"
+ ],
+ "Ya no me abriré solo al encender el equipo.": [
+  "I will no longer open by myself when the computer starts.",
+  "اب میں کمپیوٹر چلنے پر خود نہیں کھلوں گا۔"
+ ],
+ "no responde": [
+  "not responding",
+  "جواب نہیں دے رہا"
+ ],
+ "sin registro (instalación de desarrollo)": [
+  "no record (development installation)",
+  "کوئی ریکارڈ نہیں (ڈویلپمنٹ انسٹالیشن)"
+ ],
+ "no incluidos en esta instalación": [
+  "not included in this installation",
+  "اس انسٹالیشن میں شامل نہیں"
+ ],
+ "dentro de la carpeta del proyecto": [
+  "inside the project folder",
+  "پروجیکٹ فولڈر کے اندر"
+ ],
+ "Música y vídeo: VLC está listo.": [
+  "Music and video: VLC is ready.",
+  "موسیقی اور ویڈیو: VLC تیار ہے۔"
+ ],
+ "Abrir la página oficial de VLC": [
+  "Open the official VLC page",
+  "VLC کا سرکاری صفحہ کھولیں"
+ ],
+ "Esta opción solo existe en una instalación de D.A.R.K.": [
+  "This option only exists on an installed D.A.R.K.",
+  "یہ اختیار صرف انسٹال شدہ D.A.R.K. میں ہے۔"
+ ],
+ "Windows no me dejó cambiarlo ({0}).": [
+  "Windows did not let me change it ({0}).",
+  "Windows نے مجھے اسے بدلنے نہیں دیا ({0})۔"
+ ],
+ "No pude abrir el navegador. La página es ": [
+  "I could not open the browser. The page is ",
+  "براؤزر نہ کھل سکا۔ صفحہ یہ ہے: "
+ ],
+ ", el {0}": [
+  ", on {0}",
+  "، بتاریخ {0}"
+ ],
+ "Esta instalación": [
+  "This installation",
+  "یہ انسٹالیشن"
+ ],
+ "Servicios": [
+  "Services",
+  "خدمات"
+ ],
+ "Servicio": [
+  "Service",
+  "خدمت"
+ ],
+ "Volver a revisar el estado": [
+  "Check the status again",
+  "حالت دوبارہ جانچیں"
+ ],
+ "sin permiso": [
+  "no permission",
+  "اجازت نہیں"
+ ],
+ "Aquí elige cómo suena mi voz. Pulse «Escuchar» en cada una y yo le digo una frase de las mías. Cuando elija, la dejo como mi voz; si es una voz local que aún no tiene, la descargo en ese momento, con su permiso.": [
+  "Here you choose how my voice sounds. Press “Listen” on each one and I will say one of my phrases. When you choose, I keep it as my voice; if it is a local voice you do not have yet, I download it then, with your permission.",
+  "یہاں آپ چنتے ہیں کہ میری آواز کیسی ہو۔ ہر ایک پر «سنیں» دبائیں اور میں اپنا ایک جملہ سناؤں گا۔ آپ کا انتخاب میری آواز بن جائے گا؛ مقامی آواز موجود نہ ہو تو آپ کی اجازت سے اسی وقت ڈاؤن لوڈ کرتا ہوں۔"
+ ],
+ "Las voces por API las cobra su proveedor según lo que yo diga. Cuide su consumo desde la cuenta del proveedor: yo no lo limito ni lo mido.": [
+  "API voices are charged by their provider according to what I say. Watch your usage from the provider's account: I neither limit nor measure it.",
+  "API آوازوں کا معاوضہ فراہم کنندہ میری بولی ہوئی باتوں کے مطابق لیتا ہے۔ اپنا استعمال فراہم کنندہ کے اکاؤنٹ سے دیکھتے رہیں: میں نہ اسے محدود کرتا ہوں نہ ناپتا ہوں۔"
+ ],
+ "CC BY 3.0: exige atribución": [
+  "CC BY 3.0: requires attribution",
+  "CC BY 3.0: حوالہ دینا لازم ہے"
+ ],
+ "Voces": [
+  "Voices",
+  "آوازیں"
+ ],
+ "Desde ahora hablo con esa voz.": [
+  "From now on I speak with that voice.",
+  "اب سے میں اسی آواز میں بولوں گا۔"
+ ],
+ "Voz de D.A.R.K.": [
+  "D.A.R.K.'s voice",
+  "D.A.R.K. کی آواز"
+ ],
+ "Generando una frase de prueba…": [
+  "Generating a test phrase…",
+  "آزمائشی جملہ تیار ہو رہا ہے…"
+ ],
+ "Sonó «{0}» ({1} s de audio, {2} s en total).": [
+  "“{0}” played ({1} s of audio, {2} s in total).",
+  "«{0}» سنائی گئی ({1} سیکنڈ آڈیو، کل {2} سیکنڈ)۔"
+ ],
+ "Quedó en su biblioteca; la deja como mi voz cuando guste, abajo.": [
+  "It is in your library; set it as my voice whenever you like, below.",
+  "یہ آپ کی لائبریری میں ہے؛ جب چاہیں نیچے سے اسے میری آواز بنائیں۔"
+ ],
+ "Sonando: «{0}»": [
+  "Playing: “{0}”",
+  "چل رہی ہے: «{0}»"
+ ],
+ "Esa voz no está disponible.": [
+  "That voice is not available.",
+  "وہ آواز دستیاب نہیں۔"
+ ],
+ "Voz de un proveedor": [
+  "Voice from a provider",
+  "فراہم کنندہ کی آواز"
+ ],
+ "ElevenLabs o Fish Audio. Dicen lo que yo diga con la voz que usted elija.": [
+  "ElevenLabs or Fish Audio. They say what I say with the voice you choose.",
+  "ElevenLabs یا Fish Audio۔ یہ میری باتیں آپ کی چنی ہوئی آواز میں بولتے ہیں۔"
+ ],
+ "Voz de Windows": [
+  "Windows voice",
+  "Windows کی آواز"
+ ],
+ "Una voz instalada en Windows. Funciona sin conexión; la calidad es básica.": [
+  "A voice installed in Windows. Works offline; the quality is basic.",
+  "Windows میں انسٹال آواز۔ انٹرنیٹ کے بغیر چلتی ہے؛ معیار سادہ ہے۔"
+ ],
+ "Voz local de Piper (se descarga)": [
+  "Local Piper voice (downloaded)",
+  "Piper کی مقامی آواز (ڈاؤن لوڈ ہوتی ہے)"
+ ],
+ "Una voz que suena en su equipo, sin enviar nada fuera. La descargo solo si la elige.": [
+  "A voice that plays on your computer, sending nothing outside. I download it only if you choose it.",
+  "آپ کے کمپیوٹر پر بولنے والی آواز، کچھ باہر نہیں بھیجتی۔ صرف چننے پر ڈاؤن لوڈ کرتا ہوں۔"
+ ],
+ "La voz local que ya tiene instalada: funciona sin conexión y sin enviar nada fuera de su equipo.": [
+  "The local voice you already have installed: works offline and sends nothing off your computer.",
+  "آپ کی پہلے سے انسٹال مقامی آواز: انٹرنیٹ کے بغیر چلتی ہے اور کمپیوٹر سے باہر کچھ نہیں بھیجتی۔"
+ ],
+ "Ese proveedor de voz no está disponible.": [
+  "That voice provider is not available.",
+  "آواز کا وہ فراہم کنندہ دستیاب نہیں۔"
+ ],
+ "El identificador de la voz no tiene un formato válido (letras, números, guion).": [
+  "The voice identifier does not have a valid format (letters, numbers, hyphen).",
+  "آواز کی شناخت درست شکل میں نہیں (حروف، اعداد، ہائفن)۔"
+ ],
+ "Esa voz no está instalada en Windows.": [
+  "That voice is not installed in Windows.",
+  "وہ آواز Windows میں انسٹال نہیں۔"
+ ],
+ "El paquete de voz local no está incluido en esta versión.": [
+  "The local voice package is not included in this version.",
+  "مقامی آواز کا پیکیج اس ورژن میں شامل نہیں۔"
+ ],
+ "Esa voz local no está instalada.": [
+  "That local voice is not installed.",
+  "وہ مقامی آواز انسٹال نہیں۔"
+ ],
+ "Una vez descargada, suena en su equipo sin internet.": [
+  "Once downloaded, it plays on your computer without internet.",
+  "ایک بار ڈاؤن لوڈ ہو جائے تو انٹرنیٹ کے بغیر آپ کے کمپیوٹر پر بولتی ہے۔"
+ ],
+ "Voz instalada en Windows: no sale nada de su equipo.": [
+  "Voice installed in Windows: nothing leaves your computer.",
+  "Windows میں انسٹال آواز: آپ کے کمپیوٹر سے کچھ باہر نہیں جاتا۔"
+ ],
+ "La voz local se prueba hablando por el servidor de voz, no generando un archivo.": [
+  "The local voice is tested by speaking through the voice server, not by generating a file.",
+  "مقامی آواز فائل بنا کر نہیں بلکہ وائس سرور سے بول کر آزمائی جاتی ہے۔"
+ ],
+ "No se guardó: la voz no produjo audio.": [
+  "Not saved: the voice produced no audio.",
+  "محفوظ نہیں ہوا: آواز نے کوئی آڈیو نہیں بنایا۔"
+ ],
+ "Se generó el audio, pero este equipo no tiene salida de sonido disponible.": [
+  "The audio was generated, but this computer has no sound output available.",
+  "آڈیو بن گیا، لیکن اس کمپیوٹر پر آواز کا کوئی آؤٹ پٹ دستیاب نہیں۔"
+ ],
+ "Se generó el audio, pero no se pudo reproducir.": [
+  "The audio was generated, but it could not be played.",
+  "آڈیو بن گیا، لیکن چل نہ سکا۔"
+ ],
+ "Este equipo no tiene salida de sonido disponible.": [
+  "This computer has no sound output available.",
+  "اس کمپیوٹر پر آواز کا کوئی آؤٹ پٹ دستیاب نہیں۔"
+ ],
+ "Esa voz todavía no está en su biblioteca.": [
+  "That voice is not in your library yet.",
+  "وہ آواز ابھی آپ کی لائبریری میں نہیں۔"
+ ],
+ "También descargo el motor de voz de Piper (≈35 MB), que corre en un proceso aparte.": [
+  "I also download the Piper voice engine (≈35 MB), which runs in a separate process.",
+  "میں Piper کا آواز انجن (تقریباً 35 MB) بھی ڈاؤن لوڈ کرتا ہوں، جو الگ پروسیس میں چلتا ہے۔"
+ ],
+ "Voz local de Piper: no sale nada de su equipo.": [
+  "Local Piper voice: nothing leaves your computer.",
+  "Piper کی مقامی آواز: آپ کے کمپیوٹر سے کچھ باہر نہیں جاتا۔"
+ ],
+ "Es la voz que ya usa el servidor de voz local.": [
+  "It is the voice the local voice server already uses.",
+  "یہ وہی آواز ہے جو مقامی وائس سرور پہلے سے استعمال کرتا ہے۔"
+ ],
+ "La calidad de las voces de Windows es básica.": [
+  "The quality of Windows voices is basic.",
+  "Windows کی آوازوں کا معیار سادہ ہے۔"
+ ],
+ "Probando la voz…": [
+  "Testing the voice…",
+  "آواز آزمائی جا رہی ہے…"
+ ],
+ "No se guardó: {0}": [
+  "Not saved: {0}",
+  "محفوظ نہیں ہوا: {0}"
+ ],
+ "La voz local no está activa en esta instalación.": [
+  "The local voice is not active in this installation.",
+  "اس انسٹالیشن میں مقامی آواز فعال نہیں۔"
+ ],
+ "Voz de Windows · {0}. Funciona sin conexión; calidad básica.": [
+  "Windows voice · {0}. Works offline; basic quality.",
+  "Windows کی آواز · {0}۔ انٹرنیٹ کے بغیر چلتی ہے؛ سادہ معیار۔"
+ ],
+ "No encuentro la muestra de esta voz en la instalación.": [
+  "I cannot find the sample of this voice in the installation.",
+  "انسٹالیشن میں اس آواز کا نمونہ نہیں ملا۔"
+ ],
+ "Esa voz no existe.": [
+  "That voice does not exist.",
+  "وہ آواز موجود نہیں۔"
+ ],
+ "Identificador de la voz": [
+  "Voice identifier",
+  "آواز کی شناخت"
+ ],
+ "Antes de guardar genero una frase corta de prueba.": [
+  "Before saving I generate a short test phrase.",
+  "محفوظ کرنے سے پہلے میں ایک مختصر آزمائشی جملہ بناتا ہوں۔"
+ ],
+ "Todo lo que yo diga con esta voz se envía a {0}": [
+  "Everything I say with this voice is sent to {0}",
+  "اس آواز میں میری ہر بات {0} کو بھیجی جاتی ہے"
+ ],
+ "Autorizo a D.A.R.K. a enviar a {0} el texto que diga con esta voz y a usar mi cuenta. Aplican sus términos y tarifas.": [
+  "I authorise D.A.R.K. to send {0} the text it says with this voice and to use my account. Their terms and rates apply.",
+  "میں D.A.R.K. کو اجازت دیتا ہوں کہ اس آواز میں بولا جانے والا متن {0} کو بھیجے اور میرا اکاؤنٹ استعمال کرے۔ ان کی شرائط اور نرخ لاگو ہوں گے۔"
+ ],
+ "la voz no produjo audio": [
+  "the voice produced no audio",
+  "آواز نے کوئی آڈیو نہیں بنایا"
+ ],
+ "Se descargará{0} la voz «{1}» (≈{2} MB) desde Hugging Face{3}; esos servidores ven su dirección IP. Después suena sin internet.": [
+  "The voice “{1}” (≈{2} MB) will be downloaded{0} from Hugging Face{3}; those servers see your IP address. Afterwards it plays without internet.",
+  "آواز «{1}» (تقریباً {2} MB) Hugging Face سے ڈاؤن لوڈ ہوگی{0}{3}؛ وہ سرور آپ کا IP پتہ دیکھتے ہیں۔ اس کے بعد انٹرنیٹ کے بغیر چلتی ہے۔"
+ ],
+ "La muestra de esta voz está dañada.": [
+  "The sample of this voice is damaged.",
+  "اس آواز کا نمونہ خراب ہے۔"
+ ],
+ "Esa voz ya no está instalada en Windows.": [
+  "That voice is no longer installed in Windows.",
+  "وہ آواز اب Windows میں انسٹال نہیں۔"
+ ],
+ "Cópielo desde la biblioteca de voces de su proveedor.": [
+  "Copy it from your provider's voice library.",
+  "اسے اپنے فراہم کنندہ کی وائس لائبریری سے کاپی کریں۔"
+ ],
+ "Puede oírlas antes de elegir.": [
+  "You can hear them before choosing.",
+  "چننے سے پہلے سن سکتے ہیں۔"
+ ],
+ "Autorizo a D.A.R.K. a descargar {0}la voz «{1}» (≈{2} MB) y a guardarlas en este equipo.": [
+  "I authorise D.A.R.K. to download {0}the voice “{1}” (≈{2} MB) and to keep them on this computer.",
+  "میں D.A.R.K. کو اجازت دیتا ہوں کہ {0}آواز «{1}» (تقریباً {2} MB) ڈاؤن لوڈ کر کے اس کمپیوٹر پر رکھے۔"
+ ],
+ "El motor de Piper es software libre bajo GPL-3.0; se usa como programa aparte y su código fuente es público (github.com/OHF-Voice/piper1-gpl).": [
+  "The Piper engine is free software under GPL-3.0; it is used as a separate program and its source code is public (github.com/OHF-Voice/piper1-gpl).",
+  "Piper انجن GPL-3.0 کے تحت آزاد سافٹ ویئر ہے؛ الگ پروگرام کے طور پر استعمال ہوتا ہے اور اس کا سورس کوڈ عوامی ہے (github.com/OHF-Voice/piper1-gpl)۔"
+ ],
+ "Sin la licencia revisada de esta voz no se puede afirmar nada sobre su uso: se muestra la que consta en la revisión de voces.": [
+  "Without the reviewed licence of this voice nothing can be stated about its use: the one in the voice review is shown.",
+  "اس آواز کا جانچا ہوا لائسنس نہ ہو تو اس کے استعمال کے بارے میں کچھ نہیں کہا جا سکتا: آوازوں کے جائزے والا لائسنس دکھایا گیا ہے۔"
+ ],
+ "Voz de su proveedor. Necesita internet.": [
+  "Voice from your provider. Needs internet.",
+  "آپ کے فراہم کنندہ کی آواز۔ انٹرنیٹ درکار ہے۔"
+ ],
+ "Su voz local instalada. Funciona sin conexión.": [
+  "Your installed local voice. Works offline.",
+  "آپ کی انسٹال شدہ مقامی آواز۔ انٹرنیٹ کے بغیر چلتی ہے۔"
+ ],
+ "Las que Windows tiene instaladas.": [
+  "The ones Windows has installed.",
+  "جو Windows میں انسٹال ہیں۔"
+ ],
+ "La voz local instalada.": [
+  "The installed local voice.",
+  "انسٹال شدہ مقامی آواز۔"
+ ],
+ ": esos servidores ven su dirección IP. No se envía nada más.": [
+  ": those servers see your IP address. Nothing else is sent.",
+  ": وہ سرور آپ کا IP پتہ دیکھتے ہیں۔ اور کچھ نہیں بھیجا جاتا۔"
+ ],
+ "No se encontraron voces de Windows.": [
+  "No Windows voices were found.",
+  "Windows کی کوئی آواز نہیں ملی۔"
+ ],
+ "Se pide la voz a Hugging Face": [
+  "The voice is requested from Hugging Face",
+  "آواز Hugging Face سے مانگی جاتی ہے"
+ ],
+ "Descargando el motor de voz…": [
+  "Downloading the voice engine…",
+  "آواز کا انجن ڈاؤن لوڈ ہو رہا ہے…"
+ ],
+ " el motor de voz (GPL, proceso aparte) y": [
+  " the voice engine (GPL, separate process) and",
+  " آواز کا انجن (GPL، الگ پروسیس) اور"
+ ],
+ " y el motor a PyPI": [
+  " and the engine from PyPI",
+  " اور انجن PyPI سے"
+ ],
+ "el motor de voz y ": [
+  "the voice engine and ",
+  "آواز کا انجن اور "
+ ],
+ "Aquí decide cómo lo escucho: si me despierta diciendo «Dark», qué tan sensible soy y con qué reconozco lo que me dice. Empiezo con el reconocedor de Windows; si quiere más precisión, puede habilitar Whisper.": [
+  "Here you decide how I listen to you: whether you wake me by saying “Dark”, how sensitive I am and what I recognise your speech with. I start with the Windows recogniser; if you want more accuracy, you can enable Whisper.",
+  "یہاں آپ طے کرتے ہیں کہ میں آپ کو کیسے سنوں: «Dark» کہہ کر جگائیں یا نہیں، میں کتنا حساس رہوں اور آپ کی بات کس سے پہچانوں۔ میں Windows کے شناخت کار سے شروع کرتا ہوں؛ زیادہ درستی چاہیے تو Whisper چلا سکتے ہیں۔"
+ ],
+ "A esta instalación le falta algo para escucharlo con voz, así que por ahora puede escribirme. Los ajustes de abajo quedan guardados para cuando esté.": [
+  "This installation is missing something to listen to you by voice, so for now you can write to me. The settings below stay saved for when it is available.",
+  "آواز سے سننے کے لیے اس انسٹالیشن میں کچھ کمی ہے، اس لیے فی الحال آپ مجھے لکھ سکتے ہیں۔ نیچے کی ترتیبات اس وقت کے لیے محفوظ رہیں گی۔"
+ ],
+ "Los cambios de esta sección se aplican al momento, sin reabrir D.A.R.K.": [
+  "Changes in this section apply at once, without reopening D.A.R.K.",
+  "اس حصے کی تبدیلیاں D.A.R.K. دوبارہ کھولے بغیر فوراً لاگو ہوتی ہیں۔"
+ ],
+ "Voz de entrada": [
+  "Input voice",
+  "آواز کا ان پٹ"
+ ],
+ "Sensible: me activo con más facilidad": [
+  "Sensitive: I wake up more easily",
+  "حساس: آسانی سے جاگ جاتا ہوں"
+ ],
+ "detector de la palabra de activación": [
+  "wake-word detector",
+  "جگانے والے لفظ کا شناخت کار"
+ ],
+ "Viene con Windows, funciona sin internet y no descarga nada. Es más modesto que Whisper.": [
+  "It comes with Windows, works without internet and downloads nothing. It is more modest than Whisper.",
+  "Windows کے ساتھ آتا ہے، انٹرنیٹ کے بغیر چلتا ہے اور کچھ ڈاؤن لوڈ نہیں کرتا۔ Whisper سے کم طاقتور ہے۔"
+ ],
+ "Reconocedor de Windows": [
+  "Windows recogniser",
+  "Windows کا شناخت کار"
+ ],
+ "{0} Se descarga (≈{1} MB) solo si usted lo elige.": [
+  "{0} It is downloaded (≈{1} MB) only if you choose it.",
+  "{0} صرف چننے پر ڈاؤن لوڈ ہوتا ہے (تقریباً {1} MB)۔"
+ ],
+ "Borré el modelo de este equipo.": [
+  "I deleted the model from this computer.",
+  "میں نے اس کمپیوٹر سے ماڈل حذف کر دیا۔"
+ ],
+ "Operación de voz de entrada desconocida.": [
+  "Unknown voice-input operation.",
+  "آواز کے ان پٹ کا نامعلوم عمل۔"
+ ],
+ "Descargando Whisper «{0}» (≈{1} MB). Puede seguir usando D.A.R.K.": [
+  "Downloading Whisper “{0}” (≈{1} MB). You can keep using D.A.R.K.",
+  "Whisper «{0}» ڈاؤن لوڈ ہو رہا ہے (تقریباً {1} MB)۔ آپ D.A.R.K. استعمال کرتے رہ سکتے ہیں۔"
+ ],
+ " (no disponible en este sistema)": [
+  " (not available on this system)",
+  " (اس سسٹم پر دستیاب نہیں)"
+ ],
+ "Reconocimiento de voz": [
+  "Speech recognition",
+  "آواز کی شناخت"
+ ],
+ "Con qué lo entiendo": [
+  "What I understand you with",
+  "میں آپ کو کس سے سمجھتا ہوں"
+ ],
+ "Despertarme diciendo «Dark»": [
+  "Wake me by saying “Dark”",
+  "«Dark» کہنے پر جاگوں"
+ ],
+ "Si la apaga, solo lo escucho cuando me escribe.": [
+  "If you turn it off, I only hear you when you write to me.",
+  "بند کریں تو میں صرف آپ کی لکھی بات سنتا ہوں۔"
+ ],
+ "Sensibilidad de la palabra de activación:": [
+  "Wake-word sensitivity:",
+  "جگانے والے لفظ کی حساسیت:"
+ ],
+ "Automático": [
+  "Automatic",
+  "خودکار"
+ ],
+ "Uso el predeterminado y, si no capta nada, busco otro.": [
+  "I use the default one and, if it picks up nothing, I look for another.",
+  "میں طے شدہ استعمال کرتا ہوں اور وہ کچھ نہ پکڑے تو دوسرا ڈھونڈتا ہوں۔"
+ ],
+ "Usaré el reconocedor de Windows.": [
+  "I will use the Windows recogniser.",
+  "میں Windows کا شناخت کار استعمال کروں گا۔"
+ ],
+ "Usaré Whisper ({0}).": [
+  "I will use Whisper ({0}).",
+  "میں Whisper ({0}) استعمال کروں گا۔"
+ ],
+ "Ese motor de reconocimiento no existe.": [
+  "That recognition engine does not exist.",
+  "شناخت کا وہ انجن موجود نہیں۔"
+ ],
+ "Lo escucharé por «{0}».": [
+  "I will listen to you through “{0}”.",
+  "میں آپ کو «{0}» سے سنوں گا۔"
+ ],
+ "Elegiré el micrófono automáticamente.": [
+  "I will choose the microphone automatically.",
+  "میں مائیکروفون خود چنوں گا۔"
+ ],
+ "Hace falta su consentimiento para descargar el modelo.": [
+  "Your consent is needed to download the model.",
+  "ماڈل ڈاؤن لوڈ کرنے کے لیے آپ کی رضامندی ضروری ہے۔"
+ ],
+ "Ese modelo no existe.": [
+  "That model does not exist.",
+  "وہ ماڈل موجود نہیں۔"
+ ],
+ "Esta instalación no incluye Whisper.": [
+  "This installation does not include Whisper.",
+  "اس انسٹالیشن میں Whisper شامل نہیں۔"
+ ],
+ "Ya hay una descarga en curso.": [
+  "A download is already in progress.",
+  "ایک ڈاؤن لوڈ پہلے سے جاری ہے۔"
+ ],
+ "Listo: descargué Whisper «{0}» y lo usaré para escucharlo.": [
+  "Done: I downloaded Whisper “{0}” and will use it to listen to you.",
+  "ہو گیا: میں نے Whisper «{0}» ڈاؤن لوڈ کر لیا اور آپ کو سننے کے لیے استعمال کروں گا۔"
+ ],
+ "Qué falta en esta instalación": [
+  "What this installation is missing",
+  "اس انسٹالیشن میں کیا کمی ہے"
+ ],
+ "Tengo lo necesario para escucharlo con el micrófono de su equipo.": [
+  "I have what I need to listen to you with your computer's microphone.",
+  "آپ کے کمپیوٹر کے مائیکروفون سے سننے کے لیے میرے پاس سب کچھ ہے۔"
+ ],
+ "Micrófono": [
+  "Microphone",
+  "مائیکروفون"
+ ],
+ "{0} (no conectado)": [
+  "{0} (not connected)",
+  "{0} (منسلک نہیں)"
+ ],
+ "Mientras tanto uso otro micrófono.": [
+  "Meanwhile I use another microphone.",
+  "تب تک میں دوسرا مائیکروفون استعمال کرتا ہوں۔"
+ ],
+ "Ese micrófono no está conectado.": [
+  "That microphone is not connected.",
+  "وہ مائیکروفون منسلک نہیں۔"
+ ],
+ "Espere a que termine la descarga en curso.": [
+  "Wait for the current download to finish.",
+  "جاری ڈاؤن لوڈ مکمل ہونے دیں۔"
+ ],
+ "No hay nada que borrar de ese modelo.": [
+  "There is nothing to delete from that model.",
+  "اس ماڈل کا حذف کرنے کو کچھ نہیں۔"
+ ],
+ "Me despertará diciendo «Dark»": [
+  "You will wake me by saying “Dark”",
+  "آپ مجھے «Dark» کہہ کر جگائیں گے"
+ ],
+ "Ya no me despertará por voz": [
+  "You will no longer wake me by voice",
+  "اب آپ مجھے آواز سے نہیں جگائیں گے"
+ ],
+ "Esa sensibilidad no existe.": [
+  "That sensitivity does not exist.",
+  "وہ حساسیت موجود نہیں۔"
+ ],
+ "¿hay conexión a internet y espacio libre?": [
+  "is there an internet connection and free space?",
+  "کیا انٹرنیٹ کنکشن اور خالی جگہ موجود ہے؟"
+ ],
+ "No pude descargar el modelo: {0} No cambié nada.": [
+  "I could not download the model: {0} I changed nothing.",
+  "ماڈل ڈاؤن لوڈ نہ ہو سکا: {0} میں نے کچھ نہیں بدلا۔"
+ ],
+ "Componente": [
+  "Component",
+  "جزو"
+ ],
+ "Lo que entiendo con": [
+  "What I understand with",
+  "میں کس سے سمجھتا ہوں"
+ ],
+ "Ese modelo todavía no está descargado.": [
+  "That model is not downloaded yet.",
+  "وہ ماڈل ابھی ڈاؤن لوڈ نہیں ہوا۔"
+ ],
+ "no incluido": [
+  "not included",
+  "شامل نہیں"
+ ],
+ "incluido; falta elegir un modelo": [
+  "included; a model still has to be chosen",
+  "شامل ہے؛ ماڈل چننا باقی ہے"
+ ],
+ "no está incluido en esta instalación": [
+  "it is not included in this installation",
+  "یہ اس انسٹالیشن میں شامل نہیں"
+ ],
+ "Se descargará el modelo Whisper «{0}» (≈{1} MB) desde Hugging Face, cuyos servidores verán su dirección IP. Se guarda en este equipo y después reconozco su voz sin internet. Puede borrarlo cuando quiera.": [
+  "The Whisper model “{0}” (≈{1} MB) will be downloaded from Hugging Face, whose servers will see your IP address. It is kept on this computer and afterwards I recognise your voice without internet. You can delete it whenever you like.",
+  "Whisper ماڈل «{0}» (تقریباً {1} MB) Hugging Face سے ڈاؤن لوڈ ہوگا، جس کے سرور آپ کا IP پتہ دیکھیں گے۔ یہ اسی کمپیوٹر پر رہتا ہے اور پھر میں انٹرنیٹ کے بغیر آپ کی آواز پہچانتا ہوں۔ جب چاہیں حذف کر دیں۔"
+ ],
+ "Se borrará el modelo Whisper «{0}» de este equipo.": [
+  "The Whisper model “{0}” will be deleted from this computer.",
+  "Whisper ماڈل «{0}» اس کمپیوٹر سے حذف ہو جائے گا۔"
+ ],
+ " Volveré al reconocedor de Windows.": [
+  " I will go back to the Windows recogniser.",
+  " میں Windows کے شناخت کار پر واپس آ جاؤں گا۔"
+ ]
+}

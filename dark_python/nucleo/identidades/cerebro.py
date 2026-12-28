@@ -51,8 +51,32 @@ from collections import deque
 
 from nucleo.memoria.contexto import ContextoSesion, humano, nombre_app, segundos_inactivo
 from nucleo.identidades.perfil import PerfilConductual
-from nucleo.identidades.personalidad import (BANCO, _tratos, dar_forma_resultado, decir,
+from centro.idiomas import POR_DEFECTO, idioma_vigente
+from nucleo.identidades.personalidad import (BANCO, _tratos, dar_forma_resultado, decir as _decir_es,
                                              elegir_saludo, nivel_desde_sarcasmo)
+
+# Las frases con personalidad son del español. En otro idioma se dice una neutra según la
+# intención (está en el catálogo, así que la voz la traduce); la primera que case manda.
+_NEUTRAS = (
+    ("com_", ""), ("checkin", "De acuerdo."), ("confirmar", "¿Está seguro de que desea {accion}?"),
+    ("despedida", "Hasta luego"), ("saludo", "Aquí estoy."), ("regreso", "Aquí estoy."),
+    ("pre_accion", "Enseguida."), ("comando_en_camino", "Enseguida."), ("tareas_", "Enseguida."),
+    ("comando_bloque", "Esa acción solo se puede hacer desde el equipo."),
+    ("no_entendi", "No pude procesar eso ahora mismo. ¿Lo repite?"),
+    ("app_no", "No pude completar eso."), ("archivo_no", "No pude completar eso."),
+    ("imagen_no", "No encontré imágenes."), ("imagenes_no", "No encontré imágenes."),
+    ("no_", "No pude completar eso."), ("error", "No pude completar eso."),
+    ("wallpaper_error", "No pude cambiar el fondo de pantalla."),
+    ("sin_ram", "No pude completar eso."),
+)
+
+
+def decir(clave, **datos):
+    if idioma_vigente() == POR_DEFECTO:
+        return _decir_es(clave, **datos)
+    frase = next((f for prefijo, f in _NEUTRAS if clave.startswith(prefijo)), "De acuerdo.")
+    return frase.replace("{accion}", str(datos.get("accion", "")))
+
 from utils.rutas_estado import resolver_ruta_estado
 
 RUTA_NEURONAS = resolver_ruta_estado(
@@ -479,6 +503,8 @@ class Cerebro:
 
     def dar_forma_resultado(self, msg, hilo=None):
         """Mensaje ya hecho por una herramienta: forma A (tal cual) o B ("señor" + cierre/hilo)."""
+        if idioma_vigente() != POR_DEFECTO:
+            return msg      # el «señor» y el remate son del español y romperían la traducción
         est = self.estado()
         return dar_forma_resultado(
             msg, hilo=hilo, serio=est["modo"] == "serio",
@@ -555,6 +581,8 @@ class Cerebro:
         tipo = random.choice(candidatos)
         texto = decir(tipo, nivel=est["nivel"], senor=False,
                       perfil=self.perfil_conductual, **datos)
+        if not texto:
+            return None
         self._ultimo_por_tipo[tipo] = ahora
         if tipo in PREGUNTAS:
             self._checkin_hasta = ahora + CHECKIN_ESPERA_S

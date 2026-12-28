@@ -580,3 +580,44 @@ class TestLaMemoriaProtegeEnLosTresIdiomas(unittest.TestCase):
                  "I work as a baker": "", "میں نانبائی کا کام کرتا ہوں": ""}
         for frase, motivo in casos.items():
             self.assertEqual(motivo_determinista("hecho", frase, f"Usuario: {frase}"), motivo, frase)
+
+
+class TestLasPlantillasNoSeComenFrasesAjenas(unittest.TestCase):
+    def test_una_frase_sin_traducir_sale_entera_como_venia(self):
+        for frase in ("El archivo ya estaba abierto.", "Listo, quedó como pidió.", "La reunión es en la sala de abajo."):
+            self.assertEqual(idiomas.traducir(frase, "en"), frase)
+
+    def test_los_resultados_frecuentes_salen_traducidos(self):
+        self.assertEqual(idiomas.traducir("Encontré 3 resultados.", "en"), "I found 3 results.")
+        self.assertEqual(idiomas.traducir("No pude leer el archivo: notas.txt", "en"), "I could not read the file: notas.txt")
+        self.assertNotIn("Qué", idiomas.traducir("¿Qué archivo busco?", "ur"))
+
+
+class TestLasMuletillas(unittest.TestCase):
+    def test_tienen_traduccion(self):
+        from nucleo import dark_nucleo as n
+
+        for frase in (*n.FILLERS_INICIO, *n.FILLERS_HERRAMIENTA):
+            self.assertIn(frase, idiomas.tabla())
+
+
+class TestLaPersonalidadEnOtroIdioma(Base):
+    def test_en_ingles_salen_frases_neutras_sin_espanol(self):
+        from nucleo.identidades import cerebro
+        from nucleo.identidades.frases import FRASES
+
+        self.del_instalador('{"idioma": "en"}')
+        for clave in FRASES:
+            frase = cerebro.decir(clave, accion="apagar el equipo")
+            if clave.startswith("com_"):
+                self.assertEqual(frase, "", clave)      # los comentarios espontáneos callan
+                continue
+            traducida = idiomas.traducir(frase, "en")
+            self.assertNotEqual(traducida, frase, clave)
+        c = cerebro.Cerebro.__new__(cerebro.Cerebro)
+        self.assertEqual(c.dar_forma_resultado("Listo."), "Listo.")
+
+    def test_en_espanol_siguen_las_de_siempre(self):
+        from nucleo.identidades import cerebro
+
+        self.assertTrue(cerebro.decir("comando_en_camino"))

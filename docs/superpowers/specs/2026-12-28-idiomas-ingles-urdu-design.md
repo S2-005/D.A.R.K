@@ -53,7 +53,8 @@ Cada una tiene su propio plan y se puede probar sola. En todas se hace primero e
 **Estado de la parte 5** (28-12-2026):
 
 - Hecho: sí, no, parar y bloqueo destructivo; el modelo contesta en el idioma y elige herramienta; órdenes habituales (hora, fecha, abrir, cerrar, volumen, música, buscar) y las frases fijas más oídas.
-- Pendiente: el resto de frases fijas del Núcleo, herramientas, especialistas y módulos (del orden de 800); patrones para las demás órdenes; los filtros de la memoria en inglés y urdu.
+- Completado después: frases de herramientas, especialistas, módulos y avisos; frases neutras en lugar de las de personalidad; filtros de la memoria en los tres idiomas; más órdenes (correo, agenda, archivos, imágenes, navegador).
+- Pendiente: patrones del televisor y sus palabras clave (se dicen en español: «conecta la tele», «cancela»); despedida y orden no reconocida.
 - Probado con el modelo de la nube; falta el local.
 
 ## Voz

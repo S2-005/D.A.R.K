@@ -3371,6 +3371,7 @@ class DarkNucleo:
         if getattr(self._silenciar_local, "activo", False):
             return
         self._filler_cancel.clear()
+        frase = self._al_idioma(frase)
         original = frase
 
         def _play():

@@ -2434,5 +2434,1977 @@
  "noviembre": [
   "November",
   "نومبر"
+ ],
+ "Llegó un código de acceso por {0}.": [
+  "An access code arrived from {0}.",
+  "{0} سے ایک رسائی کوڈ آیا ہے۔"
+ ],
+ "Tiene {0} correos. {1}. ¿Cuál le leo?": [
+  "You have {0} emails. {1}. Which one shall I read?",
+  "آپ کی {0} ای میلز ہیں۔ {1}۔ کون سی پڑھوں؟"
+ ],
+ "hoy a las {0}": [
+  "today at {0}",
+  "آج {0} بجے"
+ ],
+ "hace {0} días": [
+  "{0} days ago",
+  "{0} دن پہلے"
+ ],
+ "Tiene un correo: {0}. ¿Se lo leo?": [
+  "You have one email: {0}. Shall I read it?",
+  "آپ کی ایک ای میل ہے: {0}۔ کیا پڑھ کر سناؤں؟"
+ ],
+ "{0} El correo no tiene texto.": [
+  "{0} The email has no text.",
+  "{0} ای میل میں کوئی متن نہیں ہے۔"
+ ],
+ "todo el día": [
+  "all day",
+  "سارا دن"
+ ],
+ "Lo próximo es {0}, {1} {2}.": [
+  "Next is {0}, {1} {2}.",
+  "اگلا کام {0} ہے، {1} {2}۔"
+ ],
+ "Le recuerdo: {0}.": [
+  "A reminder: {0}.",
+  "یاد دہانی: {0}۔"
+ ],
+ "al mediodía": [
+  "at noon",
+  "دوپہر کو"
+ ],
+ "a la medianoche": [
+  "at midnight",
+  "آدھی رات کو"
+ ],
+ "pasado mañana": [
+  "the day after tomorrow",
+  "پرسوں"
+ ],
+ "No tiene nada en el calendario {0}.": [
+  "There is nothing on your calendar {0}.",
+  "{0} آپ کے کیلنڈر میں کچھ نہیں ہے۔"
+ ],
+ "{0} tiene una cosa: {1}.": [
+  "{0} you have one thing: {1}.",
+  "{0} آپ کا ایک کام ہے: {1}۔"
+ ],
+ "No tiene nada próximo en el calendario.": [
+  "There is nothing coming up on your calendar.",
+  "آپ کے کیلنڈر میں آگے کچھ نہیں ہے۔"
+ ],
+ "para esta semana": [
+  "for this week",
+  "اس ہفتے کے لیے"
+ ],
+ "¿Agendo «{0}» {1}{2}?": [
+  "Shall I schedule “{0}” {1}{2}?",
+  "کیا «{0}» {1}{2} شیڈول کر دوں؟"
+ ],
+ "Listo, señor. «{0}» quedó en su calendario {1}.": [
+  "Done. “{0}” is on your calendar {1}.",
+  "ہو گیا۔ «{0}» {1} آپ کے کیلنڈر میں شامل ہے۔"
+ ],
+ "Listo, señor. Le recordaré {0} {1}.": [
+  "Done. I will remind you to {0} {1}.",
+  "ہو گیا۔ میں آپ کو {1} {0} یاد دلاؤں گا۔"
+ ],
+ "¿Guardo a {0} con {1}?": [
+  "Shall I save {0} with {1}?",
+  "کیا {0} کو {1} کے ساتھ محفوظ کر دوں؟"
+ ],
+ "Encontré {0}. {1}.": [
+  "I found {0}. {1}.",
+  "مجھے {0} ملا۔ {1}۔"
+ ],
+ "No encontré a {0} en sus contactos.": [
+  "I did not find {0} in your contacts.",
+  "آپ کے رابطوں میں {0} نہیں ملا۔"
+ ],
+ "No encontré «{0}» en su Drive.": [
+  "I did not find “{0}” in your Drive.",
+  "آپ کی Drive میں «{0}» نہیں ملا۔"
+ ],
+ "Google rechazó la petición: falta un permiso o la API no está habilitada.": [
+  "Google rejected the request: a permission is missing or the API is not enabled.",
+  "Google نے درخواست رد کر دی: کوئی اجازت موجود نہیں یا API فعال نہیں۔"
+ ],
+ "Su almacenamiento de Google está lleno: libere espacio en Drive, Gmail o Fotos para poder subir archivos.": [
+  "Your Google storage is full: free up space in Drive, Gmail or Photos to upload files.",
+  "آپ کی Google اسٹوریج بھر گئی ہے: فائلیں اپ لوڈ کرنے کے لیے Drive، Gmail یا Photos میں جگہ خالی کریں۔"
+ ],
+ "La API de {0} no está habilitada en su proyecto de Google Cloud. Habilítela y vuelva a intentarlo.": [
+  "The {0} API is not enabled in your Google Cloud project. Enable it and try again.",
+  "آپ کے Google Cloud پروجیکٹ میں {0} API فعال نہیں۔ اسے فعال کر کے دوبارہ کوشش کریں۔"
+ ],
+ "A D.A.R.K. le falta un permiso para eso; vuelva a conectar ese servicio.": [
+  "D.A.R.K. is missing a permission for that; reconnect that service.",
+  "D.A.R.K. کے پاس اس کی اجازت نہیں؛ اس سروس کو دوبارہ منسلک کریں۔"
+ ],
+ "Las conexiones aún no están listas: falta el cliente de Google en la carpeta config.": [
+  "Connections are not ready yet: the Google client is missing from the config folder.",
+  "رابطے ابھی تیار نہیں: config فولڈر میں Google کلائنٹ موجود نہیں۔"
+ ],
+ "Puede que haya quedado algo a medias: {0}. Mírelo y, si falta, dígamelo.": [
+  "Something may have been left half done: {0}. Check it and, if it is missing, tell me.",
+  "ہو سکتا ہے کچھ ادھورا رہ گیا ہو: {0}۔ دیکھ لیں اور اگر نہ ہو تو بتائیں۔"
+ ],
+ "Puede que haya quedado algo a medias: repáselo antes de darlo por bueno.": [
+  "Something may have been left half done: review it before trusting it.",
+  "ہو سکتا ہے کچھ ادھورا رہ گیا ہو: بھروسا کرنے سے پہلے جانچ لیں۔"
+ ],
+ "Fondo casi negro con un acento que brilla": [
+  "Almost black background with a glowing accent",
+  "تقریباً سیاہ پس منظر اور ایک چمکتا رنگ"
+ ],
+ "Crema con terracota": [
+  "Cream with terracotta",
+  "کریم اور ٹیراکوٹا"
+ ],
+ "Puede que haya quedado algo a medias: {0}": [
+  "Something may have been left half done: {0}",
+  "ہو سکتا ہے کچھ ادھورا رہ گیا ہو: {0}"
+ ],
+ "El programa está listo{0}.": [
+  "The program is ready{0}.",
+  "پروگرام تیار ہے{0}۔"
+ ],
+ "pensando la idea": [
+  "thinking through the idea",
+  "خیال پر سوچ رہا ہوں"
+ ],
+ "probándola como un cliente": [
+  "trying it as a customer would",
+  "گاہک کی طرح آزما رہا ہوں"
+ ],
+ "leyendo el proyecto": [
+  "reading the project",
+  "منصوبہ پڑھ رہا ہوں"
+ ],
+ "Ahora mismo no se puede ensayar.": [
+  "It cannot be tested right now.",
+  "ابھی اسے آزمایا نہیں جا سکتا۔"
+ ],
+ "Compruebe el teléfono: el {0} tiene {1} cifras y los de aquí llevan {2}.": [
+  "Check the phone number: {0} has {1} digits and the ones here have {2}.",
+  "فون نمبر جانچ لیں: {0} میں {1} ہندسے ہیں جبکہ یہاں کے نمبروں میں {2} ہوتے ہیں۔"
+ ],
+ "No encuentro con seguridad qué pieza quiere cambiar con «{0}». ¿Qué pantalla o elemento concreto debo buscar?": [
+  "I cannot tell for sure which piece you want to change with “{0}”. Which screen or element should I look for?",
+  "مجھے یقین نہیں کہ «{0}» سے آپ کون سا حصہ بدلنا چاہتے ہیں۔ کون سی اسکرین یا عنصر تلاش کروں؟"
+ ],
+ "Apliqué el cambio en «{0}» ({1}) y comprobé que el fragmento afectado era único.": [
+  "I applied the change to “{0}” ({1}) and checked that the affected fragment was unique.",
+  "میں نے «{0}» ({1}) میں تبدیلی کر دی اور تصدیق کی کہ متاثرہ حصہ صرف ایک تھا۔"
+ ],
+ "Código guardado en {0}.{1}": [
+  "Code saved in {0}.{1}",
+  "کوڈ {0} میں محفوظ ہو گیا۔{1}"
+ ],
+ "Catálogo '{0}' generado en {1} ({2} productos en {3} categorías). Ábrelo con index.html.{4}": [
+  "Catalogue '{0}' generated in {1} ({2} products in {3} categories). Open it with index.html.{4}",
+  "کیٹلاگ '{0}' {1} میں بن گیا ({3} زمروں میں {2} مصنوعات)۔ اسے index.html سے کھولیں۔{4}"
+ ],
+ "Quedó pendiente: {0}.": [
+  "Still pending: {0}.",
+  "ابھی باقی ہے: {0}۔"
+ ],
+ "No quedaron hallazgos pendientes.": [
+  "No findings are left pending.",
+  "کوئی مسئلہ باقی نہیں۔"
+ ],
+ "Por cierto: la última vez me cerré a mitad de un cambio en {0}, así que lo dejé como estaba antes.": [
+  "By the way: last time I closed in the middle of a change to {0}, so I left it as it was before.",
+  "ویسے: پچھلی بار میں {0} میں تبدیلی کے بیچ میں بند ہو گیا تھا، اس لیے اسے پہلے جیسا چھوڑ دیا۔"
+ ],
+ "No puedo crear archivos en esa ubicación (ruta protegida).": [
+  "I cannot create files in that location (protected path).",
+  "میں اس جگہ فائلیں نہیں بنا سکتا (محفوظ راستہ)۔"
+ ],
+ "No encontré el archivo: {0}": [
+  "I did not find the file: {0}",
+  "فائل نہیں ملی: {0}"
+ ],
+ "No puedo editar archivos en esa ubicación (ruta protegida).": [
+  "I cannot edit files in that location (protected path).",
+  "میں اس جگہ فائلوں میں ترمیم نہیں کر سکتا (محفوظ راستہ)۔"
+ ],
+ "El fragmento a reemplazar está vacío; no haré una edición ambigua.": [
+  "The fragment to replace is empty; I will not make an ambiguous edit.",
+  "بدلنے والا حصہ خالی ہے؛ میں مبہم ترمیم نہیں کروں گا۔"
+ ],
+ "Eso ya no está a medias.": [
+  "That is no longer half done.",
+  "وہ اب ادھورا نہیں ہے۔"
+ ],
+ "Ya no encuentro lo que tenía a medias.": [
+  "I can no longer find what I had half done.",
+  "جو کام ادھورا تھا وہ اب نہیں مل رہا۔"
+ ],
+ "Encontré varias piezas posibles para «{0}»: {1}. ¿Cuál desea cambiar?": [
+  "I found several possible pieces for “{0}”: {1}. Which one do you want to change?",
+  "«{0}» کے لیے کئی ممکنہ حصے ملے: {1}۔ کون سا بدلنا چاہتے ہیں؟"
+ ],
+ "Dígame qué cambio desea hacer en el proyecto.": [
+  "Tell me what change you want to make to the project.",
+  "بتائیے منصوبے میں کیا تبدیلی چاہتے ہیں۔"
+ ],
+ "No encuentro un proyecto reciente con mapa para editar. Indíqueme cuál proyecto desea abrir primero.": [
+  "I cannot find a recent project with a map to edit. Tell me which project you want to open first.",
+  "ترمیم کے لیے نقشے والا کوئی حالیہ منصوبہ نہیں ملا۔ پہلے بتائیں کون سا منصوبہ کھولنا ہے۔"
+ ],
+ "El mapa señala «{0}» en un archivo que ya no existe. No he modificado el proyecto; revisaré el mapa antes de intentarlo de nuevo.": [
+  "The map points to “{0}” in a file that no longer exists. I have not changed the project; I will check the map before trying again.",
+  "نقشہ «{0}» کو ایسی فائل میں بتاتا ہے جو اب موجود نہیں۔ میں نے منصوبہ نہیں بدلا؛ دوبارہ کوشش سے پہلے نقشہ جانچوں گا۔"
+ ],
+ "La pieza «{0}» es demasiado extensa para una edición puntual segura. No he modificado el proyecto.": [
+  "The piece “{0}” is too long for a safe targeted edit. I have not changed the project.",
+  "حصہ «{0}» محفوظ جزوی ترمیم کے لیے بہت بڑا ہے۔ میں نے منصوبہ نہیں بدلا۔"
+ ],
+ "La pieza «{0}» es demasiado extensa para el presupuesto de una edición puntual. No he modificado el proyecto.": [
+  "The piece “{0}” is too long for the budget of a targeted edit. I have not changed the project.",
+  "حصہ «{0}» جزوی ترمیم کی حد سے بڑا ہے۔ میں نے منصوبہ نہیں بدلا۔"
+ ],
+ "No pude preparar un parche puntual verificable. No he modificado el proyecto.": [
+  "I could not prepare a verifiable targeted patch. I have not changed the project.",
+  "میں قابلِ تصدیق جزوی تبدیلی تیار نہیں کر سکا۔ میں نے منصوبہ نہیں بدلا۔"
+ ],
+ "No pude aislar el cambio en una sola pieza. No he modificado el proyecto.": [
+  "I could not isolate the change in a single piece. I have not changed the project.",
+  "میں تبدیلی کو ایک ہی حصے تک محدود نہیں کر سکا۔ میں نے منصوبہ نہیں بدلا۔"
+ ],
+ "El fragmento de «{0}» aparece {1} veces. No he modificado el proyecto porque el destino no es único.": [
+  "The fragment of “{0}” appears {1} times. I have not changed the project because the target is not unique.",
+  "«{0}» کا حصہ {1} بار آتا ہے۔ ہدف واحد نہ ہونے کی وجہ سے میں نے منصوبہ نہیں بدلا۔"
+ ],
+ "Apliqué el cambio en «{0}» ({1}). La revisión dejó pendientes: {2}": [
+  "I applied the change to “{0}” ({1}). The review left pending: {2}",
+  "میں نے «{0}» ({1}) میں تبدیلی کر دی۔ جائزے میں باقی رہا: {2}"
+ ],
+ "Apliqué el cambio en «{0}» ({1}) y React compiló correctamente.": [
+  "I applied the change to “{0}” ({1}) and React compiled correctly.",
+  "میں نے «{0}» ({1}) میں تبدیلی کر دی اور React درست کمپائل ہوا۔"
+ ],
+ "Apliqué el cambio en «{0}» ({1}) y la revisión visual terminó.": [
+  "I applied the change to “{0}” ({1}) and the visual review finished.",
+  "میں نے «{0}» ({1}) میں تبدیلی کر دی اور بصری جائزہ مکمل ہوا۔"
+ ],
+ "El modelo devolvió una respuesta vacía.": [
+  "The model returned an empty answer.",
+  "ماڈل نے خالی جواب دیا۔"
+ ],
+ "No hubo supuestos marcados en el plan aprobado.": [
+  "There were no marked assumptions in the approved plan.",
+  "منظور شدہ منصوبے میں کوئی نشان زدہ مفروضہ نہیں تھا۔"
+ ],
+ "Web «{0}» creada en {1}: {2} estaciones. Ábrala con doble clic en {3}. {4} {5}{6}": [
+  "Website “{0}” created in {1}: {2} stations. Open it by double clicking {3}. {4} {5}{6}",
+  "ویب سائٹ «{0}» {1} میں بن گئی: {2} اسٹیشن۔ {3} پر دو بار کلک کر کے کھولیں۔ {4} {5}{6}"
+ ],
+ "Web «{0}» creada en {1}: {2} piezas. Ábrala con doble clic en {3}. {4}{5}": [
+  "Website “{0}” created in {1}: {2} pieces. Open it by double clicking {3}. {4}{5}",
+  "ویب سائٹ «{0}» {1} میں بن گئی: {2} حصے۔ {3} پر دو بار کلک کر کے کھولیں۔ {4}{5}"
+ ],
+ "Puliendo los detalles": [
+  "Polishing the details",
+  "تفصیلات سنوار رہا ہوں"
+ ],
+ "Probándolo como una persona": [
+  "Trying it as a person would",
+  "انسان کی طرح آزما رہا ہوں"
+ ],
+ "Ahora mismo estoy escribiendo código. Pídamelo en cuanto termine y lo deshago.": [
+  "I am writing code right now. Ask me as soon as I finish and I will undo it.",
+  "میں ابھی کوڈ لکھ رہا ہوں۔ مکمل ہوتے ہی کہیں، میں اسے واپس کر دوں گا۔"
+ ],
+ "No lo deshice: {0}, en {1}, cambió después de que yo lo tocara y perdería eso.": [
+  "I did not undo it: {0}, in {1}, changed after I touched it and that would be lost.",
+  "میں نے واپس نہیں کیا: {1} میں {0} میرے بعد بدلا گیا ہے اور وہ ضائع ہو جاتا۔"
+ ],
+ "¿En qué carpeta o proyecto? Con el nombre me basta.": [
+  "In which folder or project? The name is enough.",
+  "کس فولڈر یا منصوبے میں؟ صرف نام کافی ہے۔"
+ ],
+ "Necesito una descripción para escribir código.": [
+  "I need a description to write code.",
+  "کوڈ لکھنے کے لیے مجھے تفصیل چاہیے۔"
+ ],
+ "No puedo escribir código en esa ubicación (ruta protegida).": [
+  "I cannot write code in that location (protected path).",
+  "میں اس جگہ کوڈ نہیں لکھ سکتا (محفوظ راستہ)۔"
+ ],
+ "No pude crear el recurso: {0}": [
+  "I could not create the resource: {0}",
+  "میں وسیلہ نہیں بنا سکا: {0}"
+ ],
+ "No pude leer el archivo: {0}": [
+  "I could not read the file: {0}",
+  "میں فائل نہیں پڑھ سکا: {0}"
+ ],
+ "No pude editar el archivo: {0}": [
+  "I could not edit the file: {0}",
+  "میں فائل میں ترمیم نہیں کر سکا: {0}"
+ ],
+ "No apliqué cambios: el fragmento aparece {0} veces. Usa un fragmento más específico.": [
+  "I applied no changes: the fragment appears {0} times. Use a more specific fragment.",
+  "میں نے کوئی تبدیلی نہیں کی: حصہ {0} بار آتا ہے۔ زیادہ مخصوص حصہ دیں۔"
+ ],
+ "No pude aplicar los cambios: {0}": [
+  "I could not apply the changes: {0}",
+  "میں تبدیلیاں لاگو نہیں کر سکا: {0}"
+ ],
+ "No encontré archivos con '{0}' en {1}": [
+  "I did not find files with '{0}' in {1}",
+  "{1} میں '{0}' والی کوئی فائل نہیں ملی"
+ ],
+ "Error en la búsqueda: {0}": [
+  "Search error: {0}",
+  "تلاش میں خرابی: {0}"
+ ],
+ "No pude leer la pieza «{0}»: {1}": [
+  "I could not read the piece “{0}”: {1}",
+  "میں حصہ «{0}» نہیں پڑھ سکا: {1}"
+ ],
+ "No pude preparar el cambio puntual: {0}": [
+  "I could not prepare the targeted change: {0}",
+  "میں جزوی تبدیلی تیار نہیں کر سکا: {0}"
+ ],
+ "No encontré el plan aprobado de esta app. No he modificado el proyecto para no introducir datos sin procedencia.": [
+  "I did not find the approved plan for this app. I have not changed the project, so as not to add data without a source.",
+  "اس ایپ کا منظور شدہ منصوبہ نہیں ملا۔ بغیر ماخذ کے ڈیٹا شامل نہ ہو، اس لیے میں نے منصوبہ نہیں بدلا۔"
+ ],
+ "El cambio no conserva el contrato de la app. No he modificado el proyecto.": [
+  "The change does not keep the app's contract. I have not changed the project.",
+  "تبدیلی ایپ کے معاہدے کے مطابق نہیں۔ میں نے منصوبہ نہیں بدلا۔"
+ ],
+ "No pude guardar el cambio: {0}": [
+  "I could not save the change: {0}",
+  "میں تبدیلی محفوظ نہیں کر سکا: {0}"
+ ],
+ "El cambio no pasó la compilación de React y lo restauré. Motivo: {0}": [
+  "The change did not pass the React build and I restored it. Reason: {0}",
+  "تبدیلی React کی تعمیر میں ناکام رہی اور میں نے اسے بحال کر دیا۔ وجہ: {0}"
+ ],
+ "Apliqué el cambio, pero no pude guardar el mapa del proyecto; restauré el archivo original. Motivo: {0}": [
+  "I applied the change, but could not save the project map; I restored the original file. Reason: {0}",
+  "میں نے تبدیلی کی مگر منصوبے کا نقشہ محفوظ نہ ہو سکا؛ اصل فائل بحال کر دی۔ وجہ: {0}"
+ ],
+ "No pude planificar el proyecto sin perder el documento de contenido. Puede intentarlo de nuevo.": [
+  "I could not plan the project without losing the content document. You can try again.",
+  "مواد کی دستاویز کھوئے بغیر میں منصوبہ بندی نہیں کر سکا۔ آپ دوبارہ کوشش کر سکتے ہیں۔"
+ ],
+ "No pude generar el código: {0}": [
+  "I could not generate the code: {0}",
+  "میں کوڈ نہیں بنا سکا: {0}"
+ ],
+ "App «{0}» preparada en {1}: {2} pantallas. Necesito confirmación para instalar las dependencias y compilarla.": [
+  "App “{0}” prepared in {1}: {2} screens. I need confirmation to install the dependencies and build it.",
+  "ایپ «{0}» {1} میں تیار ہے: {2} اسکرینیں۔ انحصارات نصب کرنے اور تعمیر کے لیے تصدیق چاہیے۔"
+ ],
+ "App «{0}» construida en {1}: {2} pantallas, navegación {3} y {4}. {5}{6}{7}": [
+  "App “{0}” built in {1}: {2} screens, navigation {3} and {4}. {5}{6}{7}",
+  "ایپ «{0}» {1} میں بن گئی: {2} اسکرینیں، نیویگیشن {3} اور {4}۔ {5}{6}{7}"
+ ],
+ "Leyendo el proyecto": [
+  "Reading the project",
+  "منصوبہ پڑھ رہا ہوں"
+ ],
+ "Buscando dónde tocar": [
+  "Finding where to change",
+  "تبدیلی کی جگہ تلاش کر رہا ہوں"
+ ],
+ "Comprobando el cambio": [
+  "Checking the change",
+  "تبدیلی جانچ رہا ہوں"
+ ],
+ "Pensando la idea": [
+  "Thinking through the idea",
+  "خیال پر سوچ رہا ہوں"
+ ],
+ "Escribiendo el código": [
+  "Writing the code",
+  "کوڈ لکھ رہا ہوں"
+ ],
+ "{0} No he cambiado nada.": [
+  "{0} I have changed nothing.",
+  "{0} میں نے کچھ نہیں بدلا۔"
+ ],
+ "Esa carpeta ya no está en su sitio.": [
+  "That folder is no longer in its place.",
+  "وہ فولڈر اب اپنی جگہ پر نہیں۔"
+ ],
+ "Esa carpeta es del sistema y no la toco.": [
+  "That is a system folder and I will not touch it.",
+  "وہ سسٹم کا فولڈر ہے، میں اسے ہاتھ نہیں لگاؤں گا۔"
+ ],
+ "No pude leer el documento de contenido: {0}": [
+  "I could not read the content document: {0}",
+  "میں مواد کی دستاویز نہیں پڑھ سکا: {0}"
+ ],
+ "Falló generando {0}": [
+  "Generating {0} failed",
+  "{0} بنانے میں ناکامی"
+ ],
+ "No pude componer el mundo de la web.": [
+  "I could not compose the world of the website.",
+  "میں ویب سائٹ کی دنیا ترتیب نہیں دے سکا۔"
+ ],
+ "Node no está instalado; la app necesita su servidor local": [
+  "Node is not installed; the app needs its local server",
+  "Node نصب نہیں؛ ایپ کو اپنا مقامی سرور چاہیے"
+ ],
+ "No pude componer la app.": [
+  "I could not compose the app.",
+  "میں ایپ ترتیب نہیں دے سکا۔"
+ ],
+ "La app quedó preparada en {0}, pero pospuse la compilación: {1}.": [
+  "The app was prepared in {0}, but I postponed the build: {1}.",
+  "ایپ {0} میں تیار ہے مگر میں نے تعمیر مؤخر کر دی: {1}۔"
+ ],
+ "La app quedó en {0}, pero npm no pudo instalar sus dependencias: {1}": [
+  "The app is in {0}, but npm could not install its dependencies: {1}",
+  "ایپ {0} میں ہے مگر npm اس کے انحصارات نصب نہیں کر سکا: {1}"
+ ],
+ "La app quedó en {0}, pero el motor de datos no pasó sus pruebas: {1}": [
+  "The app is in {0}, but the data engine did not pass its tests: {1}",
+  "ایپ {0} میں ہے مگر ڈیٹا انجن ٹیسٹ میں ناکام رہا: {1}"
+ ],
+ "No llegué a cambiar nada: lo que intenté no encajó y lo dejé como estaba. Dígame qué parte quiere cambiar y qué tiene que poner, y lo intento otra vez.": [
+  "I did not get to change anything: what I tried did not fit and I left it as it was. Tell me which part you want to change and what it should say, and I will try again.",
+  "میں کچھ نہیں بدل سکا: کوشش فٹ نہیں ہوئی اور میں نے اسے ویسا ہی چھوڑ دیا۔ بتائیں کون سا حصہ بدلنا ہے اور وہاں کیا ہو، میں دوبارہ کوشش کروں گا۔"
+ ],
+ "Hay varias con ese nombre: {0}. Dígame cuál y lo deshago.": [
+  "There are several with that name: {0}. Tell me which one and I will undo it.",
+  "اس نام کے کئی ہیں: {0}۔ بتائیں کون سا، میں واپس کر دوں گا۔"
+ ],
+ "No encuentro eso que quiere deshacer. Si es lo último que cambié, dígame «deshaz el último cambio».": [
+  "I cannot find what you want to undo. If it is the last thing I changed, say “deshaz el último cambio”.",
+  "جو آپ واپس کرنا چاہتے ہیں وہ نہیں ملا۔ اگر یہ میری آخری تبدیلی ہے تو «deshaz el último cambio» کہیں۔"
+ ],
+ "No pude reservar memoria para {0}": [
+  "I could not reserve memory for {0}",
+  "میں {0} کے لیے میموری مختص نہیں کر سکا"
+ ],
+ "El modelo local {0} no está disponible o la RAM es insuficiente.": [
+  "The local model {0} is not available or there is not enough RAM.",
+  "مقامی ماڈل {0} دستیاب نہیں یا RAM ناکافی ہے۔"
+ ],
+ "No entendí qué hacer con el volumen.": [
+  "I did not understand what to do with the volume.",
+  "مجھے سمجھ نہیں آیا کہ آواز کے ساتھ کیا کرنا ہے۔"
+ ],
+ "Cerré: {0}.": [
+  "I closed: {0}.",
+  "میں نے بند کر دیا: {0}۔"
+ ],
+ "Traducción al {0}: {1}": [
+  "Translation into {0}: {1}",
+  "{0} میں ترجمہ: {1}"
+ ],
+ "Listo, traduje el archivo al {0} y lo guardé en {1}.": [
+  "Done, I translated the file into {0} and saved it in {1}.",
+  "ہو گیا، میں نے فائل کا {0} میں ترجمہ کر کے {1} میں محفوظ کر دیا۔"
+ ],
+ "No había ninguna canción sonando.": [
+  "No song was playing.",
+  "کوئی گانا نہیں چل رہا تھا۔"
+ ],
+ "Música reanudada.": [
+  "Music resumed.",
+  "موسیقی دوبارہ شروع ہو گئی۔"
+ ],
+ "De acuerdo, sigue sonando.": [
+  "All right, it keeps playing.",
+  "ٹھیک ہے، چلتی رہے گی۔"
+ ],
+ "Listo, otros {0} minutos.": [
+  "Done, another {0} minutes.",
+  "ہو گیا، مزید {0} منٹ۔"
+ ],
+ "Listo, otros {0} segundos.": [
+  "Done, another {0} seconds.",
+  "ہو گیا، مزید {0} سیکنڈ۔"
+ ],
+ "Necesito un nombre de aplicación para abrir.": [
+  "I need an application name to open.",
+  "کھولنے کے لیے ایپلیکیشن کا نام چاہیے۔"
+ ],
+ "No encontré ninguna aplicación instalada que coincida con '{0}'.": [
+  "I did not find any installed application matching '{0}'.",
+  "'{0}' سے ملتی کوئی نصب ایپلیکیشن نہیں ملی۔"
+ ],
+ "Necesito un nombre de aplicación para cerrar.": [
+  "I need an application name to close.",
+  "بند کرنے کے لیے ایپلیکیشن کا نام چاہیے۔"
+ ],
+ "No puedo cerrar {0}, es un proceso del sistema.": [
+  "I cannot close {0}, it is a system process.",
+  "میں {0} بند نہیں کر سکتا، یہ سسٹم کا عمل ہے۔"
+ ],
+ "No encontré ningún proceso abierto que coincida con '{0}'.": [
+  "I did not find any running process matching '{0}'.",
+  "'{0}' سے ملتا کوئی چلتا عمل نہیں ملا۔"
+ ],
+ "Encontré {0} pero no pude cerrarlo: {1}.": [
+  "I found {0} but could not close it: {1}.",
+  "{0} ملا مگر میں اسے بند نہیں کر سکا: {1}۔"
+ ],
+ "Encontré {0} resultados.": [
+  "I found {0} results.",
+  "مجھے {0} نتائج ملے۔"
+ ],
+ "Descargué {0} de {1} imágenes en Descargas.": [
+  "I downloaded {0} of {1} images to Downloads.",
+  "میں نے {1} میں سے {0} تصاویر Downloads میں اتار دیں۔"
+ ],
+ "No hay imagen en esa posición.": [
+  "There is no image at that position.",
+  "اس جگہ کوئی تصویر نہیں۔"
+ ],
+ "No pude poner la imagen #{0} de fondo: no tiene una URL válida.": [
+  "I could not set image #{0} as wallpaper: it has no valid URL.",
+  "تصویر #{0} وال پیپر نہیں بن سکی: اس کا URL درست نہیں۔"
+ ],
+ "Necesito un texto para traducir.": [
+  "I need a text to translate.",
+  "ترجمے کے لیے متن چاہیے۔"
+ ],
+ "La traducción salió vacía.": [
+  "The translation came out empty.",
+  "ترجمہ خالی آیا۔"
+ ],
+ "No encontré el archivo {0}.": [
+  "I did not find the file {0}.",
+  "فائل {0} نہیں ملی۔"
+ ],
+ "No puedo traducir archivos '{0}'. Acepto: {1}.": [
+  "I cannot translate '{0}' files. I accept: {1}.",
+  "میں '{0}' فائلوں کا ترجمہ نہیں کر سکتا۔ قبول ہیں: {1}۔"
+ ],
+ "No reconozco el idioma '{0}'.": [
+  "I do not recognise the language '{0}'.",
+  "میں زبان '{0}' نہیں پہچانتا۔"
+ ],
+ "No pude reproducir la música: {0} pude abrir el navegador.": [
+  "I could not play the music: {0} I could open the browser.",
+  "میں موسیقی نہیں چلا سکا: {0} میں براؤزر کھول سکا۔"
+ ],
+ "No hay música sonando.": [
+  "No music is playing.",
+  "کوئی موسیقی نہیں چل رہی۔"
+ ],
+ "Música detenida.": [
+  "Music stopped.",
+  "موسیقی بند ہو گئی۔"
+ ],
+ "La música está en {0}; deténgala allí.": [
+  "The music is on {0}; stop it there.",
+  "موسیقی {0} پر ہے؛ وہیں بند کریں۔"
+ ],
+ "No hay ninguna canción pausada para reanudar.": [
+  "There is no paused song to resume.",
+  "دوبارہ چلانے کے لیے کوئی رکا ہوا گانا نہیں۔"
+ ],
+ "No pude reanudar la música.": [
+  "I could not resume the music.",
+  "میں موسیقی دوبارہ نہیں چلا سکا۔"
+ ],
+ "No entendí los minutos.": [
+  "I did not understand the minutes.",
+  "مجھے منٹ سمجھ نہیں آئے۔"
+ ],
+ "La música ya no está sonando.": [
+  "The music is no longer playing.",
+  "موسیقی اب نہیں چل رہی۔"
+ ],
+ "No entendí los segundos.": [
+  "I did not understand the seconds.",
+  "مجھے سیکنڈ سمجھ نہیں آئے۔"
+ ],
+ "No entendí qué canción.": [
+  "I did not understand which song.",
+  "مجھے سمجھ نہیں آیا کون سا گانا۔"
+ ],
+ "No pude abrir {0}: {1}": [
+  "I could not open {0}: {1}",
+  "میں {0} نہیں کھول سکا: {1}"
+ ],
+ "Necesito psutil instalado para cerrar aplicaciones.": [
+  "I need psutil installed to close applications.",
+  "ایپلیکیشنز بند کرنے کے لیے psutil نصب ہونا چاہیے۔"
+ ],
+ "No encontré resultados.": [
+  "I found no results.",
+  "کوئی نتیجہ نہیں ملا۔"
+ ],
+ "Encontré {0} resultados. Los primeros son: {1}.": [
+  "I found {0} results. The first ones are: {1}.",
+  "مجھے {0} نتائج ملے۔ پہلے یہ ہیں: {1}۔"
+ ],
+ "No tengo el módulo de traducción: {0}": [
+  "I do not have the translation module: {0}",
+  "ترجمے کا ماڈیول موجود نہیں: {0}"
+ ],
+ "No pude traducir: {0}": [
+  "I could not translate: {0}",
+  "میں ترجمہ نہیں کر سکا: {0}"
+ ],
+ "Fallo traduciendo el archivo: {0}": [
+  "Failed to translate the file: {0}",
+  "فائل کا ترجمہ ناکام: {0}"
+ ],
+ "La música suena en {0}; su volumen se cambia allí.": [
+  "The music is playing on {0}; its volume is changed there.",
+  "موسیقی {0} پر چل رہی ہے؛ آواز وہیں بدلیں۔"
+ ],
+ "Música silenciada.": [
+  "Music muted.",
+  "موسیقی خاموش کر دی۔"
+ ],
+ "Música reactivada.": [
+  "Music unmuted.",
+  "موسیقی کی آواز بحال کر دی۔"
+ ],
+ "Volumen de la música al {0}%.": [
+  "Music volume at {0}%.",
+  "موسیقی کی آواز {0}% پر۔"
+ ],
+ "No pude ajustar el volumen: {0}": [
+  "I could not adjust the volume: {0}",
+  "میں آواز نہیں بدل سکا: {0}"
+ ],
+ "La música está en {0}; reanúdela allí.": [
+  "The music is on {0}; resume it there.",
+  "موسیقی {0} پر ہے؛ وہیں دوبارہ چلائیں۔"
+ ],
+ "No pude reanudar la música: {0}": [
+  "I could not resume the music: {0}",
+  "میں موسیقی دوبارہ نہیں چلا سکا: {0}"
+ ],
+ "De acuerdo.": [
+  "All right.",
+  "ٹھیک ہے۔"
+ ],
+ "Encontré {0} pero no pude abrirlo: {1}": [
+  "I found {0} but could not open it: {1}",
+  "{0} ملا مگر میں اسے کھول نہیں سکا: {1}"
+ ],
+ "Fondo de pantalla actualizado.": [
+  "Wallpaper updated.",
+  "وال پیپر بدل دیا گیا۔"
+ ],
+ "No entendí el nivel de volumen.": [
+  "I did not understand the volume level.",
+  "مجھے آواز کی سطح سمجھ نہیں آئی۔"
+ ],
+ "No pude arrancar la tarea.": [
+  "I could not start the task.",
+  "میں کام شروع نہیں کر سکا۔"
+ ],
+ "No pude generar la sección '{0}'.": [
+  "I could not generate the section '{0}'.",
+  "میں حصہ '{0}' نہیں بنا سکا۔"
+ ],
+ "No pude crear la tarea.": [
+  "I could not create the task.",
+  "میں کام نہیں بنا سکا۔"
+ ],
+ "No pude completar la tarea {0}.": [
+  "I could not complete task {0}.",
+  "میں کام {0} مکمل نہیں کر سکا۔"
+ ],
+ "No pude eliminar la tarea {0}.": [
+  "I could not delete task {0}.",
+  "میں کام {0} حذف نہیں کر سکا۔"
+ ],
+ "Necesito un tema para el documento.": [
+  "I need a topic for the document.",
+  "دستاویز کے لیے موضوع چاہیے۔"
+ ],
+ "No entendí bien qué documento deseaba. Dígame un tema concreto, por ejemplo: 'escriba un ensayo sobre la Revolución Francesa'.": [
+  "I did not quite understand which document you wanted. Give me a specific topic, for example: 'write an essay about the French Revolution'.",
+  "مجھے ٹھیک سمجھ نہیں آیا کون سی دستاویز چاہیے۔ کوئی واضح موضوع بتائیں، مثلاً: 'انقلابِ فرانس پر مضمون لکھو'۔"
+ ],
+ "No pude generar ninguna sección para '{0}'.": [
+  "I could not generate any section for '{0}'.",
+  "میں '{0}' کا کوئی حصہ نہیں بنا سکا۔"
+ ],
+ "No pude crear la tarea multi-paso.": [
+  "I could not create the multi-step task.",
+  "میں کئی مرحلوں والا کام نہیں بنا سکا۔"
+ ],
+ "No hay tareas pendientes para retomar.": [
+  "There are no pending tasks to resume.",
+  "دوبارہ شروع کرنے کے لیے کوئی باقی کام نہیں۔"
+ ],
+ "No pude consultar el estado de recursos del Manager.": [
+  "I could not check the resource status in the Manager.",
+  "میں Manager سے وسائل کی حالت معلوم نہیں کر سکا۔"
+ ],
+ "No hay ningún plan abierto, señor. No queda nada pendiente conmigo.": [
+  "There is no open plan. Nothing is pending with me.",
+  "کوئی کھلا منصوبہ نہیں۔ میرے ذمے کچھ باقی نہیں۔"
+ ],
+ "No tengo un plan abierto al que aplicar eso. Si el programador se detuvo, el plan anterior ya se cerró; dígame qué proyecto construimos y lo retomo.": [
+  "I have no open plan to apply that to. If the programmer stopped, the previous plan is already closed; tell me which project we were building and I will resume it.",
+  "اسے لاگو کرنے کے لیے کوئی کھلا منصوبہ نہیں۔ اگر پروگرامر رک گیا تو پچھلا منصوبہ بند ہو چکا؛ بتائیں کون سا بنا رہے تھے، میں دوبارہ شروع کروں گا۔"
+ ],
+ "Documento cancelado por el usuario.": [
+  "Document cancelled by the user.",
+  "صارف نے دستاویز منسوخ کر دی۔"
+ ],
+ "No encontré resultados de investigación para '{0}'.": [
+  "I found no research results for '{0}'.",
+  "'{0}' پر تحقیق کا کوئی نتیجہ نہیں ملا۔"
+ ],
+ "Error al generar la sección '{0}': {1}": [
+  "Error generating the section '{0}': {1}",
+  "حصہ '{0}' بنانے میں خرابی: {1}"
+ ],
+ "Error guardando el documento: {0}": [
+  "Error saving the document: {0}",
+  "دستاویز محفوظ کرنے میں خرابی: {0}"
+ ],
+ "¿Muevo {0} archivo{1} de {2}{3}? Después se puede deshacer.": [
+  "Shall I move {0} file{1} from {2}{3}? It can be undone afterwards.",
+  "کیا {2}{3} سے {0} فائلیں منتقل کر دوں؟ بعد میں واپس کیا جا سکتا ہے۔"
+ ],
+ "no se ha podido mover": [
+  "it could not be moved",
+  "منتقل نہیں ہو سکا"
+ ],
+ "ya no está donde estaba": [
+  "it is no longer where it was",
+  "اب اپنی جگہ پر نہیں"
+ ],
+ "está abierto en otro programa; ciérralo y vuelve a intentarlo": [
+  "it is open in another program; close it and try again",
+  "کسی اور پروگرام میں کھلا ہے؛ بند کر کے دوبارہ کوشش کریں"
+ ],
+ "el sistema no deja moverlo; puede estar abierto o ser de otra persona": [
+  "the system will not let it be moved; it may be open or belong to someone else",
+  "سسٹم منتقل کرنے نہیں دیتا؛ شاید کھلا ہے یا کسی اور کا ہے"
+ ],
+ "no queda sitio en el disco": [
+  "there is no space left on the disk",
+  "ڈسک پر جگہ نہیں بچی"
+ ],
+ "instalar {0} con {1}": [
+  "install {0} with {1}",
+  "{1} سے {0} نصب کرنا"
+ ],
+ "crear la carpeta {0}": [
+  "create the folder {0}",
+  "فولڈر {0} بنانا"
+ ],
+ "ejecutar pruebas de tipo {0}": [
+  "run {0} tests",
+  "{0} ٹیسٹ چلانا"
+ ],
+ "Entendido. Cancelé la operación y no ejecuté cambios.": [
+  "Understood. I cancelled the operation and made no changes.",
+  "سمجھ گیا۔ میں نے کارروائی منسوخ کر دی اور کچھ نہیں بدلا۔"
+ ],
+ "No pude iniciar la operación {0}.": [
+  "I could not start operation {0}.",
+  "میں کارروائی {0} شروع نہیں کر سکا۔"
+ ],
+ "sin cámara": [
+  "no camera",
+  "کیمرا نہیں"
+ ],
+ "Abriendo {0} en el navegador.": [
+  "Opening {0} in the browser.",
+  "{0} براؤزر میں کھول رہا ہوں۔"
+ ],
+ "Añadí {0} imágenes más. Ahora hay {1}.": [
+  "I added {0} more images. There are now {1}.",
+  "میں نے مزید {0} تصاویر شامل کر دیں۔ اب {1} ہیں۔"
+ ],
+ "Eso no lo puedo hacer en la tele {0}.": [
+  "I cannot do that on the {0} TV.",
+  "{0} ٹی وی پر میں یہ نہیں کر سکتا۔"
+ ],
+ "La tele {0} no respondió.": [
+  "The {0} TV did not respond.",
+  "{0} ٹی وی نے جواب نہیں دیا۔"
+ ],
+ "Necesito la ruta del archivo.": [
+  "I need the path of the file.",
+  "فائل کا راستہ چاہیے۔"
+ ],
+ "No puedo abrir archivos en esa ubicación.": [
+  "I cannot open files in that location.",
+  "میں اس جگہ کی فائلیں نہیں کھول سکتا۔"
+ ],
+ "Necesito saber qué archivo.": [
+  "I need to know which file.",
+  "بتانا ہوگا کون سی فائل۔"
+ ],
+ "No puedo renombrar archivos en esa ubicación.": [
+  "I cannot rename files in that location.",
+  "میں اس جگہ کی فائلوں کا نام نہیں بدل سکتا۔"
+ ],
+ "Necesito el nombre nuevo.": [
+  "I need the new name.",
+  "نیا نام چاہیے۔"
+ ],
+ "Ese nombre tiene caracteres que no puedo usar.": [
+  "That name has characters I cannot use.",
+  "اس نام میں ایسے حروف ہیں جو استعمال نہیں ہو سکتے۔"
+ ],
+ "Ese nombre no es válido.": [
+  "That name is not valid.",
+  "وہ نام درست نہیں۔"
+ ],
+ "Ya existe un archivo llamado {0}.": [
+  "There is already a file called {0}.",
+  "{0} نام کی فائل پہلے سے موجود ہے۔"
+ ],
+ "Renombré {0} a {1}.": [
+  "I renamed {0} to {1}.",
+  "میں نے {0} کا نام {1} رکھ دیا۔"
+ ],
+ "Necesito qué abrir en el navegador.": [
+  "I need to know what to open in the browser.",
+  "بتائیں براؤزر میں کیا کھولنا ہے۔"
+ ],
+ "No pude abrir el navegador: el destino quedó vacío.": [
+  "I could not open the browser: the destination was empty.",
+  "میں براؤزر نہیں کھول سکا: منزل خالی تھی۔"
+ ],
+ "No pude abrir {0} en el navegador.": [
+  "I could not open {0} in the browser.",
+  "میں {0} براؤزر میں نہیں کھول سکا۔"
+ ],
+ "He abierto el repo en el navegador, señor.": [
+  "I opened the repository in the browser.",
+  "میں نے ریپو براؤزر میں کھول دیا۔"
+ ],
+ "Necesito el nombre con el que guardo el sitio.": [
+  "I need the name under which to save the site.",
+  "سائٹ محفوظ کرنے کے لیے نام چاہیے۔"
+ ],
+ "No guardé {0}: {1} no es una dirección que se pueda abrir.": [
+  "I did not save {0}: {1} is not an address that can be opened.",
+  "میں نے {0} محفوظ نہیں کیا: {1} کھلنے والا پتا نہیں۔"
+ ],
+ "No tengo resultados web a la vista.": [
+  "I have no web results in view.",
+  "سامنے کوئی ویب نتیجہ نہیں۔"
+ ],
+ "No pude obtener la URL del resultado seleccionado.": [
+  "I could not get the URL of the selected result.",
+  "میں منتخب نتیجے کا URL حاصل نہیں کر سکا۔"
+ ],
+ "No pude buscar imágenes: el buscador no está disponible.": [
+  "I could not search images: the search engine is not available.",
+  "تصاویر تلاش نہیں ہو سکیں: تلاش کا انجن دستیاب نہیں۔"
+ ],
+ "No encontré imágenes.": [
+  "I found no images.",
+  "کوئی تصویر نہیں ملی۔"
+ ],
+ "No encontré imágenes nuevas para esa búsqueda.": [
+  "I found no new images for that search.",
+  "اس تلاش کے لیے نئی تصاویر نہیں ملیں۔"
+ ],
+ "No encontré imágenes con URLs válidas.": [
+  "I found no images with valid URLs.",
+  "درست URL والی کوئی تصویر نہیں ملی۔"
+ ],
+ "Ahí van {0} imágenes en carrusel. Dígame cuál le gusta y la descargo, o si la pongo de fondo.": [
+  "Here are {0} images in a carousel. Tell me which one you like and I will download it, or set it as wallpaper.",
+  "یہ رہی {0} تصاویر۔ جو پسند ہو بتائیں، میں اتار دوں گا یا وال پیپر بنا دوں گا۔"
+ ],
+ "No hay una búsqueda de imágenes previa.": [
+  "There is no previous image search.",
+  "پہلے کوئی تصویری تلاش نہیں ہوئی۔"
+ ],
+ "No pude buscar más: el buscador no está disponible.": [
+  "I could not search for more: the search engine is not available.",
+  "مزید تلاش نہیں ہو سکی: تلاش کا انجن دستیاب نہیں۔"
+ ],
+ "No encontré imágenes nuevas con URLs válidas.": [
+  "I found no new images with valid URLs.",
+  "درست URL والی نئی تصاویر نہیں ملیں۔"
+ ],
+ "No pude descargar la imagen #{0}: no tiene una URL válida.": [
+  "I could not download image #{0}: it has no valid URL.",
+  "تصویر #{0} نہیں اتاری جا سکی: اس کا URL درست نہیں۔"
+ ],
+ "No hay imágenes para descargar.": [
+  "There are no images to download.",
+  "اتارنے کے لیے کوئی تصویر نہیں۔"
+ ],
+ "No encontré el fondo anterior en {0}.": [
+  "I did not find the previous wallpaper in {0}.",
+  "{0} میں پچھلا وال پیپر نہیں ملا۔"
+ ],
+ "Fondo de pantalla restaurado.": [
+  "Wallpaper restored.",
+  "وال پیپر بحال ہو گیا۔"
+ ],
+ "No pude restaurar el fondo de pantalla.": [
+  "I could not restore the wallpaper.",
+  "میں وال پیپر بحال نہیں کر سکا۔"
+ ],
+ "No pude cambiar el fondo de pantalla.": [
+  "I could not change the wallpaper.",
+  "میں وال پیپر نہیں بدل سکا۔"
+ ],
+ "De acuerdo. Sigo en el televisor; la interfaz del computador queda oculta.": [
+  "All right. I will stay on the TV; the computer interface is hidden.",
+  "ٹھیک ہے۔ میں ٹی وی پر رہوں گا؛ کمپیوٹر کا انٹرفیس چھپا دیا گیا ہے۔"
+ ],
+ "De acuerdo. Vuelvo al computador.": [
+  "All right. Back to the computer.",
+  "ٹھیک ہے۔ کمپیوٹر پر واپس آتا ہوں۔"
+ ],
+ "Aún no hay ninguna tele conectada. Diga: conecta la tele.": [
+  "There is no TV connected yet. Say: conecta la tele.",
+  "ابھی کوئی ٹی وی منسلک نہیں۔ کہیں: conecta la tele۔"
+ ],
+ "No pude descargar el archivo: {0}": [
+  "I could not download the file: {0}",
+  "میں فائل نہیں اتار سکا: {0}"
+ ],
+ "No pude abrir el archivo: {0}": [
+  "I could not open the file: {0}",
+  "میں فائل نہیں کھول سکا: {0}"
+ ],
+ "No pude renombrar: {0}": [
+  "I could not rename: {0}",
+  "میں نام نہیں بدل سکا: {0}"
+ ],
+ "No pude guardar el sitio: el archivo de sitios no se dejó escribir.": [
+  "I could not save the site: the sites file could not be written.",
+  "سائٹ محفوظ نہیں ہو سکی: سائٹس کی فائل لکھی نہیں جا سکی۔"
+ ],
+ "No pude buscar imágenes: {0}": [
+  "I could not search images: {0}",
+  "تصاویر تلاش نہیں ہو سکیں: {0}"
+ ],
+ "No tengo suficiente contexto para buscar similares.": [
+  "I do not have enough context to search for similar ones.",
+  "ملتی جلتی تلاش کے لیے کافی سیاق نہیں۔"
+ ],
+ "No pude buscar más: {0}": [
+  "I could not search for more: {0}",
+  "مزید تلاش نہیں ہو سکی: {0}"
+ ],
+ "No pude descargar la imagen: {0}": [
+  "I could not download the image: {0}",
+  "میں تصویر نہیں اتار سکا: {0}"
+ ],
+ "Error restaurando el fondo: {0}": [
+  "Error restoring the wallpaper: {0}",
+  "وال پیپر بحال کرنے میں خرابی: {0}"
+ ],
+ "La tele {0} está en {1} y su MAC es {2}.": [
+  "The {0} TV is at {1} and its MAC is {2}.",
+  "{0} ٹی وی {1} پر ہے اور اس کا MAC {2} ہے۔"
+ ],
+ "No pude despertar la tele. Enciéndala con el mando.": [
+  "I could not wake the TV. Turn it on with the remote.",
+  "میں ٹی وی نہیں جگا سکا۔ ریموٹ سے چلائیں۔"
+ ],
+ "No hay interfaz activa.": [
+  "There is no active interface.",
+  "کوئی فعال انٹرفیس نہیں۔"
+ ],
+ "Error controlando Netflix en la tele: {0}": [
+  "Error controlling Netflix on the TV: {0}",
+  "ٹی وی پر Netflix چلانے میں خرابی: {0}"
+ ],
+ "No pude controlar la tele: {0}": [
+  "I could not control the TV: {0}",
+  "میں ٹی وی کنٹرول نہیں کر سکا: {0}"
+ ],
+ "No descargo archivos .{0} por seguridad (son ejecutables).": [
+  "I do not download .{0} files for safety (they are executable).",
+  "حفاظت کی خاطر میں .{0} فائلیں نہیں اتارتا (یہ قابلِ اجرا ہیں)۔"
+ ],
+ "El archivo pesa más de {0}MB, no lo voy a descargar.": [
+  "The file is larger than {0}MB, I will not download it.",
+  "فائل {0}MB سے بڑی ہے، میں اسے نہیں اتاروں گا۔"
+ ],
+ "No pude guardar la MAC: {0}": [
+  "I could not save the MAC: {0}",
+  "میں MAC محفوظ نہیں کر سکا: {0}"
+ ],
+ "No pude guardar la IP de la tele: {0}": [
+  "I could not save the TV's IP: {0}",
+  "میں ٹی وی کا IP محفوظ نہیں کر سکا: {0}"
+ ],
+ "No pude leer los datos de la tele: {0}": [
+  "I could not read the TV's data: {0}",
+  "میں ٹی وی کا ڈیٹا نہیں پڑھ سکا: {0}"
+ ],
+ "Para encenderla primero tengo que conectarla. Diga: conecta la tele.": [
+  "To turn it on I first have to connect it. Say: conecta la tele.",
+  "اسے چلانے کے لیے پہلے منسلک کرنا ہوگا۔ کہیں: conecta la tele۔"
+ ],
+ "Envié la señal de encendido. Para controlarla, diga: conecta la tele.": [
+  "I sent the power-on signal. To control it, say: conecta la tele.",
+  "میں نے آن کا سگنل بھیج دیا۔ کنٹرول کے لیے کہیں: conecta la tele۔"
+ ],
+ "Error al despertar la tele: {0}": [
+  "Error waking the TV: {0}",
+  "ٹی وی جگانے میں خرابی: {0}"
+ ],
+ "No pude pasar a la tele: {0}": [
+  "I could not switch to the TV: {0}",
+  "میں ٹی وی پر منتقل نہیں ہو سکا: {0}"
+ ],
+ "No pude volver al computador: {0}": [
+  "I could not get back to the computer: {0}",
+  "میں کمپیوٹر پر واپس نہیں آ سکا: {0}"
+ ],
+ "No pude actualizar Netflix: {0}": [
+  "I could not update Netflix: {0}",
+  "میں Netflix کو اپ ڈیٹ نہیں کر سکا: {0}"
+ ],
+ "No pude armar las instrucciones: {0}": [
+  "I could not put together the instructions: {0}",
+  "میں ہدایات تیار نہیں کر سکا: {0}"
+ ],
+ "No pude guardar el nombre de la app: {0}": [
+  "I could not save the app's name: {0}",
+  "میں ایپ کا نام محفوظ نہیں کر سکا: {0}"
+ ],
+ "El archivo superó los {0}MB durante la descarga, la cancelé y borré lo parcial.": [
+  "The file went over {0}MB during the download; I cancelled it and deleted the partial file.",
+  "اتارتے ہوئے فائل {0}MB سے بڑھ گئی؛ میں نے روک کر ادھورا حصہ مٹا دیا۔"
+ ],
+ "La imagen supera los 30MB, la cancelé.": [
+  "The image is over 30MB, I cancelled it.",
+  "تصویر 30MB سے بڑی ہے، میں نے منسوخ کر دی۔"
+ ],
+ "Guardé la MAC de la tele: {0}.": [
+  "I saved the TV's MAC: {0}.",
+  "میں نے ٹی وی کا MAC محفوظ کر لیا: {0}۔"
+ ],
+ "La tele queda en {0}.": [
+  "The TV is now at {0}.",
+  "ٹی وی اب {0} پر ہے۔"
+ ],
+ "La tele {0} ahora se llama {1}.": [
+  "The {0} TV is now called {1}.",
+  "{0} ٹی وی کا نام اب {1} ہے۔"
+ ],
+ "La tele {0} es ahora la principal.": [
+  "The {0} TV is now the main one.",
+  "{0} ٹی وی اب مرکزی ہے۔"
+ ],
+ "La tele está en {0} y su MAC es {1}.": [
+  "The TV is at {0} and its MAC is {1}.",
+  "ٹی وی {0} پر ہے اور اس کا MAC {1} ہے۔"
+ ],
+ "La interfaz de la tele usará la app {0}.": [
+  "The TV interface will use the app {0}.",
+  "ٹی وی انٹرفیس ایپ {0} استعمال کرے گا۔"
+ ],
+ "UI no disponible": [
+  "Interface not available",
+  "انٹرفیس دستیاب نہیں"
+ ],
+ "No reconocí esa orden para la tele.": [
+  "I did not recognise that command for the TV.",
+  "میں ٹی وی کے لیے وہ حکم نہیں پہچانا۔"
+ ],
+ "No reconocí una dirección MAC válida. Puede repetirla como seis pares hexadecimales.": [
+  "I did not recognise a valid MAC address. You can repeat it as six hexadecimal pairs.",
+  "درست MAC پتا سمجھ نہیں آیا۔ چھ ہیکساڈیسیمل جوڑوں میں دوبارہ بتائیں۔"
+ ],
+ "Esa no parece una dirección IP válida.": [
+  "That does not look like a valid IP address.",
+  "وہ درست IP پتا نہیں لگتا۔"
+ ],
+ "No hay ninguna tele llamada {0}.": [
+  "There is no TV called {0}.",
+  "{0} نام کا کوئی ٹی وی نہیں۔"
+ ],
+ "No entendí el nombre nuevo.": [
+  "I did not understand the new name.",
+  "مجھے نیا نام سمجھ نہیں آیا۔"
+ ],
+ "Ya hay una tele llamada {0}.": [
+  "There is already a TV called {0}.",
+  "{0} نام کا ٹی وی پہلے سے موجود ہے۔"
+ ],
+ "No encontré ninguna tele en la red.": [
+  "I found no TV on the network.",
+  "نیٹ ورک پر کوئی ٹی وی نہیں ملا۔"
+ ],
+ "Indique el nombre de la app instalada en la tele.": [
+  "Give the name of the app installed on the TV.",
+  "ٹی وی پر نصب ایپ کا نام بتائیں۔"
+ ],
+ "Acción no soportada en el Módulo TV: {0}": [
+  "Action not supported in the TV module: {0}",
+  "ٹی وی ماڈیول میں یہ عمل ممکن نہیں: {0}"
+ ],
+ "Voy a buscar televisores en la red. Tarda unos segundos.": [
+  "I am going to look for TVs on the network. It takes a few seconds.",
+  "میں نیٹ ورک پر ٹی وی تلاش کرتا ہوں۔ چند سیکنڈ لگیں گے۔"
+ ],
+ "Compruebo el código.": [
+  "I am checking the code.",
+  "میں کوڈ جانچ رہا ہوں۔"
+ ],
+ "Listo, la tele {0} está conectada. Puede decir: sube el volumen de la tele {1}.": [
+  "Done, the {0} TV is connected. You can say: sube el volumen de la tele {1}.",
+  "ہو گیا، {0} ٹی وی منسلک ہے۔ آپ کہہ سکتے ہیں: sube el volumen de la tele {1}۔"
+ ],
+ "No pude despertar la tele (MAC {0}). Enciéndala con el mando.": [
+  "I could not wake the TV (MAC {0}). Turn it on with the remote.",
+  "میں ٹی وی (MAC {0}) نہیں جگا سکا۔ ریموٹ سے چلائیں۔"
+ ],
+ "Eso por ahora es solo de la otra tele.": [
+  "For now that is only for the other TV.",
+  "فی الحال یہ صرف دوسرے ٹی وی کے لیے ہے۔"
+ ],
+ "El TV no respondió al comando de energía.": [
+  "The TV did not respond to the power command.",
+  "ٹی وی نے پاور کے حکم کا جواب نہیں دیا۔"
+ ],
+ "No pude leer el volumen.": [
+  "I could not read the volume.",
+  "میں آواز کی سطح نہیں پڑھ سکا۔"
+ ],
+ "No pude cambiar a {0}.": [
+  "I could not change to {0}.",
+  "میں {0} پر نہیں بدل سکا۔"
+ ],
+ "La tele no respondió.": [
+  "The TV did not respond.",
+  "ٹی وی نے جواب نہیں دیا۔"
+ ],
+ "No pude cambiar de canal.": [
+  "I could not change the channel.",
+  "میں چینل نہیں بدل سکا۔"
+ ],
+ "No pude enviar la tecla {0}.": [
+  "I could not send the key {0}.",
+  "میں بٹن {0} نہیں بھیج سکا۔"
+ ],
+ "Búsqueda de '{0}' aún no implementada en VIDAA (próxima iteración).": [
+  "Searching for '{0}' is not implemented on VIDAA yet (next iteration).",
+  "VIDAA پر '{0}' کی تلاش ابھی دستیاب نہیں (اگلے مرحلے میں)۔"
+ ],
+ "Necesito las cuatro cifras del código que aparece en la tele. Si no aparece, diga cancela.": [
+  "I need the four digits of the code shown on the TV. If it does not appear, say cancela.",
+  "ٹی وی پر دکھائے گئے کوڈ کے چار ہندسے چاہییں۔ نہ دکھے تو cancela کہیں۔"
+ ],
+ "Dígame un nombre corto para esta tele, por ejemplo cuarto. O diga cancela.": [
+  "Give me a short name for this TV, for example cuarto. Or say cancela.",
+  "اس ٹی وی کا مختصر نام بتائیں، مثلاً cuarto۔ یا cancela کہیں۔"
+ ],
+ "Ya hay una tele llamada {0}. Dígame otro nombre.": [
+  "There is already a TV called {0}. Give me another name.",
+  "{0} نام کا ٹی وی پہلے سے ہے۔ کوئی اور نام بتائیں۔"
+ ],
+ "Guardé la tele {0}. Estará disponible cuando reinicie D.A.R.K.": [
+  "I saved the {0} TV. It will be available when you restart D.A.R.K.",
+  "میں نے {0} ٹی وی محفوظ کر لیا۔ D.A.R.K دوبارہ چلانے پر دستیاب ہوگا۔"
+ ],
+ "Guardé la MAC de la tele {0}: {1}.": [
+  "I saved the MAC of the {0} TV: {1}.",
+  "میں نے {0} ٹی وی کا MAC محفوظ کر لیا: {1}۔"
+ ],
+ "No puedo encender la tele por red en este equipo. Enciéndala con el mando; apagar y el resto de mandos sí.": [
+  "I cannot turn the TV on over the network from this computer. Turn it on with the remote; switching off and the other controls work.",
+  "میں اس کمپیوٹر سے نیٹ ورک کے ذریعے ٹی وی آن نہیں کر سکتا۔ ریموٹ سے چلائیں؛ بند کرنا اور باقی کنٹرول کام کرتے ہیں۔"
+ ],
+ "No pude ejecutar la ruta: {0}": [
+  "I could not run the route: {0}",
+  "میں راستہ نہیں چلا سکا: {0}"
+ ],
+ "Hay red con la tele, pero no confirmo imagen. Si sigue apagada, use el mando.": [
+  "The TV is on the network, but I cannot confirm a picture. If it is still off, use the remote.",
+  "ٹی وی نیٹ ورک پر ہے مگر تصویر کی تصدیق نہیں۔ اگر اب بھی بند ہو تو ریموٹ استعمال کریں۔"
+ ],
+ "No pude cambiar el volumen.": [
+  "I could not change the volume.",
+  "میں آواز نہیں بدل سکا۔"
+ ],
+ "No pude subir el volumen.": [
+  "I could not turn the volume up.",
+  "میں آواز اونچی نہیں کر سکا۔"
+ ],
+ "No pude bajar el volumen.": [
+  "I could not turn the volume down.",
+  "میں آواز دھیمی نہیں کر سکا۔"
+ ],
+ "No pude silenciar.": [
+  "I could not mute it.",
+  "میں آواز بند نہیں کر سکا۔"
+ ],
+ "El volumen está en {0}.": [
+  "The volume is at {0}.",
+  "آواز {0} پر ہے۔"
+ ],
+ "No reconozco esa acción de reproducción: {0}.": [
+  "I do not recognise that playback action: {0}.",
+  "میں چلانے کا یہ عمل نہیں پہچانتا: {0}۔"
+ ],
+ "No pude pausar.": [
+  "I could not pause.",
+  "میں روک نہیں سکا۔"
+ ],
+ "No pude reanudar.": [
+  "I could not resume.",
+  "میں دوبارہ شروع نہیں کر سکا۔"
+ ],
+ "No pude detener.": [
+  "I could not stop.",
+  "میں بند نہیں کر سکا۔"
+ ],
+ "Cancelado. No conecté ninguna tele.": [
+  "Cancelled. I did not connect any TV.",
+  "منسوخ۔ میں نے کوئی ٹی وی منسلک نہیں کیا۔"
+ ],
+ "No reconocí una dirección MAC válida.": [
+  "I did not recognise a valid MAC address.",
+  "درست MAC پتا سمجھ نہیں آیا۔"
+ ],
+ "La tele ya tiene red; si no hay imagen, enciéndala con el mando. Por red no puedo sacarla del apagado total.": [
+  "The TV already has network; if there is no picture, turn it on with the remote. I cannot bring it out of full power-off over the network.",
+  "ٹی وی نیٹ ورک پر ہے؛ تصویر نہ ہو تو ریموٹ سے چلائیں۔ مکمل بند حالت سے میں نیٹ ورک کے ذریعے نہیں نکال سکتا۔"
+ ],
+ "No puedo encender la tele por red en este equipo. Enciéndala con el mando; una vez prendida sí la controlo.": [
+  "I cannot turn the TV on over the network from this computer. Turn it on with the remote; once it is on I can control it.",
+  "میں اس کمپیوٹر سے نیٹ ورک کے ذریعے ٹی وی آن نہیں کر سکتا۔ ریموٹ سے چلائیں؛ چلنے کے بعد میں کنٹرول کر سکتا ہوں۔"
+ ],
+ "Indica el número de canal o up/down.": [
+  "Give the channel number or up/down.",
+  "چینل نمبر یا up/down بتائیں۔"
+ ],
+ "No pude conectar la tele. Inténtelo más tarde.": [
+  "I could not connect the TV. Try again later.",
+  "میں ٹی وی منسلک نہیں کر سکا۔ بعد میں کوشش کریں۔"
+ ],
+ "Netflix: {0}. Aún no tengo series en curso registradas.": [
+  "Netflix: {0}. I have no series in progress recorded yet.",
+  "Netflix: {0}۔ ابھی کوئی جاری سیریز درج نہیں۔"
+ ],
+ "Anoté el nombre {0}. Falta la posición: el primero, el segundo…": [
+  "I noted the name {0}. The position is missing: the first, the second…",
+  "میں نے نام {0} نوٹ کر لیا۔ جگہ باقی ہے: پہلی، دوسری…"
+ ],
+ "No tenía {0} en curso.": [
+  "I did not have {0} in progress.",
+  "{0} جاری فہرست میں نہیں تھی۔"
+ ],
+ "Acción de Netflix no reconocida.": [
+  "Netflix action not recognised.",
+  "Netflix کا عمل سمجھ نہیں آیا۔"
+ ],
+ "Quedó anotado su perfil de Netflix: {0}, en la posición {1}.": [
+  "Your Netflix profile is noted: {0}, in position {1}.",
+  "آپ کا Netflix پروفائل نوٹ ہو گیا: {0}، جگہ {1}۔"
+ ],
+ "Quedó anotada la posición {0} del perfil de Netflix. Si tiene nombre, puede decírmelo cuando quiera.": [
+  "Position {0} of the Netflix profile is noted. If it has a name, you can tell me whenever you like.",
+  "Netflix پروفائل کی جگہ {0} نوٹ ہو گئی۔ نام ہو تو جب چاہیں بتا دیں۔"
+ ],
+ "¿Qué serie?": [
+  "Which series?",
+  "کون سی سیریز؟"
+ ],
+ "Limpié la lista de series en curso.": [
+  "I cleared the list of series in progress.",
+  "میں نے جاری سیریز کی فہرست صاف کر دی۔"
+ ],
+ "Quité {0} de en curso.": [
+  "I removed {0} from in progress.",
+  "میں نے {0} کو جاری فہرست سے ہٹا دیا۔"
+ ],
+ "Intenté entrar al perfil {0}. Tiene que estar visible el selector de perfiles; si no, no aplica.": [
+  "I tried to enter profile {0}. The profile selector has to be visible; if not, it does not apply.",
+  "میں نے پروفائل {0} کھولنے کی کوشش کی۔ پروفائل منتخب کرنے کی اسکرین سامنے ہونی چاہیے۔"
+ ],
+ "Anoté {0} perfiles en Netflix.": [
+  "I noted {0} profiles on Netflix.",
+  "میں نے Netflix کے {0} پروفائل نوٹ کر لیے۔"
+ ],
+ "La posición del perfil debe estar entre la primera y la duodécima.": [
+  "The profile position must be between the first and the twelfth.",
+  "پروفائل کی جگہ پہلی سے بارہویں کے درمیان ہونی چاہیے۔"
+ ],
+ "Sin conexión al TV.": [
+  "No connection to the TV.",
+  "ٹی وی سے رابطہ نہیں۔"
+ ],
+ "¿Qué título busco en Netflix?": [
+  "What title shall I search for on Netflix?",
+  "Netflix پر کون سا نام تلاش کروں؟"
+ ],
+ "Sincronizadas {0} ruta(s) a {1}/{2} teléfono(s). {3}": [
+  "Synced {0} route(s) to {1}/{2} phone(s). {3}",
+  "{0} راستے {2} میں سے {1} فونز پر ہم آہنگ ہو گئے۔ {3}"
+ ],
+ "Grabación cancelada.": [
+  "Recording cancelled.",
+  "ریکارڈنگ منسوخ۔"
+ ],
+ "Anoto que está en: {0}. Si graba una ruta ahora, se usará como partida.": [
+  "I note that it is at: {0}. If you record a route now, it will be used as the starting point.",
+  "میں نے نوٹ کیا کہ وہ یہاں ہے: {0}۔ اب راستہ ریکارڈ کریں تو یہی آغاز ہوگا۔"
+ ],
+ "Ruta «{0}» ejecutada ({1} pasos){2}.": [
+  "Route “{0}” run ({1} steps){2}.",
+  "راستہ «{0}» چلا دیا ({1} مراحل){2}۔"
+ ],
+ "Acción de ruta no reconocida.": [
+  "Route action not recognised.",
+  "راستے کا عمل سمجھ نہیں آیا۔"
+ ],
+ "No hay rutas guardadas. Puede decir: vamos a grabar la ruta de perfil de netflix.": [
+  "There are no saved routes. You can say: vamos a grabar la ruta de perfil de netflix.",
+  "کوئی محفوظ راستہ نہیں۔ آپ کہہ سکتے ہیں: vamos a grabar la ruta de perfil de netflix۔"
+ ],
+ "No hay grabación de ruta en curso.": [
+  "No route recording is in progress.",
+  "کوئی راستہ ریکارڈ نہیں ہو رہا۔"
+ ],
+ "No había ninguna ruta grabándose.": [
+  "No route was being recorded.",
+  "کوئی راستہ ریکارڈ نہیں ہو رہا تھا۔"
+ ],
+ "¿En qué pantalla está?": [
+  "Which screen is it on?",
+  "وہ کس اسکرین پر ہے؟"
+ ],
+ "Partida de la ruta: {0}.": [
+  "Route starting point: {0}.",
+  "راستے کا آغاز: {0}۔"
+ ],
+ "Espera de {0} s anotada.": [
+  "Wait of {0} s noted.",
+  "{0} سیکنڈ کا وقفہ نوٹ ہو گیا۔"
+ ],
+ "No hay una grabación en curso.": [
+  "There is no recording in progress.",
+  "کوئی ریکارڈنگ جاری نہیں۔"
+ ],
+ "La ruta no tiene pasos. Dicte al menos uno antes de guardar.": [
+  "The route has no steps. Dictate at least one before saving.",
+  "راستے میں کوئی مرحلہ نہیں۔ محفوظ کرنے سے پہلے کم از کم ایک بتائیں۔"
+ ],
+ "No encuentro la ruta «{0}». {1}": [
+  "I cannot find the route “{0}”. {1}",
+  "راستہ «{0}» نہیں ملا۔ {1}"
+ ],
+ "Sin driver de TV.": [
+  "No TV driver.",
+  "ٹی وی ڈرائیور نہیں۔"
+ ],
+ "La ruta «{0}» está vacía.": [
+  "The route “{0}” is empty.",
+  "راستہ «{0}» خالی ہے۔"
+ ],
+ "No hay rutas para ejecutar.": [
+  "There are no routes to run.",
+  "چلانے کے لیے کوئی راستہ نہیں۔"
+ ],
+ "No pude listar módulos: {0}": [
+  "I could not list modules: {0}",
+  "ماڈیولز کی فہرست نہیں مل سکی: {0}"
+ ],
+ "No pude obtener el Hive: {0}": [
+  "I could not get the Hive: {0}",
+  "Hive حاصل نہیں ہو سکا: {0}"
+ ],
+ "Falló la ruta «{0}» en el paso {1}: {2}": [
+  "The route “{0}” failed at step {1}: {2}",
+  "راستہ «{0}» مرحلہ {1} پر ناکام ہوا: {2}"
+ ],
+ "La tele LG está {0}.": [
+  "The LG TV is {0}.",
+  "LG ٹی وی {0} ہے۔"
+ ],
+ "Le abro el navegador para que autorice {0}.": [
+  "I am opening the browser so you can authorise {0}.",
+  "{0} کی اجازت دینے کے لیے براؤزر کھول رہا ہوں۔"
+ ],
+ "Enviado, señor. Le {0} a {1}.": [
+  "Sent. I {0} to {1}.",
+  "بھیج دیا۔ {1} کو {0}۔"
+ ],
+ "No lo envío.": [
+  "I will not send it.",
+  "میں نہیں بھیجوں گا۔"
+ ],
+ "Aquí tienes tus sitios: escribe el nombre y la dirección.": [
+  "Here are your sites: write the name and the address.",
+  "یہ رہی آپ کی سائٹس: نام اور پتا لکھیں۔"
+ ],
+ "¿Cuál módulo? Dígame el número o el tipo.": [
+  "Which module? Give me the number or the type.",
+  "کون سا ماڈیول؟ نمبر یا قسم بتائیں۔"
+ ],
+ "Terminé la tarea: {0}.": [
+  "I finished the task: {0}.",
+  "میں نے کام مکمل کر لیا: {0}۔"
+ ],
+ "¿Confirma que ejecute {0}? Responda sí o no.": [
+  "Do you confirm that I should run {0}? Answer yes or no.",
+  "کیا {0} چلانے کی تصدیق کرتے ہیں؟ ہاں یا نہیں کہیں۔"
+ ],
+ "Las conexiones no están disponibles.": [
+  "Connections are not available.",
+  "رابطے دستیاب نہیں۔"
+ ],
+ "¿Qué conecto: su correo, su calendario, Drive o sus contactos?": [
+  "What shall I connect: your email, your calendar, Drive or your contacts?",
+  "کیا منسلک کروں: ای میل، کیلنڈر، Drive یا رابطے؟"
+ ],
+ "{0} no {1}: falta el cliente de Google en la carpeta config.": [
+  "{0} is not {1}: the Google client is missing from the config folder.",
+  "{0} {1} نہیں: config فولڈر میں Google کلائنٹ موجود نہیں۔"
+ ],
+ "¿De quién?": [
+  "From whom?",
+  "کس کی طرف سے؟"
+ ],
+ "Eso solo se puede hacer desde el equipo.": [
+  "That can only be done from the computer.",
+  "یہ صرف کمپیوٹر سے ہو سکتا ہے۔"
+ ],
+ "Ya tiene a {0} guardado con esos datos.": [
+  "You already have {0} saved with those details.",
+  "{0} انہی تفصیلات کے ساتھ پہلے سے محفوظ ہے۔"
+ ],
+ "Listo, señor. Guardé a {0} en sus contactos.": [
+  "Done. I saved {0} in your contacts.",
+  "ہو گیا۔ میں نے {0} کو آپ کے رابطوں میں محفوظ کر دیا۔"
+ ],
+ "No lo guardo.": [
+  "I will not save it.",
+  "میں محفوظ نہیں کروں گا۔"
+ ],
+ "Le abro el navegador para que me deje {0}.": [
+  "I am opening the browser so you can let me {0}.",
+  "مجھے {0} کی اجازت دینے کے لیے براؤزر کھول رہا ہوں۔"
+ ],
+ "Para {0} necesito un permiso más en su cuenta de Google. ¿Se lo pido?": [
+  "To {0} I need one more permission on your Google account. Shall I ask for it?",
+  "{0} کے لیے آپ کے Google اکاؤنٹ پر ایک اور اجازت چاہیے۔ کیا مانگوں؟"
+ ],
+ "¿Qué archivo subo? Arrástrelo al menú de archivos y dígame «súbelo a Drive».": [
+  "Which file shall I upload? Drag it to the files menu and say “súbelo a Drive”.",
+  "کون سی فائل اپ لوڈ کروں؟ اسے فائل مینو میں کھینچیں اور «súbelo a Drive» کہیں۔"
+ ],
+ "No encuentro el archivo «{0}» en el equipo.": [
+  "I cannot find the file “{0}” on the computer.",
+  "کمپیوٹر پر فائل «{0}» نہیں ملی۔"
+ ],
+ "Es demasiado grande para subirlo desde aquí.": [
+  "It is too big to upload from here.",
+  "یہاں سے اپ لوڈ کرنے کے لیے بہت بڑی ہے۔"
+ ],
+ "Su almacenamiento de Google está lleno: le quedan {0} de {1}, y el archivo ocupa {2}. Libere espacio en Drive, Gmail o Fotos y vuelva a intentarlo.": [
+  "Your Google storage is full: you have {0} left of {1}, and the file takes {2}. Free up space in Drive, Gmail or Photos and try again.",
+  "آپ کی Google اسٹوریج بھر گئی ہے: {1} میں سے {0} باقی ہے اور فائل {2} کی ہے۔ Drive، Gmail یا Photos میں جگہ خالی کر کے دوبارہ کوشش کریں۔"
+ ],
+ "Subiendo a su Drive.": [
+  "Uploading to your Drive.",
+  "آپ کی Drive پر اپ لوڈ کر رہا ہوں۔"
+ ],
+ "¿Subo {0} a su Drive, en la carpeta {1}?": [
+  "Shall I upload {0} to your Drive, in the folder {1}?",
+  "کیا {0} آپ کی Drive کے فولڈر {1} میں اپ لوڈ کر دوں؟"
+ ],
+ "No encontré a {0} entre {1}. Si me dice su dirección, se lo escribo.": [
+  "I did not find {0} among {1}. If you tell me the address, I will write to them.",
+  "{1} میں {0} نہیں ملا۔ پتا بتا دیں تو لکھ دوں گا۔"
+ ],
+ "En televisiones Caixun el atajo hisense debug suele no existir. Abra el navegador de la tele y entre a {0} Pulse instalar app Dark. Si no puede instalar, abra {1} y déjela a mano cuando quiera la interfaz. Cuando el tile exista, diga: la app de la interfaz en la tele se llama Dark.": [
+  "On Caixun TVs the hisense debug shortcut usually does not exist. Open the TV's browser, go to {0} and press install Dark app. If you cannot install it, open {1} and keep it handy for when you want the inte",
+  "Caixun ٹی وی پر hisense debug والا شارٹ کٹ عموماً نہیں ہوتا۔ ٹی وی کا براؤزر کھول کر {0} پر جائیں اور Dark ایپ انسٹال دبائیں۔ نہ ہو سکے تو {1} کھولیں اور جب انٹرفیس چاہیں تو پاس رکھیں"
+ ],
+ "Puede decirme, por ejemplo: mi perfil de netflix es el primero, se llama Juan.": [
+  "You can tell me, for example: mi perfil de netflix es el primero, se llama Juan.",
+  "آپ مثلاً کہہ سکتے ہیں: mi perfil de netflix es el primero, se llama Juan۔"
+ ],
+ "Netflix listo para buscar «{0}». El teclado en pantalla no lo manejo con fiabilidad; complete el título ahí. Cuando sepa por dónde va, puede decir: estoy viendo {1}.": [
+  "Netflix is ready to search for “{0}”. I cannot reliably use the on-screen keyboard; type the title there. When you know where you are, you can say: estoy viendo {1}.",
+  "Netflix «{0}» تلاش کرنے کے لیے تیار ہے۔ اسکرین کی بورڈ میں بھروسے سے نہیں چلا سکتا؛ نام وہاں لکھیں۔ پھر آپ کہہ سکتے ہیں: estoy viendo {1}۔"
+ ],
+ "Netflix abierto. No hay series anotadas: cuando sepa por dónde va, diga estoy viendo… temporada… capítulo…": [
+  "Netflix is open. No series are noted: when you know where you are, say estoy viendo… temporada… capítulo…",
+  "Netflix کھلا ہے۔ کوئی سیریز درج نہیں: جب معلوم ہو تو estoy viendo… temporada… capítulo… کہیں"
+ ],
+ "Aún no hay posición de perfil. Diga por ejemplo: mi perfil de netflix es el primero, se llama…": [
+  "There is no profile position yet. Say for example: mi perfil de netflix es el primero, se llama…",
+  "پروفائل کی جگہ ابھی درج نہیں۔ مثلاً کہیں: mi perfil de netflix es el primero, se llama…"
+ ],
+ "No tengo anotado progreso de «{0}». Netflix quedó abierto: use Continuar viendo o búsquelo. Puede decir: estoy viendo {1}, temporada… capítulo…": [
+  "I have no progress noted for “{0}”. Netflix is open: use Continue watching or search for it. You can say: estoy viendo {1}, temporada… capítulo…",
+  "«{0}» کی کوئی پیش رفت درج نہیں۔ Netflix کھلا ہے: Continue watching استعمال کریں یا تلاش کریں۔ آپ کہہ سکتے ہیں: estoy viendo {1}, temporada… capítulo…"
+ ],
+ "Netflix abierto. Según lo anotado va por {0}. En Continuar viendo debería estar cerca; yo no puedo ver la fila.": [
+  "Netflix is open. According to the notes you are on {0}. It should be near the top of Continue watching; I cannot see the row.",
+  "Netflix کھلا ہے۔ نوٹ کے مطابق آپ {0} پر ہیں۔ یہ Continue watching میں قریب ہی ہوگا؛ میں وہ قطار دیکھ نہیں سکتا۔"
+ ],
+ "Grabando la ruta «{0}» con {1} paso(s).{2} Siga dictando teclas o diga guarda la ruta.": [
+  "Recording the route “{0}” with {1} step(s).{2} Keep dictating keys or say guarda la ruta.",
+  "{1} مراحل کے ساتھ راستہ «{0}» ریکارڈ ہو رہا ہے۔{2} بٹن بتاتے رہیں یا guarda la ruta کہیں۔"
+ ],
+ "Grabando la ruta «{0}».{1} Vaya dictando: abre netflix, sube, baja, ok, espera… Cuando termine: guarda la ruta. Para abortar: cancela la ruta.": [
+  "Recording the route “{0}”.{1} Dictate: abre netflix, sube, baja, ok, espera… When you finish: guarda la ruta. To abort: cancela la ruta.",
+  "راستہ «{0}» ریکارڈ ہو رہا ہے۔{1} بولتے جائیں: abre netflix, sube, baja, ok, espera… ختم ہو تو: guarda la ruta۔ روکنے کے لیے: cancela la ruta۔"
+ ],
+ "¿Qué desconecto: su correo, su calendario, Drive o sus contactos?": [
+  "What shall I disconnect: your email, your calendar, Drive or your contacts?",
+  "کیا منقطع کروں: ای میل، کیلنڈر، Drive یا رابطے؟"
+ ],
+ "{0} no estaba conectado.": [
+  "{0} was not connected.",
+  "{0} منسلک نہیں تھا۔"
+ ],
+ "Instalo las dependencias, la compilo y la reviso en segundo plano. Le aviso al terminar, señor.": [
+  "I will install the dependencies, build it and review it in the background. I will let you know when it is done.",
+  "میں انحصارات نصب کر کے پس منظر میں تعمیر اور جائزہ کروں گا۔ مکمل ہونے پر بتاؤں گا۔"
+ ],
+ "{0} La operación terminó con {1}.": [
+  "{0} The operation ended with {1}.",
+  "{0} کارروائی {1} پر ختم ہوئی۔"
+ ],
+ "Señor, la búsqueda terminó. No pude resumir los resultados a tiempo, pero las fuentes están en la respuesta.": [
+  "The search finished. I could not summarise the results in time, but the sources are in the answer.",
+  "تلاش مکمل ہو گئی۔ وقت پر خلاصہ نہیں بنا سکا، مگر ذرائع جواب میں موجود ہیں۔"
+ ],
+ "Hay varios con el número {0}: {1}. ¿Cuál?": [
+  "There are several with the number {0}: {1}. Which one?",
+  "{0} نمبر والے کئی ہیں: {1}۔ کون سا؟"
+ ],
+ "El {0} no pudo hacerlo: {1}.": [
+  "{0} could not do it: {1}.",
+  "{0} یہ نہیں کر سکا: {1}۔"
+ ],
+ "Listo, se lo dije.": [
+  "Done, I told it.",
+  "ہو گیا، میں نے کہہ دیا۔"
+ ],
+ "El {0} está conectado y responde en {1}ms.": [
+  "{0} is connected and responds in {1}ms.",
+  "{0} منسلک ہے اور {1}ms میں جواب دیتا ہے۔"
+ ],
+ "El {0} responde: {1}": [
+  "{0} replies: {1}",
+  "{0} کا جواب: {1}"
+ ],
+ "El {0} no tiene respuesta.": [
+  "{0} has no reply.",
+  "{0} سے کوئی جواب نہیں۔"
+ ],
+ "Listo, el {0} fue {1}.": [
+  "Done, {0} was {1}.",
+  "ہو گیا، {0} {1} ہوا۔"
+ ],
+ "Cancelé las tareas. No ejecuto nada.": [
+  "I cancelled the tasks. I will run nothing.",
+  "میں نے کام منسوخ کر دیے۔ کچھ نہیں چلاؤں گا۔"
+ ],
+ "¿Confirma que cierre {0}? Responda sí o no.": [
+  "Do you confirm that I should close {0}? Answer yes or no.",
+  "کیا {0} بند کرنے کی تصدیق کرتے ہیں؟ ہاں یا نہیں کہیں۔"
+ ],
+ "¿Confirma que reemplace todo el contenido de {0}? Responda sí o no.": [
+  "Do you confirm that I should replace all the content of {0}? Answer yes or no.",
+  "کیا {0} کا سارا مواد بدلنے کی تصدیق کرتے ہیں؟ ہاں یا نہیں کہیں۔"
+ ],
+ "El archivo {0} ya existe. ¿Confirma que lo sobrescriba? Responda sí o no.": [
+  "The file {0} already exists. Do you confirm that I should overwrite it? Answer yes or no.",
+  "فائل {0} پہلے سے موجود ہے۔ کیا اس پر دوبارہ لکھنے کی تصدیق کرتے ہیں؟ ہاں یا نہیں کہیں۔"
+ ],
+ "¿Confirma que guarde {0} en {1}? Responda sí o no.": [
+  "Do you confirm that I should save {0} in {1}? Answer yes or no.",
+  "کیا {0} کو {1} میں محفوظ کرنے کی تصدیق کرتے ہیں؟ ہاں یا نہیں کہیں۔"
+ ],
+ "¿Confirma que cambie el nombre de {0} a {1}? Responda sí o no.": [
+  "Do you confirm that I should rename {0} to {1}? Answer yes or no.",
+  "کیا {0} کا نام {1} کرنے کی تصدیق کرتے ہیں؟ ہاں یا نہیں کہیں۔"
+ ],
+ "Sigo ocupado con otra cosa. Pídamelo de nuevo en un momento, señor.": [
+  "I am still busy with something else. Ask me again in a moment.",
+  "میں ابھی کسی اور کام میں مصروف ہوں۔ تھوڑی دیر میں دوبارہ کہیں۔"
+ ],
+ "No pude revisar su correo ahora mismo.": [
+  "I could not check your email right now.",
+  "میں ابھی آپ کی ای میل نہیں دیکھ سکا۔"
+ ],
+ "No pude leer ese correo ahora mismo.": [
+  "I could not read that email right now.",
+  "میں ابھی وہ ای میل نہیں پڑھ سکا۔"
+ ],
+ "No pude revisar su Drive ahora mismo.": [
+  "I could not check your Drive right now.",
+  "میں ابھی آپ کی Drive نہیں دیکھ سکا۔"
+ ],
+ "«{0}» está vacío.": [
+  "“{0}” is empty.",
+  "«{0}» خالی ہے۔"
+ ],
+ "«{0}» es un {1}; todavía no puedo leer ese tipo de archivo, pero puedo abrirlo.": [
+  "“{0}” is a {1}; I cannot read that kind of file yet, but I can open it.",
+  "«{0}» ایک {1} ہے؛ ابھی یہ قسم نہیں پڑھ سکتا، مگر کھول سکتا ہوں۔"
+ ],
+ "No pude leer ese documento ahora mismo.": [
+  "I could not read that document right now.",
+  "میں ابھی وہ دستاویز نہیں پڑھ سکا۔"
+ ],
+ "No pude revisar sus contactos ahora mismo.": [
+  "I could not check your contacts right now.",
+  "میں ابھی آپ کے رابطے نہیں دیکھ سکا۔"
+ ],
+ "No pude entender el contacto; dígamelo de otra forma.": [
+  "I could not understand the contact; say it another way.",
+  "رابطہ سمجھ نہیں آیا؛ دوسرے انداز میں بتائیں۔"
+ ],
+ "No pude redactar el correo ahora mismo.": [
+  "I could not draft the email right now.",
+  "میں ابھی ای میل کا مسودہ نہیں بنا سکا۔"
+ ],
+ "No lo envié: {0}": [
+  "I did not send it: {0}",
+  "میں نے نہیں بھیجا: {0}"
+ ],
+ "No pude enviar el correo.": [
+  "I could not send the email.",
+  "میں ای میل نہیں بھیج سکا۔"
+ ],
+ "¿A qué correo respondo? Dígame de quién es.": [
+  "Which email shall I reply to? Tell me who it is from.",
+  "کس ای میل کا جواب دوں؟ بتائیں کس کی ہے۔"
+ ],
+ "No pude redactar la respuesta ahora mismo.": [
+  "I could not draft the reply right now.",
+  "میں ابھی جواب کا مسودہ نہیں بنا سکا۔"
+ ],
+ "No pude leer su calendario ahora mismo.": [
+  "I could not read your calendar right now.",
+  "میں ابھی آپ کا کیلنڈر نہیں پڑھ سکا۔"
+ ],
+ "No pude guardar el recordatorio en su calendario.": [
+  "I could not save the reminder in your calendar.",
+  "میں یاد دہانی کیلنڈر میں محفوظ نہیں کر سکا۔"
+ ],
+ "No pude desconectarlo.": [
+  "I could not disconnect it.",
+  "میں اسے منقطع نہیں کر سکا۔"
+ ],
+ "Señor, ¿está seguro de que desea {0}?": [
+  "Are you sure you want to {0}?",
+  "کیا آپ واقعی {0} چاہتے ہیں؟"
+ ],
+ "Lo siento señor, no puedo hacer eso por la seguridad de su dispositivo, ¿desea que haga algo más?": [
+  "I am sorry, I cannot do that for the safety of your device. Would you like me to do something else?",
+  "معذرت، آپ کے آلے کی حفاظت کے لیے میں یہ نہیں کر سکتا۔ کیا کچھ اور کروں؟"
+ ],
+ "No entendí la orden para el módulo.": [
+  "I did not understand the order for the module.",
+  "مجھے ماڈیول کا حکم سمجھ نہیں آیا۔"
+ ],
+ "No entendí cuál resultado.": [
+  "I did not understand which result.",
+  "مجھے سمجھ نہیں آیا کون سا نتیجہ۔"
+ ],
+ "Necesito el texto y el idioma.": [
+  "I need the text and the language.",
+  "متن اور زبان چاہیے۔"
+ ],
+ "Necesito el archivo y el idioma.": [
+  "I need the file and the language.",
+  "فائل اور زبان چاہیے۔"
+ ],
+ "Necesito el tema del documento.": [
+  "I need the topic of the document.",
+  "دستاویز کا موضوع چاہیے۔"
+ ],
+ "No pude deshacer la acción anterior ({0}); ejecuté la nueva.": [
+  "I could not undo the previous action ({0}); I ran the new one.",
+  "پچھلا عمل واپس نہیں ہو سکا ({0})؛ میں نے نیا چلا دیا۔"
+ ],
+ "No pude revertir la acción anterior ({0}); ejecuté la nueva.": [
+  "I could not revert the previous action ({0}); I ran the new one.",
+  "پچھلا عمل پلٹ نہیں سکا ({0})؛ میں نے نیا چلا دیا۔"
+ ],
+ "Sigo con {0} donde lo dejé. Le aviso al terminar.": [
+  "I am continuing with {0} where I left off. I will let you know when I finish.",
+  "{0} وہیں سے جاری کر رہا ہوں جہاں چھوڑا تھا۔ مکمل ہونے پر بتاؤں گا۔"
+ ],
+ "Voy con {0}. Le aviso al terminar.": [
+  "I am starting on {0}. I will let you know when I finish.",
+  "{0} شروع کر رہا ہوں۔ مکمل ہونے پر بتاؤں گا۔"
+ ],
+ "No hay ningún módulo de tipo {0}.": [
+  "There is no module of type {0}.",
+  "{0} قسم کا کوئی ماڈیول نہیں۔"
+ ],
+ "No existe el módulo {0}.": [
+  "Module {0} does not exist.",
+  "ماڈیول {0} موجود نہیں۔"
+ ],
+ "El {0} está desconectado.": [
+  "{0} is disconnected.",
+  "{0} منقطع ہے۔"
+ ],
+ "El {0} no respondió a tiempo.": [
+  "{0} did not respond in time.",
+  "{0} نے وقت پر جواب نہیں دیا۔"
+ ],
+ "No pude pasarle el encargo al programador.": [
+  "I could not pass the job to the programmer.",
+  "میں کام پروگرامر تک نہیں پہنچا سکا۔"
+ ],
+ "No encontré ese correo.": [
+  "I did not find that email.",
+  "وہ ای میل نہیں ملی۔"
+ ],
+ "Encontré «{0}», pero no pude abrir el navegador.": [
+  "I found “{0}”, but I could not open the browser.",
+  "«{0}» ملا، مگر براؤزر نہیں کھول سکا۔"
+ ],
+ "No pude guardar el contacto.": [
+  "I could not save the contact.",
+  "میں رابطہ محفوظ نہیں کر سکا۔"
+ ],
+ "No pude crear el evento en su calendario.": [
+  "I could not create the event in your calendar.",
+  "میں کیلنڈر میں تقریب نہیں بنا سکا۔"
+ ],
+ "No encontré un correo de {0}.": [
+  "I did not find an email from {0}.",
+  "{0} کی کوئی ای میل نہیں ملی۔"
+ ],
+ "Buenas noches, señor": [
+  "Good night",
+  "شب بخیر"
+ ],
+ "Trabajando a deshoras, señor": [
+  "Working late",
+  "رات گئے کام"
+ ],
+ "Buenos días, señor": [
+  "Good morning",
+  "صبح بخیر"
+ ],
+ "Buenas tardes, señor": [
+  "Good afternoon",
+  "سہ پہر بخیر"
+ ],
+ "Todos los sistemas en línea.": [
+  "All systems online.",
+  "تمام نظام فعال ہیں۔"
+ ],
+ "en la carpeta {0}": [
+  "in the folder {0}",
+  "فولڈر {0} میں"
+ ],
+ "en su equipo": [
+  "on your computer",
+  "آپ کے کمپیوٹر پر"
+ ],
+ "en el disco {0}": [
+  "on drive {0}",
+  "ڈسک {0} پر"
+ ],
+ "en la carpeta {0} {1}": [
+  "in the folder {0} {1}",
+  "فولڈر {0} {1} میں"
+ ],
+ "Me falta un dato para continuar: {0}.": [
+  "I need one more thing to continue: {0}.",
+  "آگے بڑھنے کے لیے ایک بات چاہیے: {0}۔"
+ ],
+ "¿Confirma que quiere que {0}{1}?": [
+  "Do you confirm that you want me to {0}{1}?",
+  "کیا آپ تصدیق کرتے ہیں کہ میں {0}{1} کروں؟"
+ ],
+ "¿Qué archivo?": [
+  "Which file?",
+  "کون سی فائل؟"
+ ],
+ "¿De qué quiere las imágenes?": [
+  "What do you want pictures of?",
+  "کس چیز کی تصاویر چاہییں؟"
+ ],
+ "¿Qué archivo busco?": [
+  "Which file shall I look for?",
+  "کون سی فائل تلاش کروں؟"
+ ],
+ "¿Qué abro en el navegador?": [
+  "What shall I open in the browser?",
+  "براؤزر میں کیا کھولوں؟"
+ ],
+ "¿Qué quiere que busque en internet?": [
+  "What do you want me to search for on the internet?",
+  "انٹرنیٹ پر کیا تلاش کروں؟"
+ ],
+ "¿Con qué nombre lo guardo?": [
+  "Under what name shall I save it?",
+  "کس نام سے محفوظ کروں؟"
+ ],
+ "¿Qué dirección le guardo?": [
+  "Which address shall I save?",
+  "کون سا پتا محفوظ کروں؟"
+ ],
+ "¿Qué evento agendo y para cuándo?": [
+  "Which event shall I schedule, and for when?",
+  "کون سی تقریب شیڈول کروں اور کب؟"
+ ],
+ "¿Qué le recuerdo y cuándo?": [
+  "What shall I remind you of, and when?",
+  "کیا یاد دلاؤں اور کب؟"
+ ],
+ "¿Qué archivo subo?": [
+  "Which file shall I upload?",
+  "کون سی فائل اپ لوڈ کروں؟"
+ ],
+ "¿Qué documento?": [
+  "Which document?",
+  "کون سی دستاویز؟"
+ ],
+ "¿Qué documento abro?": [
+  "Which document shall I open?",
+  "کون سی دستاویز کھولوں؟"
+ ],
+ "¿A quién guardo y con qué número o correo?": [
+  "Whom shall I save, and with what number or email?",
+  "کسے محفوظ کروں، کس نمبر یا ای میل کے ساتھ؟"
+ ],
+ "¿A quién le escribo y qué le digo?": [
+  "Whom shall I write to, and what shall I say?",
+  "کسے لکھوں اور کیا کہوں؟"
+ ],
+ "¿Qué le respondo?": [
+  "What shall I reply?",
+  "کیا جواب دوں؟"
+ ],
+ "¿A qué archivo?": [
+  "To which file?",
+  "کس فائل میں؟"
+ ],
+ "¿Qué nombre le pongo?": [
+  "What name shall I give it?",
+  "اس کا کیا نام رکھوں؟"
+ ],
+ "¿Sobre qué tema quiere el documento?": [
+  "What topic do you want the document about?",
+  "دستاویز کس موضوع پر چاہیے؟"
+ ],
+ "¿Qué aplicación quiere que abra?": [
+  "Which application do you want me to open?",
+  "کون سی ایپلیکیشن کھولوں؟"
+ ],
+ "¿Qué aplicación quiere que cierre?": [
+  "Which application do you want me to close?",
+  "کون سی ایپلیکیشن بند کروں؟"
+ ],
+ "¿Qué quiere que reproduzca?": [
+  "What do you want me to play?",
+  "کیا چلاؤں؟"
+ ],
+ "¿Qué archivo traduzco?": [
+  "Which file shall I translate?",
+  "کس فائل کا ترجمہ کروں؟"
+ ],
+ "¿A qué idioma?": [
+  "Into which language?",
+  "کس زبان میں؟"
+ ],
+ "¿Cuál resultado?": [
+  "Which result?",
+  "کون سا نتیجہ؟"
+ ],
+ "¿Qué texto desea traducir?": [
+  "What text do you want translated?",
+  "کس متن کا ترجمہ چاہیے؟"
+ ],
+ "el escritorio": [
+  "the desktop",
+  "ڈیسک ٹاپ"
+ ],
+ "Tiene {0} avisos, señor. {1}": [
+  "You have {0} notices. {1}",
+  "آپ کی {0} اطلاعات ہیں۔ {1}"
+ ],
+ "{0} Mientras no estaba llegaron {1} avisos. {2}": [
+  "{0} While you were away {1} notices arrived. {2}",
+  "{0} آپ کی غیر موجودگی میں {1} اطلاعات آئیں۔ {2}"
+ ],
+ "un minuto": [
+  "one minute",
+  "ایک منٹ"
+ ],
+ "{0} Mientras no estaba: {1}": [
+  "{0} While you were away: {1}",
+  "{0} آپ کی غیر موجودگی میں: {1}"
+ ],
+ "El servicio me pidió una pausa; sigo en unos {0} segundos.": [
+  "The service asked me to pause; I will continue in about {0} seconds.",
+  "سروس نے رکنے کو کہا؛ تقریباً {0} سیکنڈ میں جاری کروں گا۔"
+ ],
+ "la extensión Piper y una voz local no están instaladas": [
+  "the Piper extension and a local voice are not installed",
+  "Piper توسیع اور مقامی آواز نصب نہیں"
+ ],
+ "edge-tts no está instalado": [
+  "edge-tts is not installed",
+  "edge-tts نصب نہیں"
+ ],
+ "pyttsx3 no está instalado": [
+  "pyttsx3 is not installed",
+  "pyttsx3 نصب نہیں"
+ ],
+ "¿Está seguro de que desea {0}?": [
+  "Are you sure you want to {0}?",
+  "کیا آپ واقعی {0} چاہتے ہیں؟"
+ ],
+ "Un momento.": [
+  "One moment.",
+  "ایک لمحہ۔"
+ ],
+ "Ya voy...": [
+  "On it...",
+  "ابھی کرتا ہوں..."
+ ],
+ "Lo reviso...": [
+  "Let me check...",
+  "دیکھتا ہوں..."
+ ],
+ "Un segundo, señor.": [
+  "One second.",
+  "ایک سیکنڈ۔"
+ ],
+ "A la orden.": [
+  "At your service.",
+  "حاضر۔"
+ ],
+ "Enseguida...": [
+  "Right away...",
+  "ابھی..."
+ ],
+ "Ya casi...": [
+  "Almost there...",
+  "بس ہونے والا ہے..."
+ ],
+ "Casi está listo...": [
+  "Nearly ready...",
+  "تقریباً تیار ہے..."
+ ],
+ "No tardo.": [
+  "I won't be long.",
+  "دیر نہیں لگے گی۔"
+ ],
+ "Ya casi, señor.": [
+  "Almost there.",
+  "بس ہو گیا سمجھیں۔"
  ]
 }

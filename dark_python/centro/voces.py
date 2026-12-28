@@ -47,6 +47,8 @@ LICENCIAS_PIPER = {
     "en_US-kristin-medium": "Dominio público",
     "en_US-joe-medium": "CC0 (dominio público)",
     "en_GB-cori-high": "Dominio público",
+    "ur_PK-fasih-medium": "MIT según su autor; origen de las grabaciones sin confirmar",
+    "ur_PK-aegis_female-medium": "MIT según su autor; origen de las grabaciones sin confirmar",
 }
 
 AVISO_CONSUMO = ("Las voces por API las cobra su proveedor según lo que yo diga. Cuide su consumo desde la cuenta "

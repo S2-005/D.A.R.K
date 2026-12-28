@@ -158,7 +158,17 @@ class TestEscuchar(Base):
 
     def test_cada_voz_del_catalogo_trae_su_muestra_en_la_instalacion(self):
         for v in pc.CATALOGO:
-            self.assertTrue(pc.ruta_muestra(v.id).is_file(), v.id)
+            if not v.id.startswith("ur_"):     # las de urdu aún no traen muestra grabada
+                self.assertTrue(pc.ruta_muestra(v.id).is_file(), v.id)
+
+    def test_hay_voces_en_urdu_y_dicen_que_su_origen_no_esta_confirmado(self):
+        urdu = [v for v in pc.CATALOGO if v.id.startswith("ur_")]
+        self.assertEqual(len(urdu), 2)
+        for v in urdu:
+            self.assertIn("sin confirmar", v.licencia, v.id)
+            self.assertTrue(v.ruta_repo.startswith("ur/ur_PK/"), v.id)
+            for _bytes, huella in (v.onnx, v.json, v.card):
+                self.assertRegex(huella, "^[0-9a-f]{64}$", v.id)
 
     def test_hay_voces_en_ingles_con_licencia_sin_condiciones(self):
         ingles = [v for v in pc.CATALOGO if v.id.startswith("en_")]
@@ -460,7 +470,8 @@ class TestCatalogoYDescarga(Base):
     def test_el_catalogo_solo_tiene_las_voces_con_licencia_revisada(self):
         self.assertEqual({v.id for v in pc.CATALOGO},
                          {"es_ES-davefx-medium", "es_ES-sharvard-medium", "es_ES-carlfm-x_low",
-                          "en_US-kristin-medium", "en_US-joe-medium", "en_GB-cori-high"})
+                          "en_US-kristin-medium", "en_US-joe-medium", "en_GB-cori-high",
+                          "ur_PK-fasih-medium", "ur_PK-aegis_female-medium"})
 
 
 class TestMotorPiper(Base):

@@ -77,6 +77,17 @@ CATALOGO = (
              (114219352, "470b4dd634c98f8a4850d7626ffc3dfc90774628eeef6605a6dd8f88f30a5903"),
              (4963, "9e7fb5b5671612c22f3c81cbe46c1ae87b031a4632bcb509e499dad6f1e2adec"),
              (468, "136e7bd168b6c35b4a5df01a0253297e5773b5775ceae0af5160f264aa58208f")),
+    # Urdu: pedidas por el titular el 28-12-2026; no están en la lista comercial de Piper.
+    VozPiper("ur_PK-fasih-medium", "Fasih (urdu)", "Voz masculina en urdu.",
+             "media", "ur/ur_PK/fasih/medium/ur_PK-fasih-medium", "MIT según su autor; origen de las grabaciones sin confirmar",
+             (64832023, "dd90575d8729222b1a90b3fc7137118588f7e3c89c41e4b88dfc8e4194313522"),
+             (3237, "05709bd87f1b619e4d359a7d731246d09686dc11c3adce23b09ea9faa4fd4a62"),
+             (3739, "566fe43bd32599cb26f691f2e6e52705020e692a1b76b963f058adb1fa248151")),
+    VozPiper("ur_PK-aegis_female-medium", "Aegis (urdu)", "Voz femenina en urdu.",
+             "media", "ur/ur_PK/aegis_female/medium/ur_PK-aegis_female-medium", "MIT según su autor; origen de las grabaciones sin confirmar",
+             (63515589, "3ec306035cfd0bbc22342fee5890450708a16dd231809522731678aa583c961f"),
+             (5236, "a8385c217a7e276acf5234bf01dbd0adb007a57c32ffbcc57d2db7eac3979bb6"),
+             (611, "f9f16fbcfeec2c233be21c734125d6c1ada7ac0037c6ffd7751065f566b53b6e")),
 )
 
 

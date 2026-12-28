@@ -26,11 +26,21 @@ que sugiere el modelo se guarda para revisión, pero la que manda es la del tipo
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from .api import (DISPOSITIVO, GRUPOS, ORIGENES, PESO_INICIAL, TIPOS,
                   VIDA_MEDIA_GUSTOS_DIAS, _ahora, _iso, _uid, clave_canonica,
                   normalizar)
+
+def _patron(*alternativas: str) -> re.Pattern[str]:
+    """Une las variantes por idioma, normalizadas como el texto que van a mirar."""
+    return re.compile("|".join(a if a.isascii() else normalizar_patron(a) for a in alternativas))
+
+
+def normalizar_patron(patron: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFKD", patron) if not unicodedata.combining(c))
+
 
 # Adjetivos de emoción transitoria. Solo disparan tras un verbo de estado
 # (estoy / me siento / ...), nunca sueltos: "vivo solo" es un hecho, "estoy
@@ -70,12 +80,22 @@ _RE_TENGO_EMOCION = re.compile(
 )
 
 
+# Lo mismo en inglés y urdu. `normalizar` parte «I'm» en «i m».
+_RE_EMOCION_OTROS = _patron(
+    r"\b(?:i am|i m|im|i feel|i m feeling|i am feeling|feeling)\s+(?:(?:very|so|really|a bit|quite|too)\s+)?"
+    r"(?:sad|happy|angry|frustrated|tired|exhausted|stressed|anxious|nervous|worried|bored|lonely|depressed|"
+    r"excited|scared|overwhelmed|relaxed|calm)\b",
+    r"(?:اداس|خوش|ناراض|پریشان|تھکا|تھکی|تھک گیا|تھک گئی|بور|تنہا|گھبرایا|گھبرائی|مایوس|بےچین)(?:\s+(?:ہوا|ہوئی))?\s+(?:ہوں|ہو)",
+)
+
+
 def es_estado_emocional(texto: str) -> bool:
     """True si el texto expresa un estado emocional transitorio (regla 5)."""
     norm = normalizar(texto or "")
     if not norm:
         return False
-    return bool(_RE_ESTADO_EMOCIONAL.search(norm) or _RE_TENGO_EMOCION.search(norm))
+    return bool(_RE_ESTADO_EMOCIONAL.search(norm) or _RE_TENGO_EMOCION.search(norm)
+                or _RE_EMOCION_OTROS.search(norm))
 
 
 @dataclass(frozen=True)
@@ -139,25 +159,39 @@ def _evidencia_en_turnos(evidencia: str, segmento: str) -> str | None:
 # y atribución a tercero. Operan sobre la evidencia normalizada y el turno del
 # usuario que la contiene; NO consultan memoria previa (modo sombra). Son una
 # red determinista además de la verificación binaria del modelo.
-_RE_CAMBIO_ESTADO = re.compile(r"\bya no\b|\bdeje de\b|\bantes\b.*\bahora\b")
+_RE_CAMBIO_ESTADO = _patron(
+    r"\bya no\b|\bdeje de\b|\bantes\b.*\bahora\b",
+    r"\bno longer\b|\bi used to\b|\bi (?:stopped|quit)\b|\bnot anymore\b",
+    r"اب\b.*\bنہیں|چھوڑ دیا|پہلے\b.*\bاب",
+)
 # Hipotético: "si me ganara/cambiaran..." (subjuntivo tras 'si') o un condicional
 # con pronombre ("me iría", "me compraría"). Se ancla en 'si'/pronombre para no
 # confundir un nombre como 'maria' (acaba en -ria) con un verbo condicional.
-_RE_HIPOTETICO = re.compile(
+_RE_HIPOTETICO = _patron(
     r"\bsi\s+(?:me\s+|te\s+|le\s+|nos\s+)?\w+(?:ara|aran|era|eran|iera|ieran|rase|rasen|iese|iesen)\b"
-    r"|\b(?:me|te|le|nos|os|les)\s+\w+(?:ria|rian)\b")
-_POSESIVO_TERCERO = re.compile(
+    r"|\b(?:me|te|le|nos|os|les)\s+\w+(?:ria|rian)\b",
+    r"\bif i (?:were|was|had|won|could)\b|\bi (?:would|d) (?:move|buy|go|love to|like to|quit)\b",
+    r"^اگر\b|کاش",
+)
+_POSESIVO_TERCERO = _patron(
     r"\bmi\s+(?:hermana|hermano|mama|papa|madre|padre|amigo|amiga|prima|primo|"
     r"tia|tio|abuela|abuelo|novia|novio|esposa|esposo|pareja|vecina|vecino)\b"
-    r"|\bmis\s+(?:hermanos|hermanas|amigos|amigas|primos|primas|tios|padres|papas)\b")
-_RE_ME = re.compile(r"\bme\b")
-_RE_ME_COMUNICACION = re.compile(
-    r"\bme\s+(?:dijo|dice|conto|cuenta|comento|comenta|menciono|menciona|decia|contaba)\b")
+    r"|\bmis\s+(?:hermanos|hermanas|amigos|amigas|primos|primas|tios|padres|papas)\b"
+    r"|\bmy\s+(?:sisters?|brothers?|mom|mum|dad|mother|father|parents?|friends?|cousins?|aunt|uncle|grandma|"
+    r"grandpa|girlfriend|boyfriend|wife|husband|partner|neighbou?r)\b"
+    r"|(?:میری|میرا|میرے)\s+(?:بہن|بھائی|امی|ابو|ماں|باپ|والد|والدہ|دوست|کزن|خالہ|چچا|ماموں|دادی|دادا|نانی|نانا|"
+    r"بیوی|شوہر|پڑوسی)")
+_RE_ME = _patron(r"\bme\b|مجھے")
+_RE_ME_COMUNICACION = _patron(
+    r"\bme\s+(?:dijo|dice|conto|cuenta|comento|comenta|menciono|menciona|decia|contaba)\b"
+    r"|\b(?:told|tells|said to) me\b|مجھے\b.*\b(?:بتایا|کہا|بتاتا|بتاتی)")
 # Cita que empieza hablando de uno mismo: en "trabajo de panadero, mi hermana…"
 # el dato sigue siendo del usuario aunque el mensaje nombre a otra persona.
-_RE_PRIMERA_PERSONA = re.compile(
+_RE_PRIMERA_PERSONA = _patron(
     r"^(?:(?:y|ademas|tambien|yo|no)\s+)*(?:soy|estoy|tengo|vivo|trabajo|estudio|juego|"
-    r"toco|crio|quiero|prefiero|odio|amo|uso|conduzco|naci)\b")
+    r"toco|crio|quiero|prefiero|odio|amo|uso|conduzco|naci)\b"
+    r"|^(?:(?:and|also)\s+)?(?:i|i m)\s+(?:am|live|work|study|play|have|want|prefer|hate|love|use|drive|was born)\b"
+    r"|^میں\b")
 
 
 def _turnos_usuario_con_evidencia(evidencia: str, segmento: str) -> list[str]:
@@ -195,8 +229,12 @@ def motivo_determinista(tipo: str, evidencia: str, segmento: str) -> str:
 
 
 # Contraseñas, PIN y tarjetas no se guardan nunca. Ante la duda, no escribir.
-_RE_SECRETO = re.compile(
-    r"\b(?:contrasena|clave|password|pin|cvv)\b(?:\s+\w+){0,4}?\s+es\s+\w+")
+_RE_SECRETO = _patron(
+    r"\b(?:contrasena|clave|password|pin|cvv)\b(?:\s+\w+){0,4}?\s+es\s+\w+",
+    r"\b(?:password|passcode|pin|cvv|api key|secret key)\b(?:\s+\w+){0,4}?\s+is\s+\w+",
+    # En urdu el verbo va al final: «میرا پاس ورڈ X ہے».
+    r"(?:پاس ?ورڈ|پن|خفیہ کوڈ)(?![\u0600-\u06ff])\s+(?:نمبر\s+)?[a-z0-9]\S*\s+ہے",
+)
 _RE_NUMERO_LARGO = re.compile(r"\b\d(?:[ -]?\d){12,18}\b")
 
 

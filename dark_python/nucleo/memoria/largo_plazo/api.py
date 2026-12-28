@@ -52,7 +52,7 @@ class NodoBorradoError(ErrorMemoria):
 
 def normalizar(texto: str) -> str:
     """Minúsculas, sin tildes, espacios colapsados (spec §3)."""
-    return re.sub(r"[^a-z0-9]+", " ", _sin_acentos(texto or "")).strip()
+    return re.sub(r"[\W_]+", " ", _sin_acentos(texto or "")).strip()
 
 
 def raiz(palabra: str) -> str:

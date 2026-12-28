@@ -540,3 +540,35 @@ class TestLoQueDiceElNucleo(Base):
         self.assertEqual(n._al_idioma("Enseguida."), "Enseguida.")
         self.del_instalador('{"idioma": "en"}')
         self.assertEqual(n._al_idioma("Enseguida."), "Right away.")
+
+
+class TestLaMemoriaProtegeEnLosTresIdiomas(unittest.TestCase):
+    def test_contrasenas_y_pines_no_se_guardan(self):
+        from nucleo.memoria.largo_plazo.validador import es_dato_sensible
+
+        for frase in ("my password is hunter2", "the pin of my card is 4821", "my api key is abc123",
+                      "میرا پاس ورڈ hunter2 ہے", "میرے کارڈ کا پن 4821 ہے", "پاسورڈ sher123 ہے"):
+            self.assertTrue(es_dato_sensible(frase), frase)
+        for frase in ("I forgot how to change a password", "my piano teacher is great", "پاس ورڈ کیسے بدلوں"):
+            self.assertFalse(es_dato_sensible(frase), frase)
+
+    def test_las_emociones_del_momento_no_se_guardan(self):
+        from nucleo.memoria.largo_plazo.validador import es_estado_emocional
+
+        for frase in ("I am very sad", "I'm feeling stressed", "I am so tired today", "میں بہت اداس ہوں",
+                      "میں تھکا ہوا ہوں"):
+            self.assertTrue(es_estado_emocional(frase), frase)
+        for frase in ("I am a baker", "I live alone", "میں نانبائی ہوں"):
+            self.assertFalse(es_estado_emocional(frase), frase)
+
+    def test_hipoteticos_cambios_y_terceros(self):
+        from nucleo.memoria.largo_plazo.validador import motivo_determinista
+
+        casos = {"if I won the lottery I would move to Japan": "hipotetico",
+                 "اگر میں امیر ہوتا تو جاپان جاتا": "hipotetico",
+                 "I no longer play football": "cambio_estado", "I used to smoke": "cambio_estado",
+                 "اب میں فٹبال نہیں کھیلتا": "cambio_estado",
+                 "my sister works at a bank": "atribucion_tercero", "میری بہن بینک میں کام کرتی ہے": "atribucion_tercero",
+                 "I work as a baker": "", "میں نانبائی کا کام کرتا ہوں": ""}
+        for frase, motivo in casos.items():
+            self.assertEqual(motivo_determinista("hecho", frase, f"Usuario: {frase}"), motivo, frase)

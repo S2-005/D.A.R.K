@@ -6,6 +6,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import zipfile
 from pathlib import Path
 
@@ -157,8 +158,7 @@ class TestEscuchar(Base):
 
     def test_cada_voz_del_catalogo_trae_su_muestra_en_la_instalacion(self):
         for v in pc.CATALOGO:
-            if v.id.startswith("es_"):     # las de inglés aún no traen muestra grabada
-                self.assertTrue(pc.ruta_muestra(v.id).is_file(), v.id)
+            self.assertTrue(pc.ruta_muestra(v.id).is_file(), v.id)
 
     def test_hay_voces_en_ingles_con_licencia_sin_condiciones(self):
         ingles = [v for v in pc.CATALOGO if v.id.startswith("en_")]
@@ -182,6 +182,12 @@ class TestEscuchar(Base):
         self.assertIn("/resolve/main/es/es_ES/davefx/", pedidas[0])
         self.assertIn("/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx", pedidas[1])
 
+    def test_al_escuchar_una_voz_en_ingles_se_muestra_su_frase(self):
+        r = self.adaptador.escuchar("piper:en_US-joe-medium")
+        self.assertTrue(r.ok, r.mensaje)
+        self.assertIn(pc.FRASE_MUESTRA_EN, r.mensaje)
+
+    @patch.object(pc, "ruta_muestra", lambda _id: Path("no-existe.wav"))
     def test_sin_muestra_no_se_ofrece_escucharla(self):
         v = next(x for x in self.adaptador.galeria() if x["id"] == "piper:en_US-joe-medium")
         self.assertEqual(v["muestra"], "")

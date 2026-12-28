@@ -23,6 +23,8 @@ BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
 
 #: Frase que dicen las muestras y las voces de Windows al «Escuchar»: frases reales de D.A.R.K.
 FRASE_MUESTRA = "Lo escucho, señor. Un segundo, lo reviso… Listo, señor: ya está hecho."
+#: La que traen grabada las voces en inglés.
+FRASE_MUESTRA_EN = "I'm listening. One second, let me check… Done: it's ready."
 
 
 @dataclass(frozen=True)

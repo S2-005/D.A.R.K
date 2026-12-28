@@ -439,7 +439,8 @@ class AdaptadorVoces:
         if not self._salida.disponible:
             return ResultadoPrueba(False, "Este equipo no tiene salida de sonido disponible.")
         self._hilo(lambda: self._salida.reproducir(audio.pcm, audio.rate, audio.canales, audio.ancho))
-        return ResultadoPrueba(True, f"Sonando: «{FRASE_MUESTRA}»")
+        frase = pc.FRASE_MUESTRA_EN if tipo == "piper" and nombre.startswith("en_") else FRASE_MUESTRA
+        return ResultadoPrueba(True, f"Sonando: «{frase}»")
 
     def preparar_eleccion(self, gid: str) -> tuple[str, dict, str]:
         """(origen, datos, id del recurso) de una voz de la galería, o ErrorBiblioteca."""

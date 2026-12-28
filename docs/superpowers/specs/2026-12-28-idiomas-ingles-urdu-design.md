@@ -4,7 +4,7 @@ Estado: propuesta, pendiente de aprobación. Fecha: 28-12-2026.
 
 ## Para qué
 
-Le han pedido al titular que D.A.R.K. sirva a más idiomas, sobre todo inglés y urdu. La beta 0.1.3 espera a esto. Decisión del titular: a una comunidad de otro idioma no se le entrega una versión incompleta.
+Le han pedido al titular que D.A.R.K. sirva a más idiomas, sobre todo inglés y urdu. La beta 0.1.3 espera al inglés y al urdu juntos. Decisión del titular: a una comunidad de otro idioma no se le entrega una versión incompleta.
 
 **Éxito:** una persona que solo hable inglés o solo urdu instala D.A.R.K., pasa el primer arranque, usa todas las pantallas, habla o escribe en su idioma y pide páginas, sin encontrarse español. En español todo sigue igual.
 

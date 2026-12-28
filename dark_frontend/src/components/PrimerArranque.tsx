@@ -15,6 +15,7 @@ import {
 import type { PerfilIgnicion } from "@/lib/presencia/ignicion";
 import { LADO_GAS, NebulosaCentro } from "@/components/NebulosaCentro";
 import type { DarkState } from "@/lib/dark-state";
+import { tr } from "@/lib/idioma/idioma";
 import { colorDe, estiloDe, figuraDe } from "@/lib/presencia/centro-perfil";
 import {
   claveDeEscena,
@@ -273,13 +274,13 @@ export function PrimerArranque({
   const pose = poseDeEscena(v.paso, v.seccion);
   const esUltimo = v.indice >= v.total - 1;
   const paso = (accion: string) => onConfig("paso", { datos: { accion } });
-  const titulo = enSeccion ? (seccion?.titulo ?? v.seccion) : TITULO_PASO[v.paso] ?? v.paso;
+  const titulo = enSeccion ? (seccion?.titulo ?? v.seccion) : (tituloDePaso(v.paso) ?? v.paso);
   const guia = v.guia || seccion?.guia || "";
   const p = posicionDeNucleo(pose, tam.w, tam.h);
 
   return (
     <section
-      aria-label="Primer arranque"
+      aria-label={tr("Primer arranque")}
       className={`dark-luz dark-pa dark-pa-${fase}`}
       data-interactive
       ref={raizRef}
@@ -300,26 +301,26 @@ export function PrimerArranque({
       />
 
       <button className="dark-pa-salir" onClick={() => (conectado ? paso("salir") : onClose())} type="button">
-        Salir del asistente
+        {tr("Salir del asistente")}
       </button>
 
       <div className={`dark-pa-menu is-${pose}`} inert={!conectado} key={`m:${vista.clave}`}>
         {pose !== "centro" && <Marco listo={fase === "listo"} />}
         <div className="dark-pa-contenido" ref={contenidoRef}>
           <p className="dark-pa-etiqueta">
-            PASO {v.indice + 1} DE {v.total}
+            {tr("PASO {0} DE {1}", v.indice + 1, v.total)}
           </p>
           <h2 className="dark-pa-titulo">{titulo}</h2>
           <Cuerpo datos={vista.datos} onConfig={onConfig} />
           <div className="dark-pa-acciones">
             <button className="dark-sitios-cerrar" disabled={v.indice === 0} onClick={() => paso("anterior")} type="button">
-              Atrás
+              {tr("Atrás")}
             </button>
             <button className="dark-sitios-cerrar" onClick={() => paso("omitir")} type="button">
-              {enSeccion ? "Más tarde" : "Omitir este paso"}
+              {enSeccion ? tr("Más tarde") : tr("Omitir este paso")}
             </button>
             <button className="dark-sitios-guardar" data-foco="siguiente" onClick={() => paso("siguiente")} type="button">
-              {esUltimo ? "Terminar" : v.paso === "bienvenida" ? "Comenzar" : "Siguiente"}
+              {esUltimo ? tr("Terminar") : v.paso === "bienvenida" ? tr("Comenzar") : tr("Siguiente")}
             </button>
           </div>
         </div>
@@ -328,7 +329,7 @@ export function PrimerArranque({
       <div className="dark-pa-estado">
         {!conectado && (
           <p className="dark-sitios-aviso" role="alert">
-            {SIN_CONEXION}
+            {tr("Se cortó la conexión con mi núcleo y la estoy recuperando. Lo que haya escrito sigue aquí.")}
           </p>
         )}
         {datos.errores.map((error) => (
@@ -352,13 +353,14 @@ export function PrimerArranque({
   );
 }
 
-const TITULO_PASO: Record<string, string> = {
-  bienvenida: "Bienvenida",
-  equipo: "Su equipo",
-  ruta: "¿Cómo desea configurarme?",
-  prueba: "Una prueba antes de terminar",
-  resumen: "Qué puedo hacer en su equipo",
-};
+const tituloDePaso = (paso: string): string | undefined =>
+  ({
+    bienvenida: tr("Bienvenida"),
+    equipo: tr("Su equipo"),
+    ruta: tr("¿Cómo desea configurarme?"),
+    prueba: tr("Una prueba antes de terminar"),
+    resumen: tr("Qué puedo hacer en su equipo"),
+  })[paso];
 
 /** Lo que D.A.R.K. dice, descifrándose bajo el núcleo al ritmo de una voz. */
 export function Guia({ texto, left, top, hablando, ancha }: { texto: string; left: number; top: number; hablando: boolean; ancha: boolean }) {
@@ -417,10 +419,10 @@ function Cuerpo({ datos, onConfig }: { datos: CentroData; onConfig: EnviarConfig
     const a = datos.bienvenida?.aceptacion;
     // Una sola línea: el núcleo está solo en el centro y la guía ocupa el resto.
     const detalle = a
-      ? `Condiciones aceptadas: versión ${a.version}` +
-        (a.aceptadasEn ? ` · el ${a.aceptadasEn.slice(0, 10)}` : "")
-      : "Condiciones: sin registro (instalación de desarrollo)";
-    return <p className="dark-pa-datos-linea">Canal Usuario · {detalle}</p>;
+      ? tr("Condiciones aceptadas: versión {0}", a.version) +
+        (a.aceptadasEn ? tr(" · el {0}", a.aceptadasEn.slice(0, 10)) : "")
+      : tr("Condiciones: sin registro (instalación de desarrollo)");
+    return <p className="dark-pa-datos-linea">{tr("Canal Usuario · {0}", detalle)}</p>;
   }
   if (pa.paso === "equipo") {
     return (
@@ -446,25 +448,25 @@ function Cuerpo({ datos, onConfig }: { datos: CentroData; onConfig: EnviarConfig
 }
 
 function PasoEquipo({ equipo }: { equipo: CentroPrimerArranque["equipo"] }) {
-  if (!equipo) return <p className="dark-sitios-vacio">No pude leer su equipo.</p>;
+  if (!equipo) return <p className="dark-sitios-vacio">{tr("No pude leer su equipo.")}</p>;
   return (
     <div className="dark-centro-equipo" data-foco="equipo">
       <dl className="dark-centro-datos">
-        <dt>Memoria (RAM)</dt>
+        <dt>{tr("Memoria (RAM)")}</dt>
         <dd>{equipo.ramTexto}</dd>
-        <dt>Espacio libre para modelos</dt>
+        <dt>{tr("Espacio libre para modelos")}</dt>
         <dd>{equipo.libreTexto}</dd>
-        <dt>Tarjeta gráfica (VRAM)</dt>
+        <dt>{tr("Tarjeta gráfica (VRAM)")}</dt>
         <dd>{equipo.vram}</dd>
-        <dt>Perfil recomendado</dt>
+        <dt>{tr("Perfil recomendado")}</dt>
         <dd>{equipo.perfil}</dd>
         <dt>Ollama</dt>
         <dd>
           {equipo.ollama.responde
             ? equipo.ollama.modelos.length > 0
-              ? `Responde. Modelos instalados: ${equipo.ollama.modelos.join(", ")}`
-              : "Responde, pero no tiene modelos instalados."
-            : "No responde. Ábralo si lo tiene, o instálelo desde ollama.com para usar modelos en su equipo."}
+              ? tr("Responde. Modelos instalados: {0}", equipo.ollama.modelos.join(", "))
+              : tr("Responde, pero no tiene modelos instalados.")
+            : tr("No responde. Ábralo si lo tiene, o instálelo desde ollama.com para usar modelos en su equipo.")}
         </dd>
       </dl>
       <p className="dark-capacidades-datos">{equipo.nota}</p>
@@ -476,11 +478,11 @@ function PasoRuta({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Enviar
   const [acepta, setAcepta] = useState<Record<string, boolean>>({});
   return (
     <div className="dark-centro-ruta">
-      <div className="dark-pa-mitades" data-foco="ruta" role="group" aria-label="Ruta">
+      <div className="dark-pa-mitades" data-foco="ruta" role="group" aria-label={tr("Ruta")}>
         {(
           [
-            ["rapida", "Ruta rápida", "Un paso", "Elija con qué pienso y mi voz. Lo demás se refina después."],
-            ["personalizada", "Ruta personalizada", "Menú por menú", "Todos mis ajustes: claves, modelos, voces, escucha, cámara, trato, gestos, memoria y privacidad."],
+            ["rapida", tr("Ruta rápida"), tr("Un paso"), tr("Elija con qué pienso y mi voz. Lo demás se refina después.")],
+            ["personalizada", tr("Ruta personalizada"), tr("Menú por menú"), tr("Todos mis ajustes: claves, modelos, voces, escucha, cámara, trato, gestos, memoria y privacidad.")],
           ] as const
         ).map(([id, nombre, grande, detalle]) => (
           <button
@@ -497,11 +499,11 @@ function PasoRuta({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Enviar
         ))}
       </div>
       {pa.ruta === "personalizada" && (
-        <p className="dark-capacidades-datos">Con «Siguiente» lo llevo por cada menú.</p>
+        <p className="dark-capacidades-datos">{tr("Con «Siguiente» lo llevo por cada menú.")}</p>
       )}
       {pa.ruta === "rapida" && pa.presets && !pa.presets.some((p) => p.aplicable) && (
         <p className="dark-capacidades-datos">
-          Todavía no tengo un modelo con el que pensar. Con «Siguiente» elegimos uno y después mi voz.
+          {tr("Todavía no tengo un modelo con el que pensar. Con «Siguiente» elegimos uno y después mi voz.")}
         </p>
       )}
       {pa.ruta === "rapida" && pa.presets?.some((p) => p.aplicable) && (
@@ -512,12 +514,12 @@ function PasoRuta({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Enviar
               <span className="dark-capacidades-datos">{preset.descripcion}</span>
               {preset.faltan.map((f) => (
                 <span className="dark-capacidades-datos" key={f}>
-                  Falta · {f}
+                  {tr("Falta · {0}", f)}
                 </span>
               ))}
               {preset.avisos.map((a) => (
                 <span className="dark-capacidades-datos" key={a}>
-                  Tenga en cuenta · {a}
+                  {tr("Tenga en cuenta · {0}", a)}
                 </span>
               ))}
               {preset.usaNube && preset.aplicable && (
@@ -528,8 +530,7 @@ function PasoRuta({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Enviar
                     type="checkbox"
                   />
                   <span>
-                    Entiendo que D.A.R.K. enviará lo que escribo y lo que él diga a mis proveedores y los usará
-                    automáticamente, también como respaldo.
+                    {tr("Entiendo que D.A.R.K. enviará lo que escribo y lo que él diga a mis proveedores y los usará automáticamente, también como respaldo.")}
                   </span>
                 </label>
               )}
@@ -539,7 +540,7 @@ function PasoRuta({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Enviar
                 onClick={() => onConfig("preset_aplicar", { datos: { preset: preset.id, aceptado: acepta[preset.id] === true } })}
                 type="button"
               >
-                Usar esta opción
+                {tr("Usar esta opción")}
               </button>
             </li>
           ))}
@@ -549,20 +550,15 @@ function PasoRuta({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Enviar
   );
 }
 
-const ESTADO_PRUEBA: Record<string, string> = {
-  sin_probar: "sin probar",
-  probando: "probando…",
-  ok: "funciona",
-  fallo: "falló",
-};
+const estadoDePrueba = (estado: string): string | undefined =>
+  ({ sin_probar: tr("sin probar"), probando: tr("probando…"), ok: tr("funciona"), fallo: tr("falló") })[estado];
 
 function PasoPrueba({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: EnviarConfig }) {
   const prueba = pa.prueba;
   if (!prueba || prueba.items.length === 0) {
     return (
       <p className="dark-capacidades-datos">
-        Todavía no eligió ningún modelo ni voz, así que no hay nada que probar. Puede continuar y hacerlo después
-        desde el Centro.
+        {tr("Todavía no eligió ningún modelo ni voz, así que no hay nada que probar. Puede continuar y hacerlo después desde el Centro.")}
       </p>
     );
   }
@@ -579,7 +575,7 @@ function PasoPrueba({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Envi
               className={`dark-capacidades-datos ${item.estado === "fallo" ? "dark-sitios-aviso" : ""}`}
               role={item.estado === "fallo" ? "alert" : undefined}
             >
-              {ESTADO_PRUEBA[item.estado]}
+              {estadoDePrueba(item.estado)}
               {item.mensaje && ` — ${item.mensaje}`}
             </span>
             <button
@@ -589,14 +585,14 @@ function PasoPrueba({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: Envi
               onClick={() => onConfig("bib_probar", { datos: { tipo: item.tipo, recurso: item.recurso } })}
               type="button"
             >
-              Probar
+              {tr("Probar")}
             </button>
           </li>
         ))}
       </ul>
       {prueba.vozPendiente && (
         <p className="dark-sitios-aviso" role="status">
-          Pruebe la voz elegida antes de terminar (o use «Omitir este paso»).
+          {tr("Pruebe la voz elegida antes de terminar (o use «Omitir este paso»).")}
         </p>
       )}
     </div>

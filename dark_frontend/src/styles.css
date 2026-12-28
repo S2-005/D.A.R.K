@@ -3032,3 +3032,8 @@ html[dir="rtl"] * {
 html[dir="rtl"] canvas {
   direction: ltr;
 }
+
+/* Separar las letras árabes las desliga. */
+html[lang="ur"] * {
+  letter-spacing: 0 !important;
+}

@@ -53,7 +53,8 @@ export function descifrarTexto(
   azar: () => number = Math.random,
 ): string {
   const fijas = Math.floor(Math.min(1, Math.max(0, p)) * texto.length);
-  if (fijas >= texto.length) return texto;
+  // La escritura árabe se liga: descifrada letra a letra no se reconoce.
+  if (fijas >= texto.length || /[\u0600-\u06ff]/.test(texto)) return texto;
   let s = texto.slice(0, fijas);
   const hasta = Math.min(texto.length, fijas + 6);
   for (let i = fijas; i < hasta; i++) {

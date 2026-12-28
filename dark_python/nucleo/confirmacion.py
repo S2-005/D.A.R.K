@@ -18,11 +18,16 @@ _AFIRMATIVAS = frozenset({
     # Para un correo leído: «envíalo», «mándalo».
     "envíalo", "envialo", "envíala", "enviala", "envíalos", "envialos",
     "mándalo", "mandalo", "mándala", "mandala", "perfecto",
+    "yeah", "sure", "okay", "confirm", "confirmed", "approve", "proceed",
+    "ہاں", "جی", "بالکل", "ٹھیک", "منظور",
 })
 _NEGATIVAS = frozenset({
     "no", "cancela", "cancelar", "cancélalo", "cancelalo",
     "cancélalas", "cancelalas", "para", "detente", "detén", "deten",
     "olvídalo", "olvidalo", "mejor", "nada", "nope",
+    # «don't» se parte en «don» y «t»: con un sí en la misma frase queda neutro y no se ejecuta nada.
+    "cancel", "stop", "nevermind", "never", "not", "don", "dont",
+    "نہیں", "نہ", "مت", "منسوخ", "رکو", "روکو", "چھوڑو",
 })
 
 
@@ -32,6 +37,8 @@ def interpretar_respuesta(texto):
                               flags=re.UNICODE))
     if "mejor" in palabras and len(palabras) > 1:
         palabras.discard("mejor")
+    if "جی" in palabras and palabras & _NEGATIVAS:
+        palabras.discard("جی")  # «جی نہیں»: ahí «جی» es cortesía, no un sí
     afirmativa = bool(palabras & _AFIRMATIVAS)
     negativa = bool(palabras & _NEGATIVAS)
     if afirmativa == negativa:

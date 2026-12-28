@@ -484,7 +484,8 @@ def entender_evento(proveedor, frase: str, ahora: datetime | None = None,
 
 
 _RE_CANCELAR = re.compile(
-    r"^\W*(?:no|nada|cancela\w*|olv[ií]dalo|d[eé]jalo|mejor\s+no|no\s+importa|ninguno)\b",
+    r"^\W*(?:no|nada|cancela\w*|olv[ií]dalo|d[eé]jalo|mejor\s+no|no\s+importa|ninguno|"
+    r"cancel|never\s?mind|forget\s+it|نہیں|منسوخ|رہنے\s+دو|چھوڑو)(?!\w)",
     re.IGNORECASE)
 _RE_SIN_NOMBRE = re.compile(
     r"^\W*(?:sin\s+(?:nombre|t[ií]tulo)|as[ií]\s+(?:est[aá]\s+)?bien|da\s+igual|"

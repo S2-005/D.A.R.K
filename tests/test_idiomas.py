@@ -380,3 +380,42 @@ class TestNucleoOye(Base):
         n._detectar_en_texto("can you open the music for me please")
         n._detectar_en_texto("open spotify")
         self.assertEqual(cambios, ["en"])
+
+
+class TestSeguridadEnLosTresIdiomas(unittest.TestCase):
+    def test_si_y_no(self):
+        from nucleo.confirmacion import interpretar_respuesta
+
+        for si in ("yes", "yeah, go ahead and confirm", "sure", "ہاں", "جی ہاں", "بالکل", "ٹھیک ہے"):
+            self.assertEqual(interpretar_respuesta(si), "afirmativo", si)
+        for no in ("no", "cancel it", "stop", "نہیں", "جی نہیں", "منسوخ کرو", "رکو"):
+            self.assertEqual(interpretar_respuesta(no), "negativo", no)
+        for duda in ("don't confirm", "not sure", "ٹھیک نہیں", "what time is it", "مت بھیجو ٹھیک"):
+            self.assertNotEqual(interpretar_respuesta(duda), "afirmativo", duda)
+
+    def test_callar_y_detener(self):
+        from nucleo.dark_nucleo import DarkNucleo
+
+        clase = DarkNucleo._clasificar_interrupcion
+        for frase in ("stop", "Dark, stop please", "enough", "رکو", "ڈارک رک جاؤ", "بس کرو"):
+            self.assertEqual(clase(frase), "detener", frase)
+        for frase in ("quiet", "be quiet", "shut up", "خاموش", "چپ رہو", "خاموش ہو جاؤ۔"):
+            self.assertEqual(clase(frase), "callar", frase)
+        for orden in ("stop the music at ten", "بس اسٹاپ کہاں ہے"):
+            self.assertIsNone(clase(orden), orden)
+
+    def test_las_ordenes_destructivas_se_bloquean(self):
+        from nucleo.dark_nucleo import DarkNucleo
+
+        destructiva = DarkNucleo._es_comando_terminal_destructivo
+        for frase in ("format the disk", "please wipe my drive", "format drive c", "ڈسک فارمیٹ کر دو",
+                      "میری ڈرائیو کو فارمیٹ کریں", "پارٹیشن مٹا دو"):
+            self.assertTrue(destructiva(frase), frase)
+        for frase in ("what format is this file", "ڈرائیو میں کیا ہے", "change the date format"):
+            self.assertFalse(destructiva(frase), frase)
+
+    def test_cancelar_un_recordatorio(self):
+        from conexiones.calendario import es_cancelacion
+
+        for frase in ("cancel", "never mind", "منسوخ کریں", "رہنے دو"):
+            self.assertTrue(es_cancelacion(frase), frase)

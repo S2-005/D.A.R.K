@@ -604,11 +604,13 @@ INTERRUPT_WORDS = {"detente", "para", "alto", "silencio", "cállate", "callate"}
 #: Las dos clases de interrupción (ver `_clasificar_interrupcion`), ya sin tildes.
 #: «Callar» corta la voz; «detener» además cancela la acción larga en curso: pedir
 #: silencio no debe abortar una descarga que sigue en segundo plano.
-INTERRUPCION_CALLAR = frozenset({"silencio", "callate", "calla"})
-INTERRUPCION_DETENER = frozenset({"detente", "para", "alto", "basta"})
+INTERRUPCION_CALLAR = frozenset({"silencio", "callate", "calla", "quiet", "be quiet", "shut up",
+                                 "خاموش", "چپ", "چپ رہو", "خاموش رہو", "خاموش ہو جاؤ", "چپ ہو جاؤ"})
+INTERRUPCION_DETENER = frozenset({"detente", "para", "alto", "basta", "stop", "enough",
+                                  "رکو", "رک جاؤ", "روکو", "بس", "بس کرو"})
 #: Lo que puede rodear a la palabra sin cambiarla: el vocativo y la coletilla.
-_INTERRUPCION_PREFIJOS = ("dark ",)
-_INTERRUPCION_COLETILLAS = (" ya", " por favor")
+_INTERRUPCION_PREFIJOS = ("dark ", "ڈارک ")
+_INTERRUPCION_COLETILLAS = (" ya", " por favor", " please", " now", " براہ کرم")
 
 #: Cuánto espera un texto escrito a que acabe el turno en curso antes de rendirse.
 #: `handle_command` se rinde a los 8 s y descartaba lo escrito con «Estoy ocupado».
@@ -6867,18 +6869,21 @@ class DarkNucleo:
         alarma» es una orden. Lo que el STT añade alrededor —puntuación, signos de
         apertura, el vocativo «Dark», un «ya»— no cambia lo que se pidió.
         """
-        t = unicodedata.normalize("NFKD", (texto or "").lower())
-        t = "".join(c for c in t if not unicodedata.combining(c))
-        t = " ".join(re.sub(r"[^\w\s]", " ", t).split())
-        for prefijo in _INTERRUPCION_PREFIJOS:
+        def llano(frase):
+            frase = unicodedata.normalize("NFKD", (frase or "").lower())
+            frase = "".join(c for c in frase if not unicodedata.combining(c))
+            return " ".join(re.sub(r"[^\w\s]", " ", frase).split())
+
+        t = llano(texto)
+        for prefijo in map(lambda p: llano(p) + " ", _INTERRUPCION_PREFIJOS):
             if t.startswith(prefijo):
                 t = t[len(prefijo):]
-        for coletilla in _INTERRUPCION_COLETILLAS:
+        for coletilla in map(lambda c: " " + llano(c), _INTERRUPCION_COLETILLAS):
             if t.endswith(coletilla):
                 t = t[:-len(coletilla)]
-        if t in INTERRUPCION_DETENER:
+        if t in map(llano, INTERRUPCION_DETENER):
             return "detener"
-        if t in INTERRUPCION_CALLAR:
+        if t in map(llano, INTERRUPCION_CALLAR):
             return "callar"
         return None
 
@@ -9501,7 +9506,12 @@ class DarkNucleo:
             #: sigue tiene forma de unidad, ruta, opción o comodín.
             r"\bdel\s+(?:[a-z]:|[\\/?*]|\S*[\\/])",
             r"\b(?:shutdown|stop-computer)\b",
+            r"\b(?:format|wipe|erase)\s+(?:(?:the|my|this|a)\s+)?(?:\w+\s+)?(?:disk|drive|partition)\b",
+            # En urdu el verbo va al final: «ڈسک فارمیٹ کر دو».
+            r"(?:ڈسک|ڈرائیو|پارٹیشن).{0,30}?(?:فارمیٹ|مٹا)",
+            r"(?:فارمیٹ|مٹا).{0,30}?(?:ڈسک|ڈرائیو|پارٹیشن)",
         )
+        patrones = tuple(cls._texto_sin_acentos(p) if not p.isascii() else p for p in patrones)
         return any(re.search(patron, normalizado) for patron in patrones)
 
     def _manejar_diagnostico_terminal(self, texto):

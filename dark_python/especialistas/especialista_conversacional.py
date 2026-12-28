@@ -17,6 +17,7 @@ import requests
 
 from nucleo.identidades import personalidad as dp
 from nucleo.identidades.dark_frases import elegir_bienvenida
+from centro.idiomas import POR_DEFECTO, idioma_vigente, instruccion_idioma
 from proveedores.llm.cadena import primero_es_local
 from herramientas.internas import presupuesto
 from nucleo.memoria.temas import RUTA_LOG_TEMAS, RUTA_TEMAS, GestorContexto
@@ -587,6 +588,8 @@ class EspecialistaConversacional:
         no reconoció. Vale la pena pedirle al LLM que elija una tool."""
         if len(texto.split()) < 2:
             return False
+        if idioma_vigente() != POR_DEFECTO:
+            return True  # las raíces verbales son españolas: fuera del español decide el modelo
         if _RE_RAICES_COMANDO.search(texto):
             return True
         return bool(_RE_VERBOS_COMANDO.search(texto))
@@ -1019,6 +1022,9 @@ class EspecialistaConversacional:
         # junto al cerrar el turno. Si se añadiera ahora, un fallo dejaría un
         # user colgando y el siguiente turno rompería la alternancia que exige
         # la consolidación.
+        idioma = instruccion_idioma()
+        if idioma:
+            mensajes_sufijo.append({"role": "system", "content": idioma})
         mensajes_sufijo.append({"role": "user", "content": texto})
         messages, mensajes_omitidos, presupuesto_excedido = (
             _limitar_historial_prompt(

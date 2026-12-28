@@ -419,3 +419,21 @@ class TestSeguridadEnLosTresIdiomas(unittest.TestCase):
 
         for frase in ("cancel", "never mind", "منسوخ کریں", "رہنے دو"):
             self.assertTrue(es_cancelacion(frase), frase)
+
+
+class TestElModeloContestaEnElIdioma(Base):
+    def test_la_instruccion_depende_del_idioma(self):
+        self.assertEqual(idiomas.instruccion_idioma(), "")
+        self.del_instalador('{"idioma": "en"}')
+        self.assertIn("English", idiomas.instruccion_idioma())
+        self.del_instalador('{"idioma": "ur"}')
+        self.assertIn("Urdu", idiomas.instruccion_idioma())
+        self.assertIn("آپ", idiomas.instruccion_idioma())
+
+    def test_fuera_del_espanol_toda_frase_pasa_por_el_elegidor_de_herramientas(self):
+        from especialistas.especialista_conversacional import EspecialistaConversacional
+
+        parece = EspecialistaConversacional.__new__(EspecialistaConversacional)._parece_comando_desconocido
+        self.assertFalse(parece("turn the lights down"))
+        self.del_instalador('{"idioma": "en"}')
+        self.assertTrue(parece("turn the lights down"))

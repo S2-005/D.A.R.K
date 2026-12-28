@@ -64,7 +64,7 @@ import credenciales
 import plataforma
 from centro import carpetas
 from centro.idiomas import (aplicar_deteccion, deteccion_activa, detectar_idioma, idioma_oido,
-                            idioma_vigente)
+                            idioma_vigente, instruccion_idioma)
 from centro.carpetas import SeccionCarpetas
 from centro import (AdaptadorPensamiento, AdaptadorVoces, Biblioteca, DescriptorEquipo, DirectorCentro,
                     EstadoPrimerArranque, Preferencias, SeccionClaves, SeccionIdioma, SeccionMemoria, SeccionPrivacidad,
@@ -4605,6 +4605,7 @@ class DarkNucleo:
             " Nunca inventes métricas de RAM, CPU o procesos: usa solo cifras "
             "que aparezcan literalmente en la salida terminal."
         )
+        sistema = f"{sistema}\n{instruccion_idioma()}".rstrip()
         usuario = (
             f"Operación permitida: {operacion}\n"
             f"Estado determinado por returncode: {estado}\n"
@@ -4795,6 +4796,7 @@ class DarkNucleo:
             )
             user = f"Acción: {intencion.action}\nResultado: {msg_crudo[:400]}"
             alternativa = msg_crudo
+        system = f"{system}\n{instruccion_idioma()}".rstrip()
         traza_llm = None
         resultado_llm = "request_failed"
         respuesta_completa = False

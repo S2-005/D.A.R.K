@@ -59,6 +59,19 @@ TEXTOS: dict[str, dict[str, str]] = {
 }
 
 
+_INSTRUCCION = {
+    "en": "IMPORTANT: reply only in English, whatever language the instructions above are written in. "
+          "Address the person formally and never use the Spanish word «señor».",
+    "ur": "IMPORTANT: reply only in Urdu, written in Urdu script, whatever language the instructions above are "
+          "written in. Address the person formally as «آپ» and never use the Spanish word «señor».",
+}
+
+
+def instruccion_idioma() -> str:
+    """Lo último que lee el modelo antes de redactar; en español no se añade nada."""
+    return _INSTRUCCION.get(idioma_vigente(), "")
+
+
 def texto(clave: str, idioma: str, **datos: Any) -> str:
     return TEXTOS[clave][idioma].format(**datos)
 

@@ -85,18 +85,20 @@ export function GaleriaVoces({
                 )}
               </div>
               <div className="dark-galeria-acciones">
-                <button
-                  className="dark-sitios-cerrar"
-                  disabled={deshabilitado}
-                  onClick={() =>
-                    propia
-                      ? enviar("bib_probar", { recurso: propia })
-                      : enviar("bib_escuchar", { galeria: voz.id })
-                  }
-                  type="button"
-                >
-                  {tr("Escuchar")}
-                </button>
+                {voz.muestra !== "" && (
+                  <button
+                    className="dark-sitios-cerrar"
+                    disabled={deshabilitado}
+                    onClick={() =>
+                      propia
+                        ? enviar("bib_probar", { recurso: propia })
+                        : enviar("bib_escuchar", { galeria: voz.id })
+                    }
+                    type="button"
+                  >
+                    {tr("Escuchar")}
+                  </button>
+                )}
                 {!voz.enUso && !porConfirmar && (
                   <button
                     className="dark-sitios-guardar"

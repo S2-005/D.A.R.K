@@ -157,7 +157,37 @@ class TestEscuchar(Base):
 
     def test_cada_voz_del_catalogo_trae_su_muestra_en_la_instalacion(self):
         for v in pc.CATALOGO:
-            self.assertTrue(pc.ruta_muestra(v.id).is_file(), v.id)
+            if v.id.startswith("es_"):     # las de inglés aún no traen muestra grabada
+                self.assertTrue(pc.ruta_muestra(v.id).is_file(), v.id)
+
+    def test_hay_voces_en_ingles_con_licencia_sin_condiciones(self):
+        ingles = [v for v in pc.CATALOGO if v.id.startswith("en_")]
+        self.assertGreaterEqual(len(ingles), 3)
+        for v in ingles:
+            self.assertRegex(v.licencia, "CC0|[Dd]ominio público", v.id)
+            self.assertTrue(v.ruta_repo.startswith("en/en_"), v.id)
+            for _bytes, huella in (v.onnx, v.json, v.card):
+                self.assertRegex(huella, "^[0-9a-f]{64}$", v.id)
+
+    def test_cada_voz_se_descarga_de_la_carpeta_de_su_idioma(self):
+        pedidas = []
+
+        def abrir(url, **_):
+            pedidas.append(url)
+            raise OSError("sin red")
+
+        for id_ in ("es_ES-davefx-medium", "en_US-joe-medium"):
+            with self.assertRaises(pc.ErrorDescargaVoz):
+                pc.descargar_voz(id_, abrir=abrir)
+        self.assertIn("/resolve/main/es/es_ES/davefx/", pedidas[0])
+        self.assertIn("/resolve/main/en/en_US/joe/medium/en_US-joe-medium.onnx", pedidas[1])
+
+    def test_sin_muestra_no_se_ofrece_escucharla(self):
+        v = next(x for x in self.adaptador.galeria() if x["id"] == "piper:en_US-joe-medium")
+        self.assertEqual(v["muestra"], "")
+        r = self.adaptador.escuchar("piper:en_US-joe-medium")
+        self.assertFalse(r.ok)
+        self.assertIn("muestra", r.mensaje)
 
     def test_al_escuchar_otra_corta_la_anterior(self):
         self.adaptador.escuchar("sistema:Microsoft Helena Desktop")
@@ -421,9 +451,10 @@ class TestCatalogoYDescarga(Base):
         self.assertTrue(pc.borrar_voz("es_ES-carlfm-x_low"))
         self.assertFalse(pc.voz_instalada("es_ES-carlfm-x_low"))
 
-    def test_el_catalogo_solo_tiene_las_tres_voces_con_licencia_revisada(self):
+    def test_el_catalogo_solo_tiene_las_voces_con_licencia_revisada(self):
         self.assertEqual({v.id for v in pc.CATALOGO},
-                         {"es_ES-davefx-medium", "es_ES-sharvard-medium", "es_ES-carlfm-x_low"})
+                         {"es_ES-davefx-medium", "es_ES-sharvard-medium", "es_ES-carlfm-x_low",
+                          "en_US-kristin-medium", "en_US-joe-medium", "en_GB-cori-high"})
 
 
 class TestMotorPiper(Base):

@@ -48,3 +48,12 @@ Fuentes: [lista comercial Piper](https://github.com/OHF-Voice/piper1-gpl/blob/ma
 6. Antes de publicar el runtime cerrado, resolver aparte la integración GPL del motor Piper. Las voces con licencia favorable no convierten el motor en permisivo.
 
 Esta revisión organiza la información publicada por los proyectos; no es una opinión legal. Pedir revisión de un abogado para la integración GPL y el uso comercial de modelos/voz.
+
+## Voces en inglés y urdu (28 de diciembre de 2026)
+
+Añadidas, todas de la lista `COMMERCIAL_USE.md` y sin ninguna condición en su cadena: `en_US-kristin-medium` (dominio público, LibriVox, desde cero), `en_US-joe-medium` (CC0, afinada desde `rdh`, CC0) y `en_GB-cori-high` (dominio público, LibriVox, desde cero).
+
+Urdu, **sin añadir**:
+
+- `ur_PK-fasih-medium`: la tarjeta dice MIT, pero su primera versión parte de un modelo hindi con licencia propia del IITM y del conjunto `mahwizzzz/UAT`, sin licencia declarada; la segunda usa `nzgnzg73/Urdu_Audio-Realistic`, con licencia propia que permite entrenar modelos, pide atribución y habla de uso «educativo y de investigación», sin autorizar expresamente el comercial.
+- `ur_PK-aegis_female-medium`: la tarjeta dice MIT y no documenta las grabaciones ni el modelo base.

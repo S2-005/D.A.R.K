@@ -44,6 +44,9 @@ LICENCIAS_PIPER = {
     "es_ES-davefx-medium": "CC0 (dominio público)",
     "es_ES-sharvard-medium": "CC BY 3.0: exige atribución",
     "es_ES-carlfm-x_low": "Dominio público",
+    "en_US-kristin-medium": "Dominio público",
+    "en_US-joe-medium": "CC0 (dominio público)",
+    "en_GB-cori-high": "Dominio público",
 }
 
 AVISO_CONSUMO = ("Las voces por API las cobra su proveedor según lo que yo diga. Cuide su consumo desde la cuenta "
@@ -395,7 +398,7 @@ class AdaptadorVoces:
                                              f"«{v.nombre}» (≈{round(tamano / (1024 * 1024))} MB) desde Hugging Face"
                                              f"{' y PyPI' if falta_motor else ''}; esos servidores ven su dirección IP. "
                                              "Después suena sin internet.") if tamano else "",
-                          "muestra": "pregrabada"})
+                          "muestra": "pregrabada" if pc.ruta_muestra(v.id).is_file() else ""})
         for r in self._prefs.obtener("bibliotecas.voces", []) or []:
             if isinstance(r, dict) and r.get("origen") in ("nube", "piper"):
                 voces.append({"id": f"propia:{r['id']}", "nombre": r.get("nombre") or r["id"], "origen": r["origen"],
@@ -416,7 +419,7 @@ class AdaptadorVoces:
                 return ResultadoPrueba(False, "Esa voz no está en el catálogo.")
             ruta = pc.ruta_muestra(voz.id)
             if not ruta.is_file():
-                return ResultadoPrueba(False, "No encuentro la muestra de esta voz en la instalación.")
+                return ResultadoPrueba(False, "Todavía no tengo una muestra grabada de esta voz. Puede elegirla y oírla después.")
             try:
                 from voz.salida_nativa import leer_wav
 

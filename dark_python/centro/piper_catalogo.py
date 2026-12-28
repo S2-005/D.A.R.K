@@ -1,4 +1,4 @@
-"""Catálogo de voces locales de Piper que D.A.R.K. ofrece (solo las tres con licencia revisada).
+"""Catálogo de voces locales de Piper que D.A.R.K. ofrece (solo las que tienen licencia revisada).
 
 Fuente de la revisión: docs/installer/M5_3_REVISION_PIPER_Y_VOCES.md. No se ofrece ninguna otra voz de Piper:
 las demás tienen una cadena de datos sin documentar o dudas de derechos.
@@ -19,7 +19,7 @@ from typing import Callable
 
 from utils.rutas_estado import resolver_ruta_estado
 
-BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/es/es_ES/"
+BASE = "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
 
 #: Frase que dicen las muestras y las voces de Windows al «Escuchar»: frases reales de D.A.R.K.
 FRASE_MUESTRA = "Lo escucho, señor. Un segundo, lo reviso… Listo, señor: ya está hecho."
@@ -45,20 +45,36 @@ class VozPiper:
 
 CATALOGO = (
     VozPiper("es_ES-davefx-medium", "Davefx (España)", "Voz masculina serena y clara. La más natural de las tres.",
-             "media", "davefx/medium/es_ES-davefx-medium", "CC0 (dominio público)",
+             "media", "es/es_ES/davefx/medium/es_ES-davefx-medium", "CC0 (dominio público)",
              (63221984, "d2c9224e122321aac3c33343957fff4d0f465226cb74c66b0f520ca3f8c0dd07"),
              (6175, "7d82d069eccca0f87963bd23c33166fe1ef6d24a6b231543931bfe692397f256"),
              (418, "2d55d0d84100cde9d9ed88866c2625c89d333a45507d88aa8bae40f6de94c134"), True),
     VozPiper("es_ES-sharvard-medium", "Sharvard (España)", "Voz de calidad media con otro carácter. Usa el primer hablante.",
-             "media", "sharvard/medium/es_ES-sharvard-medium", "CC BY 3.0: exige atribución (queda en su MODEL_CARD)",
+             "media", "es/es_ES/sharvard/medium/es_ES-sharvard-medium", "CC BY 3.0: exige atribución (queda en su MODEL_CARD)",
              (76753841, "234dc4cf0fdb53ccb76b9b2c4d7ef1330364762674c1b78c1b62d8608c528a54"),
              (6160, "c3d92a576c2fb5ac5120c9feeb6dd09e6577a564e20c75b91981ee1ceb441a90"),
              (882, "05d80690fb21967f301e69a86c61b3c2320002f941a0d7f9423c805ae653b59f")),
     VozPiper("es_ES-carlfm-x_low", "Carlfm (España)", "Ligera y rápida; suena más robótica. Para equipos modestos.",
-             "baja", "carlfm/x_low/es_ES-carlfm-x_low", "Dominio público",
+             "baja", "es/es_ES/carlfm/x_low/es_ES-carlfm-x_low", "Dominio público",
              (28130791, "d69677323a907cd4963f42b29c20a98b5d6bfa7f3e64df339915e4650c00d125"),
              (4159, "d9bdfa9ff01eb2bc9e62e7d2593939d1e4c4d8eb7cf75f972731539d12399966"),
              (250, "a6e62a3d36c37c7702d877f784001208b952e2bf4d17c72a6b5da442fbefb4b3")),
+    # Inglés: solo voces de la lista comercial de Piper sin ninguna condición en toda su cadena (28-12-2026).
+    VozPiper("en_US-kristin-medium", "Kristin (inglés, EE. UU.)", "Voz femenina en inglés, natural.",
+             "media", "en/en_US/kristin/medium/en_US-kristin-medium", "Dominio público",
+             (63531379, "5849957f929cbf720c258f8458692d6103fff2f0e3d3b19c8259474bb06a18d4"),
+             (4968, "5681426d4aead22195de70531eeeeddb46493cfaffc5764b2ea3db73428b651c"),
+             (479, "8c181b1d5f7d8152b914faab941fcbe6b8f0495e63e5189d6f27b8c68c8393fc")),
+    VozPiper("en_US-joe-medium", "Joe (inglés, EE. UU.)", "Voz masculina en inglés, natural.",
+             "media", "en/en_US/joe/medium/en_US-joe-medium", "CC0 (dominio público)",
+             (63221984, "abf4b998e34045cbd00eaf050de2de620f81ded6eb8b85a24b022a1c2b3f08d2"),
+             (6284, "9b91a652090ffa8a49e36569afa9acc8ead2b3a22a950e8e6ca11914f3e85d56"),
+             (423, "4b319248135916e8f5433ce7a9fe5271026b05cb598bab05807b22cb17fd129b")),
+    VozPiper("en_GB-cori-high", "Cori (inglés, Reino Unido)", "Voz femenina británica de alta calidad; pesa casi el doble.",
+             "alta", "en/en_GB/cori/high/en_GB-cori-high", "Dominio público",
+             (114219352, "470b4dd634c98f8a4850d7626ffc3dfc90774628eeef6605a6dd8f88f30a5903"),
+             (4963, "9e7fb5b5671612c22f3c81cbe46c1ae87b031a4632bcb509e499dad6f1e2adec"),
+             (468, "136e7bd168b6c35b4a5df01a0253297e5773b5775ceae0af5160f264aa58208f")),
 )
 
 

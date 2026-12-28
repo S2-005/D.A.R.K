@@ -154,6 +154,10 @@ class PuertoOverlay(Protocol):
         aparecer las manos) o `"siempre"`. Con guarda de cambio."""
         ...
 
+    def set_idioma(self, idioma: str) -> None:
+        """Publica el idioma de conversación: `"es"`, `"en"` o `"ur"`. Con guarda de cambio."""
+        ...
+
     def iniciar_senal_tv(self, motivo: str = "") -> None:
         """Hay una orden dirigida al televisor; /tv puede reaccionar."""
         ...

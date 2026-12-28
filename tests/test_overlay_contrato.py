@@ -20,7 +20,7 @@ from contratos.overlay import PuertoOverlay  # noqa: E402
 MIEMBROS = (
     "set", "level", "progress", "intencion", "buscando", "silenciar", "reactivar",
     "set_lock_input_ready", "set_cambio_contrasena", "set_error_contrasena",
-    "set_capacidades", "set_especialista_enfocado", "set_arranque", "set_espejo_gestos", "set_centinela",
+    "set_capacidades", "set_especialista_enfocado", "set_arranque", "set_espejo_gestos", "set_idioma", "set_centinela",
     "iniciar_senal_tv", "fin_senal_tv",
     "senal_tv_activa", "destino_ui", "modo_televisor", "modo_computador",
     "publish_audio", "estado", "tiene_resultados", "actualizar_sin_emitir",
@@ -37,6 +37,23 @@ def bridge_inerte():
                 "resultsData": None, "level": 0.0}
     b._tv_cerrar_tras_speak = False
     return b
+
+
+class PruebaIdioma(unittest.TestCase):
+    def test_publica_el_idioma_una_vez_y_un_desconocido_queda_en_espanol(self):
+        b = bridge_inerte()
+        enviados = []
+        b._broadcast = lambda: enviados.append(b._state["idioma"])
+        b.set_idioma("ur")
+        b.set_idioma("ur")
+        b.set_idioma("fr")
+        self.assertEqual(enviados, ["ur", "es"])
+
+    def test_un_cliente_nuevo_lo_recibe_aunque_la_interfaz_este_silenciada(self):
+        b = bridge_inerte()
+        b._silenciado = True
+        b._state["idioma"] = "en"
+        self.assertEqual(b._estado_para_nuevo_cliente()["idioma"], "en")
 
 
 class PruebaPuerto(unittest.TestCase):

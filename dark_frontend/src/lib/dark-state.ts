@@ -372,6 +372,7 @@ export type DarkPayload = {
   arranque?: PiezaArranque[] | null;
   /** Cómo se muestra el espejo de gestos: "off" | "auto" | "siempre". */
   espejoGestos?: string;
+  idioma?: string;
   /** ID de la interfaz visual activa (ej: 'tesseract', 'quantum-orb', etc.) */
   activeInterface?: string;
   /**
@@ -1180,6 +1181,7 @@ export function parseDarkMessage(raw: string): DarkPayload | null {
       arranque: normalizeArranque(data.arranque),
       espejoGestos:
         typeof data.espejoGestos === "string" ? data.espejoGestos : undefined,
+      idioma: typeof data.idioma === "string" ? data.idioma : undefined,
       desktopShown:
         typeof data.desktopShown === "boolean" ? data.desktopShown : undefined,
       veilLowered:

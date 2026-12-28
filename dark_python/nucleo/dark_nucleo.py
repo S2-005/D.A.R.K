@@ -63,6 +63,7 @@ from capacidades import ServicioCapacidades
 import credenciales
 import plataforma
 from centro import carpetas
+from centro.idiomas import idioma_vigente
 from centro.carpetas import SeccionCarpetas
 from centro import (AdaptadorPensamiento, AdaptadorVoces, Biblioteca, DescriptorEquipo, DirectorCentro,
                     EstadoPrimerArranque, Preferencias, SeccionClaves, SeccionIdioma, SeccionMemoria, SeccionPrivacidad,
@@ -2449,6 +2450,7 @@ class DarkNucleo:
                 capacidades=self._datos_capacidades,
                 claves=SeccionClaves(credenciales.obtener, ruta_online_coder))
             self._publicar_espejo()
+            self._publicar_idioma()
             # Preguntar a Windows por sus voces lanza un proceso: se hace aparte para no retrasar el arranque.
             threading.Thread(target=self._asegurar_voz_inicial, args=(voces.adaptador,), daemon=True,
                              name="voz-inicial").start()
@@ -2460,7 +2462,7 @@ class DarkNucleo:
         """Memoria, Privacidad y Sistema: secciones de ajustes y datos (centro/secciones.py)."""
         sondas = SondasReales()
         return [
-            SeccionIdioma(self._preferencias, al_cambiar=lambda _idioma: self._refrescar_centro()),
+            SeccionIdioma(self._preferencias, al_cambiar=self._tras_cambio_idioma),
             SeccionVozEntrada(
                 self._preferencias, sondas.modulo,
                 lambda: str(getattr(voz_api.config, "WHISPER_MODEL", "")) if VOZ_DISPONIBLE else
@@ -2569,6 +2571,17 @@ class DarkNucleo:
                 print("[voz] sin voz elegida: vuelve la de siempre")
         except Exception as error:  # nunca debe impedir hablar
             print(f"[voz] no se pudo ajustar la voz elegida: {type(error).__name__}: {error}")
+
+    def _publicar_idioma(self):
+        """Le dice al overlay en qué idioma estamos (Centro → Idioma)."""
+        try:
+            self.overlay.set_idioma(idioma_vigente(self._preferencias))
+        except Exception as error:
+            print(f"[idioma] no se pudo publicar: {type(error).__name__}: {error}")
+
+    def _tras_cambio_idioma(self, _idioma):
+        self._publicar_idioma()
+        self._refrescar_centro()
 
     def _publicar_espejo(self):
         """Le dice al overlay cómo se muestra el espejo de los gestos (Centro → Gestos)."""

@@ -262,6 +262,9 @@ class FachadaOverlay:
     def set_espejo_gestos(self, modo: str) -> None:
         self.bridge.set_espejo_gestos(modo)
 
+    def set_idioma(self, idioma: str) -> None:
+        self.bridge.set_idioma(idioma)
+
     def velo(self, bajado: bool) -> None:
         """Baja (o sube) la oscuridad del fondo del overlay para ver lo que hay
         detrás. No es un estado de pintado: es una orden del usuario, así que

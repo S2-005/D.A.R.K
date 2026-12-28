@@ -272,6 +272,7 @@ export function DarkFilesMenu({
           &gt; ¿Qué hago con este archivo?
         </label>
         <textarea
+          dir="auto"
           disabled={!active || sending}
           id="dark-files-instruction"
           onChange={(event) => {

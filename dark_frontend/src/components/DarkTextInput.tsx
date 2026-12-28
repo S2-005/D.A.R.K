@@ -126,6 +126,7 @@ export function DarkTextInput({
           />
         ) : (
           <textarea
+            dir="auto"
             className="dark-text-input-field flex-1 min-w-0 bg-transparent text-[16px] outline-none"
             disabled={!active}
             onChange={(e) => {

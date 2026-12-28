@@ -79,7 +79,7 @@
      descargada. La tele y el PC sin internet pintan el mismo texto, y con una sola
      familia el ancho de un rótulo se puede medir en letras. */
   --font-mono:
-    ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace;
+    ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, "Segoe UI", monospace;
 }
 
 :root {

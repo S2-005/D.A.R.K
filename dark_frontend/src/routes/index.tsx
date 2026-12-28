@@ -6,6 +6,7 @@ import { useActiveInterface } from "@/hooks/useActiveInterface";
 import { resincronizarClics } from "@/hooks/useOverlayClickThrough";
 import { Button } from "@/components/ui/button";
 import { useDarkBridge } from "@/hooks/useDarkBridge";
+import { direccion } from "@/lib/idioma/idioma";
 import { FRASE_CERRAR_SITIOS } from "@/lib/sitios-web";
 import { paletaDe } from "@/lib/interfaces/nebulosa";
 import { STATE_LABEL, rotuloDeEntrada, type DarkState } from "@/lib/dark-state";
@@ -132,6 +133,11 @@ const SITIOS_SEMBRADOS = [
 
 function Index() {
   const bridge = useDarkBridge();
+
+  useEffect(() => {
+    document.documentElement.lang = bridge.idioma;
+    document.documentElement.dir = direccion(bridge.idioma);
+  }, [bridge.idioma]);
   const { activeInterface, setInterface, availableInterfaces } =
     useActiveInterface(bridge.activeInterface);
   const [transparent, setTransparent] = useState(false);

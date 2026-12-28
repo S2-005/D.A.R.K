@@ -1146,7 +1146,7 @@ export function DarkOverlay({
               !inputActive &&
               !filesActive &&
               !sitiosActivo ? (
-                <p className="dark-speech-text mt-2 max-w-2xl text-[15px] leading-relaxed">
+                <p dir="auto" className="dark-speech-text mt-2 max-w-2xl text-[15px] leading-relaxed">
                   {text}
                 </p>
               ) : null}

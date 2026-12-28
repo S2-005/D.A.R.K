@@ -188,6 +188,8 @@ class OverlayBridge:
             # (se ve al aparecer las manos) o "siempre". Es ajuste del PC: la tele
             # no tiene cámara delante.
             "espejoGestos": "off",
+            # Idioma de conversación (Centro → Idioma): "es", "en" o "ur".
+            "idioma": "es",
             # Cambio de contraseña por voz en curso: el bloqueo que viene es
             # la pantalla de CREAR contraseña, no la de verificarla.
             "passwordChange": False,
@@ -481,6 +483,14 @@ class OverlayBridge:
         self._state["espejoGestos"] = modo
         self._broadcast()
 
+    def set_idioma(self, idioma: str) -> None:
+        """Publica el idioma de conversación. Con guarda de cambio; un valor desconocido es español."""
+        idioma = idioma if idioma in ("es", "en", "ur") else "es"
+        if self._state.get("idioma") == idioma:
+            return
+        self._state["idioma"] = idioma
+        self._broadcast()
+
     def set_pantalla_completa(self, activa: bool) -> None:
         """Publica si hay una app a pantalla completa. Con guarda de cambio."""
         activa = bool(activa)
@@ -730,6 +740,7 @@ class OverlayBridge:
                 "audioText": None,
                 "tvSignal": False,
                 "tvMode": False,
+                "idioma": self._state.get("idioma", "es"),
             }
 
         ahora = _time.time()
@@ -767,6 +778,7 @@ class OverlayBridge:
                 "progress": None,
                 # Es un ajuste, no algo visible: sin él, la interfaz lo daría por apagado.
                 "espejoGestos": self._state.get("espejoGestos", "off"),
+                "idioma": self._state.get("idioma", "es"),
                 # El audio sigue publicándose aunque la UI esté “silenciada”
                 "audioSeq": int(self._state.get("audioSeq") or 0),
                 "audioData": self._state.get("audioData"),

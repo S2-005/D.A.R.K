@@ -13,6 +13,7 @@ import {
   type ProgressPayload,
   type ResultsPayload,
 } from "@/lib/dark-state";
+import { normalizarIdioma, type Idioma } from "@/lib/idioma/idioma";
 import { sitioWebMensaje } from "@/lib/sitios-web";
 import type { CentinelaPayload, Pulso } from "@/lib/presencia/centinela";
 import { modoEspejoDe, type ModoEspejo } from "@/lib/gestos/gestos-logica";
@@ -45,6 +46,7 @@ type Bridge = {
   sendDespertar: () => boolean;
   /** Cómo se muestra el espejo de gestos (lo decide el Centro): off, auto o siempre. */
   espejoGestos: ModoEspejo;
+  idioma: Idioma;
   /** Estado de la infraestructura para el log de arranque de la ignición. */
   arranque: PiezaArranque[] | null;
   /** ID de la interfaz visual activa transmitida por el puente */
@@ -387,6 +389,7 @@ export function useDarkBridge(url: string = resolveBridgeUrl()): Bridge {
     },
     arranque: payload.arranque ?? null,
     espejoGestos: modoEspejoDe(payload.espejoGestos),
+    idioma: normalizarIdioma(payload.idioma),
     activeInterface: payload.activeInterface,
     desktopShown: payload.desktopShown ?? false,
     veilLowered: payload.veilLowered ?? false,

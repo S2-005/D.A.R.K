@@ -1,59 +1,62 @@
-# Conversar con D.A.R.K. en inglés y urdu
+# D.A.R.K. completo en inglés y urdu
 
 Estado: propuesta, pendiente de aprobación. Fecha: 28-12-2026.
 
 ## Para qué
 
-Le han pedido al titular que se pueda hablar con D.A.R.K. en más idiomas, sobre todo inglés y urdu. La beta 0.1.3 espera a esto.
+Le han pedido al titular que D.A.R.K. sirva a más idiomas, sobre todo inglés y urdu. La beta 0.1.3 espera a esto. Decisión del titular: a una comunidad de otro idioma no se le entrega una versión incompleta.
 
-**Éxito:** con el idioma puesto en inglés o urdu, la persona habla o escribe en ese idioma, D.A.R.K. hace lo que le pide y contesta, con voz y texto, en el mismo idioma. En español todo sigue igual.
+**Éxito:** una persona que solo hable inglés o solo urdu instala D.A.R.K., pasa el primer arranque, usa todas las pantallas, habla o escribe en su idioma y pide páginas, sin encontrarse español. En español todo sigue igual.
 
-## Qué no entra
+## Alcance
 
-- Traducir la interfaz, el Centro, el primer arranque ni el instalador.
-- Cambiar de idioma solo, según lo que se oiga.
-- Patrones de órdenes propios en inglés o urdu.
-- Que el coder escriba páginas en otro idioma.
+Entra todo: conversación, instalador, primer arranque, interfaz, Centro, detección automática del idioma, patrones de órdenes propios y coder.
 
-## Enfoques
+Tamaño aproximado de los textos en español, contados de forma automática (incluye textos que la persona no ve, como registros e instrucciones al modelo):
+
+| Parte | Textos | Archivos |
+|---|---|---|
+| Resto del Núcleo | ~3900 | 123 |
+| Coder | ~1000 | 6 |
+| Centro | ~500 | 21 |
+| Instalador | ~370 | 22 |
+| Interfaz | ~160 | 31 |
+
+## Enfoques para las órdenes
 
 | | Cómo | Cuesta |
 |---|---|---|
-| **A (elegido)** | El español usa los patrones de siempre. En otro idioma se saltan y el modelo elige la herramienta o conversa | Órdenes simples más lentas; el modelo local puede fallar más |
-| B | Traducir a español, usar los patrones y traducir la respuesta | Un error de traducción puede ejecutar otra orden |
-| C | Patrones por idioma | Repetir un intérprete de unas 4700 líneas por idioma |
+| A | El modelo elige la herramienta en inglés y urdu | Órdenes simples más lentas |
+| B | Traducir a español y de vuelta | Un error de traducción puede ejecutar otra orden |
+| **C sobre A (elegido)** | Patrones propios para las órdenes en cada idioma; lo que no coincida va al modelo | Escribir y probar los patrones de cada idioma |
 
-## Diseño
+## Partes, en orden
 
-**Idioma de conversación.** Una preferencia: `es` (por defecto), `en` o `ur`. Se cambia en el Centro, en la sección de voz, o diciéndolo («habla en inglés», "speak Spanish", «اردو میں بات کرو»). Decisión propia: es manual porque detectar el idioma en órdenes de dos o tres palabras falla mucho.
+Cada una tiene su propio plan y se puede probar sola. En todas se hace primero el inglés y luego el urdu.
 
-**Oír.** El idioma elegido llega al reconocedor en lugar del `es` fijo. Con Whisper basta pasar `language`. El reconocedor de Windows solo sirve si el equipo tiene instalado ese idioma; si no, D.A.R.K. lo dice y ofrece descargar Whisper, con consentimiento, como hoy. Para urdu se da por hecho que hará falta Whisper.
-
-**Entender.** En `en` y `ur` el turno no pasa por `GestorIntenciones` ni por la caché de frases. Va al modelo, que elige una herramienta del manifiesto (`_llm_elegir_tool`) o conversa. No se usa el filtro de verbos en español que hoy decide si vale la pena preguntarle.
-
-**Seguridad.** Las confirmaciones de herramientas se mantienen, con sus palabras de sí y no en cada idioma. El bloqueo de órdenes destructivas de terminal, que hoy reconoce frases en español, debe cubrir también inglés y urdu antes de publicar. Callar y cancelar deben funcionar en los tres.
-
-**Contestar.** El modelo recibe la instrucción de responder en el idioma elegido, con trato formal (en urdu, «آپ»). Las frases fijas que dice el Núcleo en una conversación normal (acuses, errores, confirmaciones) se escriben en los tres. Las que solo salen en flujos españoles (correo, calendario y similares) las redacta el modelo en el idioma elegido a partir del resultado. La guardia de habla, pensada para el español, no se aplica a los otros dos salvo lo que protege datos.
-
-**Hablar.** El catálogo de voces gana voces de Piper en inglés y urdu, que se descargan al elegirlas, con consentimiento, como las españolas. Repositorio oficial: hay varias en inglés y dos `ur_PK`. Falta comprobar su licencia y que el motor empaquetado las cargue.
-
-**Verse.** El texto del overlay detecta la dirección (`dir="auto"`) para que el urdu se lea de derecha a izquierda, con una fuente de respaldo que tenga la escritura árabe.
+1. **Base.** Una preferencia de idioma (`es`, `en`, `ur`) que comparten instalador, interfaz y Núcleo. Catálogo de textos por idioma, con el español como está hoy y una prueba que falle si a un idioma le falta un texto. Escritura de derecha a izquierda (`dir="auto"` y fuente de respaldo).
+2. **Lo que se ve primero.** Instalador y primer arranque, con el idioma como primera pregunta. Condiciones y avisos de privacidad incluidos.
+3. **Interfaz y Centro.**
+4. **Voz.** El reconocedor recibe el idioma en lugar del `es` fijo; si Windows no lo tiene, se ofrece Whisper con consentimiento. Voces de Piper en inglés y urdu. **Detección automática:** solo cambia de idioma con confianza alta y una frase de varias palabras; el selector manual manda y la detección se puede apagar.
+5. **Órdenes y respuestas.** Patrones por idioma en archivos aparte del gestor español. Lo que no coincida lo resuelve el modelo (`_llm_elegir_tool`), sin el filtro de verbos en español. El modelo responde en el idioma elegido, con trato formal («آپ» en urdu). Frases fijas del Núcleo en los tres.
+6. **Coder.** Las páginas y sus textos, moneda y ejemplos salen en el idioma pedido; las comprobaciones que hoy esperan español lo aceptan; en urdu, maquetación de derecha a izquierda.
 
 **La palabra de activación** sigue siendo «Dark».
 
-## Orden
+## Seguridad
 
-1. Inglés completo: idioma, oído, turno, seguridad, voz.
-2. Urdu sobre lo anterior: escritura de derecha a izquierda, voces y mediciones.
+Antes de publicar, en los tres idiomas: confirmaciones de herramientas con sus palabras de sí y no, bloqueo de órdenes destructivas de terminal (hoy reconoce frases en español), callar y cancelar. Los filtros que protegen datos, como los de la memoria, deben funcionar igual en inglés y urdu.
 
 ## Cómo se comprueba
 
-- Pruebas de cada pieza, y que en `es` nada cambie.
-- Con el modelo real, de nube y local: unas 30 órdenes y 10 charlas por idioma, contando herramienta correcta, respuesta en el idioma y tiempo. El urdu lo debe revisar alguien que lo hable.
-- Reconocimiento y voz en urdu, probados de viva voz antes de anunciarlo.
+- Pruebas de cada parte, y que en `es` nada cambie.
+- Recorrido completo en cada idioma, desde el instalador, buscando texto en español.
+- Con el modelo real, de nube y local: órdenes, charlas y páginas por idioma, contando herramienta correcta, idioma de la respuesta y tiempo.
+- El urdu (textos, voz y trato) lo revisa una persona que lo hable. Sin esa revisión no se publica en urdu.
 
-## Riesgos sin medir
+## Sin comprobar
 
-- Precisión de Whisper `small` en urdu.
-- Elección de herramienta del modelo local en urdu.
-- Tiempo de respuesta de las órdenes simples al pasar por el modelo.
+- Precisión de Whisper `small` en urdu y acierto de la detección automática.
+- Que el instalador (WinForms y HTML) muestre bien la escritura de derecha a izquierda.
+- Licencia de las voces `ur_PK` y que el motor empaquetado las cargue.
+- Elección de herramienta y calidad de páginas del modelo local en urdu.

@@ -478,3 +478,65 @@ class TestOrdenesEnOtrosIdiomas(Base):
         self.assertEqual((orden.action, orden.params_planos(), orden.peligrosa, orden.completa()),
                          ("cerrar_aplicacion", {"nombre": "spotify"}, True, True))
         self.assertEqual(gestor.interpretar("abre la calculadora").action, "abrir_aplicacion")
+
+
+def frases_dichas() -> list[str]:
+    """Las frases fijas que el Núcleo pasa directamente a la voz; lo variable queda como {0}, {1}…"""
+    import ast
+
+    def plantilla(n):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str):
+            return n.value
+        if isinstance(n, ast.JoinedStr):
+            huecos = iter(range(9))
+            return "".join(v.value if isinstance(v, ast.Constant) else "{%d}" % next(huecos) for v in n.values)
+        if isinstance(n, ast.BinOp) and isinstance(n.op, ast.Add):
+            partes = plantilla(n.left), plantilla(n.right)
+            return None if None in partes else "".join(partes)
+        return None
+
+    def ramas(n):
+        hijos = [n.body, n.orelse] if isinstance(n, ast.IfExp) else n.values if isinstance(n, ast.BoolOp) else None
+        if hijos is None:
+            yield plantilla(n)
+        else:
+            for hijo in hijos:
+                yield from ramas(hijo)
+
+    raiz = Path(__file__).resolve().parents[1] / "dark_python"
+    vistas: dict[str, None] = {}
+    for ruta in ("nucleo/dark_nucleo.py", "especialistas/especialista_conversacional.py", "nucleo/confirmacion.py"):
+        for n in ast.walk(ast.parse((raiz / ruta).read_text(encoding="utf-8-sig"))):
+            if isinstance(n, ast.Call) and n.args:
+                nombre = getattr(n.func, "attr", getattr(n.func, "id", ""))
+                if nombre in ("speak", "_speak", "_decir"):
+                    vistas.update((f, None) for f in ramas(n.args[0]) if f and len(f) > 2 and f.strip("{0123456789} "))
+    return list(vistas)
+
+
+class TestLoQueDiceElNucleo(Base):
+    OTRAS = ("Cancelado.", "No pude procesar eso ahora mismo. ¿Lo repite?", "Son las {0}:{1}.",
+             "Hoy es {0}, {1} de {2} de {3}. Son las {4}:{5}.", "Abriendo {0}.", "No pude abrir {0}.",
+             "lunes", "domingo", "enero", "diciembre", "Esa acción solo se puede hacer desde el equipo.")
+
+    def test_las_frases_fijas_estan_en_ingles_y_urdu(self):
+        frases = frases_dichas()
+        self.assertGreater(len(frases), 50)
+        faltan = [f for f in [*frases, *self.OTRAS] if f not in idiomas.tabla()]
+        self.assertEqual(faltan, [])
+        for f in [*frases, *self.OTRAS]:
+            huecos = sorted(re.findall(r"\{\d\}", f))
+            for traducida in idiomas.tabla()[f]:
+                self.assertLessEqual(set(re.findall(r"\{\d\}", traducida)), set(huecos), f)
+
+    def test_la_hora_se_dice_en_el_idioma_elegido(self):
+        self.assertEqual(idiomas.traducir("Son las 9:05.", "en"), "It is 9:05.")
+        self.assertIn("Monday", idiomas.traducir("Hoy es lunes, 28 de diciembre de 2026. Son las 9:05.", "en"))
+
+    def test_speak_traduce_antes_de_hablar(self):
+        from nucleo.dark_nucleo import DarkNucleo
+
+        n = DarkNucleo.__new__(DarkNucleo)
+        self.assertEqual(n._al_idioma("Enseguida."), "Enseguida.")
+        self.del_instalador('{"idioma": "en"}')
+        self.assertEqual(n._al_idioma("Enseguida."), "Right away.")

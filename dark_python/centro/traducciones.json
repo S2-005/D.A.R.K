@@ -2090,5 +2090,349 @@
  " Volveré al reconocedor de Windows.": [
   " I will go back to the Windows recogniser.",
   " میں Windows کے شناخت کار پر واپس آ جاؤں گا۔"
+ ],
+ "Listo, señor. {0} conectado{1}.": [
+  "Done. Connected service{1}: {0}.",
+  "ہو گیا۔ {0} سے رابطہ ہو گیا۔"
+ ],
+ "Enseguida.": [
+  "Right away.",
+  "ابھی کرتا ہوں۔"
+ ],
+ "Se agotó la cuota diaria de {0}. El proyecto quedó guardado. Diga «local» para seguir con el modelo de su equipo, que va mucho más despacio, «esperar» para continuar cuando se reinicie la cuota, o «cancelar» para dejarlo pausado. No hay una clave de pago con tarifa declarada para estimar un costo.": [
+  "The daily quota of {0} has run out. The project is saved. Say “local” to continue with the model on your computer, which is much slower, “esperar” to continue when the quota resets, or “cancel” to leave it paused. There is no paid key with a stated rate to estimate a cost.",
+  "{0} کا روزانہ کوٹا ختم ہو گیا ہے۔ منصوبہ محفوظ ہے۔ اپنے کمپیوٹر کے ماڈل سے جاری رکھنے کے لیے «local» کہیں، جو بہت سست ہے؛ کوٹا دوبارہ ملنے پر جاری رکھنے کے لیے «esperar»؛ یا اسے روکنے کے لیے «cancelar»۔ لاگت کا اندازہ لگانے کے لیے معلوم نرخ والی کوئی ادا شدہ کلید نہیں ہے۔"
+ ],
+ "Tienes {0} tareas pendientes. La primera es: {1}.": [
+  "You have {0} pending tasks. The first one is: {1}.",
+  "آپ کے {0} کام باقی ہیں۔ پہلا یہ ہے: {1}۔"
+ ],
+ "Aquí estoy.": [
+  "I am here.",
+  "میں حاضر ہوں۔"
+ ],
+ "El fondo, abierto.": [
+  "The background, open.",
+  "پس منظر کھل گیا۔"
+ ],
+ "El fondo, cerrado.": [
+  "The background, closed.",
+  "پس منظر بند ہو گیا۔"
+ ],
+ "Señor, ¿está seguro de que desea cambiar la contraseña de acceso?": [
+  "Are you sure you want to change the access password?",
+  "کیا آپ واقعی رسائی کا پاس ورڈ بدلنا چاہتے ہیں؟"
+ ],
+ "Necesito un sí o un no para continuar.": [
+  "I need a yes or a no to continue.",
+  "آگے بڑھنے کے لیے مجھے ہاں یا نہیں چاہیے۔"
+ ],
+ "No pude completar el diagnóstico del sistema.": [
+  "I could not complete the system check.",
+  "میں سسٹم کی جانچ مکمل نہیں کر سکا۔"
+ ],
+ "De acuerdo, no lo guardo.": [
+  "All right, I will not save it.",
+  "ٹھیک ہے، میں اسے محفوظ نہیں کروں گا۔"
+ ],
+ "De acuerdo, no lo agendo.": [
+  "All right, I will not schedule it.",
+  "ٹھیک ہے، میں اسے شیڈول نہیں کروں گا۔"
+ ],
+ "Lleva cuentas o pedidos, así que primero dejo claros los datos. En cuanto estén, la construyo.": [
+  "It handles accounts or orders, so first I will make the data clear. As soon as that is done, I will build it.",
+  "اس میں کھاتے یا آرڈر ہیں، اس لیے پہلے میں ڈیٹا واضح کرتا ہوں۔ اس کے فوراً بعد اسے بنا دوں گا۔"
+ ],
+ "Sigo pensando lo anterior; lo atiendo enseguida, señor.": [
+  "I am still thinking about the previous thing; I will get to this right away.",
+  "میں ابھی پچھلی بات پر سوچ رہا ہوں؛ اسے فوراً دیکھتا ہوں۔"
+ ],
+ "El plan está listo y guardado, pero sigo ocupado con otra cosa. Pídame que lo construya en un momento, señor.": [
+  "The plan is ready and saved, but I am still busy with something else. Ask me to build it in a moment.",
+  "منصوبہ تیار اور محفوظ ہے، مگر میں ابھی کسی اور کام میں مصروف ہوں۔ تھوڑی دیر میں مجھ سے اسے بنانے کو کہیے۔"
+ ],
+ "Algo falló mientras lo hacía, señor. Si quiere, pídamelo otra vez.": [
+  "Something failed while I was doing it. If you like, ask me again.",
+  "کرتے ہوئے کچھ غلط ہو گیا۔ چاہیں تو دوبارہ کہیے۔"
+ ],
+ "No hay tareas pendientes.": [
+  "There are no pending tasks.",
+  "کوئی کام باقی نہیں ہے۔"
+ ],
+ "Listo, las quité.": [
+  "Done, I removed them.",
+  "ہو گیا، میں نے انہیں ہٹا دیا۔"
+ ],
+ "El servidor de módulos no está activo.": [
+  "The module server is not running.",
+  "ماڈیول سرور چالو نہیں ہے۔"
+ ],
+ "¿Qué tarea quiere que agregue?": [
+  "Which task do you want me to add?",
+  "آپ کون سا کام شامل کروانا چاہتے ہیں؟"
+ ],
+ "Tarea agregada: {0}.": [
+  "Task added: {0}.",
+  "کام شامل ہو گیا: {0}۔"
+ ],
+ "No pude agregar la tarea.": [
+  "I could not add the task.",
+  "میں کام شامل نہیں کر سکا۔"
+ ],
+ "Cancelando la tarea en curso.": [
+  "Cancelling the current task.",
+  "موجودہ کام منسوخ کر رہا ہوں۔"
+ ],
+ "No hay ninguna tarea en curso.": [
+  "No task is running.",
+  "کوئی کام جاری نہیں ہے۔"
+ ],
+ "No pude conectar con el gestor de tareas.": [
+  "I could not connect to the task manager.",
+  "میں ٹاسک مینیجر سے رابطہ نہیں کر سکا۔"
+ ],
+ "No había tareas pendientes para cancelar.": [
+  "There were no pending tasks to cancel.",
+  "منسوخ کرنے کے لیے کوئی باقی کام نہیں تھا۔"
+ ],
+ "Entendido, no cambio nada.": [
+  "Understood, I will change nothing.",
+  "سمجھ گیا، میں کچھ نہیں بدلوں گا۔"
+ ],
+ "Tengo {0} tareas listas para ejecutar.": [
+  "I have {0} tasks ready to run.",
+  "میرے پاس {0} کام چلانے کے لیے تیار ہیں۔"
+ ],
+ "Encolé {0} tareas. Le aviso cuando terminen.": [
+  "I queued {0} tasks. I will let you know when they finish.",
+  "میں نے {0} کام قطار میں لگا دیے۔ مکمل ہونے پر بتا دوں گا۔"
+ ],
+ "Estoy ocupado con otra cosa, un momento.": [
+  "I am busy with something else, one moment.",
+  "میں کسی اور کام میں مصروف ہوں، ایک لمحہ۔"
+ ],
+ "Nada pendiente, señor.": [
+  "Nothing pending.",
+  "کچھ باقی نہیں۔"
+ ],
+ "Entendido.": [
+  "Understood.",
+  "سمجھ گیا۔"
+ ],
+ "No pude completar la conexión con Google.": [
+  "I could not complete the connection with Google.",
+  "میں Google سے رابطہ مکمل نہیں کر سکا۔"
+ ],
+ "Listo, señor. {0} en su Drive, en la carpeta {1}": [
+  "Done. {0} in your Drive, in the folder {1}",
+  "ہو گیا۔ {0} آپ کی Drive کے فولڈر {1} میں ہے"
+ ],
+ "De acuerdo, no lo envío.": [
+  "All right, I will not send it.",
+  "ٹھیک ہے، میں اسے نہیں بھیجوں گا۔"
+ ],
+ "No puedo crear el proyecto en una ubicación protegida.": [
+  "I cannot create the project in a protected location.",
+  "میں محفوظ شدہ جگہ پر منصوبہ نہیں بنا سکتا۔"
+ ],
+ "No pude pasarle el plan al programador.": [
+  "I could not pass the plan to the programmer.",
+  "میں منصوبہ پروگرامر تک نہیں پہنچا سکا۔"
+ ],
+ "Ya se me borraron esas imágenes. ¿Vuelvo a buscar '{0}'?": [
+  "Those images are already gone. Shall I search for '{0}' again?",
+  "وہ تصاویر اب موجود نہیں۔ کیا میں '{0}' دوبارہ تلاش کروں؟"
+ ],
+ "Todavía no hay ningún módulo registrado.": [
+  "There is no module registered yet.",
+  "ابھی کوئی ماڈیول رجسٹر نہیں ہے۔"
+ ],
+ "Módulos conectados: {0}. Hay {1} registrados en total.": [
+  "Connected modules: {0}. There are {1} registered in total.",
+  "منسلک ماڈیولز: {0}۔ کل {1} رجسٹر ہیں۔"
+ ],
+ "Hay {0} módulos registrados, pero ninguno está conectado.": [
+  "There are {0} registered modules, but none is connected.",
+  "{0} ماڈیولز رجسٹر ہیں، مگر کوئی منسلک نہیں۔"
+ ],
+ "No pude cancelar las {0} tareas.": [
+  "I could not cancel the {0} tasks.",
+  "میں {0} کام منسوخ نہیں کر سکا۔"
+ ],
+ "Eso ya está en marcha o terminado.": [
+  "That is already running or finished.",
+  "وہ پہلے ہی جاری ہے یا مکمل ہو چکا ہے۔"
+ ],
+ "Al final no hacía falta: ya estaba hecho.": [
+  "It was not needed after all: it was already done.",
+  "آخرکار اس کی ضرورت نہیں تھی: یہ پہلے ہی ہو چکا تھا۔"
+ ],
+ "No pude encolar ninguna tarea.": [
+  "I could not queue any task.",
+  "میں کوئی کام قطار میں نہیں لگا سکا۔"
+ ],
+ "Hasta luego": [
+  "Goodbye",
+  "خدا حافظ"
+ ],
+ "Hasta luego, aquí estaré cuando me necesite.": [
+  "Goodbye, I will be here when you need me.",
+  "خدا حافظ، جب ضرورت ہو میں حاضر ہوں۔"
+ ],
+ "No pude hacer ese cambio. ¿Lo envío como estaba?": [
+  "I could not make that change. Shall I send it as it was?",
+  "میں وہ تبدیلی نہیں کر سکا۔ کیا جیسا تھا ویسا ہی بھیج دوں؟"
+ ],
+ "¿Qué le recuerdo?": [
+  "What should I remind you of?",
+  "میں آپ کو کیا یاد دلاؤں؟"
+ ],
+ "No pude preparar una carpeta aislada para el proyecto: {0}": [
+  "I could not prepare an isolated folder for the project: {0}",
+  "میں منصوبے کے لیے الگ فولڈر تیار نہیں کر سکا: {0}"
+ ],
+ "Cancelé una tarea.": [
+  "I cancelled one task.",
+  "میں نے ایک کام منسوخ کر دیا۔"
+ ],
+ "Cancelé {0} tareas.{1}": [
+  "I cancelled {0} tasks.{1}",
+  "میں نے {0} کام منسوخ کر دیے۔{1}"
+ ],
+ "De acuerdo, cambio el tema.": [
+  "All right, I will change the subject.",
+  "ٹھیک ہے، موضوع بدلتا ہوں۔"
+ ],
+ "No se concedió el permiso, así que no puedo {0}.": [
+  "Permission was not granted, so I cannot {0}.",
+  "اجازت نہیں دی گئی، اس لیے میں {0} نہیں کر سکتا۔"
+ ],
+ "No pude subirlo. {0}": [
+  "I could not upload it. {0}",
+  "میں اسے اپ لوڈ نہیں کر سکا۔ {0}"
+ ],
+ "No pude subir el archivo a su Drive.": [
+  "I could not upload the file to your Drive.",
+  "میں فائل آپ کی Drive پر اپ لوڈ نہیں کر سکا۔"
+ ],
+ "No puedo ofrecer esa salida: no hay un proveedor configurado con tarifa declarada para calcular el costo. Diga «local», «esperar» o «cancelar».": [
+  "I cannot offer that option: there is no configured provider with a stated rate to work out the cost. Say “local”, “esperar” or “cancel”.",
+  "میں یہ راستہ نہیں دے سکتا: لاگت نکالنے کے لیے معلوم نرخ والا کوئی فراہم کنندہ ترتیب نہیں دیا گیا۔ «local»، «esperar» یا «cancelar» کہیں۔"
+ ],
+ "Buenas, señor. Antes de empezar, cree una contraseña para acceder al sistema.": [
+  "Hello. Before we start, create a password to access the system.",
+  "السلام علیکم۔ شروع کرنے سے پہلے سسٹم تک رسائی کے لیے پاس ورڈ بنائیے۔"
+ ],
+ "No pude arrancar esa tarea.": [
+  "I could not start that task.",
+  "میں وہ کام شروع نہیں کر سکا۔"
+ ],
+ "No pude completar eso.": [
+  "I could not complete that.",
+  "میں وہ مکمل نہیں کر سکا۔"
+ ],
+ "Cancelado.": [
+  "Cancelled.",
+  "منسوخ کر دیا۔"
+ ],
+ "No pude procesar eso ahora mismo. ¿Lo repite?": [
+  "I could not process that just now. Could you say it again?",
+  "میں اسے ابھی سمجھ نہیں سکا۔ کیا آپ دوبارہ کہیں گے؟"
+ ],
+ "Son las {0}:{1}.": [
+  "It is {0}:{1}.",
+  "اس وقت {0}:{1} بجے ہیں۔"
+ ],
+ "Hoy es {0}, {1} de {2} de {3}. Son las {4}:{5}.": [
+  "Today is {0}, {2} {1}, {3}. It is {4}:{5}.",
+  "آج {0}، {1} {2} {3} ہے۔ اس وقت {4}:{5} بجے ہیں۔"
+ ],
+ "Abriendo {0}.": [
+  "Opening {0}.",
+  "{0} کھول رہا ہوں۔"
+ ],
+ "No pude abrir {0}.": [
+  "I could not open {0}.",
+  "میں {0} نہیں کھول سکا۔"
+ ],
+ "lunes": [
+  "Monday",
+  "پیر"
+ ],
+ "domingo": [
+  "Sunday",
+  "اتوار"
+ ],
+ "enero": [
+  "January",
+  "جنوری"
+ ],
+ "diciembre": [
+  "December",
+  "دسمبر"
+ ],
+ "Esa acción solo se puede hacer desde el equipo.": [
+  "That action can only be done from the computer itself.",
+  "یہ کام صرف کمپیوٹر سے ہی کیا جا سکتا ہے۔"
+ ],
+ "martes": [
+  "Tuesday",
+  "منگل"
+ ],
+ "miércoles": [
+  "Wednesday",
+  "بدھ"
+ ],
+ "jueves": [
+  "Thursday",
+  "جمعرات"
+ ],
+ "viernes": [
+  "Friday",
+  "جمعہ"
+ ],
+ "sábado": [
+  "Saturday",
+  "ہفتہ"
+ ],
+ "febrero": [
+  "February",
+  "فروری"
+ ],
+ "marzo": [
+  "March",
+  "مارچ"
+ ],
+ "abril": [
+  "April",
+  "اپریل"
+ ],
+ "mayo": [
+  "May",
+  "مئی"
+ ],
+ "junio": [
+  "June",
+  "جون"
+ ],
+ "julio": [
+  "July",
+  "جولائی"
+ ],
+ "agosto": [
+  "August",
+  "اگست"
+ ],
+ "septiembre": [
+  "September",
+  "ستمبر"
+ ],
+ "octubre": [
+  "October",
+  "اکتوبر"
+ ],
+ "noviembre": [
+  "November",
+  "نومبر"
  ]
 }

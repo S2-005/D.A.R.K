@@ -64,7 +64,7 @@ import credenciales
 import plataforma
 from centro import carpetas
 from centro.idiomas import (aplicar_deteccion, deteccion_activa, detectar_idioma, idioma_oido,
-                            idioma_vigente, instruccion_idioma)
+                            idioma_vigente, instruccion_idioma, traducir)
 from centro.carpetas import SeccionCarpetas
 from centro import (AdaptadorPensamiento, AdaptadorVoces, Biblioteca, DescriptorEquipo, DirectorCentro,
                     EstadoPrimerArranque, Preferencias, SeccionClaves, SeccionIdioma, SeccionMemoria, SeccionPrivacidad,
@@ -5881,12 +5881,21 @@ class DarkNucleo:
             print(f"[trato] no pude dosificar la frase: {error}")
         return self._con_trato(text)
 
+    @staticmethod
+    def _al_idioma(text):
+        """Las frases fijas, en el idioma elegido; lo que no está en el catálogo sale como venía."""
+        if not text or idioma_vigente() == "es":
+            return text
+        return traducir(text)
+
     def speak(self, text):
         """Registra la respuesta y la entrega al trabajador de voz."""
         lock_prompt = getattr(self._lock_prompt_local, "activo", False)
         if self._modo_bloqueado and not lock_prompt:
             return                       # no se dice: tampoco cuenta para la dosis de «señor»
-        text = self._dar_voz(text)
+        traducida = self._al_idioma(text)
+        # La dosis de «señor» y el trato son del español: una frase ya traducida no pasa por ellos.
+        text = self._dar_voz(text) if traducida == text else traducida
         if self._modo_bloqueado:
             self._speak_sync(text)
             return

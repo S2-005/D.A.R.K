@@ -3034,6 +3034,13 @@ html[dir="rtl"] canvas {
 }
 
 /* Separar las letras árabes las desliga. */
+@font-face {
+  /* Las tipografías del overlay no traen letra árabe: solo esos caracteres van con una que sí. */
+  font-family: "DarkArabe";
+  src: local("Segoe UI"), local("Tahoma");
+  unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF;
+}
+html[lang="ur"] * { font-family: "DarkArabe", var(--font-mono) !important; }
 html[lang="ur"] * {
   letter-spacing: 0 !important;
 }

@@ -61,6 +61,13 @@
   /* Mientras quede texto sin traducir, cada bloque se ordena según lo que dice. */
   html[dir="rtl"] * { unicode-bidi: plaintext; }
   html[dir="rtl"] canvas { direction: ltr; }
+  @font-face {
+    /* Las tipografías del overlay no traen letra árabe: solo esos caracteres van con una que sí. */
+    font-family: "DarkArabe";
+    src: local("Segoe UI"), local("Tahoma");
+    unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF;
+  }
+  html[lang="ur"] * { font-family: "DarkArabe", system-ui, "Segoe UI", sans-serif !important; }
   html[lang="ur"] * { letter-spacing: 0 !important; }   /* separar las letras árabes las desliga */
   button.boton.grande { padding: 16px 34px; font-size: 13px; }
   button.boton.peligro { background: rgba(255,107,107,.12); border-color: rgba(255,107,107,.55); color: #ffd0d0; }

@@ -75,3 +75,10 @@ test("las etiquetas de estado y los nombres de interfaz están en la tabla", () 
   for (const es of [...etiquetas, ...nombres])
     if (!IGUALES.has(es)) assert.notEqual(traducir(es, "en"), es, es);
 });
+
+test("el urdu habla de conexión y no de un puente, y se dibuja con una letra árabe clara", () => {
+  for (const es of ["Puente de interfaz", "Sin puente: no se envió nada.", "Conectado al puente de D.A.R.K."])
+    assert.doesNotMatch(traducir(es, "ur"), /(?<![\u0600-\u06ff])پل(?![\u0600-\u06ff])/, es);
+  for (const ruta of ["../../styles.css", "../../../../DarkInstaller/ui/instalador.html"])
+    assert.match(readFileSync(new URL(ruta, import.meta.url), "utf8"), /unicode-range:\s*U\+0600-06FF/, ruta);
+});

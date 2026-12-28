@@ -48,7 +48,9 @@ while ($true) {
     $motor.SetInputToWaveFile($ruta)
     $partes = New-Object System.Collections.Generic.List[string]
     while ($true) {
-      $r = $motor.Recognize()
+      # Al agotarse el audio, Windows no siempre devuelve nulo: a veces suelta el archivo y lanza esto.
+      # Lo ya entendido vale; los fallos de verdad saltan antes, al abrir el archivo.
+      try { $r = $motor.Recognize() } catch [System.InvalidOperationException] { break }
       if ($null -eq $r) { break }
       if ($r.Text) { $partes.Add($r.Text) }
     }

@@ -133,5 +133,47 @@ class TestRealConWindows(unittest.TestCase):
         self.assertEqual(r["texto"], "")
 
 
+def _sin_silencio_final(wav: bytes) -> bytes:
+    """Una grabación cortada justo al acabar de hablar, sin cola de silencio."""
+    with wave.open(io.BytesIO(wav), "rb") as entrada:
+        ajustes, pcm = entrada.getparams(), entrada.readframes(entrada.getnframes())
+    fin = len(pcm) - len(pcm) % 2
+    while fin and abs(int.from_bytes(pcm[fin - 2:fin], "little", signed=True)) < 500:
+        fin -= 2
+    salida = io.BytesIO()
+    with wave.open(salida, "wb") as destino:
+        destino.setparams(ajustes)
+        destino.writeframes(pcm[:fin])
+    return salida.getvalue()
+
+
+class ReconocedorRealTest(unittest.TestCase):
+    """El guion de PowerShell de verdad, con audio dicho por una voz de Windows."""
+
+    def test_no_pierde_lo_entendido_al_acabarse_el_audio(self):
+        import subprocess
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as carpeta:
+            ruta = Path(carpeta) / "frase.wav"
+            guion = (
+                "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+                "$v = $s.GetInstalledVoices() | Where-Object { $_.VoiceInfo.Culture.Name -like 'es-*' } | "
+                "Select-Object -First 1; if ($null -eq $v) { exit 3 }; $s.SelectVoice($v.VoiceInfo.Name); "
+                f"$s.SetOutputToWaveFile('{ruta}'); $s.Speak('abre la calculadora por favor'); $s.Dispose()")
+            hecho = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", guion],
+                                   capture_output=True, timeout=60)
+            if hecho.returncode or not ruta.is_file():
+                self.skipTest("este equipo no tiene voz de Windows en español")
+            oido = WindowsTranscriptor(idioma="es", log=lambda *a: None)
+            self.addCleanup(oido.liberar)
+            resultado = oido.transcribir_wav(_sin_silencio_final(ruta.read_bytes()))
+            if "No hay un reconocedor" in str(resultado.get("error", "")):
+                self.skipTest("este equipo no tiene reconocedor de Windows en español")
+            self.assertTrue(resultado["ok"], resultado.get("error"))
+            self.assertIn("calculadora", resultado["texto"].lower())
+
+
 if __name__ == "__main__":
     unittest.main()

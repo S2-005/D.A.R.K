@@ -113,6 +113,13 @@ class PlataformaWindows:
             pass
         return None
 
+    def discos_fijos(self) -> list[str]:
+        try:
+            tipo = ctypes.windll.kernel32.GetDriveTypeW
+            return [f"{letra}:\\" for letra in "CDEFGHIJKLMNOPQRSTUVWXYZ" if tipo(f"{letra}:\\") == 3]
+        except Exception:
+            return []
+
     def fijar_fondo(self, ruta: str) -> bool:
         try:
             return bool(ctypes.windll.user32.SystemParametersInfoW(
@@ -222,3 +229,23 @@ def _dpapi(datos: bytes, proteger: bool) -> bytes:
         return ctypes.string_at(salida.pbData, salida.cbData)
     finally:
         ctypes.windll.kernel32.LocalFree(salida.pbData)
+
+
+def reconocedor_voz_espanol() -> bool:
+    """¿Hay un reconocedor de voz en español? La misma lista que usa System.Speech."""
+    try:
+        import winreg
+
+        raiz = r"SOFTWARE\Microsoft\Speech\Recognizers\Tokens"
+        with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, raiz) as tokens:
+            for i in range(winreg.QueryInfoKey(tokens)[0]):
+                try:
+                    with winreg.OpenKey(tokens, winreg.EnumKey(tokens, i) + r"\Attributes") as atributos:
+                        idiomas = str(winreg.QueryValueEx(atributos, "Language")[0]).split(";")
+                    if any(int(codigo, 16) & 0x3FF == 0x0A for codigo in idiomas):  # 0x0A: español, de cualquier país
+                        return True
+                except (OSError, ValueError):
+                    continue
+    except (ImportError, OSError):
+        pass
+    return False

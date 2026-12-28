@@ -1129,6 +1129,7 @@ internal sealed class InstallerForm : Form
                     MessageBox.Show(this, "D.A.R.K. quedó instalado, pero " + uninstallRegistrationWarning,
                         "Desinstalación no registrada", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+            PasosInstalacion.BorrarDescargas();
             status.ForeColor = Palette.Cyan;
             status.Text = restartPending
                 ? "> Los componentes se procesaron correctamente. Reinicia Windows para completar la instalación."

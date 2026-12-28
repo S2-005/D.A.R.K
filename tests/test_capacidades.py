@@ -3,6 +3,7 @@ import pathlib
 import sys
 import threading
 import unittest
+from unittest import mock
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 DARK_PYTHON = RAIZ / "dark_python"
@@ -496,3 +497,15 @@ class TestPrimerArranqueAlDesbloquear(unittest.TestCase):
         DarkNucleo._abrir_primer_arranque(n)
         n._director_centro.abrir_primer_arranque.assert_not_called()
         self.assertFalse(n._menu_centro_visible)
+
+
+class CerrarElCentroRecogeLaFigura(unittest.TestCase):
+    def test_tras_cerrar_vuelve_a_reposo(self):
+        from nucleo.dark_nucleo import DarkNucleo
+
+        for estado, final in (("listening", "idle"), ("speaking", "idle"), ("thinking", "thinking")):
+            nucleo = mock.MagicMock()
+            nucleo.overlay.estado.return_value = estado
+            nucleo.overlay.tiene_resultados.return_value = False
+            DarkNucleo._esconder_menu_centro(nucleo)
+            self.assertEqual(nucleo._set_overlay.call_args.args[0], final, estado)

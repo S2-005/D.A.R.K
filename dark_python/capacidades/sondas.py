@@ -28,22 +28,9 @@ class SondasReales:
 
     def reconocedor_windows(self) -> bool:
         """¿Trae Windows un reconocedor de voz en español? Es la misma lista que usa System.Speech."""
-        try:
-            import winreg
+        from plataforma.fabrica import reconocedor_voz_espanol
 
-            raiz = r"SOFTWARE\Microsoft\Speech\Recognizers\Tokens"
-            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, raiz) as tokens:
-                for i in range(winreg.QueryInfoKey(tokens)[0]):
-                    try:
-                        with winreg.OpenKey(tokens, winreg.EnumKey(tokens, i) + r"\Attributes") as atributos:
-                            idiomas = str(winreg.QueryValueEx(atributos, "Language")[0]).split(";")
-                        if any(int(codigo, 16) & 0x3FF == 0x0A for codigo in idiomas):  # 0x0A: español, de cualquier país
-                            return True
-                    except (OSError, ValueError):
-                        continue
-        except (ImportError, OSError):
-            pass
-        return False
+        return reconocedor_voz_espanol()
 
     def vlc_usable(self) -> bool:
         """¿Hay un VLC que funcione (el paquete y la aplicación)? Comprobación real, no solo `find_spec`."""
@@ -175,5 +162,7 @@ class SondasReales:
             return os.environ.get("DARK_MEMORIA_ACTIVA", "1") == "1"
 
     def memoria_conectada(self) -> bool:
-        # Verdadero cuando el Núcleo importe `largo_plazo.api` (etapa 4). Hoy ningún módulo del runtime lo hace.
-        return False
+        # La conversación ya cablea la recuperación selectiva desde la base cifrada.
+        # La extracción de recuerdos nuevos sigue en modo sombra y no cuenta aquí
+        # como escritura automática de recuerdos.
+        return True

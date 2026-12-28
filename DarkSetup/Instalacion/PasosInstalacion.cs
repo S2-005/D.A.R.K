@@ -96,7 +96,25 @@ public static class PasosInstalacion
     {
         if (manifestDigest.Length != 64 || manifestDigest.Any(character => !Uri.IsHexDigit(character)))
             throw new InvalidDataException("El identificador de descargas del manifiesto no es un SHA-256 válido.");
-        return Path.Combine(CarpetaDatos, "setup", "downloads", manifestDigest.ToLowerInvariant());
+        return Path.Combine(CarpetaDescargas, manifestDigest.ToLowerInvariant());
+    }
+
+    /// <summary>Los paquetes descargados (~600 MB cada uno): solo sirven para reanudar una instalación a medias.</summary>
+    public static string CarpetaDescargas => Path.Combine(CarpetaDatos, "setup", "downloads");
+
+    /// <summary>
+    /// Tras instalar o desinstalar con éxito las descargas ya no sirven: se borran todas, también las de
+    /// versiones anteriores. Si algo las tiene abiertas se quedan; no es motivo para dar la instalación por fallida.
+    /// </summary>
+    public static void BorrarDescargas()
+    {
+        try
+        {
+            if (Directory.Exists(CarpetaDescargas)) Directory.Delete(CarpetaDescargas, recursive: true);
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+        }
     }
 
     public static bool CanFitSelected(IEnumerable<ManifestArtifact> selected, string target, string downloadRoot)

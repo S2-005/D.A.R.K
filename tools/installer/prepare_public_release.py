@@ -23,6 +23,19 @@ DEFAULT_PRIVATE = ROOT / ".output/release/dark-public-private"
 DEFAULT_TERMS = ROOT / "docs/installer/CONDICIONES_PUBLIC_PREVIEW.md"
 PAYLOAD_NAME = "dark-app-payload-candidate.zip"
 NOTICE_NAME = "THIRD-PARTY-NOTICES.md"
+# Cada arquitectura tiene su propio instalador y su propio manifiesto firmado; la llave es la misma.
+ARQUITECTURAS = {
+    "win-x64": {
+        "proyecto": ROOT / "DarkInstaller/DarkInstaller.csproj",
+        "ejecutable": "DarkInstaller.exe",
+        "descripcion": "Primera versión pública de D.A.R.K. para Windows x64.",
+    },
+    "linux-x64": {
+        "proyecto": ROOT / "DarkLinuxInstaller/DarkLinuxInstaller.csproj",
+        "ejecutable": "DarkLinuxInstaller",
+        "descripcion": "Versión pública de D.A.R.K. para Linux x86_64.",
+    },
+}
 
 
 def sha256_file(path: Path) -> str:
@@ -99,6 +112,8 @@ def main() -> int:
     parser.add_argument("--payload-url", required=True, help="URL HTTPS pública del ZIP en GitHub Releases.")
     parser.add_argument("--license-url", help="URL HTTPS de referencia de licencia/repositorio. Por defecto usa el repo de --payload-url.")
     parser.add_argument("--version", default="0.1.0-preview", help="Versión del artefacto en el manifiesto.")
+    parser.add_argument("--arquitectura", choices=sorted(ARQUITECTURAS), default="win-x64",
+                        help="Arquitectura del candidato y del instalador que se publica.")
     parser.add_argument("--terms-version", default="public-preview-v1", help="Versión de las condiciones (sin 'draft').")
     parser.add_argument("--terms", type=Path, default=DEFAULT_TERMS)
     parser.add_argument("--candidate", type=Path, default=DEFAULT_CANDIDATE)
@@ -122,6 +137,11 @@ def main() -> int:
     license_url = args.license_url or f"https://{parsed_payload.hostname}{'/'.join(parsed_payload.path.split('/')[:3])}"
 
     payload_source, inventory, terms_bytes = verify_candidate(candidate, terms_file)
+    arquitectura = ARQUITECTURAS[args.arquitectura]
+    # Un candidato de Linux no se publica como Windows (ni al revés): el resumen dice para qué se armó.
+    summary = json.loads((candidate / "candidate-summary.json").read_text(encoding="utf-8"))
+    if summary.get("target", "win-x64") != args.arquitectura:
+        raise ValueError(f"El candidato es para {summary.get('target', 'win-x64')}, no para {args.arquitectura}.")
     output.mkdir(parents=True, exist_ok=True)
     metadata_dir = output / "metadata"
     metadata_dir.mkdir(parents=True, exist_ok=True)
@@ -148,7 +168,7 @@ def main() -> int:
             "id": "dark-app",
             "kind": "runtime",
             "version": args.version,
-            "architecture": "win-x64",
+            "architecture": args.arquitectura,
             "sourceUri": args.payload_url,
             "relativePath": asset_name,
             "sizeBytes": payload_out.stat().st_size,
@@ -160,7 +180,7 @@ def main() -> int:
             "estimatedInstalledBytes": inventory["installedBytes"],
             "optional": False,
             "displayName": "D.A.R.K. — Aplicación principal",
-            "description": "Primera versión pública de D.A.R.K. para Windows x64.",
+            "description": arquitectura["descripcion"],
             "publisher": "S2",
             "allowedExitCodes": [],
             "dependsOn": [],
@@ -188,7 +208,7 @@ def main() -> int:
     if not args.skip_publish:
         publish_dir = output / "publish"
         cmd = [
-            "dotnet", "publish", str(ROOT / "DarkInstaller/DarkInstaller.csproj"),
+            "dotnet", "publish", str(arquitectura["proyecto"]),
             "-c", "Release",
             "-o", str(publish_dir),
             # Sin esto el .exe público lleva la ruta del .pdb con la carpeta del usuario que compila.
@@ -203,12 +223,12 @@ def main() -> int:
             f"-p:InstallerPythonCommand={sys.executable}",
         ]
         subprocess.run(cmd, check=True, cwd=str(ROOT))
-        shutil.copyfile(publish_dir / "DarkInstaller.exe", output / "DarkInstaller.exe")
+        shutil.copyfile(publish_dir / arquitectura["ejecutable"], output / arquitectura["ejecutable"])
 
     print(json.dumps({
         "status": "public-release-ready",
         "outputDir": str(output),
-        "installerExe": str(output / "DarkInstaller.exe") if not args.skip_publish else None,
+        "installerExe": str(output / arquitectura["ejecutable"]) if not args.skip_publish else None,
         "payloadAssetToUpload": str(payload_out),
         "payloadUrl": args.payload_url,
         "payloadSha256": expected_payload_hash,

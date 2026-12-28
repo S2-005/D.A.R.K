@@ -32,6 +32,15 @@ def crear_plataforma(sistema: str | None = None, **opciones) -> PuertoPlataforma
     raise ValueError(f"Sistema desconocido: {sistema!r} (se esperaba uno de {SISTEMAS}).")
 
 
+def reconocedor_voz_espanol() -> bool:
+    """¿Trae el sistema un reconocedor de voz en español? Solo Windows lo trae."""
+    if sys.platform != "win32":
+        return False
+    from plataforma.windows import reconocedor_voz_espanol as en_windows
+
+    return en_windows()
+
+
 def crear_inicio_automatico(raiz_aplicacion: Path, sistema: str | None = None):
     """El interruptor «Abrir al encender el equipo», o None si esto no es una instalación.
 

@@ -115,6 +115,7 @@ internal static class UninstallManager
                 return 0;
 
             Ejecutar(plan, (_, _) => { });
+            PasosInstalacion.BorrarDescargas();
             MessageBox.Show("D.A.R.K. se desinstaló.\n\nSe conservaron tu configuración, tareas, modelos y logs en %LOCALAPPDATA%\\DARK.",
                 "Desinstalar D.A.R.K.", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;

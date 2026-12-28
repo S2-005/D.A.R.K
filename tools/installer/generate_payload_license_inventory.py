@@ -364,6 +364,18 @@ def kit_coder_components(app: Path) -> list[dict[str, Any]]:
             if (kit / "fuentes" / "LICENCIAS.txt").is_file() else None,
             "files": sorted(p.name for p in (kit / "fuentes").glob(f"{familia}-*.woff2")),
         })
+    # Las letras de los ejemplares llevan cada una su licencia al lado.
+    letras = kit / "ejemplares" / "fuentes"
+    for licencia in sorted(letras.glob("*-OFL.txt")):
+        familia = licencia.name.removesuffix("-OFL.txt")
+        componentes.append({
+            "type": "font",
+            "ecosystem": "fontsource-woff2",
+            "name": familia,
+            "licenseExpression": "OFL-1.1",
+            "licenseFile": f"dark_python/especialistas/kit/ejemplares/fuentes/{licencia.name}",
+            "files": sorted(p.name for p in letras.glob(f"{familia}-*.woff2")),
+        })
     return componentes
 
 

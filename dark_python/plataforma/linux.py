@@ -493,6 +493,9 @@ class PlataformaLinux:
         except (AttributeError, OSError, ValueError):
             return None
 
+    def discos_fijos(self) -> list[str]:
+        return []
+
     def python_de_venv(self, venv: str) -> str:
         return os.path.join(venv, "bin", "python")
 

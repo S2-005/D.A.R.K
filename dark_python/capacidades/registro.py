@@ -205,7 +205,8 @@ def _memoria(s: SondasBase) -> Capacidad:
                          "La memoria a largo plazo está lista y cifrada, pero todavía no la uso en sus conversaciones.",
                          seccion="memoria")
     return Capacidad("memoria", nombre, "activa", NIVEL_OK,
-                     "Recuerdo lo que me cuenta sobre usted, cifrado en este equipo.")
+                     "Consulto recuerdos guardados pertinentes, cifrados en este equipo. "
+                     "La extracción automática de recuerdos nuevos sigue en calibración.")
 
 
 def _busqueda_web(s: SondasBase) -> Capacidad:

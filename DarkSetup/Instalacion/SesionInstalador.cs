@@ -507,6 +507,7 @@ public sealed class SesionInstalador
                 }
             }
             rutaApp = appInstalada;
+            PasosInstalacion.BorrarDescargas();
             var avisos = appInstalada is null ? null : Path.Combine(appInstalada, "THIRD-PARTY-NOTICES.md");
             Enviar(new
             {
@@ -593,7 +594,11 @@ public sealed class SesionInstalador
                     errorPaso = error;
                 }
             });
-            if (errorPaso is null) Enviar(new { tipo = "fin", ok = true });
+            if (errorPaso is null)
+            {
+                PasosInstalacion.BorrarDescargas();
+                Enviar(new { tipo = "fin", ok = true });
+            }
             else Enviar(new { tipo = "error", mensaje = "No se pudo desinstalar D.A.R.K.: " + errorPaso.Message, recuperable = true });
         }
         finally { trabajando = false; }

@@ -852,3 +852,13 @@ class TestLosErroresTambienSalenEnElIdioma(unittest.TestCase):
                       "Mire la tele: aparece un código de cuatro cifras. Dígamelo.", "No pude completar eso: acceso denegado"):
             for idioma in ("en", "ur"):
                 self.assertNotEqual(idiomas.traducir(frase, idioma), frase, f"{idioma}: {frase}")
+
+
+class TestLaPistaDeEscuchaEsSoloDelEspanol(Base):
+    def test_en_otro_idioma_no_se_le_sugiere_espanol(self):
+        from nucleo.dark_nucleo import WHISPER_PROMPT, DarkNucleo
+
+        self.assertEqual(DarkNucleo._pista_de_escucha(), WHISPER_PROMPT)
+        for idioma in ("en", "ur"):
+            self.del_instalador(json.dumps({"idioma": idioma}))
+            self.assertEqual(DarkNucleo._pista_de_escucha(), "", idioma)

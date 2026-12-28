@@ -2981,7 +2981,7 @@ class DarkNucleo:
             return
 
         self._voz_wyoming_iniciado = True
-        voz_api.config.WHISPER_INITIAL_PROMPT = WHISPER_PROMPT
+        voz_api.config.WHISPER_INITIAL_PROMPT = self._pista_de_escucha()
 
         # El motor lo elige la fábrica (DARK_TTS_PROVIDER); el núcleo solo sabe
         # que habla por PuertoTTS. Sin variable, sale TtsWyoming como siempre.
@@ -6168,6 +6168,11 @@ class DarkNucleo:
             wav.setframerate(int(rate or 16000))
             wav.writeframes(pcm or b"")
         return salida.getvalue()
+
+    @staticmethod
+    def _pista_de_escucha():
+        """El sesgo inicial de Whisper está en español: en otro idioma empujaría a transcribir en español."""
+        return WHISPER_PROMPT if idioma_vigente() == "es" else ""
 
     def _oir_local(self, wav_data, timeout):
         """Reconoce en el idioma elegido; si el motor sabe adivinarlo y está seguro, cambia a ese."""

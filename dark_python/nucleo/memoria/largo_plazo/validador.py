@@ -28,7 +28,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from .api import (DISPOSITIVO, ORIGENES, PESO_INICIAL, TIPOS,
+from .api import (DISPOSITIVO, GRUPOS, ORIGENES, PESO_INICIAL, TIPOS,
                   VIDA_MEDIA_GUSTOS_DIAS, _ahora, _iso, _uid, clave_canonica,
                   normalizar)
 
@@ -153,6 +153,11 @@ _POSESIVO_TERCERO = re.compile(
 _RE_ME = re.compile(r"\bme\b")
 _RE_ME_COMUNICACION = re.compile(
     r"\bme\s+(?:dijo|dice|conto|cuenta|comento|comenta|menciono|menciona|decia|contaba)\b")
+# Cita que empieza hablando de uno mismo: en "trabajo de panadero, mi hermana…"
+# el dato sigue siendo del usuario aunque el mensaje nombre a otra persona.
+_RE_PRIMERA_PERSONA = re.compile(
+    r"^(?:(?:y|ademas|tambien|yo|no)\s+)*(?:soy|estoy|tengo|vivo|trabajo|estudio|juego|"
+    r"toco|crio|quiero|prefiero|odio|amo|uso|conduzco|naci)\b")
 
 
 def _turnos_usuario_con_evidencia(evidencia: str, segmento: str) -> list[str]:
@@ -179,13 +184,25 @@ def motivo_determinista(tipo: str, evidencia: str, segmento: str) -> str:
         return "cambio_estado"
     if _RE_HIPOTETICO.search(ev):
         return "hipotetico"
-    if tipo != "persona" and any(
+    propia = _RE_PRIMERA_PERSONA.search(ev) and not _POSESIVO_TERCERO.search(ev)
+    if tipo != "persona" and not propia and any(
         _POSESIVO_TERCERO.search(normalizar(t))
         for t in _turnos_usuario_con_evidencia(evidencia, segmento)
     ):
         if _RE_ME_COMUNICACION.search(ev) or not _RE_ME.search(ev):
             return "atribucion_tercero"
     return ""
+
+
+# Contraseñas, PIN y tarjetas no se guardan nunca. Ante la duda, no escribir.
+_RE_SECRETO = re.compile(
+    r"\b(?:contrasena|clave|password|pin|cvv)\b(?:\s+\w+){0,4}?\s+es\s+\w+")
+_RE_NUMERO_LARGO = re.compile(r"\b\d(?:[ -]?\d){12,18}\b")
+
+
+def es_dato_sensible(texto: str) -> bool:
+    return bool(_RE_NUMERO_LARGO.search(texto or "")
+                or _RE_SECRETO.search(normalizar(texto or "")))
 
 
 def validar_propuesta(propuesta: dict, segmento: str, *,
@@ -225,6 +242,11 @@ def validar_propuesta(propuesta: dict, segmento: str, *,
     if donde == "dark":
         return ResultadoValidacion(False, "evidencia_en_turno_dark", propuesta=propuesta)
 
+    if any(es_dato_sensible(t) for t in (
+            str(nombre), str(resumen or ""), evidencia,
+            *_turnos_usuario_con_evidencia(evidencia, segmento))):
+        return ResultadoValidacion(False, "dato_sensible", propuesta=propuesta)
+
     # Red determinista (v3): cambio de estado, hipotético o atribución a tercero.
     motivo_det = motivo_determinista(tipo, evidencia, segmento)
     if motivo_det:
@@ -244,6 +266,7 @@ def validar_propuesta(propuesta: dict, segmento: str, *,
     ahora = _iso(_ahora())
     nodo = {
         "uid": _uid(),
+        "grupo": propuesta.get("grupo") if propuesta.get("grupo") in GRUPOS else "otros",
         "tipo": tipo,
         "nombre": nombre,
         "resumen": resumen,

@@ -32,6 +32,14 @@ TIPOS = {
 }
 ORIGENES = {"usuario", "inferido", "web"}
 VIGENCIAS = {"estable", "decae", "volatil"}
+GRUPOS = ("personal", "trabajo", "proyectos", "otros")
+
+# Palabras de un nombre que no bastan para relacionar dos recuerdos.
+_GENERICAS = {
+    "de", "la", "el", "en", "un", "una", "y", "a", "su", "sus", "del", "los", "las",
+    "es", "con", "por", "para", "al", "lo", "se", "le", "me", "mi", "que", "no",
+    "como", "muy", "sin", "sobre", "usuario", "tiene", "vive", "gusta", "trabaja",
+}
 
 
 class ErrorMemoria(RuntimeError):
@@ -45,6 +53,12 @@ class NodoBorradoError(ErrorMemoria):
 def normalizar(texto: str) -> str:
     """Minúsculas, sin tildes, espacios colapsados (spec §3)."""
     return re.sub(r"[^a-z0-9]+", " ", _sin_acentos(texto or "")).strip()
+
+
+def raiz(palabra: str) -> str:
+    """Quita la terminación de género, número o persona: «vivo» y «vive» → «viv»."""
+    corta = re.sub(r"(?:os|as|es|o|a|e|s)$", "", palabra)
+    return corta if len(corta) >= 3 else palabra
 
 
 def clave_canonica(tipo: str, nombre: str, contexto_uid: str | None) -> str:
@@ -115,6 +129,7 @@ class MemoriaLargoPlazo:
         vence_en: str | None = None,
         peso: float | None = None,
         uid: str | None = None,
+        grupo: str = "otros",
     ) -> str:
         """Crea el nodo, o refuerza el existente si la clave_canonica coincide.
 
@@ -161,10 +176,11 @@ class MemoriaLargoPlazo:
 
         self._conn.execute(
             "INSERT INTO nodos(uid,tipo,nombre,resumen,contexto_uid,origen,peso,vigencia,"
-            "vida_media_dias,vence_en,estado,clave_canonica,creado,actualizado,ultimo_uso,dispositivo) "
-            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            "vida_media_dias,vence_en,estado,clave_canonica,creado,actualizado,ultimo_uso,dispositivo,grupo) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (uid, tipo, nombre, resumen, contexto_uid, origen, peso, vigencia,
-             vida_media_dias, vence_en, "vigente", clave, ahora, ahora, ahora, DISPOSITIVO),
+             vida_media_dias, vence_en, "vigente", clave, ahora, ahora, ahora, DISPOSITIVO,
+             grupo if grupo in GRUPOS else "otros"),
         )
         rowid = self._conn.execute("SELECT rowid FROM nodos WHERE uid=?", (uid,)).fetchone()[0]
         self._conn.execute(
@@ -238,6 +254,11 @@ class MemoriaLargoPlazo:
         self._conn.commit()
         return True
 
+    def vaciar_cola(self) -> None:
+        """Olvida los turnos aún sin extraer: tras «borrar todo» no deben volver."""
+        self._conn.execute("DELETE FROM cola_extraccion")
+        self._conn.commit()
+
     def marcar_uso(self, uid: str) -> None:
         """ultimo_uso solo cambia cuando el recuerdo se usó de verdad (spec §5.5)."""
         self._conn.execute(
@@ -273,6 +294,28 @@ class MemoriaLargoPlazo:
         self._conn.commit()
         return uid
 
+    def relacionar(self, uids_segmento: list[str]) -> int:
+        """Une los recuerdos de un mismo segmento entre sí y con los anteriores
+        que compartan una palabra de contenido del nombre. Sin modelo. Devuelve
+        las aristas nuevas."""
+        def palabras(nombre):
+            return set(normalizar(nombre).split()) - _GENERICAS
+
+        vigentes = {
+            f["uid"]: palabras(f["nombre"]) for f in self._conn.execute(
+                "SELECT uid, nombre FROM nodos WHERE estado='vigente'")}
+        propios = sorted({u for u in uids_segmento if u in vigentes})
+        pares = [(a, b, "mismo_contexto")
+                 for i, a in enumerate(propios) for b in propios[i + 1:]]
+        for a in propios:
+            for b, tokens in vigentes.items():
+                if b not in propios and vigentes[a] & tokens:
+                    pares.append((*sorted((a, b)), "relacionado_con"))
+        antes = self._conn.execute("SELECT count(*) FROM aristas").fetchone()[0]
+        for a, b, relacion in pares:
+            self.crear_arista(a, b, relacion)
+        return self._conn.execute("SELECT count(*) FROM aristas").fetchone()[0] - antes
+
     # ------------------------------------------------------------- lectura
 
     def obtener_nodo(self, uid: str) -> dict | None:
@@ -301,7 +344,7 @@ class MemoriaLargoPlazo:
         terminos = normalizar(texto)
         if not terminos:
             return []
-        consulta = " OR ".join(terminos.split())
+        consulta = " OR ".join(f"{raiz(t)}*" for t in terminos.split())
         filas = self._conn.execute(
             "SELECT n.* FROM nodos n JOIN nodos_fts f ON n.rowid=f.rowid "
             "WHERE nodos_fts MATCH ? AND n.estado='vigente'",

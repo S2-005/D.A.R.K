@@ -41,10 +41,16 @@ import json
 from proveedores.llm.contrato import (ChatRequest, apagar_razonamiento,
                                       sin_razonamiento)
 
-from .api import TIPOS, normalizar
+from . import puede_escribir
+from .almacen import AlmacenMemoria
+from .api import GRUPOS, TIPOS, MemoriaLargoPlazo, NodoBorradoError, normalizar
 from .cola import MAX_INTENTOS, ColaExtraccion
 from .sombra import RegistroSombra
-from .validador import ResultadoValidacion, validar_propuesta
+from .validador import ResultadoValidacion, es_dato_sensible, validar_propuesta
+
+# Las APIs cuentan la salida reservada contra la cuota por minuto: sin tope se
+# reserva todo lo que quepa y solo entra una llamada por minuto.
+TOPE_SALIDA = 900
 
 # tema_web es de la región web (etapa 5); el extractor de conversación no la
 # propone. El validador sí la conoce, porque el flujo web la usará después.
@@ -65,6 +71,7 @@ ESQUEMA_PROPUESTAS = {
                 "type": "object",
                 "properties": {
                     "tipo": {"type": "string", "enum": _TIPOS_EXTRACTOR},
+                    "grupo": {"type": "string", "enum": list(GRUPOS)},
                     "nombre": {"type": "string"},
                     "resumen": {"type": "string"},
                     "origen": {"type": "string", "enum": ["usuario", "inferido"]},
@@ -128,6 +135,8 @@ _BASE_PROMPT = (
     "transitorio, devuelve {\"propuestas\": []}.\n"
     "- vigencia: \"estable\" para hechos y proyectos, \"decae\" para gustos y "
     "hábitos, \"volatil\" para datos con caducidad.\n"
+    "- grupo: \"personal\" (su vida, familia, gustos, salud), \"trabajo\" (empleo u "
+    "oficio), \"proyectos\" (algo que está construyendo o estudiando) u \"otros\".\n"
     "NO propongas: estados emocionales (ánimo de hoy), comandos aislados (abre "
     "Spotify, pon música), saludos o charla sin nada durable, ni hipotéticos (\"si "
     "me ganara la lotería...\"). Los datos de OTRA persona (\"mi hermano es "
@@ -139,6 +148,14 @@ _BASE_PROMPT = (
     "de...\", \"antes... ahora\"): eso se resuelve en la etapa 6. NO guardes "
     "negaciones de lo que dijo Dark (\"eso no lo dije yo\"): no son un hecho nuevo "
     "sobre el usuario.\n"
+    "DETALLES: nombre y resumen conservan todos los datos concretos que dijo el "
+    "usuario (cantidades, nombres propios, lugares, fechas, marcas); nunca los generalices. "
+    "\"Crío tres gallinas y un pato\" es \"Cría tres gallinas y un pato\", no \"Tiene "
+    "animales\". El nombre es el título que la persona leerá: debe decir el dato, no la "
+    "categoría.\n"
+    "VARIOS DATOS: un mismo mensaje suele traer varios; propón un recuerdo por "
+    "cada dato distinto, sin juntarlos ni quedarte solo con el primero. "
+    "\"Soy panadera y toco el bajo\" son dos propuestas.\n"
     "Si no hay nada durable que recordar, devuelve {\"propuestas\": []}. No "
     "inventes: solo lo que un turno del Usuario respalda. No repitas el mismo "
     "recuerdo.\n"
@@ -209,6 +226,14 @@ _STOP_DEDUP = {
 }
 
 
+# Palabras con las que empiezan casi todos los nombres ("Tiene…", "Le gusta…"):
+# compartirlas no dice que dos recuerdos sean el mismo dato.
+_GENERICAS = {
+    "usuario", "tiene", "tengo", "gusta", "gustan", "encanta", "prefiere",
+    "vive", "llama", "quiere", "trabaja", "usa", "es", "esta", "no",
+}
+
+
 def _tokens_contenido(nombre: str) -> set[str]:
     return set(normalizar(nombre).split()) - _STOP_DEDUP
 
@@ -222,7 +247,8 @@ def _evidencia_solapa(a: str, b: str) -> bool:
 
 
 def _nombres_solapan(a: str, b: str) -> bool:
-    ta, tb = _tokens_contenido(a), _tokens_contenido(b)
+    ta = _tokens_contenido(a) - _GENERICAS
+    tb = _tokens_contenido(b) - _GENERICAS
     return bool(ta and tb and (ta & tb))
 
 
@@ -280,7 +306,8 @@ class ExtractorMemoria:
     def __init__(self, almacen, *, provider, broker, llm_lock, lock_turno=None,
                  cliente_manager=None, chat_model, chat_opts=None,
                  keep_alive="5m", timeout=60, max_intentos=MAX_INTENTOS,
-                 verificar_binaria=True):
+                 verificar_binaria=True, es_local=lambda: True,
+                 escribir=False):
         self._a = almacen
         self._cola = ColaExtraccion(almacen)
         self._sombra = RegistroSombra(almacen)
@@ -295,6 +322,8 @@ class ExtractorMemoria:
         self._timeout = timeout
         self._max_intentos = max_intentos
         self._verificar_binaria = verificar_binaria
+        self._es_local = es_local
+        self._escribir = escribir
         self._cargado_por_mi = False
 
     # ------------------------------------------------------------- cola
@@ -316,7 +345,10 @@ class ExtractorMemoria:
                     break
                 estado = self._procesar_segmento(seg, stats)
                 if estado == "hecho":
-                    self._cola.marcar_hecho(seg["uid"])
+                    if self._escribir:
+                        self._cola.borrar(seg["uid"])
+                    else:
+                        self._cola.marcar_hecho(seg["uid"])
                     stats["segmentos"] += 1
                 elif estado == "aplazado":
                     self._cola.aplazar(seg["uid"])
@@ -369,6 +401,10 @@ class ExtractorMemoria:
             finally:
                 self._soltar_lock()
 
+        stats["aceptadas"] += len(supervivientes)
+        if self._escribir:
+            self._guardar_recuerdos(supervivientes)
+            return "hecho"
         for paso, r in supervivientes:
             self._sombra.guardar(
                 cola_uid=seg["uid"], contexto_uid=seg["contexto_uid"],
@@ -377,8 +413,21 @@ class ExtractorMemoria:
             self._sombra.guardar(
                 cola_uid=seg["uid"], contexto_uid=seg["contexto_uid"],
                 paso=paso, resultado=r)
-        stats["aceptadas"] += len(supervivientes)
         return "hecho"
+
+    def _guardar_recuerdos(self, supervivientes) -> None:
+        memoria = MemoriaLargoPlazo(self._a)
+        uids = []
+        for _, r in supervivientes:
+            n = r.nodo
+            try:
+                uids.append(memoria.crear_nodo(
+                    n["tipo"], n["nombre"], n["resumen"], origen=n["origen"],
+                    contexto_uid=n["contexto_uid"], vigencia=n["vigencia"],
+                    vida_media_dias=n["vida_media_dias"], grupo=n["grupo"]))
+            except NodoBorradoError:
+                continue
+        memoria.relacionar(uids)
 
     def _validar_respuesta(self, seg, respuesta, stats) -> list:
         """Parsea la respuesta de una pasada y valida cada propuesta. Devuelve la
@@ -421,7 +470,8 @@ class ExtractorMemoria:
             response_format=ESQUEMA_VERIFICACION,
             residency=self._keep_alive,
             reasoning_enabled=apagar_razonamiento(self._chat_model),
-            options={**self._chat_opts, "temperature": 0.1},
+            options={**self._chat_opts, "temperature": 0.1,
+                     "max_output_tokens": TOPE_SALIDA},
         )
         respuesta = self._provider.complete(solicitud, timeout=self._timeout)
         contenido = sin_razonamiento(respuesta.content or "")
@@ -455,7 +505,8 @@ class ExtractorMemoria:
             response_format=ESQUEMA_PROPUESTAS,
             residency=self._keep_alive,
             reasoning_enabled=apagar_razonamiento(self._chat_model),
-            options={**self._chat_opts, "temperature": 0.1},
+            options={**self._chat_opts, "temperature": 0.1,
+                     "max_output_tokens": TOPE_SALIDA},
         )
         return self._provider.complete(solicitud, timeout=self._timeout)
 
@@ -464,6 +515,8 @@ class ExtractorMemoria:
         self._cargado_por_mi = False
         if not self._en_calma():
             return False
+        if not self._es_local():
+            return True  # contesta la nube: no se toca el motor local
         if self._broker.esta_cargado(self._chat_model):
             return True
         if not self._broker.asegurar(self._chat_model, timeout=self._timeout):
@@ -494,3 +547,36 @@ class ExtractorMemoria:
 
     def _soltar_lock(self) -> None:
         self._llm_lock.__exit__(None, None, None)
+
+
+# ------------------------------------------------------------- uso desde el Núcleo
+
+# Cada llamada abre y cierra su propio almacén: se usa desde hilos distintos.
+
+
+def encolar_turno(usuario, respuesta, preferencias=None, ruta=None) -> bool:
+    """Deja un turno de charla para extraer. Sin permiso de escritura no crea nada."""
+    if not puede_escribir(preferencias) or not (usuario or "").strip():
+        return False
+    respuesta = respuesta if isinstance(respuesta, str) else ""
+    texto = f"Usuario: {usuario}\nDark: {respuesta}"
+    if es_dato_sensible(texto):
+        return False
+    with AlmacenMemoria(ruta) as almacen:
+        ColaExtraccion(almacen).encolar(texto)
+    return True
+
+
+def pasada_en_calma(*, preferencias=None, ruta=None, lock_turno=None, **kw):
+    """Extrae un segmento pendiente si se puede escribir y nadie está hablando.
+    `kw` son los argumentos de ExtractorMemoria. None si no había nada que hacer."""
+    if not puede_escribir(preferencias) or (lock_turno is not None and lock_turno.locked()):
+        return None
+    almacen = AlmacenMemoria(ruta)
+    if not almacen.ruta.exists():
+        return None
+    with almacen:
+        if not ColaExtraccion(almacen).contar(estado="pendiente"):
+            return None
+        extractor = ExtractorMemoria(almacen, lock_turno=lock_turno, escribir=True, **kw)
+        return extractor.procesar_cola(max_segmentos=1)

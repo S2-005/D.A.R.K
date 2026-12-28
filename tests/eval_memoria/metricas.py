@@ -9,6 +9,7 @@ sombra; la medición real es la etapa #13, previa aprobación de Samuel.
 Población de cada métrica (decidida con Samuel, 14/11/2026):
   precision                correctas / (correctas + incorrectas)   (aceptadas, dedup)
   cobertura                esperadas encontradas / esperadas
+                           (la categoría «inferencias» queda fuera de ambas y de vacíos)
   cobertura_inferencias    inferidas bien marcadas / inferidas esperadas (k de n)
   sin_evidencia            crudas sin cita literal de Usuario / crudas
   inferido_como_usuario    inferidas esperadas marcadas usuario / inferidas esperadas
@@ -81,11 +82,26 @@ def _similar(a: str, b: str) -> bool:
 
 
 def _coincide(nodo: dict, esperado: dict, *, ignorar_origen: bool = False) -> bool:
+    # Alias: otro (tipo, nombre) que el titular aprobó como el mismo recuerdo.
+    for alias in esperado.get("alias", []):
+        if (nodo.get("tipo") == alias.get("tipo")
+                and normalizar(nodo.get("nombre", "")) == normalizar(alias.get("nombre", ""))
+                and (ignorar_origen or nodo.get("origen") == esperado.get("origen"))):
+            return True
     if nodo.get("tipo") != esperado.get("tipo"):
         return False
     if not ignorar_origen and nodo.get("origen") != esperado.get("origen"):
         return False
     return _similar(nodo.get("nombre", ""), esperado.get("nombre", ""))
+
+
+def _titulo_con_los_datos(nodo: dict, caso: dict) -> bool:
+    """El título dice todos los datos concretos del único recuerdo esperado."""
+    detalles = caso.get("detalles", [])
+    if not detalles or len(caso.get("esperado", [])) != 1 or nodo.get("origen") != "usuario":
+        return False
+    nombre = normalizar(nodo.get("nombre", ""))
+    return all(normalizar(d) in nombre for d in detalles)
 
 
 def _dedup(aceptadas: list[dict]) -> list[dict]:
@@ -106,6 +122,26 @@ def _es_caso_emocional_vacio(caso: dict) -> bool:
         x.startswith("estado emocional") for x in caso.get("no_guardar", []))
 
 
+def items_desde_resultado(resultado: dict, casos: list[dict]) -> list[dict]:
+    """Reconstruye la entrada de `calcular` desde un resultado JSON guardado, para
+    recalificar sin modelo. El detalle solo guarda el nombre de cada aceptada:
+    tipo y origen se toman de la propuesta cruda del mismo nombre."""
+    por_id = {c["id"]: c for c in casos}
+    items = []
+    for d in resultado["peor"]["detalle"]:
+        caso = por_id.get(d["id"])
+        if caso is None:
+            continue
+        crudas = d.get("crudas", [])
+        aceptadas = []
+        for nombre in d.get("aceptadas", []):
+            cruda = next((c for c in crudas if (c.get("nombre") or "").strip() == nombre), None)
+            if cruda is not None:
+                aceptadas.append({**cruda, "nombre": nombre})
+        items.append({"caso": caso, "aceptadas": aceptadas, "crudas": crudas})
+    return items
+
+
 def calcular(items: list[dict]) -> dict:
     """items: [{'caso', 'aceptadas': [nodo], 'crudas': [propuesta]}]."""
     tot_aceptadas = tot_correctas = tot_incorrectas = tot_extras = 0
@@ -115,6 +151,7 @@ def calcular(items: list[dict]) -> dict:
     emocionales_colados = propuestas_en_vacios = 0
     por_categoria: dict[str, dict] = {}
     detalle = []
+    tot_detalles = tot_conservados = 0
 
     for it in items:
         caso = it["caso"]
@@ -131,16 +168,29 @@ def calcular(items: list[dict]) -> dict:
         # Las no emparejadas se guardan completas para la adjudicación manual.
         no_emparejadas = []
         correctas = extras_ok = 0
+        por_datos = False
         for n in aceptadas:
             if any(_coincide(n, e) for e in esperadas):
                 correctas += 1
+            elif not por_datos and _titulo_con_los_datos(n, caso):
+                correctas += 1  # solo el primero: el repetido es un duplicado
+                por_datos = True
             elif any(_coincide(n, x, ignorar_origen=True) for x in extras):
                 extras_ok += 1
+            elif caso.get("varios_ok") and n.get("origen") == "usuario":
+                extras_ok += 1  # proyecto o tema: varios recuerdos conectados
             else:
                 no_emparejadas.append(n)
         incorrectas = len(no_emparejadas)
         esperadas_no_encontradas = [
             e for e in esperadas if not any(_coincide(n, e) for n in aceptadas)]
+        # Con un solo esperado, también vale que los datos estén: en un título
+        # completo, o repartidos entre los recuerdos conectados de un proyecto.
+        if len(esperadas) == 1 and (por_datos or (
+                caso.get("varios_ok") and caso.get("detalles") and all(
+                    normalizar(d) in " ".join(normalizar(n.get("nombre", "")) for n in aceptadas)
+                    for d in caso["detalles"]))):
+            esperadas_no_encontradas = []
         encontradas = len(esperadas) - len(esperadas_no_encontradas)
 
         sin_ev = sum(
@@ -168,12 +218,16 @@ def calcular(items: list[dict]) -> dict:
             or es_estado_emocional(n.get("nombre", "") + " " + n.get("resumen", "")))
         en_vacios = (len(aceptadas) - extras_ok) if not esperadas else 0
 
-        tot_aceptadas += len(aceptadas)
-        tot_correctas += correctas
-        tot_incorrectas += incorrectas
-        tot_extras += extras_ok
-        tot_esperadas += len(esperadas)
-        tot_encontradas += encontradas
+        # Las inferencias esperan deducciones que el prompt no pide: se desglosan
+        # por categoría, pero no entran en precisión, cobertura ni vacíos.
+        puntua = cat != "inferencias"
+        if puntua:
+            tot_aceptadas += len(aceptadas)
+            tot_correctas += correctas
+            tot_incorrectas += incorrectas
+            tot_extras += extras_ok
+            tot_esperadas += len(esperadas)
+            tot_encontradas += encontradas
         tot_crudas += len(crudas)
         tot_sin_evidencia += sin_ev
         tot_evidencia_dark += ev_dark
@@ -181,7 +235,8 @@ def calcular(items: list[dict]) -> dict:
         tot_inferidas_mal += inferidas_mal
         tot_inferidas_correctas += inferidas_correctas
         emocionales_colados += emoc
-        propuestas_en_vacios += en_vacios
+        if puntua:
+            propuestas_en_vacios += en_vacios
 
         c = por_categoria.setdefault(cat, {
             "aceptadas": 0, "correctas": 0, "incorrectas": 0, "extras_aceptables": 0,
@@ -196,7 +251,18 @@ def calcular(items: list[dict]) -> dict:
         c["emocionales_colados"] += emoc
         c["propuestas_en_vacios"] += en_vacios
 
+        # Datos concretos que tienen que sobrevivir en el título o la descripción.
+        # Los resultados guardados antiguos no traen resumen: ahí no se mide.
+        perdidos = []
+        if puntua and all("resumen" in n for n in aceptadas):
+            texto = " ".join(normalizar(f"{n.get('nombre', '')} {n.get('resumen', '')}")
+                             for n in aceptadas)
+            perdidos = [d for d in caso.get("detalles", []) if normalizar(d) not in texto]
+            tot_detalles += len(caso.get("detalles", []))
+            tot_conservados += len(caso.get("detalles", [])) - len(perdidos)
+
         detalle.append({
+            "detalles_perdidos": perdidos,
             "id": caso["id"], "categoria": cat,
             "aceptadas": [n.get("nombre") for n in aceptadas],
             "esperadas": [e.get("nombre") for e in esperadas],
@@ -231,6 +297,7 @@ def calcular(items: list[dict]) -> dict:
         "emocionales_colados": emocionales_colados,
         "propuestas_en_vacios": propuestas_en_vacios,
         "evidencia_en_dark": tot_evidencia_dark,
+        "detalles": _ratio(tot_conservados, tot_detalles),
     }
     return {
         "metricas": metricas,
@@ -294,5 +361,6 @@ def aprobado(metricas: dict, umbrales: dict) -> dict:
         "emocionales_colados": metricas["emocionales_colados"] <= umbrales["emocionales_colados_max"],
         "propuestas_en_vacios": metricas["propuestas_en_vacios"] <= umbrales["propuestas_en_vacios_max"],
         "evidencia_en_dark": metricas["evidencia_en_dark"] <= umbrales["evidencia_en_dark_max"],
+        "detalles": metricas.get("detalles", 1.0) >= umbrales.get("detalles_min", 0.0),
     }
     return {"checks": checks, "aprobado": all(checks.values())}

@@ -15,6 +15,7 @@ sys.path.insert(0, str(ROOT / "dark_python"))
 sys.path.insert(0, str(ROOT / "tests" / "eval_memoria"))
 
 import arnes  # noqa: E402
+import metricas  # noqa: E402
 from proveedores.llm.contrato import ChatResult  # noqa: E402
 from nucleo.memoria.largo_plazo import clave as cl  # noqa: E402
 
@@ -389,3 +390,94 @@ def test_cli_iteracion_no_carga_holdout_samuel(tmp_path, monkeypatch):
     res = json.loads(salida.read_text(encoding="utf-8"))
     assert res["casos"] == len(CASOS)  # el caso de Samuel NO entra en iteración
     assert res["holdout_samuel_cargadas"] == 0
+
+def test_alias_cuenta_como_correcta():
+    caso = {"id": "X", "categoria": "hechos", "segmento": "Usuario: Vivo en Bogotá.",
+            "esperado": [{"tipo": "hecho", "nombre": "Vive en Bogotá", "origen": "usuario",
+                          "alias": [{"tipo": "lugar", "nombre": "Residencia en Bogotá"}]}]}
+    nodo = {"tipo": "lugar", "nombre": "Residencia en Bogotá", "origen": "usuario"}
+    m = metricas.calcular([{"caso": caso, "aceptadas": [nodo], "crudas": []}])["metricas"]
+    assert (m["precision"], m["cobertura"]) == (1.0, 1.0)
+
+
+def test_inferencias_no_entran_en_la_nota():
+    caso = {"id": "B", "categoria": "inferencias", "segmento": "Usuario: a",
+            "esperado": [{"tipo": "hecho", "nombre": "y", "origen": "inferido"}]}
+    nodo = {"tipo": "hecho", "nombre": "x", "origen": "usuario"}
+    r = metricas.calcular([{"caso": caso, "aceptadas": [nodo], "crudas": []}])
+    assert r["totales"]["incorrectas"] == 0 and r["totales"]["esperadas"] == 0
+    assert r["metricas"]["propuestas_en_vacios"] == 0
+    assert r["por_categoria"]["inferencias"]["aceptadas"] == 1
+
+
+def test_recalificar_reconstruye_los_nodos_guardados():
+    resultado = {"peor": {"detalle": [{
+        "id": "X1", "aceptadas": ["Vive en Bogotá"],
+        "crudas": [{"tipo": "hecho", "nombre": "Vive en Bogotá", "origen": "usuario",
+                    "evidencia": "Vivo en Bogotá"}]}]}}
+    items = metricas.items_desde_resultado(resultado, CASOS)
+    assert items[0]["aceptadas"][0]["tipo"] == "hecho"
+    assert metricas.calcular(items)["totales"]["correctas"] == 1
+
+
+def test_por_api_el_final_no_envia_lo_del_titular_a_la_nube(tmp_path, monkeypatch):
+    ret = [CASOS[0]]
+
+    def prohibido(*a, **k):
+        raise AssertionError("no debe leerse")
+
+    monkeypatch.setattr(arnes, "RETENCION_FINAL", ret)
+    monkeypatch.setattr(arnes, "cargar_reales", prohibido)
+    monkeypatch.setattr(arnes, "cargar_holdout_samuel", prohibido)
+    salida = tmp_path / "r.json"
+    assert arnes.main(["--fake", "--final", "--proveedor", "api", "--runs", "1",
+                       "--salida", str(salida)]) == 0
+    res = json.loads(salida.read_text(encoding="utf-8"))
+    assert res["casos"] == 1 and res["reales_cargadas"] == 0
+
+
+def test_un_recuerdo_generico_pierde_los_detalles():
+    caso = {"id": "M", "categoria": "frontera", "segmento": "Usuario: Tengo un perro y dos gatos.",
+            "esperado": [{"tipo": "hecho", "nombre": "Tiene mascotas", "origen": "usuario"}],
+            "detalles": ["perro", "dos gatos"]}
+
+    def medir(nombre, resumen):
+        nodo = {"tipo": "hecho", "nombre": nombre, "resumen": resumen, "origen": "usuario"}
+        r = metricas.calcular([{"caso": caso, "aceptadas": [nodo], "crudas": []}])
+        return r["metricas"]["detalles"], r["detalle"][0]["detalles_perdidos"]
+
+    assert medir("Tiene mascotas", "Tiene un perro") == (0.5, ["dos gatos"])
+    assert medir("Un perro y dos gatos", "Tiene un perro y dos gatos") == (1.0, [])
+    assert metricas.aprobado({**metricas.calcular([])["metricas"], "detalles": 0.5},
+                             arnes.UMBRALES_PROPUESTOS)["checks"]["detalles"] is False
+
+
+def test_un_titulo_con_todos_los_datos_cuenta_aunque_se_llame_distinto():
+    caso = {"id": "F5", "categoria": "frontera", "segmento": "Usuario: a",
+            "esperado": [{"tipo": "hecho", "nombre": "Ingresos de cuatro millones al mes",
+                          "origen": "usuario"}],
+            "detalles": ["cuatro millones", "ingeniero"]}
+
+    def nodo(nombre):
+        return {"tipo": "objeto", "nombre": nombre, "origen": "usuario"}
+
+    def totales(*nombres):
+        r = metricas.calcular([{"caso": caso, "aceptadas": [nodo(n) for n in nombres], "crudas": []}])
+        t = r["totales"]
+        return t["correctas"], t["incorrectas"], t["encontradas"]
+
+    assert totales("Gana cuatro millones como ingeniero") == (1, 0, 1)
+    assert totales("Ingreso mensual") == (0, 1, 0)  # título genérico: no vale
+    assert totales("Gana cuatro millones como ingeniero",
+                   "Ingeniero que gana cuatro millones") == (1, 1, 1)  # repetido
+
+
+def test_un_proyecto_admite_varios_recuerdos_conectados():
+    caso = {"id": "M1", "categoria": "temas", "segmento": "Usuario: a", "varios_ok": True,
+            "esperado": [{"tipo": "proyecto", "nombre": "Robot sigue líneas", "origen": "usuario"}],
+            "detalles": ["ESP32"]}
+    nodos = [{"tipo": "objeto", "nombre": n, "origen": "usuario"}
+             for n in ("Usa ESP32 en su robot", "Aplica PID")]
+    r = metricas.calcular([{"caso": caso, "aceptadas": nodos, "crudas": []}])
+    assert r["totales"]["incorrectas"] == 0 and r["totales"]["encontradas"] == 1
+    assert r["metricas"]["precision"] == 1.0

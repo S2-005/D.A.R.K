@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from centro import (DirectorCentro, EstadoPrimerArranque, Preferencias, SeccionM
                     SeccionSistema)
 from centro import datos_locales as dl
 from centro import secciones as sec
-from centro.memoria import FRASE_BORRAR_TODO, MemoriaNoDisponible
+from centro.memoria import AVISO_LOCAL, AVISO_NUBE, FRASE_BORRAR_TODO, MemoriaNoDisponible
 from centro.privacidad import FRASE_RESTABLECER, MARCA_REINICIO, _redactar
 from centro.secciones import ErrorSeccion
 
@@ -93,6 +94,20 @@ class TestMemoria(Base):
 
     def test_sin_conectar_no_ofrece_un_interruptor_que_no_hace_nada(self):
         self.assertNotIn("interruptor", self.tipos(self.seccion().bloques()))
+
+    def test_el_aviso_va_bajo_el_interruptor_segun_quien_extrae(self):
+        for local, texto in ((True, AVISO_LOCAL), (False, AVISO_NUBE)):
+            m = self.seccion(integrada=True)
+            m._escribe, m._chat_es_local = (lambda: True), (lambda: local)
+            bloques = m.bloques()
+            i = next(i for i, b in enumerate(bloques) if b["tipo"] == "interruptor")
+            self.assertEqual(bloques[i + 1], sec.parrafo(texto, "aviso"))
+            self.assertIn("guardo recuerdos nuevos", bloques[i - 1]["texto"])
+
+    def test_sin_escritura_no_hay_aviso(self):
+        textos = [b.get("texto") for b in self.seccion(integrada=True).bloques()]
+        self.assertNotIn(AVISO_LOCAL, textos)
+        self.assertNotIn(AVISO_NUBE, textos)
 
     def test_el_interruptor_exige_un_booleano(self):
         for malo in (None, "true", 1):
@@ -559,3 +574,58 @@ class TestBusquedaWeb(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAudioYouTube(unittest.TestCase):
+    def test_no_fuerza_cliente_y_el_fallo_no_suena_a_consola(self):
+        from especialistas import especialista_comunicacion as ec
+
+        opciones = {}
+
+        class Falso:
+            def __init__(self, o):
+                opciones.update(o)
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+            def extract_info(self, *a, **k):
+                raise RuntimeError("\x1b[0;31mERROR:\x1b[0m Requested format is not available.")
+
+        with mock.patch.object(ec, "yt_dlp", mock.Mock(YoutubeDL=Falso)):
+            with self.assertRaises(ValueError) as ctx:
+                ec.EspecialistaComunicacion._buscar_audio_youtube(mock.Mock(), "rock")
+        self.assertNotIn("extractor_args", opciones)
+        self.assertEqual(str(ctx.exception), "No pude sacar el audio de YouTube")
+
+
+class TestRespaldoEnNavegador(unittest.TestCase):
+    def _esp(self):
+        from especialistas import especialista_comunicacion as ec
+
+        esp = ec.EspecialistaComunicacion(vlc_instance=mock.Mock())
+        esp._buscar_video_youtube = mock.Mock(return_value=("https://www.youtube.com/watch?v=abc", "Rock"))
+        esp._abrir_externo = mock.Mock(return_value=True)
+        esp.aplicacion_coincide = mock.Mock(return_value=False)
+        return ec, esp
+
+    def test_si_no_sale_el_audio_abre_el_navegador(self):
+        _ec, esp = self._esp()
+        esp._buscar_audio_youtube = mock.Mock(side_effect=ValueError("No pude sacar el audio de YouTube"))
+        texto = esp.reproducir_musica("rock")
+        esp._abrir_externo.assert_called_once_with("https://www.youtube.com/watch?v=abc")
+        self.assertEqual(texto, "No pude reproducirla aquí, así que abrí Rock en YouTube.")
+
+    def test_si_vlc_falla_suelta_el_reproductor_y_abre_el_navegador(self):
+        ec, esp = self._esp()
+        esp._buscar_audio_youtube = mock.Mock(return_value=("u", "Rock", {}))
+        reproductor = esp._vlc_instance.media_player_new.return_value
+        with mock.patch.object(ec, "vlc") as vlc:
+            reproductor.get_state.return_value = vlc.State.Error
+            texto = esp.reproducir_musica("rock")
+        reproductor.stop.assert_called()
+        self.assertIsNone(esp.music_player)
+        self.assertIn("abrí Rock en YouTube", texto)

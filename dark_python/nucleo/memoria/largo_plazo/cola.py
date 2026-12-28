@@ -77,6 +77,11 @@ class ColaExtraccion:
             "SELECT intentos FROM cola_extraccion WHERE uid=?", (uid,)).fetchone()
         return int(fila["intentos"]) if fila else 0
 
+    def borrar(self, uid: str) -> None:
+        """Ya extraídos los recuerdos, el texto de la conversación no se conserva."""
+        self._conn.execute("DELETE FROM cola_extraccion WHERE uid=?", (uid,))
+        self._conn.commit()
+
     def aplazar(self, uid: str) -> None:
         """Cesión de prioridad: procesando -> pendiente, sin sumar intentos."""
         self._conn.execute(

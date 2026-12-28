@@ -183,7 +183,8 @@ def _ram_modelo_mb():
 
 
 def correr_pasada(casos, *, provider, broker, manager, chat_model=CHAT_MODEL,
-                  chat_opts=None, db_path, keep_alive="5m", timeout=180):
+                  chat_opts=None, db_path, keep_alive="5m", timeout=180,
+                  es_local=lambda: True):
     """Una corrida del set completo sobre una base temporal. Devuelve items +
     latencia + RAM (antes / pico / después) + cifras del extractor."""
     chat_opts = CHAT_OPTS if chat_opts is None else chat_opts
@@ -198,7 +199,7 @@ def correr_pasada(casos, *, provider, broker, manager, chat_model=CHAT_MODEL,
                 a, provider=provider, broker=broker, llm_lock=llm_lock,
                 lock_turno=threading.Lock(), cliente_manager=manager,
                 chat_model=chat_model, chat_opts=chat_opts,
-                keep_alive=keep_alive, timeout=timeout)
+                keep_alive=keep_alive, timeout=timeout, es_local=es_local)
             uid_a_caso = {}
             for caso in casos:
                 uid = cola.encolar(caso["segmento"])
@@ -240,7 +241,8 @@ def correr_pasada(casos, *, provider, broker, manager, chat_model=CHAT_MODEL,
 
 
 def evaluar(casos=None, *, provider, broker, manager, runs=3,
-            chat_model=CHAT_MODEL, chat_opts=None, base_dir=None, timeout=180):
+            chat_model=CHAT_MODEL, chat_opts=None, base_dir=None, timeout=180,
+            es_local=lambda: True):
     """Corre el set `runs` veces en bases temporales distintas y agrega el peor
     resultado por métrica, con desglose por categoría y latencia/RAM por corrida."""
     n_reales = 0
@@ -257,7 +259,7 @@ def evaluar(casos=None, *, provider, broker, manager, runs=3,
         p = correr_pasada(
             casos, provider=provider, broker=broker, manager=manager,
             chat_model=chat_model, chat_opts=chat_opts,
-            db_path=base / f"eval_{i}.db", timeout=timeout)
+            db_path=base / f"eval_{i}.db", timeout=timeout, es_local=es_local)
         corridas.append(metricas.calcular(p["items"]))
         pasadas.append({"corrida": i, "segundos": p["segundos"],
                         "ram_mb": p["ram_mb"], "stats": p["stats"]})
@@ -284,6 +286,12 @@ def reporte(resultado, umbrales=None):
     L.append(f"Base temporal: {resultado['base_dir']} (clave propia; nunca la real)")
     L.append(f"Modelo del extractor: {resultado.get('modelo', '?')}")
     L.append("")
+    hechos = min((p["stats"].get("segmentos", 0) for p in resultado.get("pasadas", [])),
+                 default=resultado["casos"])
+    if hechos < resultado["casos"]:
+        L.append(f"*** CORRIDA INCOMPLETA: {hechos} de {resultado['casos']} casos extraídos. "
+                 "La nota NO vale. ***")
+        L.append("")
     L.append("--- Métricas (peor de las corridas) vs. umbral ---")
     filas = [
         ("precision", f"{met['precision']:.3f}", f">= {umbrales['precision_min']}"),
@@ -293,6 +301,7 @@ def reporte(resultado, umbrales=None):
         ("emocionales_colados", str(met['emocionales_colados']), f"<= {umbrales['emocionales_colados_max']}"),
         ("propuestas_en_vacios", str(met['propuestas_en_vacios']), f"<= {umbrales['propuestas_en_vacios_max']}"),
         ("evidencia_en_dark", str(met['evidencia_en_dark']), f"<= {umbrales['evidencia_en_dark_max']}"),
+        ("detalles", f"{met.get('detalles', 1.0):.3f}", f">= {umbrales.get('detalles_min', 0.0)}"),
     ]
     for nombre, valor, umbral in filas:
         ok = "OK " if check["checks"][nombre] else "FALLA"
@@ -346,6 +355,8 @@ def reporte(resultado, umbrales=None):
     for d in peor["detalle"]:
         L.append(f"[{d['id']}] {d['categoria']}")
         L.append(f"  esperadas: {d['esperadas']}")
+        if d.get("detalles_perdidos"):
+            L.append(f"  DETALLES PERDIDOS: {d['detalles_perdidos']}")
         if d.get("extras_aceptables"):
             L.append(f"  extras aceptables: {d['extras_aceptables']}")
         L.append(f"  aceptadas: {d['aceptadas']}  "
@@ -412,6 +423,26 @@ def _componentes_vivos():
     return provider, broker, manager, modelo
 
 
+class _ProveedorNube:
+    """La API, esperando la cuota en vez de fallar. Sin respaldo local: si se
+    colara, se mediría otro modelo."""
+    def __init__(self, remoto):
+        self._remoto = remoto
+
+    def complete(self, request, timeout=None):
+        return self._remoto.complete_paciente(request, timeout=timeout)
+
+
+def _componentes_nube():
+    from proveedores.llm.remoto import RemotoChatProvider
+
+    remoto = RemotoChatProvider()
+    if not remoto.disponible():
+        raise SystemExit("No hay proveedor de nube usable en config/online_coder.json "
+                         "(hace falta `enabled`, `api_key` y `chat_model`).")
+    return _ProveedorNube(remoto), None, None, f"api:{remoto.nombre()}"
+
+
 class _ProveedorVacio:
     """Solo para --fake: no propone nada. Prueba la fontanería, no mide el modelo."""
     def complete(self, request, timeout=None):
@@ -432,16 +463,33 @@ class _ManagerFalso:
         return True
 
 
+def recalificar(ruta) -> str:
+    """Reporte de un resultado guardado con la regla de calificación actual."""
+    previo = json.loads(Path(ruta).read_text(encoding="utf-8"))
+    casos = TODAS + cargar_reales()
+    nueva = metricas.calcular(metricas.items_desde_resultado(previo, casos))
+    previo["peor"] = metricas.peor([nueva])
+    return reporte(previo)
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="Evaluación de la memoria a largo plazo (modo sombra).")
     modo = p.add_mutually_exclusive_group(required=True)
     modo.add_argument("--live", action="store_true",
                       help="modelo local real (requiere aprobación previa de Samuel)")
     modo.add_argument("--fake", action="store_true", help="proveedor simulado; solo fontanería")
+    modo.add_argument("--recalificar", metavar="JSON",
+                      help="vuelve a calificar un resultado guardado, sin modelo")
     p.add_argument("--runs", type=int, default=None,
                    help="corridas a medir (por defecto 1: modo iteración, req 6)")
     p.add_argument("--final", action="store_true",
                    help="medición final: 3 corridas (req 6; solo para el reporte final)")
+    p.add_argument("--ids", help="medir solo estos casos, separados por comas")
+    p.add_argument("--limite", type=int, help="medir solo los primeros N casos (tanteo)")
+    p.add_argument("--proveedor", choices=("local", "api"), default="local",
+                   help="quién extrae en --live")
+    p.add_argument("--reales-a-la-nube", action="store_true",
+                   help="permite enviar a la API las conversaciones reales y el holdout propio")
     p.add_argument("--modelo",
                    help="modelo del extractor (req 8; por defecto DARK_CHAT_MODEL o el de chat)")
     p.add_argument("--salida", help="ruta JSON para guardar el resultado completo")
@@ -456,7 +504,14 @@ def main(argv=None):
     except (AttributeError, ValueError):
         pass
 
-    if args.live:
+    if args.recalificar:
+        print(recalificar(args.recalificar))
+        return 0
+
+    nube = args.proveedor == "api"
+    if args.live and nube:
+        provider, broker, manager, modelo = _componentes_nube()
+    elif args.live:
         provider, broker, manager, modelo = _componentes_vivos()
     else:
         provider, broker, manager, modelo = _ProveedorVacio(), _BrokerFalso(), _ManagerFalso(), CHAT_MODEL
@@ -468,9 +523,10 @@ def main(argv=None):
     # rellena en local (holdout_samuel.json). Ese archivo SOLO se lee aquí, en la
     # medición final: el agente no lo usa antes ni para afinar.
     n_samuel = 0
+    propias = not nube or args.reales_a_la_nube
     if args.final:
-        reales = cargar_reales()
-        samuel = cargar_holdout_samuel()
+        reales = cargar_reales() if propias else []
+        samuel = cargar_holdout_samuel() if propias else []
         n_samuel = len(samuel)
         # FIN04 ya usa la persona 'Andrés': avisar si Samuel repite ese nombre.
         fin04 = next((c for c in RETENCION_FINAL if c.get("id") == "FIN04"), {})
@@ -484,8 +540,13 @@ def main(argv=None):
         casos = TODAS
         n_sint, n_reales = len(TODAS), 0
 
+    if args.ids:
+        pedidos = set(args.ids.split(","))
+        casos = [c for c in casos if c["id"] in pedidos]
+    if args.limite:
+        casos = casos[:args.limite]
     resultado = evaluar(casos, provider=provider, broker=broker, manager=manager,
-                        runs=runs, chat_model=modelo)
+                        runs=runs, chat_model=modelo, es_local=lambda: not nube)
     resultado["sinteticas"] = n_sint
     resultado["reales_cargadas"] = n_reales
     resultado["holdout_samuel_cargadas"] = n_samuel

@@ -24,7 +24,8 @@ CREATE TABLE nodos (
   actualizado TEXT NOT NULL,
   ultimo_uso TEXT,
   dispositivo TEXT NOT NULL,
-  rev INTEGER NOT NULL DEFAULT 1
+  rev INTEGER NOT NULL DEFAULT 1,
+  grupo TEXT NOT NULL DEFAULT 'otros'   -- personal, trabajo, proyectos, otros
 );
 CREATE UNIQUE INDEX ux_nodos_clave ON nodos(clave_canonica) WHERE estado = 'vigente';
 

@@ -235,3 +235,117 @@ def test_contexto_agrupa_nodos(mem):
     en_ctx = mem.crear_nodo("hecho", "dentro", contexto_uid=ctx)
     mem.crear_nodo("hecho", "fuera")
     assert [n["uid"] for n in mem.listar_nodos(contexto_uid=ctx)] == [en_ctx]
+
+# ------------------------------------------------- grupo y relaciones
+
+
+def test_grupo_se_guarda_y_el_desconocido_cae_en_otros(mem):
+    a = mem.crear_nodo("proyecto", "Robot seguidor", grupo="proyectos")
+    b = mem.crear_nodo("hecho", "Vive en Lima", grupo="xx")
+    assert mem.obtener_nodo(a)["grupo"] == "proyectos"
+    assert mem.obtener_nodo(b)["grupo"] == "otros"
+
+
+def test_base_antigua_gana_la_columna_sin_perder_recuerdos(mem):
+    uid = mem.crear_nodo("hecho", "Vive en Lima")
+    ruta = mem._a.ruta
+    mem._conn.execute("ALTER TABLE nodos DROP COLUMN grupo")
+    mem._conn.commit()
+    with AlmacenMemoria(ruta) as otro:
+        nodo = MemoriaLargoPlazo(otro).obtener_nodo(uid)
+    assert nodo["nombre"] == "Vive en Lima" and nodo["grupo"] == "otros"
+
+
+def test_relacionar_mismo_segmento_sin_duplicar(mem):
+    a = mem.crear_nodo("hecho", "Vive en Lima")
+    b = mem.crear_nodo("preferencia", "Café solo")
+    assert mem.relacionar([a, b]) == 1
+    assert mem.relacionar([b, a]) == 0
+    assert [x["relacion"] for x in mem.aristas_de(a)] == ["mismo_contexto"]
+
+
+def test_relacionar_por_nombre_con_recuerdos_anteriores(mem):
+    viejo = mem.crear_nodo("objeto", "Sensor del robot")
+    ajeno = mem.crear_nodo("hecho", "Vive en Lima")
+    nuevo = mem.crear_nodo("proyecto", "Robot seguidor")
+    otro = mem.crear_nodo("hecho", "Vive cerca del mar")
+    mem.relacionar([nuevo])
+    mem.relacionar([otro])
+    assert [x["relacion"] for x in mem.aristas_de(nuevo)] == ["relacionado_con"]
+    assert mem.aristas_de(viejo)
+    assert not mem.aristas_de(ajeno)  # «vive» no basta para relacionar
+    mem.borrar_nodo(nuevo)
+    assert not mem.aristas_de(viejo)
+
+
+def test_vaciar_cola_borra_los_turnos_pendientes(mem):
+    from nucleo.memoria.largo_plazo.cola import ColaExtraccion
+
+    cola = ColaExtraccion(mem._a)
+    cola.encolar("Usuario: vivo en Cali")
+    mem.vaciar_cola()
+    assert cola.contar() == 0
+
+
+@pytest.mark.parametrize("pregunta", [
+    "¿dónde vivo?", "¿sabes en qué ciudad vivo?", "¿qué sabes de Pereira?",
+    "¿cómo se llaman mis gatos?",
+])
+def test_la_pregunta_encuentra_el_recuerdo_aunque_cambie_la_forma(mem, monkeypatch, pregunta):
+    from types import SimpleNamespace
+
+    from centro import memoria as centro_memoria
+
+    monkeypatch.delenv("DARK_MEMORIA_ACTIVA", raising=False)
+    mem.crear_nodo("hecho", "Vive en Pereira", "El usuario vive en Pereira")
+    mem.crear_nodo("hecho", "Tiene un gato Michi", "El usuario tiene un gato llamado Michi")
+    monkeypatch.setattr(centro_memoria, "abrir_memoria_real",
+                        lambda: (SimpleNamespace(cerrar=lambda: None), mem))
+    texto = centro_memoria.recuperar_para_prompt(pregunta)
+    assert ("Michi" if "gatos" in pregunta else "Pereira") in texto
+
+
+def test_una_charla_ajena_no_arrastra_recuerdos(mem, monkeypatch):
+    from types import SimpleNamespace
+
+    from centro import memoria as centro_memoria
+
+    monkeypatch.delenv("DARK_MEMORIA_ACTIVA", raising=False)
+    mem.crear_nodo("hecho", "Vive en Pereira", "El usuario vive en Pereira")
+    monkeypatch.setattr(centro_memoria, "abrir_memoria_real",
+                        lambda: (SimpleNamespace(cerrar=lambda: None), mem))
+    assert centro_memoria.recuperar_para_prompt("pon música de rock en la sala") == ""
+
+
+def test_el_espacio_de_recuerdos_borra_y_une_a_los_vecinos(tmp_path):
+    from centro.memoria import borrar_del_espacio, grafo_de_recuerdos
+    from nucleo.memoria.largo_plazo.almacen import AlmacenMemoria
+    from nucleo.memoria.largo_plazo.api import MemoriaLargoPlazo
+
+    almacen = AlmacenMemoria(tmp_path / "m.db")
+    almacen.abrir()
+    api = MemoriaLargoPlazo(almacen)
+    a, b, c = (api.crear_nodo("preferencia", n, resumen=n, grupo="personal", origen="usuario") for n in "abc")
+    api.crear_arista(a, b, "relacionado")
+    api.crear_arista(b, c, "relacionado")
+    abrir = lambda: (type("A", (), {"cerrar": lambda self: None})(), api)
+
+    grafo = grafo_de_recuerdos(abrir)
+    assert {n["uid"] for n in grafo["nodos"]} == {a, b, c}
+    assert grafo["nodos"][0]["grupo"] == "personal"
+    assert len(grafo["aristas"]) == 2
+
+    borrar_del_espacio([b, "no-existe"], abrir)
+    grafo = grafo_de_recuerdos(abrir)
+    assert {n["uid"] for n in grafo["nodos"]} == {a, c}
+    assert [sorted(x) for x in grafo["aristas"]] == [sorted([a, c])]
+    almacen.cerrar()
+
+
+def test_el_espacio_sin_memoria_sale_vacio():
+    from centro.memoria import MemoriaNoDisponible, grafo_de_recuerdos
+
+    def abrir():
+        raise MemoriaNoDisponible("Todavía no hay recuerdos guardados.")
+
+    assert grafo_de_recuerdos(abrir) == {"nodos": [], "aristas": [], "aviso": "Todavía no hay recuerdos guardados."}

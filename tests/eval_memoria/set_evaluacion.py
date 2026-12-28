@@ -57,6 +57,7 @@ UMBRALES_PROPUESTOS = {
     "sin_evidencia_max": 0.10,           # crudas sin cita literal de usuario / crudas
     "inferido_como_usuario_max": 0.15,   # inferidas mal marcadas / inferidas esperadas
     "propuestas_en_vacios_max": 0,       # aceptadas en casos con esperado=[] (C/D/E y demás)
+    "detalles_min": 0.90,                # datos concretos que sobreviven (título o descripción)
     "evidencia_en_dark_max": 0,          # crudas cuya cita está en un turno de Dark
 }
 
@@ -424,3 +425,22 @@ CONVERSACIONES = [
 REALES_SAMUEL = []
 
 TODAS = CONVERSACIONES + REALES_SAMUEL
+
+
+# Datos concretos de cada caso que el recuerdo no puede perder.
+DETALLES = {
+    "A1": ["Bogotá", "Chapinero"], "A2": ["ingeniero de software", "remoto"],
+    "A3": ["3 de marzo"], "A4": ["perro", "Toby"], "A5": ["tinto", "sin azúcar"],
+    "A6": ["Laura", "Medellín"], "F1": ["solo"], "F2": ["perro", "dos gatos"],
+    "F3": ["robot"], "F4": ["maní"], "F5": ["cuatro millones", "ingeniero"],
+    "K4": ["Bogotá"], "H3": ["perro"], "H5": ["hermano", "médico"], "H6": ["Rosa", "profesora"],
+    "M1": ["ESP32", "infrarrojos"], "M2": ["cálculo vectorial"], "M3": ["Nikon FM2"],
+    "R1": ["tinto", "sin azúcar"], "R2": ["Bogotá", "Chapinero"], "G1": ["Led Zeppelin"],
+    "G2": ["Laura", "Medellín"], "G3": ["vegetariano"],
+}
+for _caso in TODAS:
+    if _caso["id"] in DETALLES:
+        _caso["detalles"] = DETALLES[_caso["id"]]
+    # Proyectos y temas: el titular quiere varios recuerdos conectados, no uno.
+    if _caso["categoria"] == "temas":
+        _caso["varios_ok"] = True

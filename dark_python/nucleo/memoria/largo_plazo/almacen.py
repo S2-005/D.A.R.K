@@ -17,6 +17,14 @@ from .clave import obtener_clave
 _ESQUEMA = Path(__file__).with_name("esquema.sql")
 
 
+def _migrar(conn) -> None:
+    """Columnas que no existían en bases creadas con versiones anteriores."""
+    columnas = {f[1] for f in conn.execute("PRAGMA table_info(nodos)")}
+    if columnas and "grupo" not in columnas:
+        conn.execute("ALTER TABLE nodos ADD COLUMN grupo TEXT NOT NULL DEFAULT 'otros'")
+        conn.commit()
+
+
 class AlmacenMemoria:
     def __init__(self, ruta_db: str | os.PathLike | None = None):
         self._ruta = Path(
@@ -51,6 +59,8 @@ class AlmacenMemoria:
             conn.execute("SELECT count(*) FROM sqlite_master").fetchone()
             if nueva:
                 conn.executescript(_ESQUEMA.read_text(encoding="utf-8"))
+            else:
+                _migrar(conn)
         except Exception:
             conn.close()
             raise

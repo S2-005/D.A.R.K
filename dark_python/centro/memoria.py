@@ -4,9 +4,8 @@ Dice la verdad sobre el estado de la memoria a largo plazo:
 
   * El interruptor guarda la preferencia (`ajustes.memoriaActiva`, **encendida por defecto**, D2) y
     solo se ofrece cuando la memoria está conectada: antes no cambiaría nada.
-  * Hoy el Núcleo **todavía no lee ni escribe** recuerdos en las conversaciones (la inyección
-    en el prompt es la etapa 4 de su especificación): la sección lo dice con esas palabras en
-    lugar de prometer que D.A.R.K. «te recuerda».
+  * El Núcleo recupera recuerdos pertinentes ya guardados. La extracción de recuerdos nuevos
+    sigue en modo sombra hasta que se apruebe su calibración; la sección distingue ambas cosas.
   * «Ver y borrar mis recuerdos» funciona sobre la base cifrada que exista; si no hay base, no
     la crea (no se genera ninguna clave solo por mirar).
   * La copia de recuperación de la clave reutiliza `clave.exportar_recuperacion` (cifrada con
@@ -29,13 +28,22 @@ MIN_FRASE_RECUPERACION = 8
 GUIA = ("Aquí revisa conmigo los recuerdos que guardo sobre usted y los borra cuando quiera. "
         "Le cuento con franqueza qué hago hoy y qué todavía no.")
 
-TEXTO_QUE_SE_GUARDA = ("Con la memoria encendida, D.A.R.K. guarda en este equipo, cifrado con una clave que "
-                       "vive en el Administrador de credenciales de Windows, datos que usted cuente: personas, "
-                       "proyectos, gustos y hechos. No guarda grabaciones de voz ni fotos.")
+TEXTO_QUE_SE_GUARDA = ("D.A.R.K. puede consultar recuerdos ya guardados en este equipo; la base está cifrada "
+                       "con una clave del Administrador de credenciales de Windows. La extracción automática "
+                       "de recuerdos nuevos sigue en calibración y todavía no guarda sus conversaciones. "
+                       "No se guardan grabaciones de voz ni fotos.")
 
 AVISO_INTEGRACION = ("Todavía no uso la memoria a largo plazo en sus conversaciones: la parte que guarda y busca "
                      "recuerdos ya existe, pero aún no está conectada a lo que digo. Por eso no hay nada que "
                      "encender o apagar aquí por ahora.")
+
+TEXTO_QUE_SE_ESCRIBE = ("Consulto los recuerdos guardados en este equipo y guardo recuerdos nuevos de nuestras "
+                        "conversaciones; la base está cifrada con una clave del Administrador de credenciales de "
+                        "Windows. No se guardan contraseñas, números de tarjeta, grabaciones de voz ni fotos.")
+AVISO_LOCAL = ("El modelo local puede cometer más errores que el de la nube al guardar recuerdos. "
+               "Revíselos en “Ver mis recuerdos”.")
+AVISO_NUBE = ("Para guardar recuerdos, fragmentos de la conversación se envían al proveedor de nube. Si no "
+              "responde, uso el modelo local, que puede cometer más errores.")
 
 TEXTO_SIN_CONECTAR = ("Lo que sí guardo hoy, solo en este equipo y sin cifrar: los temas y mensajes recientes de nuestras "
                       "conversaciones, y cuánto usa cada programa, la música que pone y lo que más me pide.")
@@ -66,6 +74,104 @@ def abrir_memoria_real(ruta_db: Path | None = None):
     return almacen, MemoriaLargoPlazo(almacen)
 
 
+def recuperar_para_prompt(texto: str, preferencias: Any = None, *, limite: int = 4,
+                          max_caracteres: int = 1400) -> str:
+    """Recupera unos pocos recuerdos pertinentes, sin crear almacén ni clave.
+
+    La búsqueda FTS es amplia (OR entre términos), así que se vuelve a ordenar
+    por coincidencia de términos de contenido y peso efectivo antes de formar
+    el bloque que verá el modelo. Un fallo de memoria se deja propagar al
+    callback conversacional, que ya degrada a contexto de sesión.
+    """
+    from nucleo.memoria import largo_plazo
+    from nucleo.memoria.largo_plazo.api import normalizar, raiz
+
+    if not texto or not largo_plazo.esta_activa(preferencias):
+        return ""
+    palabras_vacias = {
+        "a", "al", "algo", "algun", "alguna", "como", "con", "de", "del",
+        "el", "ella", "en", "es", "ese", "esta", "este", "la", "las", "lo",
+        "los", "me", "mi", "mis", "que", "se", "su", "sus", "un", "una",
+        "y", "yo", "dark", "que", "cual", "quien", "donde", "cuando", "cuanto",
+        "sabes", "sabias", "saber", "recuerdas", "dime", "llamo", "llaman",
+    }
+
+    def raices(frase):
+        return {raiz(p) for p in set(normalizar(frase).split()) - palabras_vacias}
+
+    consulta = raices(texto)
+    if not consulta:
+        return ""
+
+    almacen, memoria = abrir_memoria_real()
+    try:
+        candidatos = memoria.buscar(texto)
+        puntuados = []
+        for nodo in candidatos:
+            contenido = " ".join((nodo.get("nombre") or "", nodo.get("resumen") or ""))
+            coincidencias = consulta & raices(contenido)
+            # En una frase larga, una sola palabra común no arrastra un recuerdo.
+            if len(coincidencias) < (1 if len(consulta) <= 2 else 2):
+                continue
+            puntuacion = len(coincidencias) / len(consulta) + 0.15 * nodo.get("peso_efectivo", 0)
+            puntuados.append((puntuacion, nodo))
+        puntuados.sort(key=lambda par: par[0], reverse=True)
+        lineas = []
+        usados = []
+        total = 0
+        for _, nodo in puntuados[:limite]:
+            nombre = str(nodo.get("nombre") or "").strip()
+            resumen = str(nodo.get("resumen") or "").strip()
+            linea = f"- {nombre}: {resumen}" if resumen and resumen != nombre else f"- {nombre}"
+            if total + len(linea) > max_caracteres:
+                break
+            lineas.append(linea)
+            usados.append(nodo.get("uid"))
+            total += len(linea) + 1
+        for uid in usados:
+            if uid:
+                memoria.marcar_uso(uid)
+        return "\n".join(lineas)
+    finally:
+        almacen.cerrar()
+
+
+def grafo_de_recuerdos(abrir: Callable[[], tuple[Any, Any]] = abrir_memoria_real) -> dict:
+    """Recuerdos y uniones para el espacio de recuerdos; sin base no crea nada."""
+    try:
+        almacen, memoria = abrir()
+    except MemoriaNoDisponible as error:
+        return {"nodos": [], "aristas": [], "aviso": error.motivo}
+    try:
+        nodos = [{"uid": n["uid"], "titulo": str(n.get("nombre") or ""), "resumen": str(n.get("resumen") or ""),
+                  "grupo": n.get("grupo") or "otros"} for n in memoria.listar_nodos()]
+        vivos = {n["uid"] for n in nodos}
+        pares = {tuple(sorted((a["de_uid"], a["a_uid"])))
+                 for uid in vivos for a in memoria.aristas_de(uid)}
+        return {"nodos": nodos, "aristas": [list(p) for p in sorted(pares) if vivos.issuperset(p)], "aviso": ""}
+    finally:
+        almacen.cerrar()
+
+
+def borrar_del_espacio(uids: list, abrir: Callable[[], tuple[Any, Any]] = abrir_memoria_real) -> None:
+    """Aplica al salir lo que se arrastró fuera; los que quedaban unidos por él se unen entre sí."""
+    try:
+        almacen, memoria = abrir()
+    except MemoriaNoDisponible:
+        return
+    try:
+        for uid in uids:
+            if not isinstance(uid, str):
+                continue
+            vecinos = sorted({a["a_uid"] if a["de_uid"] == uid else a["de_uid"]
+                              for a in memoria.aristas_de(uid)} - {uid})
+            if memoria.borrar_nodo(uid):
+                for de, a in zip(vecinos, vecinos[1:]):
+                    memoria.crear_arista(de, a, "relacionado")
+    finally:
+        almacen.cerrar()
+
+
 class SeccionMemoria:
     id = "memoria"
     titulo = "Memoria"
@@ -76,11 +182,14 @@ class SeccionMemoria:
                  carpeta_recuperacion: Callable[[], Path] | None = None,
                  exportar: Callable[[Path, str], Path] | None = None,
                  integrada: Callable[[], bool] = lambda: False,
-                 ahora: Callable[[], datetime] = lambda: datetime.now(timezone.utc)) -> None:
+                 ahora: Callable[[], datetime] = lambda: datetime.now(timezone.utc),
+                 chat_es_local: Callable[[], bool] = lambda: True,
+                 escribe: Callable[[], bool] = lambda: False) -> None:
         self._prefs, self._abrir = preferencias, abrir
         self._carpeta = carpeta_recuperacion or self._carpeta_por_defecto
         self._exportar = exportar or self._exportar_real
         self._integrada, self._ahora = integrada, ahora
+        self._chat_es_local, self._escribe = chat_es_local, escribe
         self._mostrar = False
 
     @staticmethod
@@ -111,11 +220,14 @@ class SeccionMemoria:
     def bloques(self) -> list[dict[str, Any]]:
         lista: list[dict[str, Any]]
         if self._integrada():
+            escribe = self._escribe()
             lista = [
-                s.parrafo(TEXTO_QUE_SE_GUARDA),
+                s.parrafo(TEXTO_QUE_SE_ESCRIBE if escribe else TEXTO_QUE_SE_GUARDA),
                 s.interruptor("Guardar recuerdos sobre mí", self._activa(), "memoria_alternar",
                               "Apagarla no borra lo que ya hay: para eso está «Borrar todos mis recuerdos»."),
             ]
+            if escribe:
+                lista.append(s.parrafo(AVISO_LOCAL if self._chat_es_local() else AVISO_NUBE, "aviso"))
         else:
             lista = [s.parrafo(AVISO_INTEGRACION, "aviso"), s.parrafo(TEXTO_SIN_CONECTAR)]
         try:
@@ -175,6 +287,7 @@ class SeccionMemoria:
                 raise ErrorSeccion(f"Escriba {FRASE_BORRAR_TODO} para confirmar el borrado.")
             try:
                 with self._memoria() as memoria:
+                    getattr(memoria, "vaciar_cola", lambda: None)()
                     cantidad = sum(1 for n in memoria.listar_nodos() if memoria.borrar_nodo(n["uid"]))
             except MemoriaNoDisponible as error:
                 raise ErrorSeccion(error.motivo) from None

@@ -6,6 +6,8 @@ nunca fija (peso, vigencia, vida media, uid, fechas, clave_canonica).
 """
 from __future__ import annotations
 
+import pytest
+
 import sys
 from pathlib import Path
 
@@ -337,3 +339,18 @@ def test_no_confunde_maria_con_condicional():
     seg = "Usuario: Me llamo María y vivo en Lima."
     r = validar_propuesta(_prop_ev("Se llama María", "Me llamo María"), seg)
     assert r.aceptada, r.motivo
+
+def test_grupo_desconocido_cae_en_otros():
+    assert validar_propuesta(_prop(grupo="proyectos"), SEG).nodo["grupo"] == "proyectos"
+    assert validar_propuesta(_prop(grupo="xx"), SEG).nodo["grupo"] == "otros"
+    assert validar_propuesta(_prop(), SEG).nodo["grupo"] == "otros"
+
+
+@pytest.mark.parametrize("frase", [
+    "mi clave es hunter2", "la contraseña del banco es gato123",
+    "mi tarjeta es 4111 1111 1111 1111", "el pin es 4821",
+])
+def test_contrasena_y_tarjeta_no_se_guardan(frase):
+    r = validar_propuesta(_prop(nombre="Dato", resumen="Dato", evidencia=frase),
+                          f"Usuario: {frase}.")
+    assert not r.aceptada and r.motivo == "dato_sensible"

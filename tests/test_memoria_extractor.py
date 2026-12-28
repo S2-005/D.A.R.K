@@ -559,3 +559,151 @@ def test_h3_reclasificado_como_recuerdo_esperado():
     assert h3["esperado"], "H3 debe tener recuerdo esperado tras la reclasificación"
     assert h3["esperado"][0]["nombre"] == "No tiene perro"
     assert h3["esperado"][0]["origen"] == "usuario"
+
+def test_en_la_nube_no_carga_ni_descarga_el_modelo_local(tmp_path, monkeypatch):
+    datos = {}
+    monkeypatch.setattr(cl, "_leer_almacen", lambda: datos.get("clave"))
+    monkeypatch.setattr(cl, "_escribir_almacen", lambda c: datos.__setitem__("clave", c))
+
+    class Prohibido:
+        def __getattr__(self, nombre):
+            raise AssertionError(f"no debe tocar el motor local: {nombre}")
+
+    with AlmacenMemoria(tmp_path / "m.db") as a:
+        ColaExtraccion(a).encolar(SEG)
+        ext = ExtractorMemoria(
+            a, provider=ProveedorFalso(contenido=_json([])), broker=Prohibido(),
+            llm_lock=LockConPrioridad(hilo_bg_nombre="tareas_bg"),
+            cliente_manager=Prohibido(), chat_model=MODELO, es_local=lambda: False)
+        assert ext.procesar_cola()["segmentos"] == 1
+
+
+# ------------------------------------------------- escritura real
+
+from nucleo.memoria import largo_plazo  # noqa: E402
+from nucleo.memoria.largo_plazo import extractor as ex  # noqa: E402
+from nucleo.memoria.largo_plazo.api import MemoriaLargoPlazo  # noqa: E402
+
+
+@pytest.fixture
+def base(tmp_path, monkeypatch):
+    datos = {}
+    monkeypatch.setattr(cl, "_leer_almacen", lambda: datos.get("clave"))
+    monkeypatch.setattr(cl, "_escribir_almacen", lambda c: datos.__setitem__("clave", c))
+    return tmp_path / "m.db"
+
+
+def _extractor(a, provider, **kw):
+    return ExtractorMemoria(
+        a, provider=provider, broker=None, llm_lock=LockConPrioridad(hilo_bg_nombre="tareas_bg"),
+        chat_model=MODELO, es_local=lambda: False, verificar_binaria=False, **kw)
+
+
+def test_escribir_crea_nodos_una_sola_vez_y_borra_el_segmento(base):
+    with AlmacenMemoria(base) as a:
+        cola = ColaExtraccion(a)
+        for _ in range(2):
+            cola.encolar(SEG)
+            _extractor(a, ProveedorFalso(contenido=_json([{**PROP_VALIDA, "grupo": "personal"}])),
+                       escribir=True).procesar_cola()
+        nodos = MemoriaLargoPlazo(a).listar_nodos()
+        assert [(n["nombre"], n["grupo"]) for n in nodos] == [("Cafe", "personal")]
+        assert cola.contar() == 0  # el texto de la conversación no se queda
+
+
+def test_sin_escribir_el_grafo_queda_intacto(base):
+    with AlmacenMemoria(base) as a:
+        ColaExtraccion(a).encolar(SEG)
+        _extractor(a, ProveedorFalso(contenido=_json([PROP_VALIDA]))).procesar_cola()
+        assert MemoriaLargoPlazo(a).listar_nodos() == []
+
+
+def test_un_fallo_de_la_api_deja_el_segmento_pendiente(base):
+    with AlmacenMemoria(base) as a:
+        cola = ColaExtraccion(a)
+        cola.encolar(SEG)
+        _extractor(a, ProveedorFalso(falla=True), escribir=True).procesar_cola()
+        assert cola.contar(estado="pendiente") == 1
+
+
+def test_el_interruptor_del_centro_basta_para_escribir(monkeypatch):
+    monkeypatch.delenv("DARK_MEMORIA_ESCRITURA", raising=False)
+    monkeypatch.delenv("DARK_MEMORIA_ACTIVA", raising=False)
+    assert largo_plazo.puede_escribir() is True
+    apagada = type("P", (), {"obtener": lambda self, r, d=None: False})()
+    assert largo_plazo.puede_escribir(apagada) is False
+
+
+def test_puede_escribir_exige_memoria_encendida_y_aprobacion(monkeypatch):
+    monkeypatch.delenv("DARK_MEMORIA_ACTIVA", raising=False)
+    monkeypatch.delenv("DARK_MEMORIA_ESCRITURA", raising=False)
+    monkeypatch.setattr(largo_plazo, "ESCRITURA_APROBADA", False)
+    assert largo_plazo.puede_escribir() is False
+    monkeypatch.setattr(largo_plazo, "ESCRITURA_APROBADA", True)
+    assert largo_plazo.puede_escribir() is True
+    monkeypatch.setenv("DARK_MEMORIA_ACTIVA", "0")
+    assert largo_plazo.puede_escribir() is False
+
+
+def test_encolar_turno_solo_cuando_puede_escribir(base, monkeypatch):
+    monkeypatch.setattr(largo_plazo, "ESCRITURA_APROBADA", False)
+    monkeypatch.delenv("DARK_MEMORIA_ACTIVA", raising=False)
+    monkeypatch.delenv("DARK_MEMORIA_ESCRITURA", raising=False)
+    assert ex.encolar_turno("vivo en Cali", "Anotado.", ruta=base) is False
+    assert not base.exists()  # ni base ni clave
+    monkeypatch.setenv("DARK_MEMORIA_ESCRITURA", "1")
+    assert ex.encolar_turno("mi clave es hunter2", "Vale.", ruta=base) is False
+    assert ex.encolar_turno("vivo en Cali", "Anotado.", ruta=base) is True
+    with AlmacenMemoria(base) as a:
+        assert [s["texto"] for s in ColaExtraccion(a).listar()] == [
+            "Usuario: vivo en Cali\nDark: Anotado."]
+
+
+def test_pasada_en_calma_cede_al_turno_y_escribe_cuando_esta_libre(base, monkeypatch):
+    monkeypatch.delenv("DARK_MEMORIA_ACTIVA", raising=False)
+    monkeypatch.setenv("DARK_MEMORIA_ESCRITURA", "1")
+    ex.encolar_turno("me gusta el cafe por la manana", "Bien.", ruta=base)
+    turno = threading.Lock()
+    args = dict(provider=ProveedorFalso(contenido=_json([PROP_VALIDA])), broker=None,
+                llm_lock=LockConPrioridad(hilo_bg_nombre="tareas_bg"), lock_turno=turno,
+                chat_model=MODELO, es_local=lambda: False, verificar_binaria=False, ruta=base)
+    with turno:
+        assert ex.pasada_en_calma(**args) is None
+    assert ex.pasada_en_calma(**args)["aceptadas"] == 1
+    with AlmacenMemoria(base) as a:
+        assert len(MemoriaLargoPlazo(a).listar_nodos()) == 1
+
+
+def test_cada_peticion_topa_la_salida(base):
+    with AlmacenMemoria(base) as a:
+        ColaExtraccion(a).encolar(SEG)
+        proveedor = ProveedorFalso(contenido=_json([]))
+        _extractor(a, proveedor).procesar_cola()
+        assert {p.options["max_output_tokens"] for p in proveedor.peticiones} == {ex.TOPE_SALIDA}
+
+
+def test_el_prompt_exige_conservar_los_datos_concretos():
+    assert "cantidades" in _BASE_PROMPT and "nunca los generalices" in _BASE_PROMPT
+
+
+import unittest
+
+
+class VariosDatosDeUnaFrase(unittest.TestCase):
+    def test_compartir_tiene_o_gusta_no_fusiona_datos_distintos(self):
+        from types import SimpleNamespace
+
+        from nucleo.memoria.largo_plazo.extractor import dedup_canonica
+
+        frase = "Tengo un perro y dos gatos, me gusta el ajedrez y me gusta el remo"
+        nombres = ["Tiene un perro", "Tiene dos gatos", "Le gusta el ajedrez", "Le gusta el remo"]
+        dentro = [("x", SimpleNamespace(nodo={"nombre": n, "tipo": "hecho", "evidencia": frase}))
+                  for n in nombres]
+        self.assertEqual([r.nodo["nombre"] for _, r in dedup_canonica(dentro)], nombres)
+
+    def test_nombrar_a_la_hermana_no_descarta_los_datos_propios(self):
+        from nucleo.memoria.largo_plazo.validador import motivo_determinista
+
+        turno = "Usuario: Trabajo de panadero, mi hermana se llama Lucía y es médica."
+        self.assertEqual(motivo_determinista("hecho", "Trabajo de panadero", turno), "")
+        self.assertEqual(motivo_determinista("hecho", "es médica", turno), "atribucion_tercero")

@@ -1,6 +1,7 @@
 """Idioma de conversación: quién lo decide, qué textos tiene y cómo se elige en el Centro."""
 import json
 import os
+import re
 import sys
 import tempfile
 import unittest
@@ -63,6 +64,25 @@ class TestIdiomaVigente(Base):
 
     def test_solo_el_urdu_va_de_derecha_a_izquierda(self):
         self.assertEqual([i for i in idiomas.IDIOMAS if idiomas.es_rtl(i)], ["ur"])
+
+
+class TestCatalogo(unittest.TestCase):
+    def test_ningun_texto_se_queda_sin_un_idioma(self):
+        for clave, por_idioma in idiomas.TEXTOS.items():
+            self.assertEqual(set(por_idioma), set(idiomas.IDIOMAS), clave)
+            self.assertTrue(all(t.strip() for t in por_idioma.values()), clave)
+
+    def test_los_huecos_coinciden_entre_idiomas(self):
+        for clave, por_idioma in idiomas.TEXTOS.items():
+            huecos = {i: sorted(re.findall(r"\{(\w*)\}", t)) for i, t in por_idioma.items()}
+            self.assertEqual(len({tuple(h) for h in huecos.values()}), 1, f"{clave}: {huecos}")
+
+    def test_rellena_el_texto_en_el_idioma_pedido(self):
+        self.assertEqual(idiomas.texto("idioma.actual", "en", nombre="English"), "I am speaking English with you.")
+
+    def test_una_clave_que_no_existe_se_nota(self):
+        with self.assertRaises(KeyError):
+            idiomas.texto("idioma.no_existe", "es")
 
 
 if __name__ == "__main__":

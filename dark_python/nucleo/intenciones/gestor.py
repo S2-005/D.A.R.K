@@ -882,6 +882,14 @@ _RE_VELO_SUBIR = re.compile(
 )
 
 
+# El panel de recursos se abre o se cierra cuando se PIDE: el verbo pegado al
+# nombre. «tiene que ver contigo… mis recursos» es charla, no una orden.
+_RE_PEDIR_RECURSOS = re.compile(
+    r"\b(?:mu[eé]stra(?:me)?|mostrar|dime|ver|esconde|esconder|oculta|ocultar|cierra|cerrar|quita|quitar)\b"
+    r"(?:\W+(?:el|la|los|las|mi|mis|un|panel|men[uú]|estado|uso|de|del|cu[aá]nta|tareas|pendientes|y))"
+    r"{0,4}\W+(?:recursos|ram|cpu)\b")
+
+
 def _resolver_menu(m, texto):
     t = texto.lower().strip()
     palabras = set(re.findall(r"\w+", t, flags=re.UNICODE))
@@ -896,7 +904,7 @@ def _resolver_menu(m, texto):
     if _RE_VELO_SUBIR.search(t):
         return {"tipo_menu": "velo_subido"}
 
-    tiene_recursos = bool(palabras & {"recursos", "ram", "cpu"})
+    tiene_recursos = bool(_RE_PEDIR_RECURSOS.search(t))
     tiene_tareas = bool(palabras & {"tarea", "tareas", "pendiente", "pendientes"})
     tiene_overlay = bool(palabras & {"overlay", "interfaz", "pantalla",
                                      "asistente", "menu", "menus",
@@ -2208,6 +2216,12 @@ CAP_VOLUMEN_MUSICA = Capacidad(
 )
 
 
+_ANTES_DE_PEDIR = r"(?:(?:dark|ahora|y|oye|bueno|vale|ok|listo|luego|despu[eé]s|tambi[eé]n|por\s+favor)[,\s]+)"
+# Lo segundo que se pide ya no lleva verbo: «ahora otra página para otro negocio mío, unas salas de escape…».
+_RE_OTRA_PAGINA = re.compile(
+    rf"^{_ANTES_DE_PEDIR}*(?:(?:hazme|haz|crea|cr[eé]ame|genera|arma|monta|dise[ñn]a|quiero|necesito)\s+)?(?:una?|otr[oa])\s+"
+    r"(?:p[aá]gina(?:\s+web)?|web|sitio(?:\s+web)?|landing|tienda\s+(?:online|virtual|en\s+l[ií]nea))\s+(?:web\s+|nuev[oa]\s+)?para\s+"
+    r"(?:una?|mis?|otr[oa]s?|el|la|los|las|nuestr[oa]s?|unos|unas)\b.+$", re.IGNORECASE)
 _RE_ESCRIBIR_CODIGO = re.compile(
     r"^(?:dark[,\s]+)?(?:"
     r"crea|crear|crees|cree|"
@@ -2309,10 +2323,155 @@ def _resolver_escribir_codigo(m, texto):
     return out
 
 
+# --- Pedidos sobre código que ya existe -----------------------------------
+# No son otra capacidad: van a `escribir_codigo` con su `modo`. Se reconocen antes de partir la frase en órdenes,
+# porque «abre el proyecto de la barbería y cámbiale el color» es una sola.
+_COSA_DE_CODIGO = (r"(?:proyectos?|p[aá]ginas?(?:\s+web)?|webs?|sitio(?:\s+web)?|landing|apps?|aplicaci[oó]n|programas?|"
+                   r"scripts?|c[oó]digo|repositorio|juegos?|calculadora|tienda|portafolio|formulario)")
+_ARCHIVO_DE_CODIGO = (r"[\w-]+\.(?:py|pyw|js|mjs|ts|tsx|jsx|html?|css|json|bat|cmd|ps1|sh|java|cs|cpp|c|h|php|rb|go|rs|"
+                      r"sql|xml|ya?ml|ini|toml|svg)")
+_VERBO_CAMBIAR = (r"(?:modif[ií]c\w*|c[aá]mbi\w*|camb[ií]\w*|agr[eé]g\w*|a[ñn][aá]d\w*|p[oó]n(?:le|er|erle|ga|gale|gas)?|"
+                  r"qu[ií]t\w*|arr[eé]gl\w*|corr[ií][gj]\w*|actual[ií][zc]\w*|mej[oó]r[aeé]\w*|redise[ñn]\w*|ed[ií]t\w*|"
+                  r"adapt\w*|traduc\w*|ampl[ií]\w*|s[uú]be(?:le)?|b[aá]ja(?:le)?|haz\s+(?:que|m[aá]s)|hazl[ea])")
+_VERBO_LEER = (r"(?:l[eé]e(?:me|r|as)?|rev[ií]s\w*|anal[ií][zc]\w*|expl[ií][cq]\w*|res[uú]m\w*|est[uú]di\w*|mira|"
+               r"[eé]chale\s+un\s+(?:ojo|vistazo)|qu[eé]\s+(?:hace|hay|tiene)|c[oó]mo\s+(?:funciona|est[aá]\s+hech[oa])|de\s+qu[eé]\s+va)")
+# «El programa», «mi página», «del proyecto»: algo que ya existe. «Un programa» es uno nuevo o cualquiera.
+_LA_COSA = (r"\b(?:el|la|los|las|mis?|tus?|sus?|nuestr[oa]s?|est[ea]|es[ea]|aquel|aquella|del|al)\s+"
+            r"(?:(?:[uú]ltim[oa]|primer[oa]?|nuev[oa]|otr[oa]|viej[oa])\s+)?")
+# Estas no se confunden con nada; «programa», «app», «tienda» o «juego» pueden ser de la tele, del móvil o de la calle.
+_COSA_SEGURA = r"(?:proyectos?|p[aá]ginas?(?:\s+web)?|webs?|sitio(?:\s+web)?|landing|scripts?|c[oó]digo|repositorio)"
+_RE_NOMBRA_CODIGO = re.compile(
+    rf"\b(?:{_COSA_SEGURA}|{_ARCHIVO_DE_CODIGO}|carpeta|que\s+(?:hiciste|hicimos|creaste|programaste))\b", re.IGNORECASE)
+_INICIO = r"^[¿¡]?(?:dark[,\s]+)?(?:(?:oye|por favor|ahora|bueno|vale)[,\s]+)*(?:(?:puedes|podr[ií]as|quiero que|necesito que)\s+)?"
+_RE_DESHACER_CODIGO = re.compile(
+    _INICIO + r"(?:(?:deshaz|desh[aá]z\w*|deshacer|deshagas|revi[eé]rt\w*|anula)\b.*\b(?:cambios?|modificaci[oó]n|" + _COSA_DE_CODIGO
+    + r"|lo\s+que\s+(?:hiciste|cambiaste|tocaste))\b|(?:vuelve|volver|d[eé]jal[oa]|deja|devuelve)\b.*\b(?:" + _COSA_DE_CODIGO
+    + r"|versi[oó]n)\b.*\b(?:como\s+(?:estaba|antes)|anterior)\b)", re.IGNORECASE)
+# «Sigue con la página de la cafetería», «termina lo que dejaste a medias». Si no hay nada a medias, la frase era otra cosa.
+_VERBO_SEGUIR = r"(?:sigue|sigas?|sigamos|seguir|contin[uú]\w*|ret[oó]m\w*|rean[uú]d\w*|termin[ae]\w*|acab[ae]\w*|complet[ae]\w*)"
+_INICIO_SEGUIR = _INICIO + r"(?:(?:dale|venga|s[ií]|ok|listo|anda)[,\s]+)*"
+_RE_SEGUIR_COSA = re.compile(rf"{_INICIO_SEGUIR}{_VERBO_SEGUIR}\b(?:\s+con|\s+de\s+hacer|\s+haciendo)?\s+{_LA_COSA}{_COSA_DE_CODIGO}\b"
+                             r"(?!\s+(?:siguiente|anterior|\d|qr|postal|penal|civil|promocional|de\s+(?:barras|verificaci[oó]n|descuento|seguridad|acceso)))", re.IGNORECASE)
+_RE_SEGUIR_CODIGO = re.compile(
+    rf"{_INICIO_SEGUIR}(?:{_VERBO_SEGUIR}\b(?:\s+con)?\s+(?:lo\s+(?:que\s+)?(?:dejaste|dejamos|qued[oó]|empezaste|estabas)\b|(?:la|el|lo)\s+del?\b"
+    r"|donde\s+(?:lo\s+|la\s+)?(?:dejaste|dejamos|estabas|quedaste)\b)"
+    # «sigue con la cafetería»: puede ser cualquier cosa; solo cuenta si hay algo a medias que se llame así.
+    rf"|(?!termin|acab|complet){_VERBO_SEGUIR}\s+con\s+(?:la|el|mi|los|las)\s+\w{{3,}})", re.IGNORECASE)
+_RE_SEGUIR_SIN_MAS = re.compile(rf"{_INICIO_SEGUIR}{_VERBO_SEGUIR}(?:[,\s]+(?:con\s+(?:ello|eso|ella|esto)|ya|entonces|trabajando|program\w+|t[uú]|usted|por\s+favor|porfa|gracias))*$", re.IGNORECASE)
+_RE_CAMBIAR_CODIGO = re.compile(
+    rf"{_INICIO}(?:(?!cambi\w*\s+(?:a|de)\s){_VERBO_CAMBIAR}\b[^,;]*?(?:{_LA_COSA}{_COSA_DE_CODIGO}|\b{_ARCHIVO_DE_CODIGO})\b"
+    # «crea un botón en la página»: lo nuevo es una parte, no otra página.
+    rf"|(?:cr[eé]a\w*|haz(?:me)?)\s+un[ao]?s?\s+(?!(?:\w+\s+)?{_COSA_DE_CODIGO}\b)[^,;]*?\ben\s+{_LA_COSA}{_COSA_DE_CODIGO}\b"
+    # «abre el proyecto X y cámbiale el color», «en la página de la barbería, pon un mapa». Abrir el programa y subir el
+    # brillo son dos órdenes del equipo, así que lo primero solo puede ser ir a un sitio y lo segundo, tocar lo de dentro.
+    rf"|(?:abre|entra|ve\s+a|coge|toma|busca|en|al?)\b[^;]*?\b(?:{_COSA_SEGURA}|{_ARCHIVO_DE_CODIGO}|carpeta)\b.*(?:,|\by\b)\s*(?!s[uú]be|b[aá]ja){_VERBO_CAMBIAR}\b"
+    rf"|(?:abre|entra|ve\s+a|coge|toma|busca|en|al?|el|la|mi)\b[^;]*?\b{_COSA_DE_CODIGO}\b.*(?:,|\by\b)\s*"
+    r"(?:c[aá]mbial[eo]|p[oó]nle|agr[eé]gale|a[ñn][aá]dele|qu[ií]tale|arr[eé]glal[oa]|corr[ií]gel[oa]|modif[ií]cal[oa]|hazle)\b"
+    # Sin coma ni orden, como se habla: «en la web de las plantas pon que hacemos envíos», «quiero que en la página salga
+    # el precio», «a la página le falta el horario», «la página está muy oscura, ponla más clara».
+    rf"|(?:en|a)\s+{_LA_COSA}{_COSA_SEGURA}\b[^;]*?\b(?!s[uú]be|b[aá]ja){_VERBO_CAMBIAR}\b(?!\s*$)"
+    rf"|(?:(?:en|a)\s+)?{_LA_COSA}{_COSA_SEGURA}\b[^;]*?\b(?:salgan?|aparezcan?|tengan?|digan?|hayan?|lleven?|muestren?|se\s+(?:vean?|puedan?|lean?))\b"
+    rf"|(?:en|a)\s+{_LA_COSA}{_COSA_SEGURA}\b[^;]*?\b(?:falta|sobra)n?\b"
+    rf"|{_LA_COSA}{_COSA_SEGURA}\b[^;]*,\s*(?:p[oó]nl[ao]|hazl[ao])\s+(?:m[aá]s|menos|en|de|con)\b)", re.IGNORECASE)
+_RE_LEER_CODIGO = re.compile(
+    rf"{_INICIO}(?:{_VERBO_LEER}\b.*?(?:{_LA_COSA}(?:proyecto|carpeta|programa|script|c[oó]digo|repositorio)|\b{_ARCHIVO_DE_CODIGO})\b"
+    rf"|(?:abre|entra\s+en|ve\s+a)\b.*\b(?:proyecto|carpeta|c[oó]digo|repositorio)\b.*(?:,|\by\b)\s*(?:dime|me\s+dices|cu[eé]ntame|{_VERBO_LEER})\b)", re.IGNORECASE)
+# Con el Coder delante no hace falta nombrar nada: «ponle el fondo rojo», «el botón no funciona», «más grande el título».
+_RE_CAMBIO_AL_CODER = re.compile(
+    rf"{_INICIO}(?:{_VERBO_CAMBIAR}\b|m[aá]s\s+\w+|quiero\s+(?:el|la|los|las|que|otr[oa]|m[aá]s)\b|falta\w*\b|sobra\w*\b"
+    r"|.*\bno\s+(?:funciona\w*|se\s+(?:ve|ven|abre|mueve|lee)|abre|carga|sale|hace\s+nada)\b)", re.IGNORECASE)
+# Mismas palabras, otra cosa: el fondo del escritorio, pasar de página, recargar el navegador, la tienda de la compra…
+_RE_NO_ES_CODIGO = re.compile(
+    r"\b(?:fondo\s+de\s+(?:pantalla|escritorio)|wallpaper|de\s+p[aá]gina|p[aá]gina\s+(?:siguiente|anterior|\d+)|"
+    r"(?:abre|pon|ponme|visita)\s+(?:la\s+)?(?:p[aá]gina|web|app|aplicaci[oó]n)\s+(?:de|del)\s+\w+$|"
+    r"recordatorio|lista\s+de\s+la\s+compra|volumen|brillo|"
+    r"impresora|c[oó]digo\s+(?:qr|postal|penal|civil|de\s+barras)|chiste|"
+    r"tele|televisi[oó]n|drive|netflix|youtube)\b", re.IGNORECASE)
+
+# «El correo» o «la música» son otra cosa, salvo que se diga que van en la página: «añade el correo a la página».
+_RE_QUIZA_NO_ES_CODIGO = re.compile(r"\b(?:eventos?|agenda|calendario|correo|contactos?|canci[oó]n|m[uú]sica)\b", re.IGNORECASE)
+_RE_VA_EN_EL_CODIGO = re.compile(
+    rf"^(?!.*\b(?:a|en|al|del?)\s+(?:(?:la|el|mi)\s+)?(?:agenda|calendario|contactos)\b).*(?:\b(?:a|en|de)\s+{_LA_COSA}|\b(?:al|del)\s+){_COSA_SEGURA}\b", re.IGNORECASE)
+
+
+def nombra_codigo(texto):
+    """True si lo que nombra solo puede ser código: entonces, si no aparece, se pregunta en vez de dejarlo pasar."""
+    return _RE_NOMBRA_CODIGO.search(texto or "") is not None
+
+
+def pedido_sobre_codigo(texto, con_coder=False):
+    """«seguir», «cambiar», «explicar» o «deshacer» si la frase habla de código que ya existe; "" si no.
+
+    `con_coder`: la persona está hablando con el Coder y puede pedir un cambio sin decir de qué."""
+    t = " ".join((texto or "").split()).rstrip(".!?")
+    if _RE_SEGUIR_COSA.search(t):                       # «sigue con la página de la escuela de música» no es de música
+        return "seguir"
+    if _RE_NO_ES_CODIGO.search(t) or (_RE_QUIZA_NO_ES_CODIGO.search(t) and not _RE_VA_EN_EL_CODIGO.search(t)):
+        return ""
+    if _RE_DESHACER_CODIGO.search(t):
+        return "deshacer"
+    if _RE_SEGUIR_CODIGO.search(t) or con_coder and _RE_SEGUIR_SIN_MAS.search(t):
+        return "seguir"
+    if _RE_CAMBIAR_CODIGO.search(t):
+        # «actualiza la página» es recargarla y «quita la página», cerrarla.
+        return "" if re.search(r"^(?:actual[ií]\w*|quita)\s+la\s+(?:p[aá]gina|web|app)$", t, re.IGNORECASE) else "cambiar"
+    if _RE_LEER_CODIGO.search(t):
+        return "explicar"
+    return "cambiar" if con_coder and _RE_CAMBIO_AL_CODER.search(t) else ""
+
+
+# Tocar algo, se diga donde se diga: «métete en la carpeta X que tengo en el escritorio y cámbiale los colores».
+_RE_TOCA_ALGO = re.compile(rf"\b(?:{_VERBO_CAMBIAR}|p[oó]n(?:la|lo|las|los|me)|m[eé]te(?:le|les)|ench[uú]fal\w*|col[oó]cal\w*)\b", re.IGNORECASE)
+_RE_HACE_UNO_NUEVO = re.compile(
+    r"\b(?:cr[eé]a\w*|cree\w*|haz(?:me|nos)?|hac(?:er|erme)|hagas?|hagamos|gen[eé]r\w*|constru[iy]\w*|[aá]rma\w*|mont[ae]\w*|desarroll\w*|dise[ñn][ae]\w*|escrib\w*|program[ae]\w*|quiero|necesito)"
+    r"\s+(?:(?:que\s+me\s+hagas|tener)\s+)?(?:una?|otr[oa]|algo)\b", re.IGNORECASE)
+# La carpeta entera, no lo que lleva dentro.
+_RE_LA_CARPETA_EN_SI = re.compile(
+    r"\b(?:renombr\w*|cambi\w*\s+(?:(?:el|de)\s+)?(?:nombre|sitio|lugar)|ren[oó]mbr\w*)\b|\b(?:mu[eé]v\w*|mover|c[oó]pi\w*|b[oó]rr\w*|elim[ií]n\w*|comprim\w*|p[oó]n(?:me|la|las|los|lo)?)\b[^.;]*\b(?:en|a|de|la|el)\s+(?:la\s+)?carpeta\b", re.IGNORECASE)
+_RE_COSA_DE_WEB = re.compile(
+    r"\b(?:color(?:es)?|paleta|tonos?|css|html|javascript|bot[oó]n(?:es)?|t[ií]tulos?|p[aá]ginas?|web|dise[ñn]o|fondo|letras?|tipograf\w+|men[uú]|textos?|estilos?|modo\s+oscuro|carrito|cat[aá]logo|formulario|secci[oó]n(?:es)?|c[oó]digo|programa|script|funci[oó]n)\b", re.IGNORECASE)
+
+
+# Tocar lo de dentro de algo: «ponle…», «arregla…». Con «pon X» o «cambia a X» hace falta que hable además de una web o un programa.
+_RE_TOCA_POR_DENTRO = re.compile(
+    rf"\b(?:p[oó]nle|m[eé]tele|agr[eé]gale|a[ñn][aá]dele|qu[ií]tale|c[aá]mbiale|hazle|arr[eé]gl\w*|corr[ií][gj]\w*|modif[ií]\w*|ed[ií]t\w*|redise[ñn]\w*|{_COSA_DE_CODIGO})\b", re.IGNORECASE)
+
+
+def quiza_cambia_codigo(texto):
+    """La frase pide tocar algo y puede que sea un proyecto suyo: «seguro» si habla de lo que lleva dentro una página o un programa, «quizá» si solo
+    lo dirá el disco, "" si no. Las reglas de arriba no conocen todas las maneras de pedirlo; si lo que nombra existe y es un proyecto, sobra adivinar."""
+    t = " ".join((texto or "").split())
+    if (not _RE_TOCA_ALGO.search(t) or _RE_HACE_UNO_NUEVO.search(t) or _RE_LA_CARPETA_EN_SI.search(t) or _RE_NO_ES_CODIGO.search(t)
+            or _RE_QUIZA_NO_ES_CODIGO.search(t) and not _RE_VA_EN_EL_CODIGO.search(t)
+            or re.search(r"^(?:actual[ií]\w*|quita)\s+la\s+(?:p[aá]gina|web|app)[.!]?$", t, re.IGNORECASE)):
+        return ""
+    if nombra_codigo(t) and _RE_COSA_DE_WEB.search(t):
+        return "seguro"
+    return "quizá" if _RE_COSA_DE_WEB.search(t) or _RE_TOCA_POR_DENTRO.search(t) else ""
+
+
+# «Cambia el objeto 3D de la portada»: no dice de qué página, y solo cuenta si se acaba de trabajar en una y nadie más entiende la frase.
+_RE_PARTE_DE_PAGINA = re.compile(
+    r"\b(?:portada|cabecera|encabezado|pie|banner|carrusel|logo(?:tipo)?|objetos?\s+3\s*d|en\s+3\s*d|figura|animaci[oó]n(?:es)?|[ií]conos?|enlaces?|im[aá]gen(?:es)?|fotos?)\b", re.IGNORECASE)
+_RE_ES_DE_OTRA_COSA = re.compile(
+    r"\b(?:tus?|tuy[oa]s?|overlay|interfaz|teseracto|pantalla|escritorio|ventanas?|windows|perfil|libro|novela|revista|documento|word|excel|presentaci[oó]n|power\s*point|diapositivas?|informe|"
+    r"tienes|eres|spotify|mensajes?|whatsapp|habitaci[oó]n|cuarto|casa|luz|luces|galer[ií]a|c[aá]mara|m[oó]vil|celular)\b", re.IGNORECASE)
+
+
+def toca_una_parte(texto):
+    """Pide tocar una parte de una página sin decir de cuál."""
+    t = " ".join((texto or "").split())
+    return bool(_RE_TOCA_ALGO.search(t) and (_RE_PARTE_DE_PAGINA.search(t) or _RE_COSA_DE_WEB.search(t)) and not _RE_ES_DE_OTRA_COSA.search(t)
+                and not (_RE_HACE_UNO_NUEVO.search(t) or _RE_LA_CARPETA_EN_SI.search(t) or _RE_NO_ES_CODIGO.search(t) or _RE_QUIZA_NO_ES_CODIGO.search(t))
+                # «ponme una foto de un gato» es enseñársela.
+                and not re.search(r"^(?:ahora\s+)?(?:p[oó]nme|p[oó]n)\s+(?:una?s?\s+)?(?:fotos?|im[aá]gen(?:es)?)\s+del?\b(?!.*\ben\s+(?:la|el)\b)", t, re.IGNORECASE)
+                and not re.search(r"^(?:actual[ií]\w*|quita|cierra)\s+la\s+(?:p[aá]gina|web|app)[.!?]?$", t, re.IGNORECASE))
+
+
 CAP_ESCRIBIR_CODIGO = Capacidad(
     nombre="escribir_codigo",
     descripcion="Genera un archivo o proyecto de código (HTML, CSS, JS, Python…).",
-    patrones=[_RE_ESCRIBIR_CODIGO],
+    patrones=[_RE_ESCRIBIR_CODIGO, _RE_OTRA_PAGINA],
     requeridos=["tarea"],
     opcionales=["nombre_archivo", "extension", "ruta_destino",
                 "pipeline", "tipo_doc"],

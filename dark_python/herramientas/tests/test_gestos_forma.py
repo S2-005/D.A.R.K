@@ -366,3 +366,11 @@ def test_el_dueno_en_pellizco_manda_tambien_con_la_segunda_mano_dentro(banco):
 
     _mantener_dos(banco, 0.8, (0.6, 0.5, ABIERTA_F), (0.85, 0.5, ABIERTA_F))
     assert _motivo_suelta(banco) == "abierto"
+
+
+def test_el_evento_manos_lleva_los_21_puntos_para_dibujar_la_mano(banco):
+    banco.t += DT
+    banco.motor._procesar(banco.t, [_det_forma(0.6, 0.5, 0.9, pinza=1.3, indice=0.9)])
+    manos = [ev for _, ev in banco.eventos if ev.get("evento") == "manos"][-1]["manos"]
+    assert len(manos[0]["puntos"]) == 21
+    assert all(len(p) == 2 for p in manos[0]["puntos"])

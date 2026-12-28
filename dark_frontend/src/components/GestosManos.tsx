@@ -4,7 +4,7 @@ import {
   espejoVisible,
   geometriaVideo,
   lecturaDeEstado,
-  puntosDeMano,
+  trazosDeMano,
   type Estado,
   type EventoCuadro,
   type ModoEspejo,
@@ -111,6 +111,7 @@ export function EspejoGestos({
   estado,
   cuadro,
 }: {
+  /** "off" no enseña la cámara, pero las manos se ven siempre. */
   modo: ModoEspejo;
   estado: Estado;
   cuadro: EventoCuadro | null;
@@ -136,28 +137,30 @@ export function EspejoGestos({
   }, [modo, estado.activo, hayManos]);
 
   return (
-    <div className={`dark-espejo${visible ? " is-visible" : ""}`} aria-hidden="true">
-      {cuadro && (
+    <div
+      className={`dark-espejo${visible || (estado.activo && hayManos) ? " is-visible" : ""}`}
+      aria-hidden="true"
+    >
+      {modo !== "off" && cuadro && (
         <img className="dark-espejo-video" src={cuadro.imagen} alt="" style={geometriaVideo()} />
       )}
       <svg className="dark-espejo-manos">
         {estado.manos.map((mano) => {
-          const { palma, dedos } = puntosDeMano(mano.x, mano.y, mano.cerrada);
           const agarra = estado.grupoManos.includes(mano.id) && estado.agarrado !== null;
           const progreso =
             !mano.cerrada && !agarra && mano.quietud > 0
               ? Math.min(1, mano.quietud / CONFIG.permanencia)
               : 0;
-          const todos = [...palma, ...dedos.flat()];
+          const trazos = trazosDeMano(mano);
           return (
             <g key={mano.id} className={mano.cerrada ? "is-cerrada" : undefined}>
-              <polygon points={palma.map((p) => `${p.x},${p.y}`).join(" ")} />
-              {dedos.map((d, i) => (
-                <polyline key={i} points={d.map((p) => `${p.x},${p.y}`).join(" ")} />
+              {trazos.map((t, i) => (
+                <polyline key={i} points={t.map((p) => `${p.x},${p.y}`).join(" ")} />
               ))}
-              {todos.map((p, i) => (
-                <circle key={i} cx={p.x} cy={p.y} r={2.2} />
+              {trazos.flat().map((p, i) => (
+                <circle key={i} cx={p.x} cy={p.y} r={1.8} />
               ))}
+              <circle className="dark-espejo-cursor" cx={mano.x} cy={mano.y} r={8} />
               {agarra && <circle className="dark-espejo-agarre" cx={mano.x} cy={mano.y} r={RADIO_ANILLO} />}
               {progreso > 0 && (
                 <circle

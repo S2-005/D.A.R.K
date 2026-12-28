@@ -96,6 +96,8 @@ export type ManoPantalla = {
   candida: boolean;
   /** Estado de la mano según sus 21 puntos. Sin dato = "abierta" (motor antiguo). */
   forma: Forma;
+  /** Los 21 puntos en píxeles, sin recortar al borde. Falta en un motor antiguo. */
+  puntos?: PuntoMano[] | undefined;
   /**
    * Los cuatro números CRUDOS de los que salen las decisiones de arriba, para
    * poder calibrar los umbrales mirándolos en vez de adivinarlos. `null` = el
@@ -137,6 +139,7 @@ export type EventoGesto =
         quietud?: number;
         candida?: boolean;
         forma?: Forma;
+        puntos?: [number, number][];
         pinza?: number;
         giro?: number;
         dedo?: number;
@@ -781,6 +784,12 @@ export function reducir(
           pinza: m.pinza ?? null,
           giro: m.giro ?? null,
           velocidad: m.vel ?? null,
+          ...(m.puntos && {
+            puntos: m.puntos.map(([px, py]) => ({
+              x: ((px - cfg.margen) / (1 - 2 * cfg.margen)) * entorno.ancho,
+              y: ((py - cfg.margen) / (1 - 2 * cfg.margen)) * entorno.alto,
+            })),
+          }),
           ...aPantalla(m.x, m.y, entorno, cfg.margen),
         })),
       };
@@ -1170,14 +1179,21 @@ export type PuntoMano = { x: number; y: number };
  * La mano del espejo: una palma y cinco dedos de tres falanges (22 puntos, en
  * píxeles). El motor da el centro de cada mano y si está cerrada; esto la
  * dibuja de forma que se vea dónde está la palma respecto al objeto. Cerrada,
- * los dedos se pliegan sobre la palma.
+ * los dedos se pliegan sobre la palma. En pinza, (x, y) NO es la palma sino el
+ * punto de agarre: ahí se juntan el pulgar y el índice, y la mano cuelga debajo.
  */
 export function puntosDeMano(
   x: number,
   y: number,
   cerrada: boolean,
   escala = 1,
+  pinza = false,
 ): { palma: PuntoMano[]; dedos: PuntoMano[][] } {
+  const punta = { x, y };
+  if (pinza) {
+    x += 20 * escala;
+    y += 46 * escala;
+  }
   const palma = [
     [-22, 14],
     [22, 14],
@@ -1207,5 +1223,326 @@ export function puntosDeMano(
     }
     return falanges;
   });
+  if (pinza) {
+    for (const dedo of dedos.slice(0, 2)) {
+      const base = dedo[0]!;
+      dedo.forEach((_, f) => {
+        const t = f / 3;
+        dedo[f] = { x: base.x + (punta.x - base.x) * t, y: base.y + (punta.y - base.y) * t };
+      });
+    }
+  }
   return { palma, dedos };
+}
+
+// --- la mano dentro del espacio de recuerdos --------------------------------
+
+/** Segundos quieta agarrando antes de que la mano suelte sola. */
+const ESPACIO_QUIETUD_MS = 1000;
+const ESPACIO_QUIETA_PX = 18;
+/** Cuánto se espera a una mano que se pierde antes de darla por ida. */
+const ESPACIO_GRACIA_MS = 300;
+/** Un salto mayor entre dos cuadros es una detección falsa, no un movimiento. */
+const ESPACIO_SALTO_PX = 160;
+// Medido con una mano real: la pinza titila entre 0,45 y 0,6, así que se entra
+// con un umbral, se sale con otro y ambos cambios esperan unos cuadros.
+const ESPACIO_ENTRA_PINZA = 0.45;
+const ESPACIO_SUELTA_PINZA = 0.6;
+const ESPACIO_CUADROS_AGARRA = 3;
+const ESPACIO_CUADROS_SUELTA = 2;
+/** Dos manos más juntas que esto (en anchos) son la misma vista dos veces. */
+const ESPACIO_FANTASMA = 0.08;
+/** El clic: dedos que se tocan de verdad y se separan enseguida, sin moverse. */
+const ESPACIO_CLIC_PINZA = 0.3;
+const ESPACIO_CLIC_MS = 400;
+const ESPACIO_CLIC_PX = 70;
+/** Cuánto acerca separar las manos un ancho de pantalla (exponencial). */
+const ESPACIO_ZOOM = 2.2;
+/** Franja del borde en la que una mano se está yendo y no desplaza. */
+const ESPACIO_BORDE = 0.06;
+/** Cuadros que un desplazamiento espera antes de aplicarse. */
+const ESPACIO_RETRASO = 2;
+
+/** Por mano: dónde se la vio abierta y desde cuándo junta los dedos. */
+export type Toques = Record<number, { x: number; y: number; desde: number | null }>;
+
+/**
+ * El clic de pinza: juntar y separar pulgar e índice rápido y sin moverse. Se lee
+ * de los dedos tal cual llegan, porque dura menos que confirmar un agarre.
+ */
+export function leerToques(
+  antes: Toques,
+  manos: ManoEspacio[],
+  ahora: number,
+  punto: (m: ManoEspacio) => PuntoMano = (m) => ({ x: m.x, y: m.y }),
+): { toques: Toques; clics: PuntoMano[] } {
+  const toques: Toques = {};
+  const clics: PuntoMano[] = [];
+  for (const mano of manos) {
+    const previo = antes[mano.id];
+    if (mano.cerrada || mano.pinza == null) continue;
+    if (mano.pinza > ESPACIO_SUELTA_PINZA) {
+      const ya = punto(mano);
+      if (
+        previo?.desde != null &&
+        ahora - previo.desde <= ESPACIO_CLIC_MS &&
+        Math.hypot(ya.x - previo.x, ya.y - previo.y) <= ESPACIO_CLIC_PX
+      )
+        clics.push({ x: previo.x, y: previo.y });
+      toques[mano.id] = { x: ya.x, y: ya.y, desde: null };
+    } else if (previo) {
+      const desde = previo.desde ?? (mano.pinza <= ESPACIO_CLIC_PINZA ? ahora : null);
+      toques[mano.id] = { ...previo, desde };
+    }
+  }
+  return { toques, clics };
+}
+
+/** La cámara ve la mano cerca: a tamaño real tapaba la pantalla. */
+const ESCALA_MANO = 0.4;
+const DEDOS_MANO = [
+  [0, 1, 2, 3, 4],
+  [0, 5, 6, 7, 8],
+  [9, 10, 11, 12],
+  [13, 14, 15, 16],
+  [0, 17, 18, 19, 20],
+  [5, 9, 13, 17],
+];
+
+/**
+ * Las líneas con las que se dibuja una mano en toda la interfaz: sus 21 puntos
+ * reducidos alrededor de `centro`. Sin ellos (motor sin reiniciar), una sintética.
+ */
+export function trazosDeMano(m: ManoEspacio, centro: PuntoMano = m): PuntoMano[][] {
+  const reales = m.puntos;
+  if (reales?.length === 21)
+    return DEDOS_MANO.map((dedo) =>
+      dedo.map((i) => ({
+        x: centro.x + (reales[i]!.x - centro.x) * ESCALA_MANO,
+        y: centro.y + (reales[i]!.y - centro.y) * ESCALA_MANO,
+      })),
+    );
+  const { palma, dedos } = puntosDeMano(m.x, m.y, m.cerrada, 1, m.forma === "pinza");
+  return [[...palma, palma[0]!], ...dedos];
+}
+
+export type MemoriaEspacio = {
+  id: number | null;
+  /** «agotada»: ya soltó por quieta; no vuelve a agarrar hasta abrir la mano. */
+  modo: "libre" | "agarra" | "agotada";
+  pinzando: boolean;
+  x: number;
+  y: number;
+  quieta: { x: number; y: number; desde: number };
+  vista: number;
+  par: { separacion: number; angulo: number } | null;
+  pendientes: { dx: number; dy: number }[];
+  toques: Toques;
+  /** Dónde estaba cada mano en el cuadro anterior. */
+  previas: Record<number, PuntoMano>;
+  /** Agarre confirmado por mano, y cuántos cuadros lleva pidiendo cambiar. */
+  agarres: Record<number, { agarra: boolean; cuadros: number }>;
+};
+
+export const MEMORIA_ESPACIO: MemoriaEspacio = {
+  id: null,
+  modo: "libre",
+  pinzando: false,
+  x: 0,
+  y: 0,
+  quieta: { x: 0, y: 0, desde: 0 },
+  vista: 0,
+  par: null,
+  pendientes: [],
+  previas: {},
+  agarres: {},
+  toques: {},
+};
+
+export type PasoEspacio =
+  | { tipo: "tomar" | "mover" | "apuntar" | "clic"; x: number; y: number }
+  | { tipo: "desplazar"; dx: number; dy: number }
+  | { tipo: "acercar"; factor: number; giro: number; x: number; y: number }
+  | { tipo: "soltar" | "cancelar" };
+
+type ManoEspacio = Pick<
+  Estado["manos"][number],
+  "id" | "x" | "y" | "forma" | "cerrada"
+> & { pinza?: number | null; puntos?: PuntoMano[] | undefined };
+
+/**
+ * El punto con el que la mano apunta en el espacio: entre las puntas del pulgar
+ * y del índice SIEMPRE, para que no salte al empezar o dejar de pellizcar.
+ */
+export function cursorDeMano(m: ManoEspacio): PuntoMano {
+  const pulgar = m.puntos?.[4];
+  const indice = m.puntos?.[8];
+  if (!pulgar || !indice) return { x: m.x, y: m.y };
+  return { x: (pulgar.x + indice.x) / 2, y: (pulgar.y + indice.y) / 2 };
+}
+
+function confirmarAgarres(
+  antes: MemoriaEspacio["agarres"],
+  manos: ManoEspacio[],
+): MemoriaEspacio["agarres"] {
+  const ahora: MemoriaEspacio["agarres"] = {};
+  for (const m of manos) {
+    const { agarra, cuadros } = antes[m.id] ?? { agarra: false, cuadros: 0 };
+    const puno = m.cerrada || m.forma === "puno";
+    const pide = agarra
+      ? puno || (m.pinza != null ? m.pinza <= ESPACIO_SUELTA_PINZA : m.forma === "pinza")
+      : puno || (m.forma === "pinza" && (m.pinza ?? 0) <= ESPACIO_ENTRA_PINZA);
+    const n = pide === agarra ? 0 : cuadros + 1;
+    const cambia = n >= (agarra ? ESPACIO_CUADROS_SUELTA : ESPACIO_CUADROS_AGARRA);
+    ahora[m.id] = cambia ? { agarra: pide, cuadros: 0 } : { agarra, cuadros: n };
+  }
+  return ahora;
+}
+
+/**
+ * Traduce cada cuadro de manos a órdenes para el espacio. Manda una sola mano
+ * (la que ya mandaba); zoom y giro piden las dos, y las dos agarrando.
+ */
+export function leerManoEspacio(
+  memoria: MemoriaEspacio,
+  manos: ManoEspacio[],
+  ahora: number,
+  pantalla?: { ancho: number; alto: number },
+): { memoria: MemoriaEspacio; pasos: PasoEspacio[] } {
+  const pasos: PasoEspacio[] = [];
+  const ancho = pantalla?.ancho ?? 1000;
+  const [a, segunda] = manos;
+  const b =
+    a && segunda && Math.hypot(a.x - segunda.x, a.y - segunda.y) >= ancho * ESPACIO_FANTASMA
+      ? segunda
+      : undefined;
+  // Las manos que se pierden un instante conservan su agarre.
+  const agarres = {
+    ...(ahora - memoria.vista < ESPACIO_GRACIA_MS ? memoria.agarres : {}),
+    ...confirmarAgarres(memoria.agarres, manos),
+  };
+  const manoAgarra = (m: ManoEspacio) => agarres[m.id]?.agarra === true;
+  const previas = Object.fromEntries(manos.map((m) => [m.id, cursorDeMano(m)]));
+  const { toques, clics } = leerToques(memoria.toques, manos, ahora, cursorDeMano);
+  for (const clic of clics) pasos.push({ tipo: "clic", ...clic });
+  // Lo que avanzaron las dos a la vez hacia el mismo lado; si no, nadie desplaza.
+  const enBloque = (): { dx: number; dy: number } | null => {
+    const [u, v] = [a, b].map((m) => {
+      const antes = m && memoria.previas[m.id];
+      const ya = m && previas[m.id];
+      return antes && ya ? { dx: ya.x - antes.x, dy: ya.y - antes.y } : null;
+    });
+    if (!u || !v) return null;
+    const largo = Math.hypot(u.dx, u.dy) * Math.hypot(v.dx, v.dy);
+    const juntas =
+      Math.hypot(u.dx, u.dy) > 5 &&
+      Math.hypot(v.dx, v.dy) > 5 &&
+      (u.dx * v.dx + u.dy * v.dy) / largo > 0.5;
+    return juntas ? { dx: (u.dx + v.dx) / 2, dy: (u.dy + v.dy) / 2 } : null;
+  };
+  if (a && b && manoAgarra(a) && manoAgarra(b)) {
+    if (memoria.modo === "agarra") pasos.push({ tipo: "cancelar" });
+    const [izq, der] = [a, b].sort((m, n) => m.id - n.id).map(cursorDeMano) as [PuntoMano, PuntoMano];
+    const par = {
+      separacion: Math.hypot(der.x - izq.x, der.y - izq.y),
+      angulo: Math.atan2(der.y - izq.y, der.x - izq.x),
+    };
+    const bloque = enBloque();
+    if (memoria.par && bloque) pasos.push({ tipo: "desplazar", ...bloque });
+    else if (memoria.par) {
+      const crudo = par.angulo - memoria.par.angulo;
+      const giro = Math.atan2(Math.sin(crudo), Math.cos(crudo));
+      pasos.push({
+        tipo: "acercar",
+        // Por diferencia y no por proporción: empezando con las manos juntas,
+        // la proporción multiplicaba por diez.
+        factor: limitar(
+          Math.exp((ESPACIO_ZOOM * (par.separacion - memoria.par.separacion)) / ancho),
+          0.9,
+          1.12,
+        ),
+        giro: Math.abs(giro) < 0.02 ? 0 : limitar(giro, -0.2, 0.2),
+        x: (izq.x + der.x) / 2,
+        y: (izq.y + der.y) / 2,
+      });
+    }
+    // Al quedar una sola mano, no agarra hasta haberse abierto.
+    const p = cursorDeMano(a);
+    return {
+      memoria: { ...memoria, id: a.id, modo: "agotada", pinzando: true, x: p.x, y: p.y, vista: ahora, par, pendientes: [], agarres, previas, toques: {} },
+      pasos,
+    };
+  }
+
+  const misma = manos.find((m) => m.id === memoria.id);
+  if (!misma && memoria.id !== null && ahora - memoria.vista < ESPACIO_GRACIA_MS)
+    return { memoria: { ...memoria, pendientes: [], agarres, previas, toques }, pasos };
+  const m = misma ?? a;
+  if (!misma && memoria.modo === "agarra") pasos.push({ tipo: "cancelar" });
+  if (!m) return { memoria: { ...MEMORIA_ESPACIO, agarres, previas, toques }, pasos };
+
+  const punto = cursorDeMano(m);
+  const pinzando = manoAgarra(m);
+  const nueva: MemoriaEspacio = {
+    ...(misma ? memoria : MEMORIA_ESPACIO),
+    id: m.id,
+    pinzando,
+    x: punto.x,
+    y: punto.y,
+    vista: ahora,
+    par: null,
+    agarres,
+    previas,
+    toques,
+  };
+  const dx = punto.x - memoria.x;
+  const dy = punto.y - memoria.y;
+  const recorrido = Math.hypot(dx, dy);
+  // Sin los 21 puntos, cambiar de forma cambia el punto medido: no es recorrido.
+  const seguida = !!misma && (!!m.puntos || memoria.pinzando === pinzando);
+  if (seguida && recorrido > ESPACIO_SALTO_PX)
+    return { memoria: { ...nueva, pendientes: [] }, pasos };
+
+  if (pinzando && nueva.modo !== "agotada") {
+    nueva.pendientes = [];
+    const quieta =
+      nueva.modo === "agarra" &&
+      Math.hypot(punto.x - nueva.quieta.x, punto.y - nueva.quieta.y) <= ESPACIO_QUIETA_PX;
+    if (nueva.modo === "libre") pasos.push({ tipo: "tomar", ...punto });
+    if (quieta && ahora - nueva.quieta.desde >= ESPACIO_QUIETUD_MS) {
+      pasos.push({ tipo: "soltar" });
+      nueva.modo = "agotada";
+    } else {
+      if (nueva.modo === "agarra") pasos.push({ tipo: "mover", ...punto });
+      nueva.modo = "agarra";
+      if (!quieta) nueva.quieta = { ...punto, desde: ahora };
+    }
+    return { memoria: nueva, pasos };
+  }
+
+  if (!pinzando) {
+    if (nueva.modo === "agarra") pasos.push({ tipo: "soltar" });
+    nueva.modo = "libre";
+  }
+  // La mano que se va por un lado no debe arrastrar el espacio con ella: el
+  // desplazamiento espera un par de cuadros y se tira si llega al borde o se pierde.
+  const saliendo =
+    !!pantalla &&
+    (punto.x < pantalla.ancho * ESPACIO_BORDE ||
+      punto.x > pantalla.ancho * (1 - ESPACIO_BORDE) ||
+      punto.y < pantalla.alto * ESPACIO_BORDE ||
+      punto.y > pantalla.alto * (1 - ESPACIO_BORDE));
+  // Despacio se apunta y el espacio se queda quieto; rápido, se desplaza.
+  const ganancia = limitar((recorrido - 6) / 20, 0, 1);
+  // Con dos manos a la vista, una sola no jala el espacio.
+  if (saliendo || !seguida || (b && !enBloque())) nueva.pendientes = [];
+  else {
+    nueva.pendientes = [...nueva.pendientes, { dx: dx * ganancia, dy: dy * ganancia }];
+    if (nueva.pendientes.length > ESPACIO_RETRASO) {
+      const paso = nueva.pendientes.shift()!;
+      if (paso.dx || paso.dy) pasos.push({ tipo: "desplazar", ...paso });
+    }
+  }
+  pasos.push({ tipo: "apuntar", ...punto });
+  return { memoria: nueva, pasos };
 }

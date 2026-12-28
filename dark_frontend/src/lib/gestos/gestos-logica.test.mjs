@@ -2169,3 +2169,159 @@ test("la mano del espejo: cinco dedos de tres falanges y se pliega al cerrar", a
   const grande = puntosDeMano(100, 100, false, 2);
   assert.ok(Math.abs(grande.palma[1].x - 100) > Math.abs(abierta.palma[1].x - 100), "la escala agranda");
 });
+
+test("espacio de recuerdos: la mano es estable y suelta sola al segundo quieta", async () => {
+  const { MEMORIA_ESPACIO, leerManoEspacio } = await import("./gestos-logica.ts");
+  let memoria = MEMORIA_ESPACIO;
+  let ahora = 0;
+  const ver = (...manos) => {
+    ahora += 50;
+    const r = leerManoEspacio(memoria, manos, ahora);
+    memoria = r.memoria;
+    return r.pasos.map((p) => p.tipo);
+  };
+  const mano = (x, forma = "abierta", id = 1) => ({ id, x, y: 300, forma, cerrada: false });
+
+  // Abierta: despacio apunta sin mover el espacio; rápido lo desplaza.
+  ver(mano(100));
+  assert.deepEqual(ver(mano(104)), ["apuntar"]);
+  // El desplazamiento sale con dos cuadros de retraso, por si la mano se está yendo.
+  assert.deepEqual(ver(mano(150)), ["apuntar"]);
+  assert.deepEqual(ver(mano(151)), ["apuntar"]);
+  assert.deepEqual(ver(mano(152)), ["desplazar", "apuntar"]);
+  // Un salto imposible (detección falsa) no hace nada.
+  assert.deepEqual(ver(mano(900)), []);
+  ver(mano(150));
+  // Una segunda mano fantasma abierta no activa el zoom ni le roba el mando.
+  assert.deepEqual(ver(mano(700, "abierta", 2), mano(152)), ["apuntar"]);
+  // Perder la mano un cuadro y que aparezca otra no cambia nada.
+  assert.deepEqual(ver(mano(700, "abierta", 2)), []);
+
+  // Pinza: agarra; quieta un segundo, suelta, y no vuelve a agarrar sola.
+  // Un destello de pinza no agarra: hacen falta tres cuadros seguidos.
+  assert.ok(!ver(mano(150, "pinza")).includes("tomar"));
+  ver(mano(150, "pinza"));
+  assert.deepEqual(ver(mano(150, "pinza")), ["tomar"]);
+  const hasta = [];
+  for (let i = 0; i < 25; i++) hasta.push(...ver(mano(151, "pinza")));
+  assert.equal(hasta.filter((t) => t === "soltar").length, 1);
+  assert.equal(hasta.filter((t) => t === "tomar").length, 0);
+  // Hay que abrir la mano para volver a agarrar.
+  ver(mano(150));
+  ver(mano(150));
+  ver(mano(150, "pinza"));
+  ver(mano(150, "pinza"));
+  assert.deepEqual(ver(mano(150, "pinza")), ["tomar"]);
+
+  // Si la mano desaparece de verdad, se cancela: nada se borra.
+  const perdida = [];
+  for (let i = 0; i < 10; i++) perdida.push(...ver());
+  assert.deepEqual(perdida, ["cancelar"]);
+
+  // Zoom solo con las dos manos agarrando, y sin saltos bruscos.
+  for (let i = 0; i < 4; i++) ver(mano(200, "pinza"), mano(400, "pinza", 2));
+  const r = leerManoEspacio(memoria, [mano(0, "pinza"), mano(900, "pinza", 2)], ahora + 50);
+  assert.equal(r.pasos[0].tipo, "acercar");
+  assert.ok(r.pasos[0].factor <= 1.18);
+});
+
+test("espacio de recuerdos: abrir suelta ya, salir no arrastra y dos manos giran", async () => {
+  const { MEMORIA_ESPACIO, leerManoEspacio } = await import("./gestos-logica.ts");
+  const pantalla = { ancho: 1000, alto: 800 };
+  let memoria = MEMORIA_ESPACIO;
+  let ahora = 0;
+  const ver = (...manos) => {
+    ahora += 50;
+    const r = leerManoEspacio(memoria, manos, ahora, pantalla);
+    memoria = r.memoria;
+    return r.pasos;
+  };
+  const tipos = (...manos) => ver(...manos).map((p) => p.tipo);
+  const mano = (x, extra = {}) => ({ id: 1, x, y: 400, forma: "abierta", cerrada: false, pinza: 1.2, ...extra });
+
+  // Los dedos ya se separaron aunque el motor aún diga «pinza»: suelta.
+  const pinza = { forma: "pinza", pinza: 0.2 };
+  ver(mano(500, pinza));
+  ver(mano(500, pinza));
+  assert.deepEqual(tipos(mano(500, pinza)), ["tomar"]);
+  // Titilar en la zona intermedia no suelta; abrir de verdad, sí.
+  assert.ok(!tipos(mano(500, { forma: "abierta", pinza: 0.55 })).includes("soltar"));
+  ver(mano(500, { forma: "pinza", pinza: 0.9 }));
+  assert.ok(tipos(mano(500, { forma: "pinza", pinza: 0.9 })).includes("soltar"));
+
+  // Salir por un lado no deja el espacio desplazado.
+  memoria = MEMORIA_ESPACIO;
+  const salida = [];
+  for (const x of [700, 850, 990, 1000]) salida.push(...tipos(mano(x)));
+  for (let i = 0; i < 10; i++) salida.push(...tipos());
+  assert.ok(!salida.includes("desplazar"));
+
+  // Con los 21 puntos se apunta siempre entre pulgar e índice, pellizque o no.
+  memoria = MEMORIA_ESPACIO;
+  const puntos = Array.from({ length: 21 }, () => ({ x: 100, y: 100 }));
+  puntos[4] = { x: 300, y: 200 };
+  puntos[8] = { x: 320, y: 200 };
+  assert.deepEqual(ver(mano(500, { puntos })), [{ tipo: "apuntar", x: 310, y: 200 }]);
+
+  // Dos manos agarrando, girándolas como un volante.
+  memoria = MEMORIA_ESPACIO;
+  const par = (dy) => [
+    mano(300, { forma: "pinza", pinza: 0.2, y: 400 - dy }),
+    mano(700, { id: 2, forma: "pinza", pinza: 0.2, y: 400 + dy }),
+  ];
+  for (let i = 0; i < 3; i++) ver(...par(0));
+  const [paso] = ver(...par(20));
+  assert.equal(paso.tipo, "acercar");
+  assert.ok(paso.giro > 0.05 && paso.giro <= 0.2);
+});
+
+test("espacio de recuerdos: dos manos solo desplazan si van juntas al mismo lado", async () => {
+  const { MEMORIA_ESPACIO, leerManoEspacio } = await import("./gestos-logica.ts");
+  let memoria = MEMORIA_ESPACIO;
+  let ahora = 0;
+  const ver = (...manos) => {
+    ahora += 50;
+    const r = leerManoEspacio(memoria, manos, ahora, { ancho: 1000, alto: 800 });
+    memoria = r.memoria;
+    return r.pasos.map((p) => p.tipo);
+  };
+  const par = (a, b, extra = {}) =>
+    [a, b].map((x, i) => ({ id: i + 1, x, y: 400, forma: "abierta", cerrada: false, pinza: 1.2, ...extra }));
+
+  // Abiertas: una sola que se mueve no jala; las dos al mismo lado, sí.
+  for (let i = 0; i < 3; i++) ver(...par(300, 700));
+  const sola = [];
+  for (const x of [340, 380, 420, 460]) sola.push(...ver(...par(x, 700)));
+  assert.ok(!sola.includes("desplazar"));
+  const juntas = [];
+  for (let i = 1; i <= 4; i++) juntas.push(...ver(...par(460 - i * 40, 700 - i * 40)));
+  assert.ok(juntas.includes("desplazar"));
+
+  // Pellizcando: en sentidos contrarios es zoom; al mismo lado, desplazar sin zoom.
+  memoria = MEMORIA_ESPACIO;
+  const pinza = { forma: "pinza", pinza: 0.2 };
+  for (let i = 0; i < 4; i++) ver(...par(300, 700, pinza));
+  assert.deepEqual(ver(...par(280, 720, pinza)), ["acercar"]);
+  assert.deepEqual(ver(...par(320, 760, pinza)), ["desplazar"]);
+  assert.deepEqual(ver(...par(320, 800, pinza)), ["acercar"]);
+});
+
+test("espacio de recuerdos: juntar y separar los dedos rápido es un clic", async () => {
+  const { MEMORIA_ESPACIO, leerManoEspacio } = await import("./gestos-logica.ts");
+  let memoria = MEMORIA_ESPACIO;
+  let ahora = 0;
+  const clics = (pinzas, x = () => 500) =>
+    pinzas.flatMap((pinza, i) => {
+      ahora += 50;
+      const mano = { id: 1, x: x(i), y: 400, forma: pinza <= 0.45 ? "pinza" : "abierta", cerrada: false, pinza };
+      const r = leerManoEspacio(memoria, [mano], ahora, { ancho: 1000, alto: 800 });
+      memoria = r.memoria;
+      return r.pasos.filter((p) => p.tipo === "clic");
+    });
+
+  assert.deepEqual(clics([1.2, 1.2, 0.2, 1.2]), [{ tipo: "clic", x: 500, y: 400 }]);
+  assert.equal(clics([1.2, 0.2, 0.2, 0.2, 0.2, 1.2]).length, 1, "un toque de un cuarto de segundo");
+  assert.equal(clics([1.2, 0.5, 1.2]).length, 0, "el titileo de la zona intermedia no es un clic");
+  assert.equal(clics([1.2, ...Array(12).fill(0.2), 1.2]).length, 0, "sostener no es un clic");
+  assert.equal(clics([1.2, 0.2, 0.2, 1.2], (i) => 200 + i * 60).length, 0, "arrastrar no es un clic");
+});

@@ -37,7 +37,7 @@ Eventos (diccionarios con la clave "evento")
 --------------------------------------------
     gestos_on      {motivo, aspecto}
     gestos_off     {motivo}                  puno | sin_manos | inactividad | acceso
-    manos          {manos:[{id,x,y,cerrada,apertura,quietud,candida,forma,pinza,giro,dedo,vel}]}  cada cuadro, callback
+    manos          {manos:[{id,x,y,cerrada,apertura,quietud,candida,forma,pinza,giro,dedo,vel,puntos}]}  cada cuadro, callback
     agarre_inicio  {manos:[ids], n, ancla:[x,y], origen}   puno | permanencia | pinza
     agarre_cambio  {manos:[ids], n, ancla:[x,y], origen}   pasó de 1 a 2 manos o al revés
     transformacion {n, dx, dy, escala, giro}               relativa al último inicio/cambio
@@ -125,6 +125,12 @@ CONFIRMA_FRAMES = 2         # cuadros seguidos para cambiar abierta<->cerrada
 # hay que afinar con las manos delante. Se ven en el banco (`--ver`) como
 # `pz=` (pulgar↔índice en tamaños de palma), `in=` (índice estirado) y `gi=`.
 PINZA_MAX = 0.45            # punta pulgar↔índice por debajo de esto es un pellizco
+# Medido con una mano real: la pinza titila entre 0,45 y 0,6. Se entra con
+# PINZA_MAX, se sale con PINZA_SUELTA y entrar pide un cuadro más.
+PINZA_SUELTA = 0.60
+CONFIRMA_PINZA = 3
+FANTASMA_PALMAS = 0.6         # dos detecciones más juntas son la misma mano
+MOV_PAR_MIN = 0.004           # lo que avanza cada mano (alturas) para contar como movida
 C_SPAN_MIN = 0.90           # hueco pulgar↔índice mínimo para que la mano abra una C
 C_INDICE_MAX = 0.60         # con el índice del todo estirado es palma abierta, no C
 # Un dedo "sin estirar del todo" es lo que separa la C de la palma plana: en la C
@@ -338,7 +344,9 @@ def _rasgos(landmarks, ancho: int, alto: int, etiqueta: str, puntaje: float) -> 
                       dedo_max=dedo_max, pinza=pinza, indice=aperturas[0], giro=giro)
 
 
-def _clasificar_forma(*, cerrada: bool, pinza: float, indice: float) -> str:
+def _clasificar_forma(
+    *, cerrada: bool, pinza: float, indice: float, previa: str = "abierta"
+) -> str:
     """La forma de una mano, en cuatro estados y sin umbrales absolutos de tamaño.
 
     El orden importa: `cerrada` es la regla de siempre, así un puño no se reclasifica
@@ -350,7 +358,7 @@ def _clasificar_forma(*, cerrada: bool, pinza: float, indice: float) -> str:
         return "puno"
     if pinza < 0.0 or indice < 0.0:
         return "abierta"
-    if pinza <= PINZA_MAX:
+    if pinza <= (PINZA_SUELTA if previa == "pinza" else PINZA_MAX):
         return "pinza"
     if pinza >= C_SPAN_MIN and indice <= C_INDICE_MAX:
         return "C"
@@ -519,6 +527,21 @@ class _Mano:
         return float(statistics.median(self.ap_hist))
 
 
+def _punto(m) -> np.ndarray:
+    """Dónde está la mano para la interfaz: las puntas o, en puño, la palma.
+
+    Siempre las puntas de pulgar e índice, pellizque o no, para que el punto no
+    salte al empezar o dejar de pellizcar.
+
+    El seguimiento interno sigue usando la palma (`m.ancla`, filtrada); a ella se
+    le suma el desvío hasta el punto medio de pulgar e índice, así el filtro vale
+    para los dos y al pellizcar no salta nada dentro del motor.
+    """
+    if m.forma == "puno":
+        return m.ancla
+    return m.ancla + (m.pts[4] + m.pts[8]) / 2.0 - m.pts[[0, 5, 9, 13, 17]].mean(axis=0)
+
+
 class GestureEngine:
     """Convierte manos en eventos de intención. Un hilo propio, sin interfaz."""
 
@@ -582,6 +605,8 @@ class GestureEngine:
         self._sostiene = False
         # referencias del agarre vigente
         self._ref_mid = np.zeros(2)
+        self._tras_par = np.zeros(2)
+        self._previas_par: list[np.ndarray] = []
         # `None` mientras el par no tenga tres separaciones medidas de las que sacar
         # mediana: una sola muestra fijaba el nivel de todo el tramo (ver `_dist_robusta`).
         self._ref_dist: float | None = None
@@ -1148,6 +1173,11 @@ class GestureEngine:
         self._registrar_lectura(ts)
 
     def _asociar(self, detecciones: list[_Deteccion], ts: float) -> None:
+        if len(detecciones) == 2:
+            a, b = detecciones
+            if np.linalg.norm(a.ancla - b.ancla) < FANTASMA_PALMAS * (a.palma + b.palma) / 2:
+                detecciones = [max(detecciones, key=lambda d: d.puntaje)]
+                self.contadores["mano_fantasma"] += 1
         manos = list(self._manos.values())
         usadas_m: set[int] = set()
         usadas_d = self._emparejar(manos, detecciones, ts, usadas_m)
@@ -1277,12 +1307,14 @@ class GestureEngine:
         # Misma disciplina para la forma: el cambio se adopta tras CONFIRMA_FRAMES
         # cuadros seguidos pidiéndolo. Sin esto, un cuadro donde el índice se ve
         # doblado convertiría la mano en "C" un instante y la soltaría.
-        deseada = _clasificar_forma(cerrada=m.cerrada, pinza=d.pinza, indice=d.indice)
+        deseada = _clasificar_forma(
+            cerrada=m.cerrada, pinza=d.pinza, indice=d.indice, previa=m.forma
+        )
         if deseada == m.forma:
             m.frames_forma = 0
         else:
             m.frames_forma += 1
-            if m.frames_forma >= CONFIRMA_FRAMES:
+            if m.frames_forma >= (CONFIRMA_PINZA if deseada == "pinza" else CONFIRMA_FRAMES):
                 m.forma = deseada
                 m.frames_forma = 0
 
@@ -1426,12 +1458,13 @@ class GestureEngine:
             "manos", registrar=False,
             manos=[
                 {
-                    "id": m.id, "x": self._norm(m.ancla)[0], "y": self._norm(m.ancla)[1],
+                    "id": m.id, "x": self._norm(_punto(m))[0], "y": self._norm(_punto(m))[1],
                     "cerrada": m.cerrada, "apertura": round(m.apertura, 3),
                     "quietud": round(m.quietud, 3), "candida": m.candida,
                     "forma": m.forma, "pinza": round(m.pinza, 3),
                     "giro": round(m.giro, 1),
                     "dedo": round(m.dedo_max, 3), "vel": round(m.velocidad, 2),
+                    "puntos": [self._norm(p) for p in m.pts],
                 }
                 for m in visibles
             ],
@@ -1443,7 +1476,7 @@ class GestureEngine:
 
     def _datos_grupo(self) -> dict:
         ms = [self._manos[i] for i in self._grupo]
-        mid = np.mean([m.ancla for m in ms], axis=0)
+        mid = np.mean([_punto(m) for m in ms], axis=0)
         return {"manos": list(self._grupo), "n": len(ms), "ancla": self._norm(mid)}
 
     def _registrar_distancia(self) -> None:
@@ -1475,6 +1508,8 @@ class GestureEngine:
         """Fija la referencia: las transformaciones se miden contra este instante."""
         ms = [self._manos[i] for i in self._grupo]
         self._ref_mid = np.mean([m.ancla for m in ms], axis=0)
+        self._tras_par = np.zeros(2)
+        self._previas_par = [m.ancla.copy() for m in ms]
         # La mano que agarra en pellizco se suelta AL ABRIR, así que abrir no puede
         # además ampliar: el canal de la apertura se cierra para esa familia.
         self._canal_apertura = not self._suelta_al_abrir
@@ -1513,6 +1548,16 @@ class GestureEngine:
         ms = [self._manos[i] for i in self._grupo]
         mid = np.mean([m.ancla for m in ms], axis=0)
         dx, dy = mid - self._ref_mid
+        if len(ms) == 2:
+            # Con dos manos solo se traslada lo que avanzan juntas hacia el mismo
+            # lado; si no, es zoom o giro y ninguna jala el objeto.
+            u, v = (m.ancla - p for m, p in zip(ms, self._previas_par))
+            largo_u, largo_v = np.linalg.norm(u), np.linalg.norm(v)
+            if (min(largo_u, largo_v) > MOV_PAR_MIN
+                    and float(np.dot(u, v)) > 0.5 * largo_u * largo_v):
+                self._tras_par = self._tras_par + (u + v) / 2
+            self._previas_par = [m.ancla.copy() for m in ms]
+            dx, dy = self._tras_par
         escala, giro = 1.0, 0.0
         if len(ms) == 2:
             v = ms[1].ancla - ms[0].ancla

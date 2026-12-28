@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo · Espacio de recuerdos</title>
+<style>
+  :root { --c: 127, 212, 255; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #020407; color: #dbeaf2;
+    font: 14px "Cascadia Code", Consolas, monospace; user-select: none; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+  header { position: fixed; top: 22px; left: 26px; pointer-events: none; }
+  header h1 { font-size: 18px; letter-spacing: .34em; font-weight: 600; }
+  header p { margin-top: 6px; opacity: .55; font-size: 12px; }
+  footer { position: fixed; bottom: 16px; left: 0; right: 0; padding: 0 16px; text-align: center; font-size: 12px; opacity: .55; pointer-events: none; }
+  #titulo { position: fixed; pointer-events: none; white-space: nowrap; display: none; text-shadow: 0 0 8px #000, 0 0 3px #000; }
+  #aviso { position: fixed; bottom: 60px; left: 0; right: 0; padding: 0 16px; text-align: center; color: rgb(var(--c));
+    opacity: 0; transition: opacity .3s; pointer-events: none; }
+  #aviso.ver { opacity: 1; }
+  /* el recuerdo se lee como una cita: solo letra sobre el espacio */
+  #recuerdo { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 32px;
+    pointer-events: none; opacity: 0; transform: scale(.9); transition: .6s cubic-bezier(.2, .8, .2, 1); }
+  #recuerdo.ver { opacity: 1; transform: none; }
+  blockquote { max-width: 30em; text-align: center; font-family: Georgia, "Times New Roman", serif; text-shadow: 0 0 18px #000, 0 0 6px #000; }
+  blockquote h2 { font-size: clamp(28px, 4vw, 42px); font-weight: 400; font-style: italic; line-height: 1.25; text-wrap: balance; }
+  blockquote h2::before { content: "\201C"; display: block; font-size: 2.2em; line-height: .7; font-style: normal; color: rgb(var(--c)); }
+  blockquote p { margin-top: 20px; font-size: clamp(17px, 2vw, 21px); line-height: 1.8; opacity: .85; text-wrap: balance; }
+  blockquote footer { position: static; margin-top: 26px; font: italic 15px Georgia, serif; color: rgb(var(--c)); opacity: .8; }
+  @media (prefers-reduced-motion: reduce) { #recuerdo, #aviso { transition: none; } }
+</style>
+</head>
+<body>
+<canvas id="lienzo" aria-label="Recuerdos como puntos conectados"></canvas>
+<header><h1>RECUERDOS</h1><p>Prototipo con datos inventados</p></header>
+<div id="titulo"></div>
+<section id="recuerdo" aria-live="polite">
+  <blockquote><h2 id="r-titulo"></h2><p id="r-texto"></p><footer id="r-grupo"></footer></blockquote>
+</section>
+<div id="aviso" role="status"></div>
+<footer>Arrastra el vacío para girar · clic derecho o Espacio + arrastrar para desplazar (mano abierta) · rueda para acercar · arrastra un punto lejos para borrarlo (pinza) · Ctrl+Z deshace · clic para cerrar un recuerdo · teclas 1 a 5 cambian de interfaz</footer>
+<script>
+"use strict";
+const GRUPOS = { personal: ["Personal", -260, -120, 0], trabajo: ["Trabajo", 250, -110, 90],
+  proyectos: ["Proyectos", 110, 150, -200], otros: ["Otros", -150, 170, 190] };
+const DATOS = [
+  ["personal", "Vive frente al parque", "Vive en un apartamento frente al parque."],
+  ["personal", "Tiene un perro y dos gatos", "El perro se llama Canelo. Los gatos duermen en el estudio."],
+  ["personal", "Toma el tinto sin azúcar", "Prefiere el café negro, sobre todo por la mañana."],
+  ["personal", "No le gusta el cilantro", "Mejor dejarlo fuera de las recetas."],
+  ["personal", "Cumpleaños el 3 de marzo", "Fecha de cumpleaños."],
+  ["personal", "Hermana: Sofía", "Sofía vive en otra ciudad y llama los domingos."],
+  ["trabajo", "Diseña muebles", "Trabaja en un estudio de diseño de muebles."],
+  ["trabajo", "Trabaja en remoto", "Trabaja desde casa la mayor parte de la semana."],
+  ["trabajo", "Reunión de equipo los lunes", "Cada lunes a las nueve revisa pendientes con el equipo."],
+  ["trabajo", "Usa Blender", "Con él prepara las vistas de cada mueble."],
+  ["proyectos", "Silla plegable", "Una silla de madera que se guarda plana."],
+  ["proyectos", "Huerto en el balcón", "Macetas con riego automático."],
+  ["proyectos", "Riego con ESP32", "Un ESP32 controla la bomba del huerto."],
+  ["proyectos", "Sensor de humedad", "Decide cuándo hace falta regar."],
+  ["proyectos", "Avisos al teléfono", "Recibe un aviso si se acaba el agua."],
+  ["otros", "Le gusta el jazz", "Pone jazz mientras dibuja."],
+  ["otros", "Fotografía análoga", "Aprende a revelar en blanco y negro."],
+  ["otros", "Estudia japonés", "Practica quince minutos cada noche."],
+  ["otros", "Sale a montar en bici", "Los sábados temprano."]];
+const RELACIONES = [[0,5],[1,0],[2,3],[3,11],[6,7],[6,9],[7,8],[10,9],[10,6],[11,12],[11,13],[11,14],[13,12],[14,12],[15,16],[17,15],[4,5],[18,16]];
+const INTERFACES = { teseracto: ["Teseracto", "127, 212, 255"], nebulosa: ["Nebulosa", "168, 85, 247"],
+  orbe: ["Orbe", "70, 122, 240"], reactor: ["Reactor", "255, 158, 0"], jarvis: ["Jarvis", "56, 160, 210"] };
+const LIMITE = 170; // píxeles que hay que alejar un punto para borrarlo
+
+const lienzo = document.getElementById("lienzo"), ctx = lienzo.getContext("2d");
+const $ = (id) => document.getElementById(id);
+const quieto = matchMedia("(prefers-reduced-motion: reduce)");
+const azar = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+const nodos = DATOS.map(([grupo, titulo, texto], i) => {
+  const [, x, y, z] = GRUPOS[grupo];
+  return { i, grupo, titulo, texto, x: x + (azar() - .5) * 210, y: y + (azar() - .5) * 190, z: z + (azar() - .5) * 210,
+    borrado: false, dx: 0, dy: 0, fase: azar() * 6.28 };
+});
+let aristas = RELACIONES.map(([a, b]) => ({ a, b, nace: 0 }));
+const estrellas = Array.from({ length: 260 }, () => [azar() * 2 - 1, azar() * 2 - 1, azar()]);
+const historial = [];
+let interfaz = "teseracto", gx = -.18, gy = .35, zoom = 1, pan = [0, 0];
+let meta = { zoom: 1, pan: [0, 0] }, vista = null, abierto = null, sobre = null, gesto = null, espacio = false;
+let an = 0, al = 0, antesDeAbrir = null;
+
+function medir() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  an = innerWidth; al = innerHeight;
+  lienzo.width = an * d; lienzo.height = al * d;
+  ctx.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener("resize", medir); medir();
+
+function proyectar(x, y, z) {
+  const cy = Math.cos(gy), sy = Math.sin(gy), cx = Math.cos(gx), sx = Math.sin(gx);
+  const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+  const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+  const f = 900 / Math.max(240, 900 + z2);
+  const k = f * zoom * Math.max(.55, Math.min(1, an / 900));
+  return { X: an / 2 + pan[0] + x1 * k, Y: al / 2 + pan[1] + y2 * k, f, k, z: z2 };
+}
+
+function punto(X, Y, r, color, a) {
+  const g = ctx.createRadialGradient(X, Y, 0, X, Y, r * 4);
+  g.addColorStop(0, `rgba(${color}, ${.55 * a})`); g.addColorStop(1, `rgba(${color}, 0)`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(X, Y, r * 4, 0, 7); ctx.fill();
+  ctx.fillStyle = `rgba(${color}, ${a})`; ctx.beginPath(); ctx.arc(X, Y, r, 0, 7); ctx.fill();
+  if (interfaz === "nebulosa") { // constelación: destello en cruz
+    ctx.strokeStyle = `rgba(255, 255, 255, ${.5 * a})`; ctx.lineWidth = .7;
+    ctx.beginPath(); ctx.moveTo(X - r * 3, Y); ctx.lineTo(X + r * 3, Y); ctx.moveTo(X, Y - r * 3); ctx.lineTo(X, Y + r * 3); ctx.stroke();
+  }
+}
+
+function pintar(t) {
+  const c = INTERFACES[interfaz][1];
+  zoom += (meta.zoom - zoom) * .14;
+  pan[0] += (meta.pan[0] - pan[0]) * .14; pan[1] += (meta.pan[1] - pan[1]) * .14;
+  if (!gesto && !abierto && !sobre && !quieto.matches) gy += .0006;
+  ctx.clearRect(0, 0, an, al);
+  if (interfaz === "nebulosa") {
+    for (const [ex, ey, ep] of [[-.45, -.2, 1], [.5, .3, .7], [.1, -.5, .5]]) {
+      const X = an / 2 + ex * an / 2 + Math.sin(gy) * 30 * ep, Y = al / 2 + ey * al / 2 + gx * 30 * ep;
+      const g = ctx.createRadialGradient(X, Y, 0, X, Y, an * .35);
+      g.addColorStop(0, `rgba(${ep > .6 ? c : "56, 189, 248"}, .13)`); g.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, an, al);
+    }
+  }
+  for (const [ex, ey, ep] of estrellas) {
+    ctx.fillStyle = `rgba(200, 220, 255, ${interfaz === "nebulosa" ? .15 + ep * .5 : .05 + ep * .15})`;
+    ctx.fillRect(an / 2 + ex * an * .6 + Math.sin(gy) * 60 * ep, al / 2 + ey * al * .6 + gx * 60 * ep, 1.3, 1.3);
+  }
+  const atenuar = abierto ? .18 : 1;
+  vista = new Map();
+  for (const n of nodos) {
+    if (n.borrado) continue;
+    const p = proyectar(n.x, n.y + (quieto.matches ? 0 : Math.sin(t / 1400 + n.fase) * 3), n.z);
+    p.X += n.dx; p.Y += n.dy;
+    if (!(gesto && gesto.nodo === n)) { n.dx *= .82; n.dy *= .82; } // vuelve a su sitio
+    vista.set(n.i, p);
+  }
+  for (const e of aristas) {
+    const a = vista.get(e.a), b = vista.get(e.b);
+    if (!a || !b) continue;
+    const k = e.nace ? Math.min(1, (t - e.nace) / 900) : 1; // las nuevas se dibujan poco a poco
+    ctx.strokeStyle = `rgba(${c}, ${Math.min(.7, .28 * (a.f + b.f) / 2) * atenuar + (1 - k) * .5})`;
+    ctx.lineWidth = interfaz === "nebulosa" ? .8 : 1.2;
+    ctx.setLineDash(interfaz === "nebulosa" ? [2, 5] : []);
+    ctx.beginPath(); ctx.moveTo(a.X, a.Y); ctx.lineTo(a.X + (b.X - a.X) * k, a.Y + (b.Y - a.Y) * k); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.textAlign = "center";
+  for (const [clave, [nombre, x, y, z]] of Object.entries(GRUPOS)) {
+    const p = proyectar(x, y - 135, z);
+    ctx.font = `${Math.max(10, 12 * p.f)}px "Cascadia Code", Consolas, monospace`;
+    ctx.fillStyle = `rgba(${c}, ${Math.min(1, .55 * p.f) * atenuar})`;
+    ctx.fillText(`${nombre.toUpperCase()}  ${nodos.filter((n) => n.grupo === clave && !n.borrado).length}`, p.X, p.Y);
+  }
+  for (const [i, p] of [...vista].sort((a, b) => b[1].z - a[1].z)) {
+    const n = nodos[i];
+    const lejos = gesto && gesto.nodo === n && Math.hypot(n.dx, n.dy) > LIMITE;
+    const r = Math.min(10, Math.max(2.2, 4.6 * p.k)) * (sobre === n ? 1.6 : 1);
+    punto(p.X, p.Y, r, lejos ? "255, 70, 70" : c, Math.min(1, .35 + .65 * p.f * p.f) * atenuar);
+  }
+  if (gesto && gesto.nodo && gesto.movido) { // el límite de borrado, visible mientras se agarra
+    const n = gesto.nodo, p = vista.get(n.i), lejos = Math.hypot(n.dx, n.dy) > LIMITE;
+    if (lejos) { ctx.fillStyle = "rgb(255, 120, 120)"; ctx.font = "13px Consolas, monospace"; ctx.fillText("Suelta para borrar", p.X, p.Y - 20); }
+  }
+  const marca = $("titulo");
+  if (sobre && !sobre.borrado && !abierto && !(gesto && gesto.movido) && vista.has(sobre.i)) {
+    const p = vista.get(sobre.i);
+    marca.textContent = sobre.titulo; marca.style.display = "block";
+    marca.style.left = `${Math.max(8, Math.min(p.X + 14, an - marca.offsetWidth - 8))}px`; marca.style.top = `${p.Y - 34}px`;
+  } else marca.style.display = "none";
+  requestAnimationFrame(pintar);
+}
+
+function bajo(x, y) {
+  let mejor = null, d = 18;
+  for (const [i, p] of vista || []) {
+    const dist = Math.hypot(p.X - x, p.Y - y);
+    if (dist < d) { d = dist; mejor = nodos[i]; }
+  }
+  return mejor;
+}
+
+function centrarEn(n, z) {
+  const antes = [zoom, pan[0], pan[1]];
+  zoom = z; pan = [0, 0];
+  const p = proyectar(n.x, n.y, n.z);
+  [zoom, pan[0], pan[1]] = antes;
+  meta = { zoom: z, pan: [an / 2 - p.X, al / 2 - p.Y] };
+}
+
+function abrir(n) {
+  if (!abierto) antesDeAbrir = { zoom: Math.min(meta.zoom, 2.2), pan: [...meta.pan] };
+  abierto = n; sobre = null;
+  centrarEn(n, 4);
+  $("r-grupo").textContent = `— ${GRUPOS[n.grupo][0]}`;
+  $("r-titulo").textContent = n.titulo;
+  $("r-texto").textContent = n.texto;
+  $("recuerdo").classList.add("ver");
+}
+
+function cerrar() {
+  if (!abierto) return;
+  abierto = null; meta = antesDeAbrir;
+  $("recuerdo").classList.remove("ver");
+}
+
+let temporizador;
+function avisar(texto) {
+  $("aviso").textContent = texto; $("aviso").classList.add("ver");
+  clearTimeout(temporizador);
+  temporizador = setTimeout(() => $("aviso").classList.remove("ver"), 2600);
+}
+
+function borrar(n) {
+  historial.push({ n, aristas: aristas.map((e) => ({ ...e })) });
+  const vecinos = aristas.filter((e) => e.a === n.i || e.b === n.i).map((e) => (e.a === n.i ? e.b : e.a))
+    .filter((i) => !nodos[i].borrado);
+  n.borrado = true; n.dx = n.dy = 0;
+  aristas = aristas.filter((e) => e.a !== n.i && e.b !== n.i);
+  for (let k = 1; k < vecinos.length; k++) { // los que quedaban unidos por él, se unen entre sí
+    const a = vecinos[k - 1], b = vecinos[k];
+    if (!aristas.some((e) => (e.a === a && e.b === b) || (e.a === b && e.b === a)))
+      aristas.push({ a, b, nace: performance.now() });
+  }
+  avisar(`Recuerdo borrado: ${n.titulo}. Ctrl+Z para deshacer`);
+}
+
+function deshacer() {
+  const u = historial.pop();
+  if (!u) return avisar("No hay nada que deshacer");
+  u.n.borrado = false; aristas = u.aristas;
+  avisar("Recuerdo restablecido");
+}
+
+lienzo.addEventListener("pointerdown", (ev) => {
+  if (abierto) return cerrar();
+  const manoAbierta = espacio || ev.button === 2;
+  const nodo = manoAbierta ? null : bajo(ev.clientX, ev.clientY);
+  gesto = { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, nodo, desplaza: manoAbierta, movido: false };
+  lienzo.setPointerCapture(ev.pointerId);
+});
+lienzo.addEventListener("pointermove", (ev) => {
+  if (!gesto) {
+    sobre = abierto ? null : bajo(ev.clientX, ev.clientY);
+    lienzo.style.cursor = sobre ? "pointer" : espacio ? "grab" : "default";
+    return;
+  }
+  const dx = ev.clientX - gesto.x, dy = ev.clientY - gesto.y;
+  gesto.x = ev.clientX; gesto.y = ev.clientY;
+  if (Math.hypot(ev.clientX - gesto.x0, ev.clientY - gesto.y0) > 5) gesto.movido = true;
+  if (!gesto.movido) return;
+  if (gesto.nodo) { // todo lo recorrido desde que se agarró, no solo desde que pasó el umbral
+    gesto.nodo.dx = ev.clientX - gesto.x0; gesto.nodo.dy = ev.clientY - gesto.y0; sobre = gesto.nodo;
+  } else if (gesto.desplaza) { meta.pan[0] += dx; meta.pan[1] += dy; pan[0] += dx; pan[1] += dy; }
+  else { gy += dx * .006; gx = Math.max(-1.3, Math.min(1.3, gx + dy * .006)); }
+});
+function soltar() {
+  if (!gesto) return;
+  const { nodo, movido } = gesto;
+  gesto = null; sobre = null;
+  if (!nodo) return;
+  if (!movido) abrir(nodo);
+  else if (Math.hypot(nodo.dx, nodo.dy) > LIMITE) borrar(nodo);
+}
+lienzo.addEventListener("pointerup", soltar);
+lienzo.addEventListener("pointercancel", () => { gesto = null; });
+lienzo.addEventListener("contextmenu", (ev) => ev.preventDefault());
+addEventListener("wheel", (ev) => {
+  ev.preventDefault();
+  if (abierto) { if (ev.deltaY > 0) cerrar(); return; }
+  const cerca = bajo(ev.clientX, ev.clientY);
+  const antes = meta.zoom;
+  meta.zoom = Math.max(.45, Math.min(4, antes * Math.exp(-ev.deltaY * .0012)));
+  const k = meta.zoom / antes; // acercar hacia donde está el cursor
+  meta.pan = [ev.clientX - an / 2 - (ev.clientX - an / 2 - meta.pan[0]) * k,
+              ev.clientY - al / 2 - (ev.clientY - al / 2 - meta.pan[1]) * k];
+  if (meta.zoom > 2.6 && cerca && ev.deltaY < 0) abrir(cerca);
+}, { passive: false });
+addEventListener("keydown", (ev) => {
+  if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") { ev.preventDefault(); cerrar(); deshacer(); }
+  else if (ev.key === "Escape") cerrar();
+  else if (Object.keys(INTERFACES)[ev.key - 1]) cambiar(Object.keys(INTERFACES)[ev.key - 1]);
+  else if (ev.code === "Space" && ev.target === document.body) { ev.preventDefault(); espacio = true; }
+});
+addEventListener("keyup", (ev) => { if (ev.code === "Space") espacio = false; });
+function cambiar(clave) {
+  interfaz = clave;
+  document.documentElement.style.setProperty("--c", INTERFACES[clave][1]);
+}
+requestAnimationFrame(pintar);
+</script>
+</body>
+</html>

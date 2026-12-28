@@ -3364,8 +3364,8 @@
   "ٹھیک ہے۔ کمپیوٹر پر واپس آتا ہوں۔"
  ],
  "Aún no hay ninguna tele conectada. Diga: conecta la tele.": [
-  "There is no TV connected yet. Say: conecta la tele.",
-  "ابھی کوئی ٹی وی منسلک نہیں۔ کہیں: conecta la tele۔"
+  "There is no TV connected yet. Say: connect the tv.",
+  "ابھی کوئی ٹی وی منسلک نہیں۔ کہیں: ٹی وی منسلک کرو۔"
  ],
  "No pude descargar el archivo: {0}": [
   "I could not download the file: {0}",
@@ -3444,12 +3444,12 @@
   "میں ٹی وی کا ڈیٹا نہیں پڑھ سکا: {0}"
  ],
  "Para encenderla primero tengo que conectarla. Diga: conecta la tele.": [
-  "To turn it on I first have to connect it. Say: conecta la tele.",
-  "اسے چلانے کے لیے پہلے منسلک کرنا ہوگا۔ کہیں: conecta la tele۔"
+  "To turn it on I first have to connect it. Say: connect the tv.",
+  "اسے چلانے کے لیے پہلے منسلک کرنا ہوگا۔ کہیں: ٹی وی منسلک کرو۔"
  ],
  "Envié la señal de encendido. Para controlarla, diga: conecta la tele.": [
-  "I sent the power-on signal. To control it, say: conecta la tele.",
-  "میں نے آن کا سگنل بھیج دیا۔ کنٹرول کے لیے کہیں: conecta la tele۔"
+  "I sent the power-on signal. To control it, say: connect the tv.",
+  "میں نے آن کا سگنل بھیج دیا۔ کنٹرول کے لیے کہیں: ٹی وی منسلک کرو۔"
  ],
  "Error al despertar la tele: {0}": [
   "Error waking the TV: {0}",
@@ -3556,8 +3556,8 @@
   "میں کوڈ جانچ رہا ہوں۔"
  ],
  "Listo, la tele {0} está conectada. Puede decir: sube el volumen de la tele {1}.": [
-  "Done, the {0} TV is connected. You can say: sube el volumen de la tele {1}.",
-  "ہو گیا، {0} ٹی وی منسلک ہے۔ آپ کہہ سکتے ہیں: sube el volumen de la tele {1}۔"
+  "Done, the {0} TV is connected. You can say: turn the {1} tv volume up.",
+  "ہو گیا، {0} ٹی وی منسلک ہے۔ آپ کہہ سکتے ہیں: ٹی وی کی آواز بڑھاؤ۔"
  ],
  "No pude despertar la tele (MAC {0}). Enciéndala con el mando.": [
   "I could not wake the TV (MAC {0}). Turn it on with the remote.",
@@ -3596,12 +3596,12 @@
   "VIDAA پر '{0}' کی تلاش ابھی دستیاب نہیں (اگلے مرحلے میں)۔"
  ],
  "Necesito las cuatro cifras del código que aparece en la tele. Si no aparece, diga cancela.": [
-  "I need the four digits of the code shown on the TV. If it does not appear, say cancela.",
-  "ٹی وی پر دکھائے گئے کوڈ کے چار ہندسے چاہییں۔ نہ دکھے تو cancela کہیں۔"
+  "I need the four digits of the code shown on the TV. If it does not appear, say cancel.",
+  "ٹی وی پر دکھائے گئے کوڈ کے چار ہندسے چاہییں۔ نہ دکھے تو منسوخ کرو کہیں۔"
  ],
  "Dígame un nombre corto para esta tele, por ejemplo cuarto. O diga cancela.": [
-  "Give me a short name for this TV, for example cuarto. Or say cancela.",
-  "اس ٹی وی کا مختصر نام بتائیں، مثلاً cuarto۔ یا cancela کہیں۔"
+  "Give me a short name for this TV, for example cuarto. Or say cancel.",
+  "اس ٹی وی کا مختصر نام بتائیں، مثلاً cuarto۔ یا منسوخ کرو کہیں۔"
  ],
  "Ya hay una tele llamada {0}. Dígame otro nombre.": [
   "There is already a TV called {0}. Give me another name.",
@@ -3764,8 +3764,8 @@
   "راستے کا عمل سمجھ نہیں آیا۔"
  ],
  "No hay rutas guardadas. Puede decir: vamos a grabar la ruta de perfil de netflix.": [
-  "There are no saved routes. You can say: vamos a grabar la ruta de perfil de netflix.",
-  "کوئی محفوظ راستہ نہیں۔ آپ کہہ سکتے ہیں: vamos a grabar la ruta de perfil de netflix۔"
+  "There are no saved routes. You can say: record the route netflix profile.",
+  "کوئی محفوظ راستہ نہیں۔ آپ کہہ سکتے ہیں: record the route netflix profile۔"
  ],
  "No hay grabación de ruta en curso.": [
   "No route recording is in progress.",
@@ -3928,36 +3928,36 @@
   "Caixun ٹی وی پر hisense debug والا شارٹ کٹ عموماً نہیں ہوتا۔ ٹی وی کا براؤزر کھول کر {0} پر جائیں اور Dark ایپ انسٹال دبائیں۔ نہ ہو سکے تو {1} کھولیں اور جب انٹرفیس چاہیں تو پاس رکھیں"
  ],
  "Puede decirme, por ejemplo: mi perfil de netflix es el primero, se llama Juan.": [
-  "You can tell me, for example: mi perfil de netflix es el primero, se llama Juan.",
-  "آپ مثلاً کہہ سکتے ہیں: mi perfil de netflix es el primero, se llama Juan۔"
+  "You can tell me, for example: my netflix profile is the first, called Juan.",
+  "آپ مثلاً کہہ سکتے ہیں: my netflix profile is the first, called Juan۔"
  ],
  "Netflix listo para buscar «{0}». El teclado en pantalla no lo manejo con fiabilidad; complete el título ahí. Cuando sepa por dónde va, puede decir: estoy viendo {1}.": [
-  "Netflix is ready to search for “{0}”. I cannot reliably use the on-screen keyboard; type the title there. When you know where you are, you can say: estoy viendo {1}.",
-  "Netflix «{0}» تلاش کرنے کے لیے تیار ہے۔ اسکرین کی بورڈ میں بھروسے سے نہیں چلا سکتا؛ نام وہاں لکھیں۔ پھر آپ کہہ سکتے ہیں: estoy viendo {1}۔"
+  "Netflix is ready to search for “{0}”. I cannot reliably use the on-screen keyboard; type the title there. When you know where you are, you can say: I am watching {1}.",
+  "Netflix «{0}» تلاش کرنے کے لیے تیار ہے۔ اسکرین کی بورڈ میں بھروسے سے نہیں چلا سکتا؛ نام وہاں لکھیں۔ پھر آپ کہہ سکتے ہیں: I am watching {1}۔"
  ],
  "Netflix abierto. No hay series anotadas: cuando sepa por dónde va, diga estoy viendo… temporada… capítulo…": [
-  "Netflix is open. No series are noted: when you know where you are, say estoy viendo… temporada… capítulo…",
-  "Netflix کھلا ہے۔ کوئی سیریز درج نہیں: جب معلوم ہو تو estoy viendo… temporada… capítulo… کہیں"
+  "Netflix is open. No series are noted: when you know where you are, say I am watching… season… episode…",
+  "Netflix کھلا ہے۔ کوئی سیریز درج نہیں: جب معلوم ہو تو I am watching… season… episode… کہیں"
  ],
  "Aún no hay posición de perfil. Diga por ejemplo: mi perfil de netflix es el primero, se llama…": [
-  "There is no profile position yet. Say for example: mi perfil de netflix es el primero, se llama…",
-  "پروفائل کی جگہ ابھی درج نہیں۔ مثلاً کہیں: mi perfil de netflix es el primero, se llama…"
+  "There is no profile position yet. Say for example: my netflix profile is the first, called…",
+  "پروفائل کی جگہ ابھی درج نہیں۔ مثلاً کہیں: my netflix profile is the first, called…"
  ],
  "No tengo anotado progreso de «{0}». Netflix quedó abierto: use Continuar viendo o búsquelo. Puede decir: estoy viendo {1}, temporada… capítulo…": [
-  "I have no progress noted for “{0}”. Netflix is open: use Continue watching or search for it. You can say: estoy viendo {1}, temporada… capítulo…",
-  "«{0}» کی کوئی پیش رفت درج نہیں۔ Netflix کھلا ہے: Continue watching استعمال کریں یا تلاش کریں۔ آپ کہہ سکتے ہیں: estoy viendo {1}, temporada… capítulo…"
+  "I have no progress noted for “{0}”. Netflix is open: use Continue watching or search for it. You can say: I am watching {1}, season… episode…",
+  "«{0}» کی کوئی پیش رفت درج نہیں۔ Netflix کھلا ہے: Continue watching استعمال کریں یا تلاش کریں۔ آپ کہہ سکتے ہیں: I am watching {1}, season… episode…"
  ],
  "Netflix abierto. Según lo anotado va por {0}. En Continuar viendo debería estar cerca; yo no puedo ver la fila.": [
   "Netflix is open. According to the notes you are on {0}. It should be near the top of Continue watching; I cannot see the row.",
   "Netflix کھلا ہے۔ نوٹ کے مطابق آپ {0} پر ہیں۔ یہ Continue watching میں قریب ہی ہوگا؛ میں وہ قطار دیکھ نہیں سکتا۔"
  ],
  "Grabando la ruta «{0}» con {1} paso(s).{2} Siga dictando teclas o diga guarda la ruta.": [
-  "Recording the route “{0}” with {1} step(s).{2} Keep dictating keys or say guarda la ruta.",
-  "{1} مراحل کے ساتھ راستہ «{0}» ریکارڈ ہو رہا ہے۔{2} بٹن بتاتے رہیں یا guarda la ruta کہیں۔"
+  "Recording the route “{0}” with {1} step(s).{2} Keep dictating keys or say save the route.",
+  "{1} مراحل کے ساتھ راستہ «{0}» ریکارڈ ہو رہا ہے۔{2} بٹن بتاتے رہیں یا راستہ محفوظ کرو کہیں۔"
  ],
  "Grabando la ruta «{0}».{1} Vaya dictando: abre netflix, sube, baja, ok, espera… Cuando termine: guarda la ruta. Para abortar: cancela la ruta.": [
-  "Recording the route “{0}”.{1} Dictate: abre netflix, sube, baja, ok, espera… When you finish: guarda la ruta. To abort: cancela la ruta.",
-  "راستہ «{0}» ریکارڈ ہو رہا ہے۔{1} بولتے جائیں: abre netflix, sube, baja, ok, espera… ختم ہو تو: guarda la ruta۔ روکنے کے لیے: cancela la ruta۔"
+  "Recording the route “{0}”.{1} Dictate: open netflix, up, down, ok, espera… When you finish: save the route. To abort: cancel the route.",
+  "راستہ «{0}» ریکارڈ ہو رہا ہے۔{1} بولتے جائیں: open netflix, اوپر, نیچے, ok, espera… ختم ہو تو: راستہ محفوظ کرو۔ روکنے کے لیے: راستہ منسوخ کرو۔"
  ],
  "¿Qué desconecto: su correo, su calendario, Drive o sus contactos?": [
   "What shall I disconnect: your email, your calendar, Drive or your contacts?",

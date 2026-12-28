@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dark_python"))
@@ -621,3 +622,80 @@ class TestLaPersonalidadEnOtroIdioma(Base):
         from nucleo.identidades import cerebro
 
         self.assertTrue(cerebro.decir("comando_en_camino"))
+
+
+class TestElTelevisorEnOtrosIdiomas(unittest.TestCase):
+    CASOS = {
+        ("connect the tv", "ٹی وی منسلک کرو"): "conecta la tele",
+        ("turn off the tv", "ٹی وی بند کرو"): "apaga la tele",
+        ("turn on the bedroom tv", None): "enciende la tele del bedroom",
+        ("turn the tv volume up", "ٹی وی کی آواز بڑھاؤ"): "sube el volumen de la tele",
+        ("turn down the volume on the tv", "ٹی وی کی آواز کم کرو"): "baja el volumen de la tele",
+        ("set the tv volume to 20", "ٹی وی کی آواز 20 کرو"): "pon el volumen de la tele en 20",
+        ("mute the tv", "ٹی وی کی آواز بند کرو"): "silencia la tele",
+        ("next channel", "اگلا چینل"): "siguiente canal",
+        ("previous channel", "پچھلا چینل"): "canal anterior",
+        ("change to channel 7", "چینل 7 لگاؤ"): "cambia al canal 7",
+        ("switch to hdmi 2", "hdmi 2 لگاؤ"): "pon el hdmi 2",
+        ("pause the tv", "ٹی وی روکو"): "pausa la tele",
+        ("resume the tv", "ٹی وی دوبارہ چلاؤ"): "quita la pausa de la tele",
+        ("3 down and 2 right", "3 نیچے اور 2 دائیں"): "3 abajo y 2 derecha",
+        ("go to the tv", "ٹی وی پر آ جاؤ"): "pásate a la tele",
+        ("come back to the computer", "کمپیوٹر پر واپس آؤ"): "vuelve al pc",
+        ("open netflix on the tv", "ٹی وی پر netflix کھولو"): "abre netflix en la tele",
+        ("cancel", "منسوخ کرو"): "cancela",
+        ("try again", "دوبارہ کوشش کرو"): "intenta de nuevo",
+        ("the second one", "دوسرا"): "la segunda",
+        ("one two three four", "ایک دو تین چار"): "1234",
+        ("the ip is 192.168.1.20", None): "la ip es 192.168.1.20",
+        ("save the route", "راستہ محفوظ کرو"): "guarda la ruta",
+        ("run the route movies", None): "ejecuta la ruta movies",
+        ("down", "نیچے"): "abajo",
+        ("what is the tv's ip", "ٹی وی کا ip کیا ہے"): "cuál es la ip de la tele",
+        ("my netflix profile is the first, called John", None): "mi perfil de netflix es el primero, se llama John",
+        ("I am watching Dark season 2 episode 3", None): "estoy viendo Dark temporada 2 capítulo 3",
+    }
+
+    def test_se_convierten_en_la_orden_espanola(self):
+        from nucleo.intenciones import patrones_idiomas
+
+        for frases, esperado in self.CASOS.items():
+            for frase in filter(None, frases):
+                self.assertEqual(patrones_idiomas.orden_de_tele(frase), esperado, frase)
+                self.assertEqual(patrones_idiomas.orden_de_tele(f"Dark, {frase}."), esperado, frase)
+
+    def test_lo_que_no_es_de_la_tele_se_deja_como_venia(self):
+        from nucleo.intenciones import patrones_idiomas
+
+        for frase in ("what time is it", "turn the volume up", "open the calculator", "apaga la tele",
+                      "وقت کیا ہوا ہے", "one", "play some music"):
+            self.assertIsNone(patrones_idiomas.orden_de_tele(frase), frase)
+
+    def test_el_nucleo_solo_convierte_fuera_del_espanol(self):
+        from nucleo.dark_nucleo import DarkNucleo
+
+        with patch("nucleo.dark_nucleo.idioma_vigente", return_value="es"):
+            self.assertEqual(DarkNucleo._para_la_tele("connect the tv"), "connect the tv")
+        with patch("nucleo.dark_nucleo.idioma_vigente", return_value="en"):
+            self.assertEqual(DarkNucleo._para_la_tele("connect the tv"), "conecta la tele")
+            self.assertEqual(DarkNucleo._para_la_tele("how are you"), "how are you")
+
+    def test_las_respuestas_piden_frases_que_se_entienden(self):
+        for es, (en, ur) in idiomas.tabla().items():
+            for citada in ("conecta la tele", "cancela", "guarda la ruta", "estoy viendo", "mi perfil de netflix"):
+                self.assertNotIn(citada, en, es)
+
+    def test_los_analizadores_de_la_tele_entienden_lo_que_sale(self):
+        from modulos.tv import modulo, rutas
+
+        control = {"apaga la tele": "power", "sube el volumen de la tele": "volume",
+                   "baja el volumen de la tele": "volume", "silencia la tele": "volume",
+                   "siguiente canal": "channel", "canal anterior": "channel", "cambia al canal 7": "channel",
+                   "pon el hdmi 2": "source", "pausa la tele": "media_control",
+                   "quita la pausa de la tele": "media_control"}
+        for frase, accion in control.items():
+            self.assertEqual(modulo.parse_tv_control_voice(frase)["action"], accion, frase)
+        self.assertEqual(modulo.parse_tv_control_voice("pon el volumen de la tele en 20")["params"], {"level": 20})
+        self.assertTrue(modulo.es_peticion_conexion("conecta la tele"))
+        self.assertEqual(rutas.parse_mando("3 abajo y 2 derecha"), [("KEY_DOWN", 3), ("KEY_RIGHT", 2)])
+        self.assertEqual(rutas.try_parse("ejecuta la ruta movies")["action"], "ruta_ejecutar")

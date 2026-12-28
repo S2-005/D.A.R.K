@@ -65,6 +65,7 @@ import plataforma
 from centro import carpetas
 from centro.idiomas import (aplicar_deteccion, deteccion_activa, detectar_idioma, idioma_oido,
                             idioma_vigente, instruccion_idioma, traducir)
+from nucleo.intenciones import patrones_idiomas
 from centro.carpetas import SeccionCarpetas
 from centro import (AdaptadorPensamiento, AdaptadorVoces, Biblioteca, DescriptorEquipo, DirectorCentro,
                     EstadoPrimerArranque, Preferencias, SeccionClaves, SeccionIdioma, SeccionMemoria, SeccionPrivacidad,
@@ -5883,6 +5884,13 @@ class DarkNucleo:
         return self._con_trato(text)
 
     @staticmethod
+    def _para_la_tele(text):
+        """Los analizadores de la tele leen español: en otro idioma reciben la orden equivalente."""
+        if idioma_vigente() == "es":
+            return text
+        return patrones_idiomas.orden_de_tele(text) or text
+
+    @staticmethod
     def _al_idioma(text):
         """Las frases fijas, en el idioma elegido; lo que no está en el catálogo sale como venía."""
         if not text or idioma_vigente() == "es":
@@ -9739,7 +9747,8 @@ class DarkNucleo:
             marca_temas = self._temas_turno()
 
             # --- Config TV por voz (MAC / IP / estado / wake) ------------
-            cfg_tv = self._capacidades_herramientas()._manejar_config_tv(text)
+            de_tele = self._para_la_tele(text)
+            cfg_tv = self._capacidades_herramientas()._manejar_config_tv(de_tele)
             if cfg_tv is not None:
                 self.speak(cfg_tv)
                 print(f"DEBUG - tiempo total: {time.time()-t0:.1f}s")
@@ -9748,7 +9757,7 @@ class DarkNucleo:
                 return True
 
             # --- Destino UI: televisor vs computador -----------------------
-            dest = self._capacidades_herramientas()._manejar_destino_ui(text)
+            dest = self._capacidades_herramientas()._manejar_destino_ui(de_tele)
             if dest is not None:
                 self.speak(dest)
                 print(f"DEBUG - tiempo total: {time.time()-t0:.1f}s")
@@ -9757,7 +9766,7 @@ class DarkNucleo:
                 return True
 
             # --- Mando de la tele por voz (cursor) -----------------------
-            mando = self._capacidades_herramientas()._manejar_mando_tv(text)
+            mando = self._capacidades_herramientas()._manejar_mando_tv(de_tele)
             if mando is not None:
                 # "" es éxito: no se habla, hablar pausaría el micrófono
                 if mando:
@@ -9771,7 +9780,7 @@ class DarkNucleo:
                 return True
 
             # --- Netflix en la tele (perfil, memoria, macros) ------------
-            netflix_msg = self._capacidades_herramientas()._manejar_netflix_tv(text)
+            netflix_msg = self._capacidades_herramientas()._manejar_netflix_tv(de_tele)
             if netflix_msg is not None:
                 self.speak(netflix_msg)
                 print(f"DEBUG - tiempo total: {time.time()-t0:.1f}s")

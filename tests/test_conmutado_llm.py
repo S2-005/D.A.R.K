@@ -263,6 +263,19 @@ class TestAdaptadorRemoto(Casabase):
         self.assertEqual(ctx.exception.motivo, "429 diario")
         self.assertEqual(ctx.exception.agotado, 3600.0)
 
+    def test_el_429_de_google_solo_es_diario_si_lo_dice_su_limite(self):
+        cuerpo = ('[{"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "You exceeded your current quota. '
+                  'Quota exceeded for metric: generate_content_free_tier_requests, limit: 15. Please retry in %s.", '
+                  '"details": [{"violations": [{"quotaId": "GenerateRequests%sPerProjectPerModel-FreeTier"}]}, {"retryDelay": "%s"}]}}]')
+        for limite, pide, motivo, espera in (("PerMinute", "23s", "429 por minuto", 24.0), ("PerDay", "37s", "429 diario", 3600.0)):
+            with self.subTest(limite):
+                self.forzar_config()
+                sesion = Sesion(Respuesta(estado=429, texto=cuerpo % (pide, limite, pide)))
+                with self.assertRaises(ErrorRemoto) as ctx:
+                    RemotoChatProvider(session=sesion).complete(self.solicitud())
+                self.assertEqual((ctx.exception.motivo, ctx.exception.agotado), (motivo, espera))
+                remoto._limpiar_marca(ctx.exception.proveedor)
+
     def test_5xx_enfria_y_auth_enfria_un_dia(self):
         self.forzar_config()
         sesion = Sesion(Respuesta(estado=503, texto="overloaded"))
@@ -302,6 +315,22 @@ class TestAdaptadorRemoto(Casabase):
 
     def _sigue_disponible(self):
         return RemotoChatProvider(session=Sesion()).disponible()
+
+    def test_una_llamada_a_una_funcion_inventada_se_reintenta_recordandolo(self):
+        self.forzar_config()
+        mala = Respuesta(estado=400, texto='{"error":{"code":"tool_use_failed","message":"Tool choice is none, but model called a tool"}}')
+        sesion = Sesion(mala, Respuesta({"choices": [{"message": {"content": "hecho"}}]}))
+        resultado = RemotoChatProvider(session=sesion, log=lambda *_: None).complete_paciente(self.solicitud())
+        self.assertEqual(resultado.content, "hecho")
+        self.assertIn("no hay funciones", sesion.peticiones[1]["json"]["messages"][-1]["content"])
+        self.assertTrue(self._sigue_disponible())
+
+    def test_si_insiste_en_inventar_funciones_se_dice(self):
+        self.forzar_config()
+        mala = [Respuesta(estado=400, texto='{"error":{"code":"tool_use_failed"}}') for _ in range(3)]
+        with self.assertRaises(ErrorRemoto) as ctx:
+            RemotoChatProvider(session=Sesion(*mala), log=lambda *_: None).complete_paciente(self.solicitud())
+        self.assertIn("herramienta que no existe", ctx.exception.motivo)
 
     def test_un_400_no_enfria_porque_el_fallo_es_nuestro(self):
         self.forzar_config()
@@ -449,6 +478,25 @@ class TestModoPaciente(Casabase):
         self.assertEqual(urls, {"https://api.ejemplo.test/v1/chat/completions"})
         prov.soltar_trabajo()
         self.assertIsNone(prov._fijado)
+
+    def test_en_una_charla_contesta_otro_en_vez_de_esperar(self):
+        segundo = {"name": "otro", "base_url": "https://otro.test/v1",
+                   "api_key": "k2", "model": "otro/modelo"}
+        self.forzar_config(config_usable(providers=[
+            config_usable()["providers"][0], segundo]))
+        prov = self.proveedor(
+            Respuesta(estado=429, texto="rate limit", headers={"retry-after": "50"}),
+            ok("dos"))
+        self.assertEqual(prov.complete_paciente(self.solicitud(), espera_max=4).content, "dos")
+        self.assertEqual(self.dormido, [])
+        self.assertIn("otro.test", self.sesion.peticiones[-1]["url"])
+
+    def test_en_una_charla_sin_otro_libre_se_lanza_y_no_se_duerme(self):
+        self.forzar_config()
+        prov = self.proveedor(Respuesta(estado=429, texto="rate limit", headers={"retry-after": "50"}))
+        with self.assertRaises(remoto.ErrorRemoto):
+            prov.complete_paciente(self.solicitud(), espera_max=4)
+        self.assertEqual(self.dormido, [])
 
     def test_espera_antes_de_llamar_si_el_cupo_no_alcanza(self):
         self.forzar_config()

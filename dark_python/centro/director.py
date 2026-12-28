@@ -62,7 +62,8 @@ SECCION_DE_CAPACIDAD = {"inteligencia": SECCION_MODELOS, "voz_salida": SECCION_V
 FOCO_SECCION = {"claves": "contenido", "bib:modelosPensamiento": "agregar", SECCION_VOCES: "galeria"}
 #: El orden en que la ruta personalizada visita las secciones del Centro.
 ORDEN_GUIADO = (SECCION_CLAVES, PREFIJO_BIBLIOTECA + "modelosPensamiento", SECCION_VOCES, "voz_entrada", "camara",
-                "trato", "gestos", "memoria", "privacidad", "sistema")
+                "trato", "gestos", "memoria", "carpetas", "privacidad",
+                "sistema")
 RUTAS = ("rapida", "personalizada")
 
 
@@ -98,6 +99,7 @@ class DirectorCentro:
         self._equipo = equipo or (lambda: None)
         self._catalogo = catalogo
         self._al_cambiar_asignaciones = al_cambiar_asignaciones or (lambda: None)
+        self._listado: dict | None = None
         self._sin_modelos = False  # la ruta rápida pasa por el menú de modelos (se fija al elegirla)
         self._ruta: str | None = None  # «rapida» | «personalizada»; se vuelve a elegir al reabrir
         self._prefs = preferencias
@@ -145,7 +147,7 @@ class DirectorCentro:
         estén en `ORDEN_GUIADO` van al final); la rápida, solo la de voces (y antes la de modelos si no hay ninguno)."""
         ids = [s["id"] for s in self.secciones() if s["id"] != SECCION_RESUMEN]
         if self._ruta == "rapida":
-            visita = ([SECCION_MODELOS] if self._sin_modelos else []) + [SECCION_VOCES]
+            visita = ([SECCION_MODELOS] if self._sin_modelos else []) + [SECCION_VOCES, "carpetas"]
             return [s for s in visita if s in ids]
         if self._ruta != "personalizada":
             return []
@@ -343,6 +345,7 @@ class DirectorCentro:
             "revision": self._revision if self._revision and self._revision.get("tipo") == tipo else None,
             "trabajo": trabajo,
             "pruebas": self._pruebas,
+            "listado": self._listado if self._listado and self._listado.get("tipo") == tipo else None,
         }
 
     # ---------------------------------------------------------------- acciones
@@ -367,6 +370,7 @@ class DirectorCentro:
                     "ir": self._op_ir, "paso": self._op_paso,
                     "bib_revisar": self._op_revisar, "bib_agregar": self._op_agregar,
                     "bib_cancelar": self._op_cancelar, "bib_probar": self._op_probar,
+                    "bib_listar_modelos": self._op_listar_modelos,
                     "bib_eliminar": self._op_eliminar, "bib_asignar": self._op_asignar,
                     "bib_limpiar": self._op_limpiar, "bib_escuchar": self._op_escuchar, "bib_elegir": self._op_elegir,
                     "clave_guardar": self._op_clave_guardar, "clave_borrar": self._op_clave_borrar,
@@ -398,6 +402,7 @@ class DirectorCentro:
 
     def _limpiar_efimero(self) -> None:
         self._revision, self._trabajo, self._pruebas = None, None, {}
+        self._listado = None
         if self._claves is not None:
             self._claves.limpiar()
         for seccion in self._extra:
@@ -444,6 +449,15 @@ class DirectorCentro:
             self._terminar_recorrido()
         else:
             raise ErrorBiblioteca("Acción de recorrido desconocida.")
+
+    def _op_listar_modelos(self, datos: dict) -> None:
+        biblioteca = self._biblioteca(datos.get("tipo"))
+        listar = getattr(biblioteca.adaptador, "listar_modelos", None)
+        if listar is None:
+            raise ErrorBiblioteca("Esa biblioteca no ofrece lista de modelos.")
+        cuenta, modelos = listar(dict(datos.get("datos") or {}))
+        self._listado = {"tipo": biblioteca.tipo, "cuenta": cuenta, "modelos": modelos}
+        self._aviso = {"error": False, "mensaje": f"Encontré {len(modelos)} modelos."}
 
     def _op_proveedor_abrir(self, datos: dict) -> None:
         """Abre en el navegador la página donde se crea la clave de un proveedor del catálogo (lista cerrada)."""

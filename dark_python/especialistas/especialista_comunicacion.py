@@ -198,13 +198,15 @@ class EspecialistaComunicacion:
             "no_warnings": True,
             "default_search": "ytsearch1",
             "skip_download": True,
-            "extractor_args": {"youtube": {"player_client": ["android", "web"]}},
+            "no_color": True,
+            # Sin fijar `player_client`: yt-dlp elige los que YouTube aún sirve.
         }
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 info = ydl.extract_info(query, download=False)
         except Exception as e:
-            raise ValueError(f"No pude buscar en YouTube: {e}")
+            print(f"[Comunicación] yt-dlp falló: {e}")  # el detalle, al log: no se le lee a la persona
+            raise ValueError("No pude sacar el audio de YouTube")
 
         if info is None:
             raise ValueError(f"No encontré resultados de audio para '{query}'.")
@@ -260,8 +262,9 @@ class EspecialistaComunicacion:
             print(f"[Comunicación] no pude abrir {url}: {e}")
             return False
 
-    def _reproducir_sin_vlc(self, query, en_bucle=False, duracion_min=None):
-        """Sin VLC la canción se abre fuera: en YouTube el vídeo exacto, que suena solo. Spotify desde fuera solo
+    def _reproducir_sin_vlc(self, query, en_bucle=False, duracion_min=None,
+                            motivo="VLC no está instalado", sin_navegador="falta VLC y tampoco"):
+        """Sin VLC, o si con él no suena, la canción se abre fuera: en YouTube el vídeo exacto, que suena solo. Spotify desde fuera solo
         deja abrir su búsqueda, así que se usa si la persona lo nombra o si YouTube no dio con la canción."""
         pedido = re.search(r"\s+(?:en|por|con|desde)\s+(spotify|youtube)\W*$", query, re.IGNORECASE)
         donde = pedido.group(1).lower() if pedido else ""
@@ -279,12 +282,12 @@ class EspecialistaComunicacion:
             video = video or self._buscar_video_youtube(query)
             if video is not None:
                 url, titulo = video
-                mensaje = f"VLC no está instalado, así que abrí {titulo} en YouTube."
+                mensaje = f"{motivo}, así que abrí {titulo} en YouTube."
             else:
                 url = "https://www.youtube.com/results?search_query=" + quote_plus(query)
-                mensaje = f"VLC no está instalado, así que busqué {query} en YouTube."
+                mensaje = f"{motivo}, así que busqué {query} en YouTube."
             if not self._abrir_externo(url):
-                return "No pude reproducir la música: falta VLC y tampoco pude abrir el navegador."
+                return f"No pude reproducir la música: {sin_navegador} pude abrir el navegador."
             self._musica_externa = "YouTube"
         if en_bucle or duracion_min:
             mensaje += " Ahí no controlo la repetición ni la duración."
@@ -373,14 +376,19 @@ class EspecialistaComunicacion:
                         return f"Reproduciendo {titulo}" \
                                f"{' en bucle' if en_bucle else ''}."
                     if estado == vlc.State.Error:
-                        return (f"Encontré '{titulo}' pero VLC no pudo reproducirlo "
-                                f"(posible bloqueo de YouTube).")
+                        break
                     time.sleep(0.1)
-                return f"Encontré '{titulo}' pero no logré confirmar que empezó a sonar."
-        except ValueError as e:
-            return str(e)
         except Exception as e:
-            return f"No pude reproducir la música: {e}"
+            print(f"[Comunicación] no pude reproducir con VLC: {e}")
+        return self._respaldo_en_navegador(query, en_bucle, duracion_min)
+
+    def _respaldo_en_navegador(self, query, en_bucle, duracion_min):
+        """VLC no llegó a sonar: se suelta (para no oírla dos veces) y se abre fuera."""
+        with self._music_lock:
+            self._liberar_player_musica()
+        return self._reproducir_sin_vlc(query, en_bucle, duracion_min,
+                                        motivo="No pude reproducirla aquí",
+                                        sin_navegador="no sonó aquí y tampoco")
 
     @staticmethod
     def _aviso_duracion(titulo, seg):
@@ -963,6 +971,9 @@ class EspecialistaComunicacion:
             if canon and canon.lower() not in [m.lower() for m in mencionadas]:
                 mencionadas.append(canon)
         return mencionadas
+    #: El Núcleo lo cambia: False si la persona negó buscar en su equipo.
+    puede_escanear = staticmethod(lambda: True)
+
     def _localizar_aplicacion(self, nombre_lower):
         """La única búsqueda de «esto es una app que puedo abrir».
 
@@ -985,6 +996,8 @@ class EspecialistaComunicacion:
                 clave = coincidencias[0]
                 return ("registro", clave, registro[clave])
 
+        if not self.puede_escanear():
+            return None
         resultado = self._buscar_acceso_directo(nombre_lower)
         if resultado is None:
             resultado = self._buscar_app_registrada(nombre_lower)

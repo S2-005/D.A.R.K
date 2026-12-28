@@ -457,3 +457,34 @@ class PruebasIntencion(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PruebaRecursosEnCharla(unittest.TestCase):
+    """Nombrar los recursos conversando no abre el panel; pedirlo, sí."""
+
+    def test_charla_no_abre_el_panel(self):
+        from nucleo.intenciones.gestor import _resolver_menu
+
+        for frase in (
+            "claro, tiene que ver contigo, tu eres un asistente con inteligencia artificial, como sabes, te "
+            "llamas dark, empezare una distro de linux para darte la capacidad de controlar mi escritorio, "
+            "mis recursos y que tengas mucha autonomia",
+            "quiero ver como cuidas mis recursos cuando programas",
+            "no quiero cerrar el año sin mas recursos",
+        ):
+            self.assertIsNone(_resolver_menu(None, frase), frase)
+
+    def test_pedirlo_abre_y_cierra(self):
+        from nucleo.intenciones.gestor import _resolver_menu
+
+        for frase, menu in (("muéstrame los recursos", "recursos"), ("dime cuánta ram", "recursos"),
+                            ("ver el panel de recursos", "recursos"),
+                            
+                            ("cierra los recursos", "esconder_recursos")):
+            self.assertEqual(_resolver_menu(None, frase), {"tipo_menu": menu}, frase)
+
+    def test_la_frase_larga_del_titular(self):
+        from nucleo.intenciones.gestor import _resolver_menu
+
+        self.assertIsNone(_resolver_menu(None, "tiene que ver contigo, quiero darte control de mi escritorio, "
+                                               "mis recursos y autonomia en mi dispositivo"))

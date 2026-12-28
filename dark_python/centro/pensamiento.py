@@ -60,7 +60,9 @@ class AdaptadorPensamiento:
                  cliente: ClienteOllama | None = None,
                  catalogo: Callable[[], list[ModeloCatalogo]] = leer_catalogo,
                  ram: Callable[[], int | None] = memoria_total_bytes,
-                 libre: Callable[[], int | None] = lambda: espacio_libre(carpeta_modelos())) -> None:
+                 libre: Callable[[], int | None] = lambda: espacio_libre(carpeta_modelos()),
+                 archivo: Callable[[], list[dict]] = lambda: []) -> None:
+        self._archivo = archivo
         self._cliente = cliente or ClienteOllama(sesion=sesion)
         self._catalogo_fn, self._ram, self._libre = catalogo, ram, libre
         self._prefs = preferencias
@@ -99,7 +101,7 @@ class AdaptadorPensamiento:
                     self._campo_funciones(False, "Si no marca ninguna, lo asigno según para qué sirve el modelo."))),
             Origen("ollama", "Modelo de su Ollama",
                    "Un modelo que ya tiene instalado en Ollama.",
-                   (Campo("etiqueta", "Nombre del modelo", ayuda="Por ejemplo qwen3:4b."),
+                   (self._campo_instalados(),
                     self._campo_funciones(False))),
             Origen("etiqueta", "Otro modelo de Ollama",
                    "Cualquier modelo de la biblioteca de Ollama; se descarga con su confirmación.",
@@ -115,6 +117,7 @@ class AdaptadorPensamiento:
                           ayuda="Péguela aquí y yo la guardo en el almacén seguro de Windows.",
                           depende="cuenta", guardadas=tuple(f["proveedor"] for f in self._claves().listar())),
                     Campo("modelo", "Modelo",
+                          accion=(("etiqueta", "Listar modelos"), ("op", "bib_listar_modelos"), ("depende", "cuenta")),
                           ayuda="Tal como lo nombra su proveedor. Ejemplos: claude-sonnet-5-5, deepseek-v4-flash, llama-3.3-70b-versatile."),
                     self._campo_funciones(True),
                     Campo("nombre_cuenta", "Nombre corto de la cuenta (solo para «otro»)", requerido=False,
@@ -122,6 +125,75 @@ class AdaptadorPensamiento:
                     Campo("base_url", "Dirección del proveedor (solo para «otro»)", requerido=False,
                           ayuda="Empieza por https:// y es la de una API compatible con OpenAI."))),
         ]
+
+    def _campo_instalados(self) -> Campo:
+        """Lista lo que hay en Ollama; si no responde, deja escribirlo."""
+        responde, instalados = self._ollama()
+        if responde and instalados:
+            return Campo("etiqueta", "Modelo instalado", "opcion", opciones=tuple(sorted(instalados)))
+        return Campo("etiqueta", "Nombre del modelo",
+                     ayuda="No pude leer la lista de Ollama. Por ejemplo qwen3:4b.")
+
+    # ---------------------------------------------------- modelos del archivo
+    def _del_archivo(self, base: str) -> dict | None:
+        """La entrada de `online_coder.json` que apunta a ese proveedor, si hay."""
+        return next((e for e in self._archivo()
+                     if str(e.get("base_url", "")).rstrip("/") == base.rstrip("/")), None)
+
+    def sincronizar(self) -> None:
+        """Los modelos del archivo aparecen solos en la biblioteca; su clave se queda en el archivo."""
+        ruta = "bibliotecas.modelosPensamiento"
+        actuales = self._prefs.obtener(ruta, []) or []
+        del_archivo = [
+            {"id": f"archivo:{e['name']}", "nombre": f"{e['model']} (su archivo: {e['name']})",
+             "origen": "nube", "archivo": e["name"], "cuenta": "", "modelo": e["model"],
+             "base_url": e["base_url"]}
+            for e in self._archivo()]
+        nuevos = [r for r in actuales if not str(r.get("id", "")).startswith("archivo:")] + del_archivo
+        if {r["id"]: r for r in nuevos} != {r["id"]: r for r in actuales}:
+            self._prefs.establecer(ruta, nuevos)
+
+    # ---------------------------------------------------------------- listado
+    def listar_modelos(self, datos: dict) -> tuple[str, list[str]]:
+        """(cuenta, modelos) que el proveedor dice tener para esa clave. No guarda nada."""
+        cuenta = self._cuenta_de(datos)
+        conocido = cat.por_id(cuenta)
+        if conocido and conocido.tipo != "pensamiento":
+            conocido = None
+        # Con un proveedor conocido la dirección es la suya: la clave guardada no viaja a otra.
+        base = (conocido.base_url if conocido else str(datos.get("base_url") or "").strip()).rstrip("/")
+        if not base.lower().startswith("https://"):
+            raise ErrorBiblioteca("Para listar, ponga la dirección del proveedor (https://…).")
+        clave = (str(datos.get("clave") or "").strip()
+                 or str((self._del_archivo(base) or {}).get("api_key") or "")
+                 or self._claves().leer(cuenta))
+        if not clave:
+            raise ErrorBiblioteca("Pegue primero la clave de API de ese proveedor.")
+        if conocido and conocido.formato == "anthropic":
+            cabeceras = {"x-api-key": clave, "anthropic-version": "2023-06-01"}
+            url = base + ("/models" if base.endswith("/v1") else "/v1/models") + "?limit=1000"
+        else:
+            cabeceras = {"Authorization": f"Bearer {clave}"}
+            url = base + "/models"
+        try:
+            sesion = self._sesion()
+            if sesion is None:
+                import requests
+                sesion = requests
+            respuesta = sesion.get(url, headers=cabeceras, timeout=10, allow_redirects=False)
+            if respuesta.status_code in (401, 403):
+                raise ErrorBiblioteca("El proveedor rechazó la clave.")
+            if respuesta.status_code != 200:
+                raise ErrorBiblioteca(f"El proveedor no dio la lista (código {respuesta.status_code}). "
+                                      "Puede escribir el nombre a mano.")
+            modelos = sorted({m["id"].removeprefix("models/") for m in respuesta.json()["data"]
+                              if isinstance(m, dict) and isinstance(m.get("id"), str)})
+        except ErrorBiblioteca:
+            raise
+        except Exception:
+            # Sin el detalle: podría arrastrar la clave.
+            raise ErrorBiblioteca("No pude leer la lista. Puede escribir el nombre a mano.") from None
+        return cuenta, modelos
 
     # --------------------------------------------------------------- catálogo
     def _perfil(self) -> str:
@@ -294,6 +366,9 @@ class AdaptadorPensamiento:
         cuenta, modelo, base, formato, clave = self._datos_nube(datos)
         recurso = {"id": self.id_para(origen, datos), "nombre": f"{modelo} ({cuenta})", "origen": "nube",
                    "cuenta": cuenta, "modelo": modelo, "base_url": base, "formato": formato}
+        entrada = None if clave else self._del_archivo(base)
+        if entrada:  # la clave que funciona es la del archivo
+            recurso["archivo"] = entrada["name"]
         progreso(0.3, "Probando con el proveedor…")
         # La clave nueva se guarda solo si la prueba sale bien; si no, todo queda como estaba.
         resultado = flujo.guardar_clave_probando(self._claves(), cuenta, clave, lambda: self.probar(recurso))

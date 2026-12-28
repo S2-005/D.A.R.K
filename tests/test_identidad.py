@@ -203,6 +203,27 @@ class PruebasIdentidad(unittest.TestCase):
         self.assertIsNone(resultado)
         self.assertEqual(guardia.clave_de_respaldo(), "no_entendi")
 
+    def test_la_charla_no_dice_que_cambio_algo(self):
+        # Visto con D.A.R.K. encendido (2026-12-26): «He modificado la paleta de su tienda» sin haber tocado un archivo.
+        for frase in ("He modificado la paleta de colores de su tienda.", "Ya he actualizado el archivo.", "Cambié los colores de la carpeta.", "La paleta ha sido actualizada.",
+                      "Los colores ya están cambiados.", "Estoy modificando la hoja de estilos.", "Voy a cambiar los tonos morados por lima."):
+            with self.subTest(frase):
+                guardia = GuardiaHabla(log=False)
+                self.assertIsNone(guardia.filtrar(frase + " Ahora luce amarillo pastel."), "lo que sigue cuenta cómo quedó lo que no hizo")
+                self.assertTrue(guardia.lleno)
+                self.assertEqual(guardia.clave_de_respaldo(), "no_hecho")
+        for frase in ("No he modificado nada.", "Aún no he cambiado la paleta.", "He cambiado de opinión sobre eso.", "La ley ha sido modificada tres veces.", "Voy a cambiar de tema.",
+                      "¿Quiere que cambie los colores?", "¿Qué fue lo que cambió esta vez?", "Nunca he borrado un archivo suyo."):
+            with self.subTest(frase):
+                self.assertEqual(GuardiaHabla(log=False).filtrar(frase), frase)
+        for frase in ("El objeto 3D de la portada ha sido sustituido por una tarjeta gráfica.", "La portada ya fue actualizada.", "El chip quedó reemplazado.", "Se ha sustituido el chip por una tarjeta gráfica."):
+            with self.subTest(frase):
+                self.assertNotIn(frase, GuardiaHabla(log=False).filtrar(frase) or "")
+        for frase in ("El logotipo de Apple fue creado por Rob Janoff.", "La sección fue eliminada del reglamento.", "El fondo del mar ha sido modificado por la pesca.", "En Francia se ha creado un nuevo impuesto.", "El presidente fue sustituido por su vicepresidente."):
+            with self.subTest(frase):
+                self.assertEqual(GuardiaHabla(log=False).filtrar(frase), frase)
+        self.assertEqual(GuardiaHabla(log=False, charla=False).filtrar("He actualizado su lista."), "He actualizado su lista.", "un resultado de verdad sí se cuenta")
+
     def test_brevedad_alta_siempre_conserva_forma_a(self):
         perfil = PerfilConductual(brevedad=0.9)
         resultado = dar_forma_resultado("Listo.", perfil=perfil)

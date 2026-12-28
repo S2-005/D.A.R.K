@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DarkOverlay } from "@/components/DarkOverlay";
 import { InterfaceRingCarousel } from "@/components/InterfaceRingCarousel";
 import { useActiveInterface } from "@/hooks/useActiveInterface";
+import { resincronizarClics } from "@/hooks/useOverlayClickThrough";
 import { Button } from "@/components/ui/button";
 import { useDarkBridge } from "@/hooks/useDarkBridge";
 import { FRASE_CERRAR_SITIOS } from "@/lib/sitios-web";
@@ -527,11 +528,13 @@ function Index() {
   const handleClose = useCallback(() => {
     setInputActive(false);
     window.darkDesktop?.closeInput();
+    resincronizarClics();
   }, []);
 
   const handleCloseInterfaces = useCallback(() => {
     setInterfacesActive(false);
     window.darkDesktop?.closeInterfaces();
+    resincronizarClics();
   }, []);
 
   const handleSelectInterface = useCallback(
@@ -649,6 +652,7 @@ function Index() {
         onCloseFiles={() => {
           setFilesActive(false);
           window.darkDesktop?.closeFileModal();
+          resincronizarClics();
         }}
         onSubmitSitio={(nombre, url) => bridge.sendSitioWeb(nombre, url)}
         onCloseSitios={() => bridge.sendText(FRASE_CERRAR_SITIOS)}

@@ -38,6 +38,7 @@ def _neutralizar_compuertas_tv(nucleo):
     """
     dueño = nucleo._capacidades_herramientas()
     for nombre in ("_manejar_config_tv", "_manejar_destino_ui",
+                   "_manejar_mando_tv",
                    "_manejar_netflix_tv", "_manejar_control_tv"):
         setattr(dueño, nombre, Mock(return_value=None))
     return nucleo
@@ -154,6 +155,22 @@ class PruebasCaducidadAlmacenes(unittest.TestCase):
             self.assertIsNone(nucleo.confirmaciones.resolver("sí"))
         self.assertFalse(nucleo.confirmaciones.hay_pendiente())
         nucleo._ejecutar_tareas.assert_called_once_with([])
+
+    def test_lo_que_ya_se_siguio_por_su_cuenta_no_se_toca_al_contestar(self):
+        """Preguntó, siguió ella con «sigue con el programa», terminó, y el «sí» la marcaba como fallida."""
+        espera, hecha, va = (Mock(id=i, descripcion=i, estado_canonico=e) for i, e in (("1", "pausada"), ("2", "completada"), ("3", "ejecutandose")))
+        for dicho, quedan in (("sí", [espera]), ("no", [espera])):
+            nucleo = DarkNucleo.__new__(DarkNucleo)
+            nucleo.confirmaciones, nucleo._cliente_manager = AlmacenConfirmacion(), Mock()
+            nucleo._ejecutar_tareas, nucleo.speak = Mock(), Mock()
+            nucleo._cliente_manager.listar.return_value = [espera, hecha, va]
+            nucleo._pedir_confirmacion_tareas([espera, hecha, va])
+            nucleo.confirmaciones.resolver(dicho)
+            with self.subTest(dicho):
+                if dicho == "sí":
+                    nucleo._ejecutar_tareas.assert_called_once_with(quedan)
+                else:
+                    self.assertEqual([c.args[0] for c in nucleo._cliente_manager.cancelar.call_args_list], ["1"])
 
     def test_terminal_acepta_antes_del_limite_y_descarta_despues(self):
         with tempfile.TemporaryDirectory() as directorio:

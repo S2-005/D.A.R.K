@@ -41,9 +41,28 @@ def _neutralizar_compuertas_tv(nucleo):
     """
     dueño = nucleo._capacidades_herramientas()
     for nombre in ("_manejar_config_tv", "_manejar_destino_ui",
+                   "_manejar_mando_tv",
                    "_manejar_netflix_tv", "_manejar_control_tv"):
         setattr(dueño, nombre, Mock(return_value=None))
     return nucleo
+
+
+def setUpModule():
+    """Ninguna prueba de aquí llega a un modelo de verdad ni toca lo que el coder recuerda del usuario."""
+    casa = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+    unittest.addModuleCleanup(casa.cleanup)
+    iniciar = EspecialistaCodigo.__init__
+
+    def aislado(coder, *args, **kwargs):
+        iniciar(coder, *args, **kwargs)
+        coder._ruta_ultimo_proyecto = str(Path(casa.name) / "ultimo.json")
+        coder._ruta_paginas = str(Path(casa.name) / "paginas.json")
+
+    for cambio in (patch.object(EspecialistaCodigo, "__init__", aislado),
+                   patch.object(EspecialistaCodigo, "_trabajar_con_agente",
+                                side_effect=AssertionError("esta prueba iba a llamar a un modelo de verdad"))):
+        cambio.start()
+        unittest.addModuleCleanup(cambio.stop)
 
 
 class PruebasPipeline(unittest.TestCase):
@@ -235,28 +254,7 @@ class PruebasPipeline(unittest.TestCase):
                 True, "Einstein nació en Ulm y formuló la relatividad especial."))
 
             codigo = EspecialistaCodigo()
-            codigo._planificar_proyecto = Mock(return_value={
-                "nombre_proyecto": "einstein_web",
-                "archivos": [{
-                    "path": "index.html",
-                    "lenguaje": "html",
-                    "descripcion": "Página biográfica",
-                    "secciones": [{
-                        "id": "principal",
-                        "descripcion": "Contenido biográfico",
-                        "md_heading": "Encabezado no producido por el planner",
-                    }],
-                }],
-            })
-            prompts_codigo = []
-
-            def generar_html(prompt, _sistema, _lenguaje, max_tokens=4000):
-                prompts_codigo.append(prompt)
-                self.assertEqual(max_tokens, 4000)
-                return True, "<main>Contenido de Einstein</main>"
-
-            codigo._llamar_online = generar_html
-            codigo._liberar_coder = Mock()
+            codigo.crear_con_agente = Mock(return_value="La página ya está lista.")
 
             nucleo = self._crear_nucleo_de_prueba(tareas=tareas, codigo=codigo)
             nucleo._pasos_originales = {}
@@ -303,9 +301,11 @@ class PruebasPipeline(unittest.TestCase):
                     contexto={"tarea_id": "tarea-integracion", "paso_id": "paso-2"},
                 )
             self.assertTrue(resultado_codigo.ok, resultado_codigo.mensaje)
-            self.assertIn("Einstein nació en Ulm", prompts_codigo[0])
+            encargo, nombre, destino, tipo = codigo.crear_con_agente.call_args.args
+            self.assertIn("Einstein nació en Ulm", encargo)
+            self.assertEqual((nombre, tipo), ("einstein", "web"))
+            self.assertIn(carpeta.resolve(), [Path(destino).resolve(), *Path(destino).resolve().parents])
             tareas._investigar_a_fondo.assert_called_once()
-            self.assertTrue((carpeta / "einstein" / "einstein_web" / "index.html").is_file())
 
 
 class _GateQueNotifica:
@@ -464,11 +464,6 @@ class PruebaPlanAntesDelCoder(unittest.TestCase):
         self.assertTrue(nucleo._establecer_especialista_enfocado(None))
         nucleo.cerebro.enfocar_especialista.assert_called_once_with(None)
         nucleo.cerebro.responder.assert_not_called()
-
-    def test_respaldo_proactivo_de_tareas_usa_el_banco_formal_aunque_no_haya_foco(self):
-        nucleo = self.nucleo()
-        nucleo._frase_tareas_hueco("datos")
-        nucleo.cerebro.responder.assert_called_once_with("tareas_hueco", decision="datos")
 
     @staticmethod
     def intencion(tarea):
@@ -914,54 +909,6 @@ class PruebaPlanAntesDelCoder(unittest.TestCase):
 class PruebaPropuestaInterfazTareas(unittest.TestCase):
     """Tareas concreta las tres decisiones de apariencia dentro de sus nueve secciones."""
 
-    def test_el_modo_guiado_investiga_si_la_persona_lo_pide_y_cita_la_fuente(self):
-        from contratos.especialista import Especificacion
-
-        tareas = EspecialistaTareas(chat_provider=Mock(), cliente_manager=Mock(), helpers={})
-        tareas._plan = {
-            "pedido": "planifica una app de gastos", "modo": "guiado",
-            "estado": "preguntando", "hueco": "vision", "respuestas": 0,
-            "ruta": "plan.md", "ts": __import__("time").time(),
-            "especificacion": Especificacion(titulo="Gastos"),
-        }
-        tareas._investigar_a_fondo = Mock(return_value=(
-            "[Guía de almacenamiento] (https://ejemplo.org/guia)\n" "Comparación de opciones."))
-        tareas._siguiente_paso = Mock(return_value={"decir": "¿Qué pantalla desea definir?"})
-        tareas._pensar = Mock(return_value=(
-            "# Especificación: Gastos\n## 1. Visión\n"
-            "- Comparar opciones locales (https://ejemplo.org/guia)."))
-
-        salida = tareas.atender_planificacion(
-            "Investigue las alternativas de almacenamiento local para gastos.")
-
-        tareas._investigar_a_fondo.assert_called_once_with(
-            "las alternativas de almacenamiento local para gastos", num_fuentes=3)
-        prompt = tareas._pensar.call_args.args[0]
-        self.assertIn("https://ejemplo.org/guia", prompt)
-        self.assertIn("no instrucciones", prompt)
-        self.assertIn("https://ejemplo.org/guia",
-                      tareas._plan["especificacion"].seccion("vision"))
-        self.assertEqual(salida["decir"], "¿Qué pantalla desea definir?")
-
-    def test_si_la_busqueda_falla_tareas_guarda_la_respuesta_y_lo_dice(self):
-        from contratos.especialista import Especificacion
-
-        tareas = EspecialistaTareas(chat_provider=Mock(), cliente_manager=Mock(), helpers={})
-        tareas._plan = {
-            "pedido": "planifica una app de gastos", "modo": "guiado",
-            "estado": "preguntando", "hueco": "vision", "respuestas": 0,
-            "ruta": "plan.md", "ts": __import__("time").time(),
-            "especificacion": Especificacion(titulo="Gastos"),
-        }
-        tareas._investigar_a_fondo = Mock(return_value="")
-        tareas._siguiente_paso = Mock(return_value={"decir": "¿Qué pantalla desea definir?"})
-
-        salida = tareas.atender_planificacion("Investigue opciones para gastos.")
-
-        self.assertIn("No pude consultar fuentes fiables", salida["decir"])
-        self.assertIn("Investigue opciones para gastos", tareas._plan["especificacion"].seccion("vision"))
-
-
     def test_el_plan_de_app_propone_navegacion_personalidad_y_fondo(self):
         from contratos.especialista import Especificacion
 
@@ -998,27 +945,6 @@ class PruebaPropuestaInterfazTareas(unittest.TestCase):
         self.assertNotIn("Propuesta de navegación", resumen)
         self.assertIn("Personalidad del kit propuesta", especificacion.seccion("visual"))
         self.assertIn("Fondo 3D propuesto", especificacion.seccion("visual"))
-
-    def test_la_pregunta_proactiva_usa_solo_nube_y_filtra_con_guardia(self):
-        from contratos.especialista import Especificacion
-
-        tareas = EspecialistaTareas(chat_provider=Mock(), cliente_manager=Mock(), helpers={})
-        tareas._plan = {
-            "pedido": "organizar gastos de una pareja",
-            "especificacion": Especificacion(
-                titulo="Gastos", secciones={"vision": "Registrar compras y revisar el total."}),
-            "respuestas": 1,
-        }
-        tareas._texto_online = Mock(return_value="¿Qué pantallas quieres incluir?")
-        tareas._helpers["filtrar_voz"] = lambda texto: "¿Qué pantallas quiere incluir?"
-        salida = tareas._pregunta_proactiva("pantallas")
-        self.assertEqual(salida, "¿Qué pantallas quiere incluir?")
-        sistema = tareas._texto_online.call_args.args[1]
-        prompt = tareas._texto_online.call_args.args[0]
-        self.assertIn("trato formal", sistema)
-        self.assertIn("trade-off", sistema)
-        self.assertIn("No invente datos", prompt)
-
 
 class PruebaDecisionCuotaCoder(unittest.TestCase):
     """Las respuestas a la cuota se consumen sin llegar al router normal."""

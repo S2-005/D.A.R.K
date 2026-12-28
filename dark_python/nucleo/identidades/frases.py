@@ -35,11 +35,6 @@ FRASES = {
         "Reviso el alcance y los criterios antes de proponer el siguiente paso.",
         "Veamos qué sabemos y qué conviene decidir ahora.",
     ],
-    "tareas_hueco": [
-        "Falta decidir {decision}. Definirlo ahora deja el alcance más claro; posponerlo reduce decisiones de entrada. ¿Qué prefiere?",
-        "Aún no definimos {decision}. Si lo fijamos ahora, el plan será más concreto; si lo dejamos abierto, puede cambiar el alcance. ¿Qué prefiere?",
-        "El plan aún no define {decision}. ¿Prefiere que lo proponga como supuesto o que lo decidamos ahora?",
-    ],
     "tareas_traspaso": [
         "La especificación queda aprobada. Se la paso a Coder para construirla.",
         "Con estos criterios queda definida la primera versión. Coder puede empezar.",
@@ -189,6 +184,11 @@ FRASES = {
         "Me detengo. ¿Quiere cambiar algo?",
         "Dígame, señor. ¿Algo no salió bien?",
         "¿Qué pasa? ¿Me equivoqué en algo?",
+    ],
+    # La charla iba a decir que cambió algo que nadie cambió.
+    "no_hecho": [
+        "Eso todavía no lo he hecho. ¿Me dice otra vez qué quiere cambiar y en qué carpeta o programa está?",
+        "Aún no he tocado nada, señor. Dígame qué cambio quiere y cómo se llama la carpeta o el programa.",
     ],
     "no_entendi": [
         "No le entendí bien. ¿Me lo repite?",
@@ -353,7 +353,7 @@ RETOMAR = [
 
 _CACHEAR = {
     "pre_accion", "comando_en_camino", "musica_ok", "musica_cambio", "musica_stop",
-    "correccion", "detente", "no_entendi", "error", "estilo_ok", "regreso_tarea",
+    "correccion", "detente", "no_entendi", "no_hecho", "error", "estilo_ok", "regreso_tarea",
     "wallpaper_tema", "imagenes_opciones", "wallpaper_ok", "wallpaper_error", "imagen_no_valida",
     "comentario_espera", "despedida_tarea", "despedida", "saludo_normal", "saludo_regreso",
     "saludo_madrugada", "saludo_dia", "saludo_tarde", "saludo_noche", "saludo_como_estas",

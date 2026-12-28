@@ -139,6 +139,11 @@ class OllamaChatProvider:
         except Exception:
             return False
 
+    def installed_models(self, timeout: Any = None):
+        """Los modelos que están en el equipo, cargados o no."""
+        response = self._http.get(f"{self._base_url}/api/tags", timeout=timeout or 3)
+        return [model.get("name", "") for model in (response.json() or {}).get("models", [])] if response.status_code == 200 else []
+
     def loaded_models(self, timeout: Any = None):
         response = self._http.get(
             f"{self._base_url}/api/ps", timeout=timeout or 2)

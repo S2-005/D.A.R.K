@@ -62,6 +62,11 @@ _ENDPOINTS = {
 # Un 429 con una de estas marcas es cuota del dia, no por minuto: enfriarse 60 s
 # cuando el limite es diario seria volver a llamar y volver a fallar.
 _MARCAS_DIARIO = ("daily", "per day", "rpd", "day limit", "quota exceeded")
+# Google escribe «Quota exceeded for metric…» en todos sus 429, también en los del minuto. Lo que los
+# distingue es el identificador del límite (GenerateRequestsPerDay… / …PerMinute…); su `retryDelay`
+# solo vale para los del minuto, porque en los del día también pide unos segundos.
+_RE_LIMITE_GOOGLE = re.compile(r'"quotaId"\s*:\s*"([^"]+)"')
+_RE_ESPERA_GOOGLE = re.compile(r'"retryDelay"\s*:\s*"([\d.]+m?s)"|retry in ([\d.]+m?s)', re.IGNORECASE)
 # Algunos proveedores (Gemini) contestan una clave inválida con 400, no con 401.
 _MARCAS_CLAVE_INVALIDA = ("api key", "api_key", "apikey", "invalid key", "unauthorized")
 # Un 429 que no se arregla esperando: la petición sola no cabe en el límite del
@@ -87,6 +92,11 @@ MIN_SALIDA_UTIL_TOKENS = 256
 # sin el modo estricto y con razonamiento bajo; quien llama extrae el JSON del texto.
 JSON_INVALIDO = "json inválido del modelo"
 _MARCA_JSON_INVALIDO = "json_validate_failed"
+# gpt-oss a veces intenta llamar a una función que nadie le ha dado; Groq tira la respuesta entera con un 400.
+_MARCA_LLAMADA_INVENTADA = "tool_use_failed"
+LLAMADA_INVENTADA = "llamó a una herramienta que no existe"
+REINTENTOS_LLAMADA_INVENTADA = 2
+_SOLO_TEXTO = "\n\n(Aquí no hay funciones que llamar: contesta escribiendo el texto directamente.)"
 # gpt-oss razona dentro de `max_tokens`: en una respuesta JSON se le pide poco.
 _ESFUERZO_RAZONAMIENTO_JSON = "low"
 
@@ -382,6 +392,14 @@ def _claves_por_nombre(cfg: Optional[Dict[str, Any]]) -> Dict[str, str]:
     cfg = cfg or {}
     listas = [cfg.get("providers") or [], *(cfg.get("por_rol") or {}).values()]
     return {p["name"]: p["api_key"] for lista in listas for p in lista}
+
+
+def modelos_del_archivo() -> List[Dict[str, Any]]:
+    """Modelos de chat de `online_coder.json`, con su clave. Los enseña la biblioteca del Centro."""
+    cfg = _leer_config()
+    if not cfg.get("archivo_existe"):
+        return []
+    return [dict(p) for p in cfg["providers"] if p.get("name") != "env"]
 
 
 def _leer_config() -> Dict[str, Any]:
@@ -772,6 +790,8 @@ class RemotoChatProvider:
         if codigo == 400 and _MARCA_JSON_INVALIDO in bajo:
             # Sin enfriar: el proveedor está bien, la generación salió mal.
             return ErrorRemoto(JSON_INVALIDO, proveedor=prov["name"], codigo_http=codigo)
+        if codigo == 400 and _MARCA_LLAMADA_INVENTADA in bajo:
+            return ErrorRemoto(LLAMADA_INVENTADA, proveedor=prov["name"], codigo_http=codigo)
         if grande or codigo == 413:
             # Sin enfriar: el proveedor está bien, la que no cabe es esta petición.
             limite = int(grande.group("limite")) if grande else 0
@@ -786,8 +806,14 @@ class RemotoChatProvider:
                 limite=limite, de_salida=de_salida)
         if codigo == 429:
             dicho = cupo.get("retry_after", cupo.get("reset_tokens"))
-            es_diario = (any(m in bajo for m in _MARCAS_DIARIO)
-                         or (dicho or 0.0) > RETRY_AFTER_DIARIO_SEGUNDOS)
+            if limites := _RE_LIMITE_GOOGLE.findall(cuerpo or ""):
+                es_diario = any("perday" in limite.lower() for limite in limites)
+                pide = _RE_ESPERA_GOOGLE.search(cuerpo)
+                if dicho is None and pide and not es_diario:
+                    dicho = _duracion(pide.group(1) or pide.group(2))
+            else:
+                es_diario = (any(m in bajo for m in _MARCAS_DIARIO)
+                             or (dicho or 0.0) > RETRY_AFTER_DIARIO_SEGUNDOS)
             if es_diario:
                 motivo, seg = "429 diario", max(enf["diario"], dicho or 0.0)
             else:
@@ -961,7 +987,8 @@ class RemotoChatProvider:
             restante -= tramo
 
     def complete_paciente(self, request: ChatRequest, timeout: Any = None, *,
-                          al_esperar=None, cancelado=None) -> ChatResult:
+                          al_esperar=None, cancelado=None,
+                          espera_max: Optional[float] = None) -> ChatResult:
         """`complete` para trabajos largos: espera la cuota en vez de fallar.
 
         - Antes de llamar, si el cupo del minuto no alcanza, espera al reset.
@@ -970,13 +997,20 @@ class RemotoChatProvider:
         - Lo que esperar no arregla (429 diario, credencial, 400) se lanza: quien
           dirige el trabajo pausa, avisa y decide.
         `al_esperar(segundos, motivo, proveedor)` sirve para decirlo en voz alta.
+        Con `espera_max` (una charla, no un trabajo largo) no se espera más que eso:
+        se prueba el siguiente proveedor y, si no queda ninguno, se lanza.
         """
         prov = self._proveedor_del_trabajo()
         cfg = _leer_config()
-        esperas_429 = fallos_red = vacias = recortes = cortas = json_invalidos = 0
+        esperas_429 = fallos_red = vacias = recortes = cortas = json_invalidos = inventadas = 0
         while True:
             with _agotados_lock:
                 enfriado = _agotados.get(prov["name"], 0.0) - time.time()
+            if espera_max is not None:
+                falta = max(enfriado, espera_preventiva(prov["name"], estimar_tokens(request)))
+                if falta > espera_max:
+                    prov = self._siguiente_del_trabajo(prov, f"habría que esperar {falta:.0f} s")
+                    continue
             if enfriado > 0:
                 self._esperar(enfriado, "límite por minuto", prov, al_esperar, cancelado)
                 _limpiar_marca(prov["name"])
@@ -1026,6 +1060,16 @@ class RemotoChatProvider:
                         options={**request.options,
                                  "reasoning_effort": _ESFUERZO_RAZONAMIENTO_JSON})
                     continue
+                if e.motivo == LLAMADA_INVENTADA:
+                    inventadas += 1
+                    if inventadas > REINTENTOS_LLAMADA_INVENTADA:
+                        raise
+                    self._log(f"[remoto] {prov['name']}: {e.motivo}; se lo recuerdo y reintento")
+                    if inventadas == 1 and request.messages:
+                        *resto, ultimo = request.messages
+                        request = dataclasses.replace(request, messages=[
+                            *resto, {**ultimo, "content": f"{ultimo.get('content', '')}{_SOLO_TEXTO}"}])
+                    continue
                 if e.motivo.endswith("(auth)") and antes_de_responder:
                     # Clave rechazada antes de que el trabajo produjera nada: no
                     # hay coherencia que cuidar, así que se prueba el siguiente.
@@ -1047,6 +1091,9 @@ class RemotoChatProvider:
                     espera = e.agotado or cfg["enfriamientos"]["429"]
                     # Un reset de un segundo que vuelve a chocar no es el reset real:
                     # cada choque seguido duplica la espera (2, 4, 8… hasta 60 s).
+                    if espera_max is not None and espera > espera_max:
+                        prov = self._siguiente_del_trabajo(prov, f"habría que esperar {espera:.0f} s")
+                        continue
                     cortas = cortas + 1 if espera < 2 else 0
                     if cortas > 1:
                         espera = max(espera, min(60.0, 2.0 ** (cortas - 1)))

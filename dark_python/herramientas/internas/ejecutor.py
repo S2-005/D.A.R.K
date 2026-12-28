@@ -34,6 +34,7 @@ import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import nullcontext
 from dataclasses import dataclass
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 
 import requests
@@ -1778,16 +1779,124 @@ class EjecutorHerramientas:
     def _frase_es_para_la_tele(self, texto: str) -> bool:
         return self._menciona_tele(texto) or self._modo_tele_activo()
 
+    # --- Varias teles -------------------------------------------------------
+
+    _SOLO_OTRA_TELE = "Eso por ahora es solo de la otra tele."
+
+    def _elegir_tele(self, texto: str):
+        """A qué tele va la frase. None si el puente no sabe de varias teles."""
+        bridge = self._tv_bridge
+        if bridge is None or not callable(getattr(bridge, "teles", None)):
+            return None
+        teles = bridge.teles()
+        if not isinstance(teles, list) or not teles:
+            return None
+        from modulos.tv.modulo import separar_tele
+        nombre, limpio, desconocido = separar_tele(texto, teles)
+        explicita = nombre is not None
+        if nombre is None:
+            # En modo televisor manda la que muestra la interfaz: la VIDAA
+            vidaa = next(
+                (x["nombre"] for x in teles if x["driver"] == "vidaa"), None)
+            nombre = (self._modo_tele_activo() and vidaa) or bridge.principal
+        aviso = None
+        if desconocido:
+            nombres = " y ".join(x["nombre"] for x in teles)
+            aviso = (
+                f"No tengo una tele llamada {desconocido}. Las que hay: {nombres}."
+            )
+        return SimpleNamespace(
+            bridge=bridge, nombre=nombre, limpio=limpio, explicita=explicita,
+            es_lg=bridge.tipo_de(nombre) == "webos",
+            driver=bridge.driver_de(nombre), aviso=aviso,
+        )
+
+    def _recordar_tele(self, tele) -> None:
+        if tele is not None:
+            tele.bridge.recordar_tele(tele.nombre)
+
+    def _manejar_conexion_tv(self, texto: str) -> str | None:
+        """La conversación de «conecta la tele». None si la frase no es suya."""
+        asistente = getattr(self, "_asistente_tv", None)
+        if asistente is None:
+            try:
+                from modulos.tv.modulo import AsistenteConexion, es_peticion_conexion
+            except Exception as e:
+                print(f"[ConexionTV] import falló: {e}")
+                return None
+            if not es_peticion_conexion(texto):
+                return None
+            asistente = self._asistente_tv = AsistenteConexion(
+                hablar=self.speak, puente=lambda: self._tv_bridge,
+                arrancar=self._s.arrancar_tv,
+            )
+        return asistente.atender(texto)
+
+    def _manejar_teles_por_voz(self, texto: str) -> str | None:
+        """«busca las teles», renombrar una y cambiar la principal. O None."""
+        t = re.sub(r"^dark[,\s]+", "", texto.strip(), flags=re.IGNORECASE)
+        t = t.strip(" .!¡?¿")
+
+        if re.match(
+            r"(?:busca|rastrea|encuentra)\s+(?:las\s+|mis\s+)?"
+            r"(?:teles|televisores)$", t, re.IGNORECASE,
+        ):
+            bridge = self._tv_bridge
+            if callable(getattr(bridge, "buscar", None)):
+                return bridge.buscar()
+            from modulos.tv.modulo import buscar_teles
+            return buscar_teles()
+
+        tele = self._elegir_tele(t)
+        if tele is None:
+            return None
+        cosa = r"(?:la\s+|mi\s+)?(?:tele|tv|televisor)"
+        nuevo = re.match(
+            rf"(?:{cosa}\s+(?:ahora\s+)?se\s+llama(?:r[aá])?"
+            rf"|renombra\s+{cosa}\s+(?:a|como))\s+(.+)$",
+            tele.limpio, re.IGNORECASE,
+        )
+        principal = tele.explicita and re.match(
+            rf"(?:{cosa}\s+(?:es|ser[aá])\s+(?:la\s+)?principal"
+            rf"|(?:haz|pon|deja|marca)\s+{cosa}\s+(?:como\s+)?(?:la\s+)?principal)$",
+            tele.limpio, re.IGNORECASE,
+        )
+        if not (nuevo or principal):
+            return None
+        if tele.aviso:
+            return tele.aviso
+        if principal:
+            return tele.bridge.fijar_principal(tele.nombre)
+        nombre = re.sub(
+            r"^(?:(?:la\s+)?(?:tele|tv)\s+)?(?:(?:de\s+la|del|de)\s+)?", "",
+            nuevo.group(1), flags=re.IGNORECASE,
+        )
+        return tele.bridge.renombrar(tele.nombre, nombre)
+
     def _manejar_config_tv(self, texto: str) -> str | None:
         """Configuración del TV por voz. Devuelve mensaje a hablar o None."""
         t = (texto or "").strip()
         if not t:
             return None
 
+        conexion = self._manejar_conexion_tv(t)
+        if conexion is not None:
+            return conexion
+        por_voz = self._manejar_teles_por_voz(t)
+        if por_voz is not None:
+            return por_voz
+        tele = self._elegir_tele(t)
+        if tele is not None:
+            if tele.aviso:
+                return tele.aviso
+            t = tele.limpio
+
         m = self._RE_TV_MAC.search(t) or self._RE_TV_MAC_HEX.search(t)
         if m:
             raw_mac = m.group(1)
             bridge = self._tv_bridge
+            if tele is not None and tele.es_lg:
+                return bridge.apply_mac(raw_mac, tele.nombre)
             if bridge is not None:
                 return bridge.apply_mac(raw_mac)
             try:
@@ -1801,6 +1910,8 @@ class EjecutorHerramientas:
         if m:
             host = m.group(1)
             bridge = self._tv_bridge
+            if tele is not None and tele.es_lg:
+                return bridge.apply_host(host, tele.nombre)
             if bridge is not None:
                 # El núcleo conserva un `if ... is bridge: return msg` antes de
                 # este return; las dos ramas devuelven lo mismo, así que aquí
@@ -1816,7 +1927,7 @@ class EjecutorHerramientas:
                     try:
                         self._s.arrancar_tv()
                         if self._tv_bridge is not None:
-                            msg += " Bridge del TV arrancado."
+                            msg += " Ya la puedo controlar."
                     except Exception:
                         pass
                 return msg
@@ -1824,17 +1935,26 @@ class EjecutorHerramientas:
                 return f"No pude guardar la IP de la tele: {e}"
 
         if self._RE_TV_STATUS.search(t):
+            if tele is not None and tele.es_lg:
+                mac = getattr(tele.driver, "mac", "") or "sin MAC"
+                return (
+                    f"La tele {tele.nombre} está en {tele.driver.host} "
+                    f"y su MAC es {mac}."
+                )
             try:
                 from modulos.tv.modulo import tv_config_status
                 return tv_config_status()
             except Exception as e:
-                return f"No pude leer la config de la tele: {e}"
+                return f"No pude leer los datos de la tele: {e}"
 
         tl = t.lower()
         # Solo si la frase es de la tele: «cómo instalo la interfaz» y
         # «la app de la interfaz se llama Dark» no dicen de qué interfaz
         # hablan, y la segunda escribe en la configuración.
         if self._frase_es_para_la_tele(t):
+            if (tele is not None and tele.es_lg
+                    and re.search(r"\b(?:interfaz|ui)\b", tl)):
+                return self._SOLO_OTRA_TELE
             if re.search(
                 r"\b(?:c[oó]mo|como)\s+instal(?:ar|o)?\s+(?:la\s+)?(?:interfaz|ui|app)\b"
                 r"|\binstal(?:a|ar|e)?\s+(?:la\s+)?(?:interfaz|app)\s+(?:en\s+)?(?:la\s+)?(?:tele|tv)\b"
@@ -1867,6 +1987,9 @@ class EjecutorHerramientas:
 
         if self._RE_TV_WAKE.search(t):
             bridge = self._tv_bridge
+            self._recordar_tele(tele)
+            if tele is not None and tele.es_lg:
+                return tele.driver.power("on")
             if bridge is not None:
                 return bridge.wake_now()
             try:
@@ -1878,12 +2001,15 @@ class EjecutorHerramientas:
                 mac = cfg.get("mac_address") or ""
                 if not mac:
                     return (
-                        "No hay MAC guardada. "
-                        "Dime: mac de la tele AA:BB:CC:DD:EE:FF"
+                        "Para encenderla primero tengo que conectarla. "
+                        "Diga: conecta la tele."
                     )
                 if not host:
                     WakeOnLan.send(mac)
-                    return "Magic packet enviado. Configura también la IP: tele en 192.168.x.x"
+                    return (
+                        "Envié la señal de encendido. "
+                        "Para controlarla, diga: conecta la tele."
+                    )
                 driver = VidaaDriver(host=host, mac_address=mac)
                 if driver.connect_with_wake():
                     try:
@@ -1891,7 +2017,7 @@ class EjecutorHerramientas:
                     except Exception:
                         pass
                     return "Tele despertada."
-                return "No pude despertar la tele. Revisa WOL y la MAC."
+                return "No pude despertar la tele. Enciéndala con el mando."
             except Exception as e:
                 return f"Error al despertar la tele: {e}"
 
@@ -1902,6 +2028,9 @@ class EjecutorHerramientas:
         t = (texto or "").strip().lower()
         if not t:
             return None
+        tele = self._elegir_tele(t)
+        if tele is not None:
+            t = tele.limpio
 
         # → Televisor (conversación y presencia en la tele; PC sin overlay)
         if (
@@ -1915,6 +2044,12 @@ class EjecutorHerramientas:
                 t,
             ) and not re.search(r"\b(?:mu[eé]stra(?:te)?|aparece|modo)\b", t):
                 return None
+            if tele is not None:
+                if tele.aviso:
+                    return tele.aviso
+                self._recordar_tele(tele)
+                if tele.es_lg:
+                    return self._SOLO_OTRA_TELE
             ov = self.overlay
             if ov is None:
                 return "No hay interfaz activa."
@@ -1924,6 +2059,8 @@ class EjecutorHerramientas:
                     from modulos.tv.modulo import presentar_interfaz_tv
                     bridge = self._tv_bridge
                     driver = getattr(bridge, "driver", None) if bridge else None
+                    if tele is not None:
+                        driver = tele.driver
                     if driver is not None:
                         presentar_interfaz_tv(
                             driver, overlay=ov, motivo="Aquí en la tele"
@@ -1969,6 +2106,12 @@ class EjecutorHerramientas:
             print(f"[NetflixTV] import falló: {e}")
             return None
 
+        tele = self._elegir_tele(texto)
+        if tele is not None:
+            if tele.aviso:
+                return tele.aviso
+            texto = tele.limpio
+
         accion = parse_netflix_voice(texto)
         if accion is None:
             return None
@@ -1989,16 +2132,20 @@ class EjecutorHerramientas:
 
         bridge = self._tv_bridge
         if bridge is None or getattr(bridge, "driver", None) is None:
-            return (
-                "El bridge del TV no está activo. "
-                "Configura antes la tele: «tele en 192.168.x.x»."
-            )
+            return "Aún no hay ninguna tele conectada. Diga: conecta la tele."
+        self._recordar_tele(tele)
+        if tele is not None and tele.es_lg:
+            # En la LG, Netflix solo se abre
+            if accion.get("action") != "open_profile":
+                return self._SOLO_OTRA_TELE
+            return tele.driver.open_app("netflix")
+        driver = tele.driver if tele is not None else bridge.driver
         overlay = self.overlay
         try:
             if overlay is not None and hasattr(overlay, "iniciar_senal_tv"):
                 overlay.iniciar_senal_tv(motivo="Netflix en la tele")
                 overlay.marcar_tv_cerrar_al_hablar()
-            return ejecutar_accion(bridge.driver, accion, overlay=overlay)
+            return ejecutar_accion(driver, accion, overlay=overlay)
         except Exception as e:
             if overlay is not None and hasattr(overlay, "fin_senal_tv"):
                 try:
@@ -2032,7 +2179,20 @@ class EjecutorHerramientas:
             if re.search(r"\b(?:volumen|sonido|audio)\b", t) or re.search(r"^(?:sube|baja|silencia|mutea|subir|bajar|aumenta|reduce)\b", t):
                 return None
 
+        tele = self._elegir_tele(texto)
+        if tele is not None:
+            if tele.aviso:
+                return tele.aviso
+            texto = tele.limpio
+
         accion = parse_tv_control_voice(texto)
+        # Ni una orden que nombra tele ni una para la LG pueden llegar al Hub
+        solo_aqui = (
+            tele is not None and menciona_tv and (tele.es_lg or tele.explicita)
+        )
+        if accion is None and solo_aqui:
+            self._recordar_tele(tele)
+            return self._orden_directa_tv(tele, texto.lower())
         if accion is None:
             return None
 
@@ -2049,13 +2209,15 @@ class EjecutorHerramientas:
                     pass
             print("[ControlTV] Tele no conectada; cediendo orden al intérprete.")
             return None
+        self._recordar_tele(tele)
+        driver = tele.driver if tele is not None else bridge.driver
         overlay = self.overlay
         try:
             if overlay is not None and hasattr(overlay, "iniciar_senal_tv"):
                 overlay.iniciar_senal_tv(motivo="Televisor")
                 overlay.marcar_tv_cerrar_al_hablar()
             return ejecutar_tv_control(
-                bridge.driver, accion, overlay=overlay
+                driver, accion, overlay=overlay
             )
         except Exception as e:
             if overlay is not None and hasattr(overlay, "fin_senal_tv"):
@@ -2064,3 +2226,63 @@ class EjecutorHerramientas:
                 except Exception:
                     pass
             return f"No pude controlar la tele: {e}"
+
+    def _orden_directa_tv(self, tele, t: str) -> str:
+        """Apps, estado y teclas que `parse_tv_control_voice` no reconoce."""
+        from modulos.tv.modulo import (
+            APP_ALIASES, ejecutar_tv_control, parse_tv_control_voice,
+        )
+        destino = r"\s+en\s+(?:la\s+|el\s+|mi\s+)?(?:smart\s*)?(?:tele|tv|televisor|televisi[oó]n)\b"
+        m = re.search(
+            rf"\b(abre|abrir|lanza|pon)\s+(?:la\s+app\s+(?:de\s+)?|el\s+|la\s+)?(.+?){destino}",
+            t,
+        )
+        # «pon X» solo abre si X es una app conocida
+        if m and (m.group(1) != "pon" or m.group(2) in APP_ALIASES):
+            return tele.driver.open_app(m.group(2))
+        if re.search(r"\bc[oó]mo\s+est[aá]\b|\bestado\b", t):
+            return tele.driver.status()
+        m = re.search(r"\b(salir|sal|men[uú])\b", t)
+        if m:
+            tecla = "KEY_MENU" if m.group(1).startswith("men") else "KEY_EXIT"
+            if tele.driver.pulsar(tecla):
+                return "Listo."
+            return f"La tele {tele.nombre} no respondió."
+        # «pausa netflix en la tele»: Netflix se maneja con las órdenes comunes
+        sin_netflix = re.sub(r"\s*\bnetflix\b", "", t)
+        accion = parse_tv_control_voice(sin_netflix) if sin_netflix != t else None
+        if accion is not None:
+            return ejecutar_tv_control(tele.driver, accion, overlay=self.overlay)
+        return f"Eso no lo puedo hacer en la tele {tele.nombre}."
+
+    def _manejar_mando_tv(self, texto: str) -> str | None:
+        """Cursor por voz. None: no es suya; "": hecho; otro texto: fallo."""
+        try:
+            from modulos.tv.rutas import enviar_mando, parse_mando, sesion_activa
+        except Exception as e:
+            print(f"[MandoTV] import falló: {e}")
+            return None
+        # Grabando una ruta, «abajo» es un paso de la ruta
+        if sesion_activa():
+            return None
+        tele = self._elegir_tele(texto)
+        if tele is None:
+            return None
+        pasos = parse_mando(tele.limpio)
+        if pasos is None:
+            return None
+        nombre = tele.nombre
+        if not self._menciona_tele(texto):
+            # Seguimiento: solo tras una orden de tele reciente, y a esa tele
+            nombre = tele.bridge.tele_reciente()
+            if nombre is None:
+                return None
+        elif tele.aviso:
+            return tele.aviso
+        tele.bridge.recordar_tele(nombre)
+        try:
+            if enviar_mando(tele.bridge.driver_de(nombre), pasos):
+                return ""
+        except Exception as e:
+            print(f"[MandoTV] {e}")
+        return f"La tele {nombre} no respondió."

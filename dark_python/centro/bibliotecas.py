@@ -172,6 +172,12 @@ class Biblioteca:
         return self._prefs.obtener(f"asignaciones.{self.adaptador.destino}", {}) or {}
 
     def listar(self) -> list[dict]:
+        sincronizar = getattr(self.adaptador, "sincronizar", None)
+        if sincronizar is not None:
+            try:
+                sincronizar()
+            except Exception as error:  # un archivo mal escrito no tumba la pantalla
+                print(f"[Centro] no pude leer los modelos del archivo: {type(error).__name__}")
         asignaciones = self._asignaciones()
         resultado = []
         for recurso in self._recursos():

@@ -71,6 +71,10 @@ AUSENCIA_SEG = _env("AUSENCIA_SEG", 7.0)
 # giro de cabeza o un cambio de luz.
 WATCH_ARM_SEG = _env("WATCH_ARM_SEG", 5.0)
 
+# Brillo medio (0..255) por debajo del cual la cámara no sirve para decir si hay
+# alguien: a oscuras, no ver una cara no cuenta como ausencia.
+LUZ_MINIMA = _env("LUZ_MINIMA", 40.0)
+
 # Falsos bloqueos (acceso/tolerancia.py): un bloqueo que se deshace en menos de
 # VENTANA_FALSO_SEG no cuenta como ausencia y suma PASO_TOLERANCIA_SEG al
 # umbral del siguiente, acumulativo, sin pasar de TOPE_AUSENCIA_SEG en total.

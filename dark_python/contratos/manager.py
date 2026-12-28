@@ -436,6 +436,7 @@ class Tarea:
     paso_actual_id: Optional[str] = None
     errores: Tuple[str, ...] = ()
     resultado_final: Optional[str] = None
+    creada: str = ""                      # ISO, en UTC
 
     @staticmethod
     def desde_json(datos: Mapping[str, Any]) -> "Tarea":
@@ -449,6 +450,7 @@ class Tarea:
             paso_actual_id=datos.get("pasoActualId"),
             errores=tuple(str(e) for e in (datos.get("errores") or [])),
             resultado_final=datos.get("resultadoFinal"),
+            creada=datos.get("fechaCreacion", "") or "",
         )
 
     @staticmethod

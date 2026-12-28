@@ -223,7 +223,10 @@ function createWindow() {
     console.log(`[renderer] ${message}`);
   });
 
-  win.loadURL(UI_URL);
+  // Sin bloqueo no hay puerta que mostrar: se arranca sin la ignición a pantalla completa.
+  const arranque = new URL(UI_URL);
+  if (!lockMode) arranque.searchParams.set("ignicion", "0");
+  win.loadURL(arranque.toString());
 
   setInterval(() => {
     if (!win || win.isDestroyed()) return;

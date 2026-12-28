@@ -1,3 +1,4 @@
+import { IDENTIDAD } from "@/lib/presencia/identidad";
 import type { DarkState } from "@/lib/dark-state";
 
 /**
@@ -115,7 +116,18 @@ export function paletaV2De(
   if (specialist && PALETAS_ESPECIALISTAS[specialist]) {
     return PALETAS_ESPECIALISTAS[specialist];
   }
-  return PALETAS_V2[estado] ?? PALETAS_V2.idle;
+  const base = PALETAS_V2[estado] ?? PALETAS_V2.idle;
+  // Celeste oscuro en todos los estados; solo el bloqueo sigue en rojo.
+  if (estado === "lock") return base;
+  const { color, brillo, claro } = IDENTIDAD.jarvis;
+  return {
+    ...base,
+    primario: color,
+    secundario: brillo,
+    acento: color,
+    acento2: claro,
+    brilloCore: `${color}73`,
+  };
 }
 
 export const PALETAS_ESPECIALISTAS: Record<

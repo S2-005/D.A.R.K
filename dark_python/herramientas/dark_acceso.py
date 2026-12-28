@@ -38,6 +38,7 @@ from acceso import biometria
 from acceso.config import (
     PASO_TOLERANCIA_SEG,
     TOPE_AUSENCIA_SEG,
+    LUZ_MINIMA,
     VENTANA_FALSO_SEG,
 )
 from acceso.tolerancia import ToleranciaAusencia
@@ -448,6 +449,11 @@ class AccessGate:
                         last_face_time = now
 
                 if state == WATCH:
+                    brillo = float(frame.mean())
+                    if brillo < LUZ_MINIMA:
+                        # A oscuras no ver la cara no dice nada: la ausencia se
+                        # empieza a contar de nuevo cuando vuelve la luz.
+                        last_face_time = now
                     ultima_presencia = last_face_time
                     if self.presencia_manos is not None:
                         try:
@@ -468,6 +474,7 @@ class AccessGate:
                         now - self._watch_started_at >= self.watch_arm_seg
                         and now - ultima_presencia >= self._tolerancia.umbral_seg
                     ):
+                        LOGGER.info("Sin presencia; brillo del cuadro %.0f", brillo)
                         self._retirar_acceso("ausencia")
                         state = self.estado
                         presence_frames = 0

@@ -135,6 +135,13 @@ def crear_candidato(recurso: dict, *, sesion: Any, local_base: Any,
     if recurso.get("origen") == "nube":
         cuenta, modelo, base = (str(recurso.get(k) or "") for k in ("cuenta", "modelo", "base_url"))
         clave = clave_de(cuenta) if cuenta else ""
+        if recurso.get("archivo"):  # la clave y la dirección son las de online_coder.json
+            from proveedores.llm import remoto
+
+            entrada = next((e for e in remoto.modelos_del_archivo()
+                            if e.get("name") == recurso["archivo"]), {})
+            clave, base = str(entrada.get("api_key") or ""), str(entrada.get("base_url") or "")
+            cuenta = cuenta or str(recurso["archivo"])
         if not (clave and modelo and base):
             log(f"[cadena] se omite {identificador}: falta la clave, el modelo o la dirección")
             return None

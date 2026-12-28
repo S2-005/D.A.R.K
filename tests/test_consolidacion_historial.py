@@ -301,6 +301,22 @@ class Base(unittest.TestCase):
         return [m["content"] for m in self.esp._history]
 
 
+class PruebaNoPresumeDeCambios(Base):
+    def test_si_iba_a_decir_que_cambio_algo_dice_que_no(self):
+        dichas = []
+        self.esp._decir_seguro = lambda clave, default="", **_: dichas.append(clave) or "Eso todavía no lo he hecho."
+        for texto in ("He modificado la paleta de su tienda. Ahora luce amarillo pastel.", "Entendido, señor. He modificado la paleta. Ahora luce lima."):
+            with self.subTest(texto):
+                self.hablado.clear()
+                self.ollama.texto_modelo = texto
+                self.esp._llm_chat("cambia los colores de la tienda")
+                self.assertEqual(self.hablado[-1], "Eso todavía no lo he hecho.")
+                self.assertNotIn("modificado", " ".join(self.hablado))
+                self.assertNotIn("Ahora luce", " ".join(self.hablado))
+                self.assertIn("todavía no lo he hecho", self.contenidos()[-1], "lo que recuerda es lo que dijo")
+        self.assertEqual(dichas, ["no_hecho", "no_hecho"])
+
+
 class PruebasConsolidacion(Base):
     # -- 1 ----------------------------------------------------------------
     def test_consolidacion_correcta_retira_solo_el_lote(self):

@@ -495,7 +495,7 @@ class PruebaAcoplamientoInvertido(unittest.TestCase):
         self.assertEqual(claves, {
             "cargar_partial", "decir_filler", "guardar_partial",
             "llm_pedido_chat", "resolver_ruta", "ruta_permitida",
-            "sanear_nombre", "tarea_bg_cancel", "filtrar_voz", "pregunta_hueco"},
+            "sanear_nombre", "tarea_bg_cancel", "filtrar_voz",},
             "cambió la lista de las 10 capacidades que tareas pide al núcleo; las "
             "cuatro de sub-pasos que había aquí antes las borró la R4 Fase C2 porque "
             "nadie las llamaba, y `buscar_resultados_web`/`obtener_texto_pagina` se "
@@ -637,13 +637,6 @@ class PruebaEspecificacion(unittest.TestCase):
         self.assertEqual(stack("React con Vite; vanilla no alcanzaría."), "react",
                          "gana la primera mención")
         self.assertEqual(stack("Lo que sea más rápido"), "")
-
-    def test_cada_seccion_trae_su_pregunta_para_el_modo_guiado(self):
-        claves = [s.clave for s in esp.SECCIONES_ESPECIFICACION]
-        self.assertEqual(len(set(claves)), 9)
-        for s in esp.SECCIONES_ESPECIFICACION:
-            self.assertTrue(s.pregunta.endswith("?"), s.clave)
-
 
 # =========================================================================
 #  MUNDO INMERSIVO: lo que el coder compone para el motor del kit
@@ -851,6 +844,20 @@ def app_tienda(**cambios):
     }
     app.update(cambios)
     return app
+
+
+class PruebaPuntosPosteriores(unittest.TestCase):
+    """«Después: …» es una mejora futura: no obliga al MVP a declarar esa conducta (barbería, 25/12/2026)."""
+
+    PLAN = ("# Especificación: Barbería\n\n## 5. Funcionalidades\n"
+            "- MVP: Catálogo de servicios.\n- Después: Panel de administración para modificar los servicios.\n")
+
+    def test_un_despues_no_exige_editar_ni_admin(self):
+        self.assertEqual(esp.capacidades_pedidas(self.PLAN), frozenset())
+
+    def test_un_mvp_si_lo_exige(self):
+        plan = self.PLAN.replace("- Después:", "- MVP:")
+        self.assertIn("editar", esp.capacidades_pedidas(plan))
 
 
 class PruebaAppReact(unittest.TestCase):

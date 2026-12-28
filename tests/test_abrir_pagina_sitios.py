@@ -233,7 +233,8 @@ class PruebasPanel(unittest.TestCase):
             set(nucleo._menu_payload()),
             {"recursosVisible", "tareasVisible", "sitiosVisible",
              "rostroVisible", "recursosData", "tareasData", "sitiosData",
-             "rostroData", "centroVisible", "centroData"})
+             "rostroData", "centroVisible", "centroData",
+             "recuerdosVisible", "recuerdosData"})
 
     def test_la_accion_llama_al_panel_y_no_al_navegador(self):
         nucleo = _nucleo_de_menues()

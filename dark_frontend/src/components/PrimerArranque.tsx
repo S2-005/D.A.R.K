@@ -5,8 +5,6 @@ import { ResumenCapacidades } from "@/components/ResumenCapacidades";
 import { SeccionBloques } from "@/components/SeccionBloques";
 import {
   BLANCO,
-  COLOR_PERFIL,
-  FIGURAS,
   GUION_GIRO,
   clamp,
   pintarFigura,
@@ -14,6 +12,10 @@ import {
   salida,
   suave,
 } from "@/lib/presencia/ignicion";
+import type { PerfilIgnicion } from "@/lib/presencia/ignicion";
+import { LADO_GAS, NebulosaCentro } from "@/components/NebulosaCentro";
+import type { DarkState } from "@/lib/dark-state";
+import { colorDe, estiloDe, figuraDe } from "@/lib/presencia/centro-perfil";
 import {
   claveDeEscena,
   descifrarTexto,
@@ -84,6 +86,8 @@ export function PrimerArranque({
   onClose,
   hablando = false,
   conectado = true,
+  perfil = "teseracto",
+  estado = "idle",
 }: {
   datos: CentroData;
   onConfig: EnviarConfig;
@@ -92,11 +96,18 @@ export function PrimerArranque({
   hablando?: boolean;
   /** Hay enlace con el Núcleo. */
   conectado?: boolean;
+  /** La interfaz elegida: decide la figura y la paleta. */
+  perfil?: PerfilIgnicion;
+  /** El estado del asistente: el color del núcleo lo sigue. */
+  estado?: DarkState;
 }) {
   const pa = datos.primerArranque!;
   const clave = claveDeEscena(pa.paso, pa.seccion);
   const raizRef = useRef<HTMLElement>(null);
   const lienzoRef = useRef<HTMLCanvasElement>(null);
+  const gasRef = useRef<HTMLDivElement>(null);
+  const estadoRef = useRef<DarkState>(estado);
+  estadoRef.current = estado;
   const contenidoRef = useRef<HTMLDivElement>(null);
   const [tam, setTam] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
 
@@ -206,7 +217,11 @@ export function PrimerArranque({
       const n = ahoraPose(m);
       const lado = Math.min(W, H) * 0.62 * n.s;
       const pulso = Math.max(0, 1 - (ahora - m.latido) / 500);
-      const color = COLOR_PERFIL.teseracto;
+      const color: [number, number, number] = [...colorDe(perfil, estadoRef.current)];
+      if (gasRef.current) {
+        gasRef.current.style.transform = `translate(${n.x - LADO_GAS / 2}px, ${n.y - LADO_GAS / 2}px) scale(${(lado * 1.2) / LADO_GAS})`;
+      }
+      const figura = figuraDe(perfil);
       const halo = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, lado * 0.62);
       halo.addColorStop(0, rgba(color, 0.1 + 0.25 * pulso));
       halo.addColorStop(1, rgba(color, 0));
@@ -214,8 +229,10 @@ export function PrimerArranque({
       ctx.beginPath();
       ctx.arc(n.x, n.y, lado * 0.62, 0, Math.PI * 2);
       ctx.fill();
-      const nodos = FIGURAS.teseracto.proyectar(ahora / 1000 + 1, GUION_GIRO, { cx: n.x, cy: n.y, lado: lado * (1 + 0.06 * pulso) });
-      pintarFigura(ctx, FIGURAS.teseracto, nodos, color, 1, 1, Math.max(0.6, n.s));
+      const meta = colorDe(perfil, estadoRef.current);
+      for (let i = 0; i < 3; i += 1) color[i] = (color[i] ?? 0) + ((meta[i] ?? 0) - (color[i] ?? 0)) * 0.08;
+      const nodos = figura.proyectar(ahora / 1000 + 1, GUION_GIRO, { cx: n.x, cy: n.y, lado: lado * (1 + 0.06 * pulso) });
+      if (perfil !== "nebulosa") pintarFigura(ctx, figura, nodos, color, 1, 1, Math.max(0.6, n.s));
       // Las partículas vuelan al núcleo y lo hacen latir al llegar.
       m.particulas = m.particulas.filter((pt) => {
         const e = (ahora - pt.t0) / pt.dur;
@@ -243,7 +260,7 @@ export function PrimerArranque({
     };
     raf = requestAnimationFrame(cuadro);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [perfil]);
 
   useEffect(() => {
     raizRef.current?.focus({ preventScroll: true });
@@ -267,9 +284,10 @@ export function PrimerArranque({
       data-interactive
       ref={raizRef}
       // De dónde sale la luz que reciben fondos y bordes: del núcleo.
-      style={{ "--nx": `${p.x}px`, "--ny": `${p.y}px` } as CSSProperties}
+      style={{ ...estiloDe(perfil, estado), "--nx": `${p.x}px`, "--ny": `${p.y}px` } as CSSProperties}
       tabIndex={-1}
     >
+      {perfil === "nebulosa" && <NebulosaCentro hablando={hablando} ref={gasRef} />}
       <canvas aria-hidden="true" className="dark-pa-nucleo" ref={lienzoRef} />
 
       <Guia

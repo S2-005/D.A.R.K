@@ -55,6 +55,7 @@ def crear_especialista_codigo(
     confirmar_instalacion: Optional[Callable] = None,
     decidir_cuota_diaria: Optional[Callable] = None,
     informar_progreso: Optional[Callable] = None,
+    cancelado: Optional[Callable[[], bool]] = None,
 ) -> PuertoCodigo:
     """Archivos y generación de código.
 
@@ -63,7 +64,8 @@ def crear_especialista_codigo(
     (`liberar_whisper`, `recargar_whisper`, `preparar_modelo`,
     `liberar_modelo`) viajan como callbacks porque la política de RAM es del
     Núcleo, no del especialista. `avisar_espera` dice en voz alta que una pausa
-    de cuota de la API no es un cuelgue.
+    de cuota de la API no es un cuelgue. `cancelado` se consulta durante el trabajo:
+    escribir una página dura minutos y parar entre pasos no servía de nada.
     """
     from especialistas.especialista_codigo import EspecialistaCodigo
 
@@ -80,6 +82,7 @@ def crear_especialista_codigo(
         confirmar_instalacion=confirmar_instalacion,
         decidir_cuota_diaria=decidir_cuota_diaria,
         informar_progreso=informar_progreso,
+        cancelado=cancelado,
     )
 
 
@@ -154,6 +157,7 @@ def crear_especialista_conversacion(
     keep_alive: str = "45m",
     chat_provider: Any = None,
     anunciar: Callable,
+    recuerdos_cb: Optional[Callable[[str], str]] = None,
 ) -> PuertoConversacion:
     """El ciclo de charla. Se construye tarde (después del arranque de voz).
 
@@ -176,6 +180,7 @@ def crear_especialista_conversacion(
         keep_alive=keep_alive,
         chat_provider=chat_provider,
         anunciar=anunciar,
+        recuerdos_cb=recuerdos_cb,
     )
 
 

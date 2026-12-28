@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import type { CoreEntityProps } from "@/types/interfaces";
 import type { DarkState } from "@/lib/dark-state";
-import { giroDe, type Estado } from "@/lib/gestos/gestos-logica";
+import { escalaDe, giroDe, type Estado } from "@/lib/gestos/gestos-logica";
 import type { Estela } from "@/lib/gestos/estela";
+import { CerebroIcono } from "@/components/interfaces/EspacioRecuerdos";
 import { useSecuenciaAcceso } from "@/hooks/useSecuenciaAcceso";
 import {
   ACUM_INICIAL,
@@ -13,6 +14,8 @@ import {
   ordenGirado,
   vistaZona,
 } from "@/lib/gestos/zona";
+
+const ID_RECUERDOS = "especialista-recuerdos";
 
 export type SpecialistId = "coder" | "tareas" | "conversacional";
 
@@ -75,6 +78,8 @@ interface SpecialistsHubProps {
   onClose: () => void;
   /** Suelta local del hook: la zona la pide cuando el carrusel gira una ranura. */
   onSoltar: () => void;
+  /** El acceso rápido a los recuerdos, abajo en el centro. */
+  onRecuerdos?: (() => void) | undefined;
 }
 
 /**
@@ -104,6 +109,7 @@ export function SpecialistsHub({
   onSelectSpecialist,
   onClose,
   onSoltar,
+  onRecuerdos,
 }: SpecialistsHubProps) {
   const [orden, setOrden] = useState<string[]>(() =>
     SPECIALISTS.map((s) => idAgarrableEspecialista(s.id)),
@@ -180,12 +186,28 @@ export function SpecialistsHub({
     if (spec) onSelectSpecialist(spec.id);
   }, [elegido, saliendo, onSelectSpecialist]);
 
+  // El cerebro se abre con el mismo zoom con el que se elige un core.
+  const escalaCerebro = Math.max(1, escalaDe(estado, ID_RECUERDOS));
+  const abreRecuerdos =
+    armado && !saliendo && escalaCerebro >= ZONA.escalaSeleccion;
+  useEffect(() => {
+    if (abreRecuerdos) onRecuerdos?.();
+  }, [abreRecuerdos]);
+
   return (
     <div
       className="dark-specialists-hub pointer-events-none select-none"
       role="group"
       aria-label="Zona de especialistas"
     >
+      {onRecuerdos && !saliendo && (
+        <CerebroIcono
+          color={esNebulosa ? "#c9a0ff" : "#7fd4ff"}
+          onClick={onRecuerdos}
+          agarrable={armado ? ID_RECUERDOS : undefined}
+          escala={escalaCerebro}
+        />
+      )}
       {SPECIALISTS.map((spec, i) => {
         const id = idAgarrableEspecialista(spec.id);
         const v = vista.vistas[id];

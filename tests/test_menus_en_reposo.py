@@ -155,6 +155,26 @@ class PruebasFormatosQueNoSonMenu(unittest.TestCase):
         self.assertTrue(b._state["menuData"]["tareasVisible"])
 
 
+class PruebasElEspacioDeRecuerdos(unittest.TestCase):
+    def test_los_recuerdos_llegan_aunque_el_nucleo_este_en_reposo(self):
+        """El Núcleo abre el espacio desde la zona de especialistas, ya en idle."""
+        import threading
+
+        from nucleo.dark_nucleo import DarkNucleo
+
+        nucleo = DarkNucleo.__new__(DarkNucleo)
+        nucleo._menu_recursos_visible = nucleo._menu_tareas_visible = False
+        nucleo._menu_sitios_visible = False
+        nucleo._menu_recursos_data = nucleo._menu_tareas_data = None
+        nucleo._menu_sitios_data = None
+        nucleo._datos_recuerdos = {"nodos": [{"uid": "n1"}], "aristas": [], "aviso": ""}
+        nucleo._menu_lock = threading.Lock()
+
+        b = puente_inerte()
+        b.set("idle", menu_data=DarkNucleo._menu_payload(nucleo))
+        self.assertEqual(b._state["menuData"]["recuerdosData"]["nodos"], [{"uid": "n1"}])
+
+
 class PruebasLaListaDeMenus(unittest.TestCase):
     """El puente decide qué es «menú abierto» por una lista de tres claves. Si el
     Núcleo añade una cuarta y el puente no se entera, ese menú nuevo morirá en

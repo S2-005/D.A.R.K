@@ -355,7 +355,8 @@ class PuertoCodigo(Protocol):
                              ruta_destino: Optional[str] = None,
                              contenido_md: Optional[str] = None,
                              descripcion: Optional[str] = None,
-                             tema: Optional[str] = None) -> Any:
+                             tema: Optional[str] = None,
+                             modo: Optional[str] = None) -> Any:
         ...
 
 
@@ -421,7 +422,6 @@ class SeccionEspecificacion:
     titulo: str
     # Qué tiene que dejar claro, y la pregunta del modo guiado cuando falta.
     proposito: str
-    pregunta: str
     # La sección necesita una lista (`- ...`): pantallas, funciones, criterios.
     pide_lista: bool = False
 
@@ -429,43 +429,34 @@ class SeccionEspecificacion:
 SECCIONES_ESPECIFICACION: Tuple[SeccionEspecificacion, ...] = (
     SeccionEspecificacion(
         "vision", "Visión",
-        "Qué es, para quién y qué problema resuelve.",
-        "¿Qué es la app, para quién es y qué problema les resuelve?"),
+        "Qué es, para quién y qué problema resuelve."),
     SeccionEspecificacion(
         "usuarios", "Usuarios y escenarios",
-        "Quién la usa y en qué situaciones concretas.",
-        "¿Quién la va a usar y en qué momento del día o situación la abriría?"),
+        "Quién la usa y en qué situaciones concretas."),
     SeccionEspecificacion(
         "pantallas", "Pantallas y flujo",
         "Cada pantalla o vista y cómo se pasa de una a otra.",
-        "¿Qué pantallas imagina y qué se hace en cada una?",
         pide_lista=True),
     SeccionEspecificacion(
         "datos", "Datos",
-        "Entidades, sus campos y dónde se guardan (memoria, localStorage, archivo o API).",
-        "¿Qué información guarda la app y debe conservarse al cerrarla?"),
+        "Entidades, sus campos y dónde se guardan (memoria, localStorage, archivo o API)."),
     SeccionEspecificacion(
         "funcionalidades", "Funcionalidades",
         "Lo imprescindible (MVP) separado de lo que puede esperar.",
-        "De todo lo que quiere, ¿qué es imprescindible en la primera versión?",
         pide_lista=True),
     SeccionEspecificacion(
         "visual", "Dirección visual",
-        "Referencia, tono, densidad, paleta, tipografía y lo que hay que evitar.",
-        "¿Cómo quiere que se vea y se sienta? ¿Alguna app o web de referencia?"),
+        "Referencia, tono, densidad, paleta, tipografía y lo que hay que evitar."),
     SeccionEspecificacion(
         "stack", "Stack",
-        "Con qué se construye (react, inmersivo, vanilla o python) y por qué.",
-        "¿Tiene que abrirse con doble clic, o puede ser una app con instalación?"),
+        "Con qué se construye (react, inmersivo, vanilla o python) y por qué."),
     SeccionEspecificacion(
         "criterios", "Criterios de aceptación",
         "Comprobaciones concretas que dicen si la app está terminada.",
-        "¿Qué tendría que poder hacer para que la dé por terminada?",
         pide_lista=True),
     SeccionEspecificacion(
         "fuera_de_alcance", "Fuera de alcance",
-        "Lo que explícitamente no se hace en esta versión.",
-        "¿Hay algo que quiera dejar fuera a propósito en esta versión?"),
+        "Lo que explícitamente no se hace en esta versión."),
 )
 
 _POR_CLAVE = {s.clave: s for s in SECCIONES_ESPECIFICACION}
@@ -638,7 +629,13 @@ OBJETOS_INMERSIVOS: Tuple[str, ...] = (
 BASES_FIGURA: Tuple[str, ...] = ("planeta", "agujero_negro", "estrella", "nebulosa",
                                   "luna", "bombilla", "arbol", "engranaje",
                                   "cometa", "galaxia", "taza_cafe", "vela", "reloj_arena", "copo_nieve", "flor", "cristal_roca", "brujula", "llave",
-                                  "robot", "dron", "telefono", "laptop", "auriculares", "lampara", "silla", "libro", "planta_maceta", "reloj_pared")
+                                  "robot", "dron", "telefono", "laptop", "auriculares", "lampara", "silla", "libro", "planta_maceta", "reloj_pared",
+                                  "cohete", "globo_terraqueo", "adn_helice", "trofeo", "candado", "telescopio", "corazon", "paraguas", "moneda", "diana",
+                                  "mariposa", "nube", "rayo", "volcan", "cerebro", "ojo", "mano", "lupa", "microscopio", "corona",
+                                  "portal", "supernova", "estacion_espacial", "camara", "reloj_inteligente", "circuito", "procesador_chip", "servidor", "router_wifi", "bateria",
+                                  "impresora_3d", "visor_realidad_virtual", "consola_videojuegos", "teclado_mecanico", "nube_datos", "altavoz", "espejo", "jarron", "caja_regalo", "maleta",
+                                  "estanteria", "tetera", "buzon", "cuadro_marco", "montana", "ola_oceano", "hoja", "concha_marina", "coral", "arcoiris",
+                                  "gota_agua", "rio", "cascada", "bosque", "desierto_duna", "arrecife", "molecula", "grafico_barras", "pieza_rompecabezas", "medalla")
 # Cada objeto tiene formas distintas: el mismo tipo no se ve igual en dos webs.
 # La primera es la de por defecto.
 VARIANTES: dict = {
@@ -1081,14 +1078,28 @@ def _consta_en_plan(valor: Any, plan_texto: Optional[str], numero: bool = True) 
     return any(_numero_plan(token) == buscado for token in tokens)
 
 
+_RE_PUNTO_POSTERIOR = re.compile(
+    r"^\s*(?:[-*+]|\d+[.)])?\s*(?:\*\*)?\s*(?:despu[eé]s|m[aá]s\s+adelante|futuro|v2|fase\s+2)\s*\*{0,2}\s*:",
+    re.IGNORECASE)
+
+
+def _sin_puntos_posteriores(texto: str) -> str:
+    """Quita los puntos «Después: …»: son mejoras futuras, no lo que el MVP debe ejecutar.
+
+    Sin esto, «Después: panel de administración para modificar los servicios» obligaba a la
+    app a declarar un CRUD con edición que el MVP no tiene (barbería, 25/12/2026).
+    """
+    return "\n".join(l for l in texto.splitlines() if not _RE_PUNTO_POSTERIOR.match(l))
+
+
 def _plan_sin_fuera_de_alcance(plan_texto: Optional[str]) -> Optional[str]:
     if not plan_texto:
         return plan_texto
     especificacion = leer_especificacion(plan_texto)
     if not especificacion.secciones:
-        return plan_texto
+        return _sin_puntos_posteriores(plan_texto)
     partes = [especificacion.titulo]
-    partes.extend(especificacion.seccion(seccion.clave)
+    partes.extend(_sin_puntos_posteriores(especificacion.seccion(seccion.clave))
                   for seccion in SECCIONES_ESPECIFICACION if seccion.clave != "fuera_de_alcance")
     partes.extend(cuerpo for _, cuerpo in especificacion.extra)
     return "\n".join(partes)
@@ -1171,7 +1182,7 @@ def validar_coherencia_especificacion(especificacion: Especificacion) -> Tuple[s
     if not isinstance(especificacion, Especificacion):
         return ("la coherencia necesita una especificación leída",)
     incluido = "\n".join(
-        especificacion.seccion(clave) for clave in (
+        _sin_puntos_posteriores(especificacion.seccion(clave)) for clave in (
             "vision", "usuarios", "pantallas", "datos", "funcionalidades", "visual", "stack", "criterios"))
     excluido = especificacion.seccion("fuera_de_alcance")
     errores: List[str] = []

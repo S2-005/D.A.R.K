@@ -29,6 +29,7 @@ export function ClavesPanel({
   const [aBorrar, setABorrar] = useState<string | null>(null);
   const [propio, setPropio] = useState("");
   const [borrarOrigen, setBorrarOrigen] = useState(false);
+  const [reemplazar, setReemplazar] = useState(false);
   const [acepta, setAcepta] = useState(false);
 
   const cancelar = () => {
@@ -90,7 +91,9 @@ export function ClavesPanel({
                       {e.proveedor && ` (${e.proveedor})`}
                     </span>
                     <span className="dark-capacidades-datos">
-                      {e.yaGuardada ? "ya hay una guardada: no se cambia" : "se importará"}
+                      {e.yaGuardada && !reemplazar
+                        ? "ya hay una guardada: no se cambia"
+                        : "se importará"}
                     </span>
                   </li>
                 ))}
@@ -105,6 +108,17 @@ export function ClavesPanel({
               </label>
               <label className="dark-rostro-check">
                 <input
+                  checked={reemplazar}
+                  onChange={(ev) => setReemplazar(ev.target.checked)}
+                  type="checkbox"
+                />
+                <span>
+                  Reemplazar las claves ya guardadas por las del archivo (si un proveedor rechaza la
+                  suya).
+                </span>
+              </label>
+              <label className="dark-rostro-check">
+                <input
                   checked={borrarOrigen}
                   onChange={(ev) => setBorrarOrigen(ev.target.checked)}
                   type="checkbox"
@@ -116,7 +130,7 @@ export function ClavesPanel({
                   className="dark-sitios-guardar"
                   disabled={!acepta}
                   onClick={() =>
-                    onConfig("clave_migrar", { datos: { aceptado: acepta, borrarOrigen } })
+                    onConfig("clave_migrar", { datos: { aceptado: acepta, borrarOrigen, reemplazar } })
                   }
                   type="button"
                 >

@@ -83,7 +83,7 @@ class FakeCamera:
         return True
 
     def retrieve(self):
-        return True, np.zeros((4, 4, 3), dtype=np.uint8)
+        return True, np.full((4, 4, 3), 128, dtype=np.uint8)
 
     def read(self):
         return self.retrieve()
@@ -157,7 +157,8 @@ class _SuscriptorFalso:
             time.sleep(timeout)
             return None
         time.sleep(0.01)
-        return _CuadroFalso(np.zeros((4, 4, 3), dtype=np.uint8))
+        return _CuadroFalso(
+            np.full((4, 4, 3), self.servicio.luz, dtype=np.uint8))
 
     def cerrar(self):
         self.cerrado = True
@@ -168,6 +169,7 @@ class _ServicioFalso:
 
     def __init__(self):
         self.viva = True
+        self.luz = 128  # brillo de los cuadros, 0..255
         self.fps = None
         self.suscritos = 0
         self.iniciado = False
@@ -186,6 +188,25 @@ class _ServicioFalso:
 
 @unittest.skipIf(_SIN_MOTORES, f"motores de visión no instalados: {_SIN_MOTORES}")
 class TestCicloWatch(unittest.TestCase):
+    def test_a_oscuras_no_bloquea_y_con_luz_si(self):
+        fake_face = FakeLandmarker()
+        servicio = _ServicioFalso()
+        bloqueos: list[str] = []
+        with gate_facial(fake_face):
+            gate = dark_acceso.AccessGate(
+                on_locked=bloqueos.append, servicio=servicio, **TIEMPOS)
+            try:
+                gate.iniciar()
+                self.assertTrue(esperar(gate.acceso_concedido.is_set))
+                servicio.luz = 5
+                fake_face.cara = False
+                time.sleep(2.5)
+                self.assertEqual(bloqueos, [])
+                servicio.luz = 128
+                self.assertTrue(esperar(lambda: bloqueos == ["ausencia"]))
+            finally:
+                gate.detener(timeout=10.0)
+
     def test_concesion_ausencia_rebloqueo_y_reconexion(self):
         fake_face = FakeLandmarker()
         bloqueos: list[str] = []

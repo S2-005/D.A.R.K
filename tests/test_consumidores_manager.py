@@ -629,9 +629,9 @@ class TestCableadoDeUnaSolaInstancia(unittest.TestCase):
     def test_lo_reparte_entre_broker_y_los_dos_especialistas(self):
         fuente = _fuente(NUCLEO_REL)
         self.assertIn("broker.configurar_cliente(self._cliente_manager)", fuente)
-        self.assertEqual(fuente.count("cliente_manager=self._cliente_manager"), 2,
+        self.assertEqual(fuente.count("cliente_manager=self._cliente_manager"), 3,
                          "el mapa de repartir el cliente cambió: broker + código + "
-                         "tareas")
+                         "tareas + extracción de recuerdos")
 
     def test_la_fabrica_pide_el_cliente_como_capability(self):
         """`cliente_manager` es palabra clave **sin valor por defecto** en la fábrica:

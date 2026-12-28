@@ -40,6 +40,28 @@ function setClickable(clickable: boolean) {
   }
 }
 
+const EVENTO_RESINCRONIZAR = "dark:resincronizar-clics";
+
+/** Avisa de que el main cambió el paso de clics por su cuenta (al cerrar una superficie). */
+export function resincronizarClics() {
+  window.dispatchEvent(new Event(EVENTO_RESINCRONIZAR));
+}
+
+/** Solo envía cuando cambia; `olvidar` obliga a reenviar en la siguiente mirada. */
+export function crearSincronizador(enviar: (clickable: boolean) => void) {
+  let ultimo: boolean | null = false;
+  return {
+    mirar(encima: boolean) {
+      if (encima === ultimo) return;
+      ultimo = encima;
+      enviar(encima);
+    },
+    olvidar() {
+      ultimo = null;
+    },
+  };
+}
+
 export function useOverlayClickThrough(
   enabled: boolean = true,
   forceCapture: boolean = false,
@@ -54,17 +76,13 @@ export function useOverlayClickThrough(
       return;
     }
 
-    let last = false;
+    const sincronizador = crearSincronizador(setClickable);
     let lastX = 0;
     let lastY = 0;
 
     const check = (x: number, y: number) => {
       const el = document.elementFromPoint(x, y);
-      const over = !!(el && el.closest(INTERACTIVE_SELECTOR));
-      if (over !== last) {
-        last = over;
-        setClickable(over);
-      }
+      sincronizador.mirar(!!(el && el.closest(INTERACTIVE_SELECTOR)));
     };
 
     const onMove = (e: MouseEvent) => {
@@ -77,11 +95,13 @@ export function useOverlayClickThrough(
     const tick = window.setInterval(() => check(lastX, lastY), 250);
 
     document.addEventListener("mousemove", onMove, { passive: true });
+    window.addEventListener(EVENTO_RESINCRONIZAR, sincronizador.olvidar);
     // Arrancar en click-through
     setClickable(false);
 
     return () => {
       document.removeEventListener("mousemove", onMove);
+      window.removeEventListener(EVENTO_RESINCRONIZAR, sincronizador.olvidar);
       window.clearInterval(tick);
       setClickable(false);
     };

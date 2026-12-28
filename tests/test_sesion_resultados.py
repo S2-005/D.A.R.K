@@ -29,7 +29,7 @@ import ast
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 DARK_PYTHON = ROOT / "dark_python"
@@ -319,3 +319,18 @@ class PruebasCeroCopias(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EsconderConElTurnoEnMarcha(unittest.TestCase):
+    """La propia orden deja el overlay en «pensando»: eso no puede impedir esconderlo."""
+
+    def test_esconde_sin_pedir_que_espere(self):
+        from nucleo.dark_nucleo import DarkNucleo
+
+        for estado in ("transcribing", "thinking", "speaking", "idle"):
+            nucleo = MagicMock()
+            nucleo.overlay.estado.return_value = estado
+            nucleo._timer_ocultar_resultados = None
+            DarkNucleo._esconder_overlay_principal(nucleo)
+            nucleo.overlay.ocultar.assert_called_once()
+            nucleo.speak.assert_not_called()

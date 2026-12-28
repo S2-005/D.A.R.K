@@ -62,6 +62,8 @@ from overlay import FachadaOverlay
 from capacidades import ServicioCapacidades
 import credenciales
 import plataforma
+from centro import carpetas
+from centro.carpetas import SeccionCarpetas
 from centro import (AdaptadorPensamiento, AdaptadorVoces, Biblioteca, DescriptorEquipo, DirectorCentro,
                     EstadoPrimerArranque, Preferencias, SeccionClaves, SeccionMemoria, SeccionPrivacidad,
                     SeccionSistema, SeccionVozEntrada)
@@ -86,7 +88,7 @@ from nucleo.identidades.trato import (
 from centro.personalizacion import SeccionGestos, SeccionTrato, modo_espejo
 from herramientas.internas import presupuesto
 from utils.rutas_estado import resolver_ruta_estado
-from utils.rutas_usuario import mapa_patrones_destino, resolver_ruta_usuario
+from utils.rutas_usuario import carpeta_mentada_en, mapa_patrones_destino, resolver_ruta_usuario
 from herramientas.internas.prioridad import LockConPrioridad
 from herramientas.internas.tracer import (
     TurnTracer, NullTracer,
@@ -115,6 +117,10 @@ from herramientas import fabrica as banco_fabrica
 from herramientas.banco import ErrorDeHerramienta
 from herramientas.internas import ejecutor as capacidades_ej
 from nucleo.intenciones.gestor import (
+    nombra_codigo,
+    quiza_cambia_codigo,
+    toca_una_parte,
+    pedido_sobre_codigo,
     GestorIntenciones, CAPACIDADES_NUCLEO,
     ACCIONABLE, COMENTARIO, DESEO, NECESIDAD, SOSPECHA, PROBLEMA, AMBIGUO,
     AMBIGUO_PENDIENTE,
@@ -146,6 +152,7 @@ if not VOZ_DISPONIBLE:  # pragma: no cover
     print("             Se usa el STT/TTS anteriores.")
 
 from proveedores.llm.fabrica import crear_proveedor_chat, crear_proveedor_trabajo, crear_proveedor_de_textos, proveedor_remoto_por_defecto
+from proveedores.llm.fabrica import modelos_del_archivo
 from proveedores.llm.contrato import (
     ChatRequest, apagar_razonamiento, sin_razonamiento,
 )
@@ -952,6 +959,7 @@ class DarkNucleo:
             confirmar_instalacion=self._confirmar_instalacion_app,
             decidir_cuota_diaria=self._decidir_cuota_diaria_coder,
             informar_progreso=self._informar_progreso_coder,
+            cancelado=self._tarea_bg_cancel.is_set,
         )
         self.esp_comunicacion = esp_fabrica.crear_especialista_comunicacion(
             http_session=self._http,
@@ -973,7 +981,6 @@ class DarkNucleo:
             helpers={
                 "decir_filler": self._decir_filler,
                 "filtrar_voz": self._filtrar_voz_tareas,
-                "pregunta_hueco": self._frase_tareas_hueco,
                 "llm_pedido_chat": self._llm_pedido_chat,
                 "tarea_bg_cancel": self._tarea_bg_cancel,
                 "cargar_partial": self._cargar_partial,
@@ -1134,9 +1141,12 @@ class DarkNucleo:
             chat_opts=NUCLEO_OPTS_BASE,
             keep_alive=KEEP_ALIVE_MODELO,
             chat_provider=crear_proveedor_chat(session=self._http, funcion="chat"),
+            recuerdos_cb=self._recuperar_recuerdos,
         )
         self._lock_conversational_ready.set()
         print("[Núcleo] Especialista conversacional registrado.")
+        threading.Thread(target=self._extraer_recuerdos,
+                         name="memoria-extraccion", daemon=True).start()
         # La implementación local es un adaptador perezoso: crear el proveedor
         # no importa ni carga el modelo. Solo se activa si Wyoming no está listo.
         self._stt_local = self._crear_stt_local()
@@ -2347,7 +2357,65 @@ class DarkNucleo:
             pass
         return texto
 
+    def _memoria_escribe(self) -> bool:
+        from nucleo.memoria import largo_plazo
+
+        return largo_plazo.puede_escribir(None)  # el aviso se muestra aunque esté apagada
+
+    def _memoria_chat_local(self) -> bool:
+        from proveedores.llm.cadena import primero_es_local
+
+        try:
+            return primero_es_local(crear_proveedor_chat(session=self._http, funcion="chat"))
+        except Exception:
+            return True
+
+    def _memoria_encolar(self, texto, respuesta):
+        """Deja el turno de charla para extraer recuerdos en calma. Nunca rompe el turno."""
+        try:
+            from nucleo.memoria.largo_plazo.extractor import encolar_turno
+
+            encolar_turno(texto, respuesta, getattr(self, "_preferencias", None))
+        except Exception as e:
+            print(f"[memoria] no pude dejar el turno para extraer ({type(e).__name__})")
+
+    def _extraer_recuerdos(self):
+        """Hilo de fondo: un segmento por minuto y solo con D.A.R.K. en calma. No
+        arranca procesos, así que vale también con DARK_PROCESS_OWNER=external."""
+        proveedor = None
+        while True:
+            time.sleep(60)
+            try:
+                from nucleo.memoria import largo_plazo
+
+                if not largo_plazo.puede_escribir(getattr(self, "_preferencias", None)):
+                    continue
+                from nucleo.memoria.largo_plazo.extractor import pasada_en_calma
+                from proveedores.llm.cadena import primero_es_local
+
+                proveedor = proveedor or crear_proveedor_chat(session=self._http, funcion="chat")
+                local = primero_es_local(proveedor)
+                cifras = pasada_en_calma(
+                    preferencias=getattr(self, "_preferencias", None),
+                    lock_turno=self._command_lock, provider=proveedor, broker=broker,
+                    llm_lock=self._llm_lock, cliente_manager=self._cliente_manager,
+                    chat_model=CHAT_MODEL, keep_alive=KEEP_ALIVE_MODELO,
+                    chat_opts={**NUCLEO_OPTS_BASE, "context_tokens": 4096},
+                    es_local=lambda: local)
+                if cifras:
+                    print(f"[memoria] extracción ({'local' if local else 'nube'}): "
+                          f"{cifras['aceptadas']} recuerdo(s), {cifras['fallidos']} fallo(s)")
+            except Exception as e:
+                print(f"[memoria] la extracción falló ({type(e).__name__})")
+
     # ---------------------------------------------------------------- Centro (P2)
+    def _recuperar_recuerdos(self, texto):
+        """Callback de lectura de memoria; no crea una base ni una clave."""
+        from centro.memoria import recuperar_para_prompt
+
+        return recuperar_para_prompt(
+            texto, preferencias=getattr(self, "_preferencias", None))
+
     def _iniciar_centro(self):
         """Director del Centro de configuración y del primer arranque."""
         try:
@@ -2359,7 +2427,8 @@ class DarkNucleo:
                 AdaptadorPensamiento(
                     self._preferencias, credenciales.obtener, SondasReales().ollama,
                     sesion=lambda: getattr(self, "_http", None),
-                    local_base=lambda: crear_proveedor_chat(session=getattr(self, "_http", None))),
+                    local_base=lambda: crear_proveedor_chat(session=getattr(self, "_http", None)),
+                    archivo=modelos_del_archivo),
                 self._preferencias, al_cambiar=self._refrescar_centro)
             voces = Biblioteca(
                 AdaptadorVoces(credenciales.obtener, sesion=lambda: getattr(self, "_http", None),
@@ -2402,7 +2471,9 @@ class DarkNucleo:
                 al_cambiar_personas=self._sincronizar_acceso_facial),
             SeccionTrato(self._preferencias, al_cambiar=self._refrescar_centro),
             SeccionGestos(self._preferencias, al_cambiar=self._tras_cambio_espejo),
-            SeccionMemoria(self._preferencias),
+            SeccionMemoria(self._preferencias, integrada=sondas.memoria_conectada,
+                           chat_es_local=self._memoria_chat_local, escribe=self._memoria_escribe),
+            SeccionCarpetas(self._preferencias),
             SeccionPrivacidad(self._preferencias, credenciales.obtener, self._datos_capacidades,
                               al_restablecer=self._primer_arranque.restablecer,
                               remoto=proveedor_remoto_por_defecto),
@@ -2589,6 +2660,8 @@ class DarkNucleo:
             self._mostrar_menu_centro(datos.get("seccion"))
         elif operacion == "cerrar":
             self._esconder_menu_centro()
+        elif operacion in ("recuerdos_abrir", "recuerdos_borrar", "recuerdos_cerrar"):
+            self._espacio_recuerdos(operacion, datos.get("borrar"))
         elif isinstance(operacion, str):
             director.operar(operacion, datos.get("datos") if isinstance(datos.get("datos"), dict) else {})
             self._repintar_centro()
@@ -2988,9 +3061,8 @@ class DarkNucleo:
             self._modulo_hub = None
 
     def _iniciar_modulo_tv(self):
-        if not getattr(self, "_modulo_hub", None):
-            print("[Módulo TV] Hub no activo; se omite el bridge.")
-            return
+        # Sin Hub la tele se controla igual; solo no se registra como módulo
+        hub = getattr(self, "_modulo_hub", None)
         try:
             from modulos.tv.modulo import start_embedded
             from modulos.core_client import load_coordinator_config
@@ -3003,9 +3075,10 @@ class DarkNucleo:
                 hub_host = cfg.get("host") or "127.0.0.1"
                 hub_port = int(cfg.get("port") or MODULOS_PORT)
 
-            token = getattr(self._modulo_hub, "token", None)
+            token = getattr(hub, "token", None)
             self._tv_bridge = start_embedded(
                 hub_host=hub_host, hub_port=hub_port, token=token,
+                registrar_hub=hub is not None,
             )
             if self._tv_bridge is not None:
                 atexit.register(self._tv_bridge.stop)
@@ -4328,7 +4401,7 @@ class DarkNucleo:
     def _filtrar_respuesta_llm(texto, alternativa=""):
         """Hace cumplir invariantes antes de hablar texto generado por LLM."""
         try:
-            return GuardiaHabla(log=False).filtrar(texto) or alternativa
+            return GuardiaHabla(log=False, charla=False).filtrar(texto) or alternativa
         except Exception as error:
             print(f"[Guardia] No pude filtrar una respuesta del LLM: {error}")
             return alternativa
@@ -4450,7 +4523,7 @@ class DarkNucleo:
         proveedor = pausa.get("proveedor") or "el proveedor actual"
         self.speak(
             f"Se agotó la cuota diaria de {proveedor}. El proyecto quedó guardado. "
-            "Diga «local» para seguir con el modelo local, «esperar» para continuar "
+            "Diga «local» para seguir con el modelo de su equipo, que va mucho más despacio, «esperar» para continuar "
             "cuando se reinicie la cuota, o «cancelar» para dejarlo pausado. "
             "No hay una clave de pago con tarifa declarada para estimar un costo."
         )
@@ -4490,7 +4563,7 @@ class DarkNucleo:
             pendiente["decision"] = decision
             pendiente["evento"].set()
         self.speak({
-            "modelo_local": "De acuerdo, continuaré con el modelo local.",
+            "modelo_local": "De acuerdo, sigo con el modelo de su equipo. Una página entera puede llevarle horas; un cambio pequeño, unos minutos.",
             "esperar_reinicio": "De acuerdo, esperaré el reinicio de la cuota.",
             "cancelar": "De acuerdo, el proyecto seguirá pausado.",
         }[decision])
@@ -5206,8 +5279,7 @@ class DarkNucleo:
         esp_tareas = getattr(self, "esp_tareas", None)
         if (not planificado and not pipeline and not desde_modulo
                 and esp_tareas is not None and esp_tareas.pide_app(tarea)):
-            self.speak("Antes de programarla la planifico, así sale mejor. "
-                       "Te cuento en un momento.")
+            self.speak("Lleva cuentas o pedidos, así que primero dejo claros los datos. En cuanto estén, la construyo.")
             self._planificar_en_fondo(esp_tareas.iniciar_planificacion, tarea, "rapido")
             return ""
 
@@ -5256,6 +5328,8 @@ class DarkNucleo:
                     "ruta_destino": destino,
                 },
             }]
+            if params.get("modo"):
+                pasos[0]["args"]["modo"] = params["modo"]
             # Un plan aprobado viaja como el MD desde el que se construye: el coder
             # distingue una especificación de un documento de contenido.
             if params.get("contenido_md"):
@@ -5295,8 +5369,9 @@ class DarkNucleo:
                 "ts": time.time(),
             }
 
-        aviso = ("Perfecto, me pongo con eso. Lo dejo en segundo plano "
-                 "y le aviso al terminar.")
+        aviso = params.get("aviso") or (
+            "Perfecto, me pongo con eso. Lo dejo en segundo plano "
+            "y le aviso al terminar.")
         self.speak(aviso)
         return self._INTENCION_EN_BG
 
@@ -5504,6 +5579,53 @@ class DarkNucleo:
                 self._planificar_en_fondo(siguiente[0], *siguiente[1])
 
         threading.Thread(target=correr, name="plan-proyecto", daemon=True).start()
+
+    def _atender_codigo_existente(self, texto, con_coder=False, en_lo_ultimo=False):
+        """Seguir, cambiar, explicar o deshacer código que ya está en el equipo. True si el turno era para eso.
+
+        `con_coder`: la persona está hablando con el Coder y puede pedir un cambio sin decir de qué.
+        `en_lo_ultimo`: nadie más ha entendido la frase; si habla de una parte de una página, es de la que se acaba de tocar."""
+        suelto = pedido_sobre_codigo(texto, con_coder=True)
+        donde = (self.esp_codigo.en_lo_ultimo(texto) if en_lo_ultimo and toca_una_parte(texto)
+                 else None if en_lo_ultimo else self.esp_codigo.elegir(texto, es_cambio=suelto == "cambiar"))
+        if en_lo_ultimo and not isinstance(donde, dict):
+            return False
+        if not isinstance(donde, dict):             # no contesta a «¿la de Descargas o la de Documentos?»
+            modo = suelto if con_coder else pedido_sobre_codigo(texto)
+            if not modo:
+                # «la tienda voltrix está muy morada, ponla en lima»: si lo que nombra está en el equipo y es un proyecto, se cambia de
+                # verdad. Dejarlo pasar es que la charla conteste que ya está hecho.
+                quiza = quiza_cambia_codigo(texto)
+                donde = self.esp_codigo.proyecto_dicho(texto, seguro=quiza == "seguro") if quiza else None
+                if donde is None:
+                    return False
+            elif modo == "deshacer":
+                self.speak(self.esp_codigo.deshacer_cambio(texto))
+                return True
+            else:
+                donde = (self.esp_codigo.a_medias(texto, seguro=nombra_codigo(texto)) if modo == "seguir"
+                         else self.esp_codigo.ubicar(texto, modo, seguro=con_coder or nombra_codigo(texto)))
+            if donde is None:                       # «el programa» o «la tienda» eran otra cosa
+                return False
+        if donde.get("decir"):
+            self.speak(donde["decir"])
+            return True
+        texto, modo = donde["pedido"], donde["modo"]
+        intencion = self.intencion.intencion_desde_cache(texto, "escribir_codigo", {
+            "tarea": (modo == "seguir" and self.esp_codigo.tarea_de(donde["ruta"])) or texto, "nombre_archivo": "proyecto", "extension": "",
+            "ruta_destino": donde["ruta"], "modo": modo,
+            "aviso": (f"Voy a leer {donde['nombre']}." if modo == "explicar"
+                      else f"Sigo con {donde['nombre']} donde lo dejé. Le aviso al terminar." if modo == "seguir"
+                      else f"Voy con {donde['nombre']}. Le aviso al terminar."),
+        })
+        if intencion is None:
+            return False
+        self.intencion.marcar_en_progreso(intencion.id)
+        # Seguir algo pausado es seguir su misma tarea del Manager: con otra, la vieja volvería sola al arrancar.
+        tarea = next((t.id for t in self._obtener_tareas_actuales() or () if t.viva and self.esp_codigo.es_su_tarea(t.descripcion, donde["ruta"])), None) if modo == "seguir" else None
+        if self._despachar_escribir_codigo(intencion, planificado=True, tarea_existente=tarea) is self._INTENCION_EN_BG:
+            self._armar_ventana_bg()
+        return True
 
     def _traspasar_al_coder(self, traspaso):
         """El plan aprobado entra por la misma puerta que un «hazme una app»."""
@@ -6169,6 +6291,8 @@ class DarkNucleo:
         """Lo que la fachada pregunta antes de emitir: dos guardas del núcleo."""
         if self._modo_bloqueado and state != "lock":
             return False
+        if state not in ("idle", "lock") and time.monotonic() < getattr(self, "_apartado_hasta", 0):
+            return False
         return not getattr(self._silenciar_local, "activo", False)
 
     def _trazar_estado_overlay(self, anterior, nuevo):
@@ -6184,6 +6308,11 @@ class DarkNucleo:
             "turn_id": getattr(tracer, "turn_id", None),
             "hidden": bool(getattr(self.overlay, "oculto", False)),
         }, ensure_ascii=True, separators=(",", ":")), flush=True)
+
+    def _apartar_overlay(self, segundos=8.0):
+        """Recoge la figura para que se vea lo recién abierto; la voz sigue."""
+        self._apartado_hasta = time.monotonic() + segundos
+        self._set_overlay("idle")
 
     def _armar_idle_diferido(self, segundos=None):
         self.overlay.armar_reposo(segundos)
@@ -6373,12 +6502,7 @@ class DarkNucleo:
     @staticmethod
     def _filtrar_voz_tareas(texto):
         """Pasa la intervención en nube por la misma Guardia del habla."""
-        return GuardiaHabla(log=False).filtrar(texto)
-
-    def _frase_tareas_hueco(self, decision):
-        """Frase local de respaldo, basada solo en el nombre de la decisión."""
-        return self.cerebro.responder(
-            "tareas_hueco", decision=decision)
+        return GuardiaHabla(log=False, charla=False).filtrar(texto)
 
     def _accion_sitio_web(self, datos, origen):
         """Guarda un sitio del usuario, si es que quien lo pide es este PC.
@@ -6898,6 +7022,8 @@ class DarkNucleo:
             "centroVisible": getattr(self, "_menu_centro_visible", False),
             "centroData": getattr(self, "_carga_centro", None)
             if getattr(self, "_menu_centro_visible", False) else None,
+            "recuerdosVisible": getattr(self, "_datos_recuerdos", None) is not None,
+            "recuerdosData": getattr(self, "_datos_recuerdos", None),
             "rostroVisible": getattr(self, "_menu_rostro_visible", False),
             "rostroData": (self._datos_rostro()
                            if getattr(self, "_menu_rostro_visible", False) else None),
@@ -6993,13 +7119,28 @@ class DarkNucleo:
             director.olvidar_guia()
         with self._menu_lock:
             self._menu_centro_visible = False
-            self._set_overlay(self.overlay.estado(), menu_data=self._menu_payload())
+            # La guía hablada deja «escuchando» o «hablando»; sin Centro eso es una
+            # figura que se queda en pantalla hasta que alguien la mande esconder.
+            estado = self.overlay.estado()
+            if estado in ("listening", "speaking") and not self.overlay.tiene_resultados():
+                estado = "idle"
+            self._set_overlay(estado, menu_data=self._menu_payload())
 
     def _mostrar_menu_rostro(self):
         """Panel del registro facial opcional (consentimiento, registro, borrado)."""
         with self._menu_lock:
             self._menu_rostro_visible = True
             self._menu_rostro_aviso = {"ocupado": False, "mensaje": "", "error": False}
+            self._set_overlay(self.overlay.estado(), menu_data=self._menu_payload())
+
+    def _espacio_recuerdos(self, operacion, borrar=None):
+        """El espacio de recuerdos de la zona de especialistas."""
+        from centro.memoria import borrar_del_espacio, grafo_de_recuerdos
+
+        if isinstance(borrar, list) and borrar:
+            borrar_del_espacio(borrar)
+        with self._menu_lock:
+            self._datos_recuerdos = grafo_de_recuerdos() if operacion == "recuerdos_abrir" else None
             self._set_overlay(self.overlay.estado(), menu_data=self._menu_payload())
 
     def _esconder_menu_rostro(self):
@@ -7030,16 +7171,15 @@ class DarkNucleo:
             self._menu_sitios_visible = False
             self._menu_rostro_visible = False
             self._menu_centro_visible = False
+            self._datos_recuerdos = None
             self._menu_recursos_data = None
             self._menu_tareas_data = None
             self._menu_sitios_data = None
             self._set_overlay(self.overlay.estado(), menu_data=self._menu_payload())
 
     def _esconder_overlay_principal(self):
-        estado_actual = self.overlay.estado()
-        if estado_actual in ["transcribing", "thinking", "speaking"]:
-            self.speak("Un momento, termino lo que estoy haciendo.")
-            return
+        # Sin mirar el estado: durante la propia orden ya es «thinking», y esconder
+        # no interrumpe nada (el trabajo y la voz siguen).
         self.overlay.ocultar()
         # Ocultar el panel limpia las tarjetas, y solo las tarjetas: la espera de
         # temática sigue abierta porque ocultar y cerrar una pregunta son dos
@@ -7657,13 +7797,27 @@ class DarkNucleo:
             pregunta = (f"Hay {len(tareas)} tareas que requieren confirmación: "
                         f"{', '.join(descripciones[:3])}. ¿Las ejecuto? Sí o no.")
 
+        def en_espera():
+            """Entre la pregunta y la respuesta pudo seguirla por su cuenta: la que ya va o ya terminó no se toca."""
+            actuales = self._obtener_tareas_actuales() if tareas else None
+            if actuales is None:
+                return tareas
+            siguen = {t.id for t in actuales if t.estado_canonico in ("pendiente", "pausada", "requiereconfirmacion")}
+            return [t for t in tareas if t.id in siguen]
+
+        def ejecutar():
+            quedan = en_espera()
+            if tareas and not quedan:
+                self.speak("Eso ya está en marcha o terminado.")
+            self._ejecutar_tareas(quedan)
+
         def cancelar():
-            for tarea in tareas:
+            for tarea in en_espera():
                 self._cliente_manager.cancelar(tarea.id)
             return "Cancelé las tareas. No ejecuto nada."
 
         pregunta = self.confirmaciones.solicitar(
-            ejecutar=lambda: self._ejecutar_tareas(tareas),
+            ejecutar=ejecutar,
             rechazar=cancelar,
             al_descartar=cancelar,
             pregunta=pregunta,
@@ -7783,13 +7937,30 @@ class DarkNucleo:
         desde la descripción. Solo como último recurso replanifica con LLM."""
         if not tareas:
             return
-        encoladas = 0
+        encoladas = hechas = 0
+        carpetas = set()
+        esp_codigo = getattr(self, "esp_codigo", None)
         for t in tareas:
             tid = t.id
             desc = t.descripcion or ""
 
+            # 0) Algo del coder: se sigue en su carpeta, con el encargo entero que hay allí. Solo se da por hecha
+            # la que se reconoce por su texto: «termina lo del banco» es de la persona y no se cierra.
+            carpeta = esp_codigo.tarea_pausada(desc, t.creada, carpetas) if esp_codigo is not None else None
+            if carpeta is None and any(esp_codigo.es_su_tarea(desc, c) for c in carpetas):
+                self._avisos_pendientes.put(f"No sé si es la misma tarea o una parecida, así que la dejo: {desc[:60]}.")
+                continue
+            if carpeta == "":
+                self._cerrar_tarea_en_manager(tid, "ya estaba hecha")
+                hechas += 1
+                continue
+
             # 1) Args guardados en esta sesión
             pasos = self._pasos_originales.get(tid)
+            if carpeta:
+                carpetas.add(carpeta)
+                pasos = [{"id": "paso-1", "tool": "escribir_codigo", "args": {
+                    "tarea": desc, "nombre_archivo": "proyecto", "extension": "", "ruta_destino": carpeta, "modo": "seguir"}}]
 
             # 2) Reconstruir desde la descripción "<tipo> sobre <tema>"
             if pasos is None:
@@ -7841,6 +8012,8 @@ class DarkNucleo:
             encoladas += 1
         if encoladas:
             self.speak(f"Encolé {encoladas} tareas. Le aviso cuando terminen.")
+        elif hechas == len(tareas):
+            self.speak("Al final no hacía falta: ya estaba hecho.")
         else:
             self.speak("No pude encolar ninguna tarea.")
 
@@ -7966,6 +8139,11 @@ class DarkNucleo:
                 if resultado_paso.estado == "esperando_confirmacion":
                     resultado_cadena.estado = "esperando_confirmacion"
                     break
+                if not resultado_paso.ok and self._tarea_bg_cancel.is_set():
+                    resultado_cadena.ok = False         # se paró porque lo pidió la persona: no es un fallo
+                    resultado_cadena.estado = "cancelado"
+                    resultado_cadena.error_global = "Cancelada por el usuario."
+                    break
                 if not resultado_paso.ok:
                     recuperacion = self._recuperar_plan_por_fallo(tarea, paso, resultado_paso)
                     if recuperacion is True:
@@ -7976,13 +8154,13 @@ class DarkNucleo:
                         break
                     datos_fallo = getattr(resultado_paso, "datos", None)
                     definitivo = (isinstance(datos_fallo, dict)
-                                  and datos_fallo.get("etapa") in ("composicion", "plan"))
+                                  and datos_fallo.get("etapa") in ("composicion", "plan", "agente"))
                     if recuperacion is False or definitivo:
                         # Sin recuperación posible la tarea se cierra como Fallida:
                         # pausada quedaba viva y bloqueaba la siguiente compilación.
                         self._cerrar_tarea_fallida(
                             tarea_id, tarea, resultado_paso,
-                            avisar=recuperacion is not False)
+                            avisar=recuperacion is not False and not self._tarea_bg_cancel.is_set())
                         resultado_cadena.ok = False
                         resultado_cadena.estado = "fallo"
                         resultado_cadena.error_global = (
@@ -7992,7 +8170,9 @@ class DarkNucleo:
                         break
                     self._pausar_tarea_por_fallo(
                         tarea_id, paso,
-                        resultado_paso.error or resultado_paso.mensaje)
+                        resultado_paso.error or resultado_paso.mensaje,
+                        dicho=(isinstance(datos_fallo, dict) and datos_fallo.get("etapa") == "cuota"
+                               and resultado_paso.mensaje) or "")
                     resultado_cadena.ok = False
                     resultado_cadena.estado = "fallo"
                     resultado_cadena.error_global = (
@@ -8266,6 +8446,9 @@ class DarkNucleo:
         if not avisar:
             return cerrada
         datos = resultado.datos if isinstance(resultado.datos, dict) else {}
+        if datos.get("etapa") == "agente":          # ya viene dicho para la persona
+            self._avisos_pendientes.put(resultado.mensaje)
+            return cerrada
         errores = [str(e) for e in (datos.get("errores") or []) if str(e).strip()]
         resumen = "; ".join(errores[:3]) or detalle[:200]
         if datos.get("etapa") == "composicion":
@@ -8287,7 +8470,8 @@ class DarkNucleo:
             return None
         return tarea_id if reanudada is not None else None
 
-    def _pausar_tarea_por_fallo(self, tarea_id, paso, detalle):
+    def _pausar_tarea_por_fallo(self, tarea_id, paso, detalle, dicho=""):
+        """`dicho`: el aviso ya redactado por quien falló, que se dice tal cual."""
         pausada = not bool(tarea_id)
         if tarea_id:
             try:
@@ -8296,6 +8480,9 @@ class DarkNucleo:
                 print(f"[BG] no pude pausar la tarea: {error}")
                 pausada = False
         paso_id = paso.get("id", paso.get("tool", "?"))
+        if dicho:
+            self._avisos_pendientes.put(dicho)
+            return
         if detalle == "Esa acción solo se puede hacer desde el equipo.":
             self._avisos_pendientes.put(detalle)
             return
@@ -8442,7 +8629,7 @@ class DarkNucleo:
             )
         detalle = tr.detalle_error or tr.mensaje
         tipo, reint = self._clasificar_error(detalle)
-        if isinstance(tr.datos, dict) and tr.datos.get("etapa") in ("composicion", "plan", "cuota"):
+        if isinstance(tr.datos, dict) and tr.datos.get("etapa") in ("composicion", "plan", "cuota", "agente"):
             # El coder ya agotó su propia reparación. Clasificar por el texto
             # confundía «objeto 3D ram» con falta de memoria y repetía el paso
             # entero, con otra carpeta y otra tanda de llamadas.
@@ -8822,7 +9009,14 @@ class DarkNucleo:
 
         try:
             with self._tracer.measure(STAGE_TOOL_EXEC, note=func_name):
+                if func_name == "abrir_aplicacion":
+                    preferencias = getattr(self, "_preferencias", None)
+                    if preferencias is not None and getattr(self, "esp_comunicacion", None) is not None:
+                        self.esp_comunicacion.puede_escanear = (
+                            lambda: preferencias.obtener(carpetas.PREFERENCIA) is not False)
                 raw = self._banco_herramientas().ejecutar(func_name, args, contexto)
+            if func_name == "abrir_aplicacion" and str(raw).startswith("Abriendo"):
+                self._apartar_overlay()
             if (func_name in {"terminal_diagnostico", "terminal_desarrollo"}
                     and isinstance(raw, dict)
                     and raw.get("codigo") == "operacion_bloqueada"):
@@ -8850,8 +9044,30 @@ class DarkNucleo:
     #  API PÚBLICA PARA EL CONVERSACIONAL
     # =========================================================================
 
+    def _encargo_de_la_charla(self, args):
+        """Un encargo que solo entendió la charla entra por la misma puerta que «hazme una página».
+
+        Con la herramienta a secas no hay aviso, ni tarea que seguir, ni carpeta que recordar: el encargo se perdía."""
+        tarea = args.get("tarea") or ""
+        if not self._command_lock.acquire(timeout=300):          # la charla que lo pidió puede no haber acabado
+            return "Sigo ocupado con otra cosa. Pídamelo de nuevo en un momento, señor."
+        try:
+            intencion = self.intencion.intencion_desde_cache(tarea, "escribir_codigo", {
+                "tarea": tarea, "nombre_archivo": args.get("nombre_archivo") or "index", "extension": args.get("extension") or "html",
+                "ruta_destino": carpeta_mentada_en(tarea.lower()) or ESCRITORIO})
+            if intencion is None:
+                return "No pude pasarle el encargo al programador."
+            self.intencion.marcar_en_progreso(intencion.id)
+            if self._despachar_escribir_codigo(intencion) is self._INTENCION_EN_BG:
+                self._armar_ventana_bg()
+            return ""
+        finally:
+            self._command_lock.release()
+
     def ejecutar_comando(self, tool, args, *, desde_modulo=False,
                          ya_confirmado=False):
+        if tool == "escribir_codigo" and not desde_modulo and not ya_confirmado:
+            return self._encargo_de_la_charla(args)
         contexto = {
             "desde_modulo": desde_modulo,
             "ya_confirmado": ya_confirmado,
@@ -9305,6 +9521,7 @@ class DarkNucleo:
         bandera_interrupcion = getattr(self, "_interrupt_flag", None)
         if bandera_interrupcion is not None:
             bandera_interrupcion.clear()
+        self._apartado_hasta = 0  # una orden nueva vuelve a mostrar la figura
         marca_temas = None   # V6.2: turno de dark_temas al empezar a resolver la orden
         try:
             if not desde_modulo and (self._responder_edicion_correo(text)
@@ -9318,6 +9535,14 @@ class DarkNucleo:
                 self.speak(self._frase_comando_bloqueado())
                 return True
             if self._procesar_decision_cuota_coder(text):
+                return True
+            carpeta = None if desde_modulo else carpetas.atender(
+                text, getattr(self, "_preferencias", None), plataforma.actual().abrir)
+            if carpeta is not None:
+                respuesta, abierta = carpeta
+                self.speak(respuesta)
+                if abierta:
+                    self._apartar_overlay()
                 return True
             intencion_precalculada = None
             coincidencia_negacion = None
@@ -9388,6 +9613,10 @@ class DarkNucleo:
                 sys.exit()
             if self.es_despedida(text):
                 self._cancelar_idle_diferido()
+                # Despedirse corta el seguimiento del mando de la tele
+                olvidar = getattr(getattr(self, "_tv_bridge", None), "olvidar_tele", None)
+                if olvidar is not None:
+                    olvidar()
                 self.speak("Hasta luego, aquí estaré cuando me necesite.")
                 return False
             self._cancelar_idle_diferido()
@@ -9457,6 +9686,20 @@ class DarkNucleo:
                 print(f"DEBUG - destino UI: {dest!r}")
                 return True
 
+            # --- Mando de la tele por voz (cursor) -----------------------
+            mando = self._capacidades_herramientas()._manejar_mando_tv(text)
+            if mando is not None:
+                # "" es éxito: no se habla, hablar pausaría el micrófono
+                if mando:
+                    self.speak(mando)
+                else:
+                    self._set_overlay("listening")
+                    self._armar_idle_diferido()
+                print(f"DEBUG - tiempo total: {time.time()-t0:.1f}s")
+                print(f"DEBUG - texto reconocido: {text}")
+                print(f"DEBUG - mando TV: {mando!r}")
+                return True
+
             # --- Netflix en la tele (perfil, memoria, macros) ------------
             netflix_msg = self._capacidades_herramientas()._manejar_netflix_tv(text)
             if netflix_msg is not None:
@@ -9518,6 +9761,13 @@ class DarkNucleo:
                 self._planificar_en_fondo(lambda: {"traspaso": pendiente_traspaso})
                 print(f"DEBUG - retoma el traspaso pendiente al coder: {text}")
                 return True
+            # «modifica mi calculadora», «lee la carpeta facturas y dime qué hay». Antes que el gestor, que partiría en
+            # dos «abre el proyecto X y cámbiale el color». Con un plan abierto se habla del plan.
+            if (not desde_modulo and getattr(self, "esp_codigo", None) is not None
+                    and not (esp_tareas is not None and esp_tareas.planificacion_activa())
+                    and self._atender_codigo_existente(text)):
+                print(f"DEBUG - código que ya existe: {text}")
+                return True
             if esp_tareas is not None and not desde_modulo:
                 if esp_tareas.planificacion_activa():
                     acciones_sistema = {
@@ -9567,12 +9817,13 @@ class DarkNucleo:
                             esp_tareas.iniciar_planificacion, text, "guiado")
                         print(f"DEBUG - turno libre dirigido a Tareas: {text}")
                         return True
-                    self._planificar_en_fondo(
-                        lambda pedido: {"decir": self.esp_codigo.modificar_ultimo_proyecto(pedido)},
-                        text,
-                    )
-                    print(f"DEBUG - cambio dirigido a Coder: {text}")
-                    return True
+                    # Con el Coder delante, «ponle el fondo rojo» es un cambio en lo último; una charla, no.
+                    if self._manejar_con_intencion(text, acciones_permitidas={"escribir_codigo"}):
+                        print(f"DEBUG - encargo dirigido a Coder: {text}")
+                        return True
+                    if self._atender_codigo_existente(text, con_coder=True):
+                        print(f"DEBUG - cambio dirigido a Coder: {text}")
+                        return True
 
             # --- Sistema de Intención ------------------------------------
             # Interpreta el texto, ejecuta las capacidades conocidas y deja
@@ -9594,11 +9845,17 @@ class DarkNucleo:
                 print(f"DEBUG - texto reconocido: {text}")
                 print(f"DEBUG - respuesta por intención")
                 return True
+            # «Ahora cambia el objeto 3D de la portada»: dejarlo pasar es que la charla conteste que ya está hecho.
+            if (not desde_modulo and getattr(self, "esp_codigo", None) is not None
+                    and self._atender_codigo_existente(text, en_lo_ultimo=True)):
+                print(f"DEBUG - cambio en lo último que se tocó: {text}")
+                return True
             # V2.4 Parte B — caché de patrones aprendidos. Si el intérprete
             # no matcheó pero la frase ya se resolvió antes vía LLM, se
             # ejecuta sin llamar al LLM.
             hit = self.cache_patrones.buscar(text)
-            if hit is not None:
+            # Dos encargos de código parecidos son dos páginas distintas: repetir el de antes haría la del otro negocio.
+            if hit is not None and hit["action"] != "escribir_codigo":
                 intencion = self.intencion.intencion_desde_cache(
                     text, hit["action"], hit["params"])
                 if intencion is not None and intencion.completa():
@@ -9663,6 +9920,7 @@ class DarkNucleo:
             # llegan tarde (el hilo del habla va por detras), asi que se guarda
             # lo que devolvio el especialista, que es la respuesta ya cerrada.
             self._respuesta_turno = response
+            self._memoria_encolar(text, response)
             print(f"DEBUG - tiempo total: {time.time()-t0:.1f}s")
             print(f"DEBUG - texto reconocido: {text}")
             print(f"DEBUG - respuesta recibida: {response!r}")
@@ -10423,10 +10681,13 @@ if __name__ == "__main__":
     # a machacazos en cada print.
     # En modo instalado el Supervisor lo arranca sin ventana de consola: lo que el Núcleo imprime (y los
     # errores de sus hilos) se perdía y no había forma de saber por qué algo no ocurría. Se guarda en
-    # `nucleo.log`, junto a los registros del Supervisor.
+    # `nucleo.log`, junto a los registros del Supervisor. En Windows el Supervisor le da una consola
+    # oculta (CreateNoWindow), así que `isatty()` dice True aunque nadie mire: lanzado por él, se
+    # registra siempre.
     try:
         _dir_logs = os.environ.get("DARK_USER_LOG_DIR")
-        if _dir_logs and not (sys.stdout and sys.stdout.isatty()):
+        _lo_lanza_el_supervisor = os.environ.get("DARK_PROCESS_OWNER") == "external"
+        if _dir_logs and (_lo_lanza_el_supervisor or not (sys.stdout and sys.stdout.isatty())):
             os.makedirs(_dir_logs, exist_ok=True)
             _registro = open(os.path.join(_dir_logs, "nucleo.log"), "a", encoding="utf-8",
                              errors="replace", buffering=1)

@@ -288,7 +288,7 @@ class PruebaReenvio(unittest.TestCase):
             liberar_whisper="lw", recargar_whisper="rw",
             preparar_modelo="pm", liberar_modelo="lm", avisar_espera="ae",
             confirmar_instalacion=None, decidir_cuota_diaria=None,
-            informar_progreso=None),
+            informar_progreso=None, cancelado=None),
         "crear_especialista_comunicacion": dict(
             http_session="S", vlc_instance="V", apps_registry_path="r",
             apps_cache_path="c", speak_cb="s", on_reproduccion_cb="o",
@@ -299,7 +299,7 @@ class PruebaReenvio(unittest.TestCase):
         "crear_especialista_conversacion": dict(
             router="R", cerebro="C", http_session="S", llm_lock="L",
             speak="sp", set_overlay="so", chat_model="m",
-            chat_opts={"num_ctx": 1}, keep_alive="45m", chat_provider="P",
+            chat_opts={"num_ctx": 1}, keep_alive="45m", chat_provider="P", recuerdos_cb=None,
             anunciar="an"),
         "crear_terminal": dict(resumir_cb="rc", raiz_workspace=None,
                                almacen_confirmaciones=None),
@@ -324,7 +324,7 @@ class PruebaReenvio(unittest.TestCase):
     def test_keep_alive_es_el_unico_con_defecto_de_conversacion(self):
         _, con_defecto = _kwonly(_funcion(FABRICA,
                                         "crear_especialista_conversacion"))
-        self.assertEqual(set(con_defecto), {"keep_alive", "chat_provider"},
+        self.assertEqual(set(con_defecto), {"keep_alive", "chat_provider", "recuerdos_cb"},
                          "apareció un respaldo silencioso en la fábrica: cada "
                          "capacidad del especialista debe ser obligatoria salvo "
                          "las que el propio especialista ya respalda")

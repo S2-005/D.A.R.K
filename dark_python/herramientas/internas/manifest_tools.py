@@ -333,11 +333,11 @@ MANIFEST = [
         "name": "escribir_codigo",
         "category": "codigo",
         "description": (
-            "Genera código de programación en cualquier lenguaje, o un "
-            "proyecto web completo (varios archivos). El usuario debe pedir "
+            "Crea páginas web y programas, y también cambia o explica código "
+            "que ya existe en el equipo (modo). El usuario debe pedir "
             "crear, escribir, modificar o revisar código. Si recibe "
-            "contenido_md (ruta a un .md), usa ese documento como fuente "
-            "de contenido para las secciones HTML."
+            "contenido_md (ruta a un .md), usa ese documento como el "
+            "contenido real de la página."
         ),
         "params": {
             "tarea": {
@@ -354,7 +354,18 @@ MANIFEST = [
             },
             "ruta_destino": {
                 "type": "string",
-                "description": "Ruta opcional donde guardar",
+                "description": (
+                    "Ruta opcional donde guardar. Con modo cambiar o explicar, la carpeta "
+                    "o el archivo existente; si no la sabes, omítela: se busca por el nombre "
+                    "que diga la tarea."
+                ),
+            },
+            "modo": {
+                "type": "string",
+                "description": (
+                    "crear (por defecto), cambiar (modificar algo que ya existe), "
+                    "explicar (leerlo y contar qué hace) o deshacer (el último cambio)"
+                ),
             },
             "contenido_md": {
                 "type": "string",
@@ -367,11 +378,12 @@ MANIFEST = [
             },
         },
         "required": ["tarea", "nombre_archivo", "extension"],
-        "defaults": {"ruta_destino": None, "contenido_md": None},
+        "defaults": {"ruta_destino": None, "contenido_md": None, "modo": None},
         "contexto_extra": False,
         "prompt_line": (
             "escribir_codigo(tarea, nombre_archivo, extension, ruta_destino, "
-            "contenido_md) -> genera código o proyecto web completo"
+            "contenido_md, modo) -> crea una página o un programa, o cambia/explica "
+            "uno que ya existe (modo=cambiar|explicar|deshacer)"
         ),
         "respuesta_directa": False,
         "background": True,

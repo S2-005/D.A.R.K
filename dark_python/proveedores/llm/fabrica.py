@@ -176,3 +176,10 @@ def crear_proveedor_trabajo(funcion: str, session: Any = None,
     from .remoto import RemotoChatProvider
 
     return RemotoChatProvider(session=session, log=log, rol=funcion)
+
+
+def modelos_del_archivo():
+    """Los modelos configurados en `online_coder.json` (llevan su clave: no van a pantalla)."""
+    from .remoto import modelos_del_archivo as leer
+
+    return leer()

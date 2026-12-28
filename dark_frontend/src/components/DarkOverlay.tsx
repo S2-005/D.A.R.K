@@ -10,9 +10,11 @@ import { RostroMenu } from "@/components/RostroMenu";
 import { CentroConfiguracion } from "@/components/CentroConfiguracion";
 import { CapacidadesInsignia } from "@/components/CapacidadesInsignia";
 import { EspejoGestos, GestosManos } from "@/components/GestosManos";
+import { leerToques, type Toques } from "@/lib/gestos/gestos-logica";
 import { modoEspejoDe, type ModoEspejo } from "@/lib/gestos/gestos-logica";
 import { LineaViva } from "@/components/LineaViva";
 import { Centinela } from "@/components/Centinela";
+import { perfilDe } from "@/lib/presencia/ignicion";
 import {
   centinelaVisible,
   hablaDesdeCentinela,
@@ -57,6 +59,8 @@ import {
   SPECIALISTS,
   type SpecialistId,
 } from "@/components/interfaces/SpecialistsHub";
+import { EspacioRecuerdos } from "@/components/interfaces/EspacioRecuerdos";
+import { resincronizarClics } from "@/hooks/useOverlayClickThrough";
 import { ZONA, construccionDe, reclamoZona } from "@/lib/gestos/zona";
 import type { DarkInterfaceDefinition } from "@/types/interfaces";
 
@@ -261,8 +265,9 @@ export function DarkOverlay({
   const rostroActivo =
     Boolean(menuData?.rostroVisible) && !inputActive && !filesActive;
   // El Centro de configuración (`centroVisible`) es del mismo tipo.
+  // También ante el selector de interfaces: es translúcido y se mezclarían.
   const centroActivo =
-    Boolean(menuData?.centroVisible) && !inputActive && !filesActive;
+    Boolean(menuData?.centroVisible) && !inputActive && !filesActive && !interfacesActive;
   const sitiosActivo =
     (Boolean(menuData?.sitiosVisible) && !inputActive && !filesActive) ||
     rostroActivo ||
@@ -304,6 +309,7 @@ export function DarkOverlay({
   // antes del hook de gestos: el reclamo de la zona vacía (dos manos quietas)
   // cuelga de su bucle y necesita saber si la zona está abierta y armada.
   const [specialistsHubActive, setSpecialistsHubActive] = useState(false);
+  const [recuerdosAbierto, setRecuerdosAbierto] = useState(false);
   const [activeSpecialist, setActiveSpecialist] = useState<SpecialistId | null>(null);
   const [hubArmado, setHubArmado] = useState(false);
   const [transicion, setTransicion] = useState<Transicion>(null);
@@ -335,6 +341,21 @@ export function DarkOverlay({
   });
 
   const gestosActivos = gestos.estado.activo;
+  // El clic de pinza vale en toda la interfaz. El espacio de recuerdos lee el
+  // suyo, así que aquí solo se escucha con él cerrado.
+  const toques = useRef<Toques>({});
+  useEffect(() => {
+    if (recuerdosAbierto) {
+      toques.current = {};
+      return;
+    }
+    const leido = leerToques(toques.current, gestos.estado.manos, performance.now());
+    toques.current = leido.toques;
+    for (const { x, y } of leido.clics)
+      document
+        .elementFromPoint(x, y)
+        ?.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: x, clientY: y }));
+  }, [gestos.estado.manos, recuerdosAbierto]);
   useEffect(() => {
     if (gestosActivos) {
       setEspejoConVideo(true);
@@ -583,6 +604,7 @@ export function DarkOverlay({
       ((state !== "idle" && !hablaEsquina) ||
         gestos.estado.activo ||
         specialistsHubActive)) ||
+    recuerdosAbierto ||
     transicion !== null ||
     locked ||
     inputActive ||
@@ -997,7 +1019,7 @@ export function DarkOverlay({
                   objeto que se mueve; el tamaño se sigue limitando igual. */}
               <div
                 className={`dark-core-transform pointer-events-auto cursor-pointer ${activeSpecialist ? (SPECIALISTS.find((s) => s.id === activeSpecialist)?.filterClass ?? "") : ""}`}
-                data-agarrable={entidadAgarrable ? entityId : undefined}
+                data-agarrable={entidadAgarrable && !recuerdosAbierto ? entityId : undefined}
                 data-agarrable-fijo={esNebulosa ? "1" : undefined}
                 data-agarrado={entidadAgarrada ? "si" : undefined}
                 data-gestos={gestos.conectado ? "conectado" : "sin-canal"}
@@ -1065,6 +1087,8 @@ export function DarkOverlay({
               )}
               {!locked && onCerrarCentro && onConfig && (
                 <CentroConfiguracion
+                  perfil={perfilDe(entityId)}
+                  estado={state}
                   conectado={connected}
                   datos={menuData?.centroData}
                   hablando={state === "speaking"}
@@ -1170,10 +1194,32 @@ export function DarkOverlay({
             }}
             onClose={cerrarHub}
             onSoltar={gestos.soltar}
+            onRecuerdos={
+              onConfig &&
+              (() => {
+                cerrarHub();
+                setRecuerdosAbierto(true);
+                onConfig("recuerdos_abrir");
+              })
+            }
           />
         )}
 
-        {!mostrarManos && espejoGestos !== "off" && (
+        {recuerdosAbierto && !locked && (
+          <EspacioRecuerdos
+            datos={menuData?.recuerdosData}
+            color={esNebulosa ? "168, 85, 247" : "127, 212, 255"}
+            constelacion={esNebulosa}
+            manos={gestos.estado.manos}
+            onClose={(borrar) => {
+              setRecuerdosAbierto(false);
+              onConfig?.("recuerdos_cerrar", { borrar });
+              resincronizarClics();
+            }}
+          />
+        )}
+
+        {!mostrarManos && !recuerdosAbierto && (
           <EspejoGestos modo={espejoGestos} estado={gestos.estado} cuadro={gestos.cuadro} />
         )}
         {mostrarManos && (

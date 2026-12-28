@@ -142,6 +142,16 @@ class TestMigracion(ConArchivo):
         migracion.importar(self.ruta, self.s, reemplazar=True)
         self.assertEqual(self.s.leer("groq-1"), SECRETO)
 
+    def test_deja_la_clave_en_la_cuenta_que_usan_los_modelos(self):
+        self.escribir()
+        r = migracion.importar(self.ruta, self.s)
+        self.assertEqual((r["cuentas"], self.s.leer("groq")), (["groq"], SECRETO))
+        self.s.guardar("groq", "clave-rechazada")
+        self.assertEqual(migracion.importar(self.ruta, self.s)["cuentas"], [])
+        self.assertEqual(self.s.leer("groq"), "clave-rechazada")
+        migracion.importar(self.ruta, self.s, reemplazar=True)
+        self.assertEqual(self.s.leer("groq"), SECRETO)
+
     def test_si_algo_falla_el_origen_no_se_toca(self):
         self.escribir()
         antes = self.ruta.read_text(encoding="utf-8")

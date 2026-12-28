@@ -45,17 +45,7 @@ export default defineConfig({
       watch: {
         ignored: [/DarkManager/, /node_modules/, /\.git/, /venv/, /\.vs/],
       },
-      // Tele → :8080/dark-bridge → Python :8765 (evita abrir 8765 en el firewall)
       proxy: {
-        "/dark-bridge": {
-          target: `http://127.0.0.1:${overlay.websocketPort}`,
-          ws: true,
-          changeOrigin: true,
-          rewrite: (path: string) => {
-            const stripped = path.replace(/^\/dark-bridge/, "");
-            return stripped.length ? stripped : "/";
-          },
-        },
         "/dark-state": {
           target: `http://127.0.0.1:${overlay.httpPort}`,
           changeOrigin: true,

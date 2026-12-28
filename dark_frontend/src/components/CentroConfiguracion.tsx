@@ -5,7 +5,10 @@ import { ClavesPanel } from "@/components/ClavesPanel";
 import { Guia, Marco, PrimerArranque, SIN_CONEXION, useEscape } from "@/components/PrimerArranque";
 import { SeccionBloques } from "@/components/SeccionBloques";
 import { ResumenCapacidades } from "@/components/ResumenCapacidades";
-import { BLANCO, CIAN, FIGURAS, GUION_GIRO, rgba, suave } from "@/lib/presencia/ignicion";
+import { BLANCO, GUION_GIRO, rgba, suave, type PerfilIgnicion } from "@/lib/presencia/ignicion";
+import { LADO_GAS, NebulosaCentro } from "@/components/NebulosaCentro";
+import type { DarkState } from "@/lib/dark-state";
+import { colorDe, estiloDe, figuraDe } from "@/lib/presencia/centro-perfil";
 import type { CentroData } from "@/lib/dark-state";
 
 /**
@@ -32,6 +35,10 @@ type Props = {
   hablando?: boolean;
   /** Hay enlace con el Núcleo. Sin él no se puede guardar nada, pero lo escrito se conserva. */
   conectado?: boolean;
+  /** La interfaz elegida: decide la figura y la paleta. */
+  perfil?: PerfilIgnicion;
+  /** El estado del asistente: el color del núcleo lo sigue. */
+  estado?: DarkState;
 };
 
 export function CentroConfiguracion({
@@ -70,9 +77,12 @@ const sinMovimiento = () =>
 
 type Particula = { x: number; y: number; t0: number; curva: number };
 
-function Centro({ datos, onConfig, onClose, hablando = false, conectado = true }: Props & { datos: CentroData | null }) {
+function Centro({ datos, onConfig, onClose, hablando = false, conectado = true, perfil = "teseracto", estado = "idle" }: Props & { datos: CentroData | null }) {
   const raizRef = useRef<HTMLElement>(null);
   const lienzoRef = useRef<HTMLCanvasElement>(null);
+  const gasRef = useRef<HTMLDivElement>(null);
+  const estadoRef = useRef<DarkState>(estado);
+  estadoRef.current = estado;
   const contenidoRef = useRef<HTMLDivElement>(null);
   const puntosRef = useRef<(HTMLButtonElement | null)[]>([]);
   const particulas = useRef<Particula[]>([]);
@@ -173,7 +183,10 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true }
     const ctx = lienzo?.getContext("2d");
     if (!lienzo || !ctx) return;
     const quieto = sinMovimiento();
-    const figura = FIGURAS.teseracto;
+    const figura = figuraDe(perfil);
+    const color: [number, number, number] = [...colorDe(perfil, estadoRef.current)];
+    // Las figuras de muchos puntos llevan chispas más pequeñas para no empastarse.
+    const grosor = figura.n > 40 ? 0.45 : 1;
     const enlace = new Float32Array(figura.n).fill(1);
     const brillo: number[] = [];
     const inicio = performance.now();
@@ -183,8 +196,8 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true }
     const chispa = (x: number, y: number, r: number, f: number) => {
       const g = ctx.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, rgba(BLANCO, f));
-      g.addColorStop(0.2, rgba(CIAN, 0.6 * f));
-      g.addColorStop(1, rgba(CIAN, 0));
+      g.addColorStop(0.2, rgba(color, 0.6 * f));
+      g.addColorStop(1, rgba(color, 0));
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -212,11 +225,16 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true }
       const cx = W * NX;
       const cy = H * NY;
       const R = Math.min(W, H) * 0.15;
+      const meta = colorDe(perfil, estadoRef.current);
+      for (let i = 0; i < 3; i += 1) color[i] = (color[i] ?? 0) + ((meta[i] ?? 0) - (color[i] ?? 0)) * 0.08;
       const pulso = Math.max(0, 1 - (ahora - latido.current) / 600) + (voz ? 0.3 + 0.2 * Math.sin(ahora / 140) : 0);
+      if (gasRef.current) {
+        gasRef.current.style.transform = `translate(${cx - LADO_GAS / 2}px, ${cy - LADO_GAS / 2}px) scale(${(R * 3.4 * (1 + 0.05 * pulso)) / LADO_GAS})`;
+      }
       const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * 2.8);
-      halo.addColorStop(0, rgba(CIAN, 0.2 + 0.25 * pulso));
-      halo.addColorStop(0.45, rgba(CIAN, 0.06));
-      halo.addColorStop(1, rgba(CIAN, 0));
+      halo.addColorStop(0, rgba(color, 0.2 + 0.25 * pulso));
+      halo.addColorStop(0.45, rgba(color, 0.06));
+      halo.addColorStop(1, rgba(color, 0));
       ctx.fillStyle = halo;
       ctx.beginPath();
       ctx.arc(cx, cy, R * 2.8, 0, Math.PI * 2);
@@ -239,7 +257,7 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true }
         const b = nodos[j]!;
         const dx = (b.x - a.x) * h;
         const dy = (b.y - a.y) * h;
-        ctx.strokeStyle = rgba(CIAN, Math.min(1, 0.3 + 0.6 * ((a.p + b.p) / 2) + 0.2 * pulso));
+        ctx.strokeStyle = rgba(color, Math.min(1, 0.3 + 0.6 * ((a.p + b.p) / 2) + 0.2 * pulso));
         ctx.lineWidth = 0.8 + a.p;
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
@@ -249,7 +267,7 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true }
         ctx.stroke();
       }
       nodos.forEach((n, v) => {
-        if (v !== suelto) chispa(n.x, n.y, 6 + 6 * n.p, 0.7);
+        if (v !== suelto && perfil !== "nebulosa") chispa(n.x, n.y, (6 + 6 * n.p) * grosor, 0.7);
       });
 
       // Cada sección sale de su vértice y flota en el arco.
@@ -289,7 +307,7 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true }
     };
     raf = requestAnimationFrame(cuadro);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [perfil]);
 
   const abierta = vista?.secciones.find((s) => s.id === vista.seccion);
   const guia = abierta?.guia ?? "";
@@ -300,8 +318,10 @@ function Centro({ datos, onConfig, onClose, hablando = false, conectado = true }
       className={`dark-luz dark-pa dark-centro dark-pa-${fase}`}
       data-interactive
       ref={raizRef}
+      style={estiloDe(perfil, estado)}
       tabIndex={-1}
     >
+      {perfil === "nebulosa" && <NebulosaCentro hablando={hablando} ref={gasRef} />}
       <canvas aria-hidden="true" className="dark-pa-nucleo" ref={lienzoRef} />
 
       <Guia

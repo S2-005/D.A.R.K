@@ -247,6 +247,29 @@ _RE_SERVIL_FORMAL_PERMITIDA = re.compile(
 )
 
 
+# Decir que cambió algo cuando solo estaba conversando: quien cambia cosas es otro camino, y ese cuenta su propio resultado.
+_HECHO = (r"(?:modificad|cambiad|actualizad|sustituid|reemplazad|a[ñn]adid|agregad|quitad|eliminad|borrad|cread|aplicad|ajustad|corregid|arreglad|editad|"
+          r"guardad|renombrad|movid|copiad|generad|convertid|redise[ñn]ad|pintad)")
+_HACIENDO = (r"(?:modificando|cambiando|actualizando|sustituyendo|reemplazando|a[ñn]adiendo|agregando|quitando|eliminando|borrando|creando|aplicando|ajustando|"
+             r"corrigiendo|arreglando|editando|renombrando|moviendo|copiando|generando)")
+_HACER = r"(?:modificar|cambiar|actualizar|sustituir|reemplazar|a[ñn]adir|agregar|quitar|eliminar|borrar|crear|aplicar|ajustar|corregir|arreglar|editar|renombrar)"
+_SIN_NEGAR = r"(?<!\bno )(?<!\bno lo )(?<!\bno la )(?<!\bno le )(?<!\bnunca )(?<!\bsi )"
+_NO_ES_TOCAR = r"(?!\s+(?:(?:mucho|un\s+poco|bastante)\s+)?(?:de\s+(?:opini[oó]n|idea|parecer|tema|asunto)|mi\s))"
+_SITIO = r"(?:portada|p[aá]gina|web|tienda|cabecera|inicio|sitio|men[uú]|proyecto)"
+_PARTE = (r"(?:portada|objetos?|chip|figura|im[aá]gen(?:es)?|fotos?|logo(?:tipo)?|t[ií]tulos?|men[uú]|cabecera|secci[oó]n(?:es)?|fondo|letras?|textos?|animaci[oó]n(?:es)?|"
+          r"[ií]conos?|enlaces?|botones|carrusel)")
+_RE_DICE_QUE_LO_CAMBIO = re.compile(
+    rf"{_SIN_NEGAR}\b(?:he|hemos)\s+(?:ya\s+)?{_HECHO}o\b{_NO_ES_TOCAR}"
+    rf"|{_SIN_NEGAR}\b(?:modifiqué|cambié|actualicé|sustituí|reemplacé|añadí|agregué|quité|eliminé|apliqué|ajusté|corregí|arreglé|edité|renombré|moví|copié)\b{_NO_ES_TOCAR}"
+    rf"|{_SIN_NEGAR}\b(?:estoy|voy\s+a\s+(?:ir\s+)?)\s*(?:{_HACIENDO}|{_HACER})\b{_NO_ES_TOCAR}"
+    rf"|\b(?:paletas?|colores|color|archivos?|p[aá]gina|carpeta|proyecto|c[oó]digo|css|estilos|web|tienda|dise[ñn]o|bot[oó]n|programa|script)\b[^.;]*?(?<!\bno )\b(?:ha|han)\s+(?:sido|quedado)\s+{_HECHO}[oa]s?\b"
+    rf"|\b(?:ya|ahora)\s+(?:est[aá]n?|qued(?:[oó]|aron|an?))\s+{_HECHO}[oa]s?\b"
+    # «El objeto 3D de la portada ha sido sustituido por una tarjeta gráfica»: literal, sin haber tocado nada. Con una fecha, o hecho por alguien, es historia.
+    rf"|^(?!.*\b(?:1\d|20)\d\d\b).*\b{_PARTE}(?:\s+3\s*d)?(?:\s+del?\s+(?:(?:la|el|su)\s+)?{_SITIO})?\s+(?:ya\s+)?(?:(?:ha|han)\s+(?:sido|quedado)|qued(?:[oó]|aron)|fue(?:ron)?)\s+(?:ya\s+)?"
+    rf"(?!cread){_HECHO}[oa]s?\b(?!\s+(?:del|de\s+la|por\s+(?!una?s?\b|completo|otr)))"
+    rf"|{_SIN_NEGAR}\bse\s+(?:ha|han)\s+(?!cread){_HECHO}o\s+(?:ya\s+)?(?:el|la|los|las|su|sus)\s+{_PARTE}\b", re.IGNORECASE)
+
+
 def _motivo_descarte(s):
     if _RE_SERVIL_FORMAL_PERMITIDA.fullmatch(s):
         return None
@@ -334,13 +357,15 @@ def _registrar(entrada):
 class GuardiaHabla:
     """Una por turno. Pasa cada frase del modelo por `filtrar`; lo que devuelve es lo que suena."""
 
-    def __init__(self, max_frases=MAX_FRASES, max_caracteres=MAX_CARACTERES, log=True):
+    def __init__(self, max_frases=MAX_FRASES, max_caracteres=MAX_CARACTERES, log=True, charla=True):
         self.max_frases = max_frases
         self.max_caracteres = max_caracteres
         self._log = log
         self._dichas = []
         self._chars = 0
         self.lleno = False
+        self.charla = charla           # conversando no se cambia nada; lo que cuenta un resultado de verdad pasa con charla=False
+        self.sin_hacer = False         # iba a decir que cambió algo: el turno se corta ahí y hay que decir que no
         self.motivo_vacio = None       # por qué se descartó la última frase, si nada llegó a decirse
         self.intervenciones = []
 
@@ -352,6 +377,11 @@ class GuardiaHabla:
                 continue
             if self.lleno:
                 self._anotar("largo", s, None)
+                break
+            if self.charla and _RE_DICE_QUE_LO_CAMBIO.search(s):
+                self.sin_hacer = self.lleno = True      # lo que venga detrás cuenta cómo quedó lo que no hizo
+                self.motivo_vacio = "accion"
+                self._anotar("accion", s, None)
                 break
             limpia, motivos = sanear(s)
             if limpia is None:
@@ -384,6 +414,8 @@ class GuardiaHabla:
 
     def clave_de_respaldo(self):
         """Qué frase de dark_frases decir si no quedó nada que decir."""
+        if self.sin_hacer:
+            return "no_hecho"
         return "no_entendi" if self.motivo_vacio in (
             "capacidad", "accion", "proceso"
         ) else "saludo_normal"

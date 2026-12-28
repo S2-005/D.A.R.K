@@ -48,6 +48,14 @@ export type MenuData = {
   /** Centro de configuración (P2): contiene el estado de capacidades de P1. */
   centroVisible?: boolean;
   centroData?: CentroData | null;
+  /** El espacio de recuerdos: `null` mientras no esté abierto. */
+  recuerdosData?: RecuerdosData | null;
+};
+
+export type RecuerdosData = {
+  nodos: { uid: string; titulo: string; resumen: string; grupo: string }[];
+  aristas: [string, string][];
+  aviso: string;
 };
 
 export type CentroSeccion = {
@@ -243,6 +251,8 @@ export type BibliotecaData = {
   revision: BibliotecaRevision | null;
   trabajo: BibliotecaTrabajo | null;
   pruebas: Record<string, { ok: boolean; mensaje: string; probando?: boolean }>;
+  /** Modelos que respondió el proveedor al pulsar «Listar modelos». */
+  listado?: { cuenta: string; modelos: string[] };
 };
 
 export type CentroData = {
@@ -791,6 +801,14 @@ function normalizeBiblioteca(raw: unknown): BibliotecaData | null {
           }
         : null,
     pruebas,
+    ...(b.listado
+      ? {
+          listado: {
+            cuenta: texto(objeto(b.listado).cuenta),
+            modelos: lista(objeto(b.listado).modelos).filter((x): x is string => typeof x === "string"),
+          },
+        }
+      : {}),
   };
 }
 

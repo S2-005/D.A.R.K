@@ -16,6 +16,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from . import catalogo
 from .claves import ErrorClaves, ServicioClaves, id_desde_nombre, id_valido
 
 
@@ -84,6 +85,17 @@ def importar(ruta: Path, servicio: ServicioClaves, *, borrar_origen: bool = Fals
             continue
         servicio.guardar(identificador, entrada["api_key"], etiqueta="importada de online_coder.json")
         importadas.append(identificador)
+    # «Modelos de pensamiento» busca la clave por la cuenta del proveedor (p. ej.
+    # «groq»), no por el nombre de la entrada: se deja también ahí, la primera de cada uno.
+    cuentas, vistas = [], set()
+    for _pos, identificador, entrada in candidatas:
+        conocido = catalogo.por_id(str(entrada.get("provider") or "").strip().lower())
+        if conocido is None or conocido.id in vistas:
+            continue
+        vistas.add(conocido.id)
+        if conocido.id != identificador and (reemplazar or not servicio.existe(conocido.id)):
+            servicio.guardar(conocido.id, entrada["api_key"], etiqueta="importada de online_coder.json")
+            cuentas.append(conocido.id)
     verificadas = set(importadas) | set(omitidas)
     origen_borrado = False
     if borrar_origen and all(servicio.existe(i) for _p, i, _e in candidatas):
@@ -93,7 +105,8 @@ def importar(ruta: Path, servicio: ServicioClaves, *, borrar_origen: bool = Fals
             proveedor["credencial"] = identificador
         _escribir_atomico(ruta, datos)
         origen_borrado = True
-    return {"importadas": importadas, "omitidas": omitidas, "origenBorrado": origen_borrado,
+    return {"importadas": importadas, "omitidas": omitidas, "cuentas": cuentas,
+            "origenBorrado": origen_borrado,
             "verificadas": len(verificadas)}
 
 

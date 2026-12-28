@@ -452,6 +452,14 @@ class TestOrdenesEnOtrosIdiomas(Base):
         ("stop the music", "گانا بند کرو"): ("detener_musica", {}),
         ("play Bohemian Rhapsody", "Bohemian Rhapsody چلا دو"): ("reproducir_musica", {"query": "Bohemian Rhapsody"}),
         ("search the web for cheap flights", "cheap flights تلاش کرو"): ("investigar", {"query": "cheap flights"}),
+        ("check my email", "میری ای میل چیک کرو"): ("revisar_correo", {}),
+        ("read the latest email", "آخری ای میل پڑھو"): ("leer_correo", {}),
+        ("what's on my calendar today", "آج میرے کیلنڈر میں کیا ہے"): ("consultar_agenda", {"cuando": "hoy"}),
+        ("do i have anything on my agenda tomorrow", "کل میرے کیلنڈر میں کیا ہے"): ("consultar_agenda", {"cuando": "mañana"}),
+        ("find the file budget", "budget فائل تلاش کرو"): ("buscar_archivo", {"nombre": "budget"}),
+        ("show me pictures of mountains", "mountains کی تصویریں دکھاؤ"): ("buscar_imagenes", {"query": "mountains"}),
+        ("open youtube in the browser", "youtube براؤزر میں کھولو"): ("abrir_en_navegador", {"consulta": "youtube"}),
+        ("what are you connected to", "آپ کس سے منسلک ہیں"): ("estado_conexiones", {}),
     }
 
     def test_las_ordenes_comunes_se_reconocen_en_ingles_y_urdu(self):

@@ -44,6 +44,22 @@ def _volumen(**params: Any):
 
 # El orden importa: «آواز بند کرو» y «گانا بند کرو» van antes que cerrar una aplicación.
 _ORDENES = (
+    # Van primero: nombran su objeto y no deben caer en «abrir aplicación» ni en la búsqueda web.
+    (r"(?:check|show)(?: me)? (?:my )?(?:new )?(?:e-?mails?|mail|inbox)|do i have (?:any )?(?:new )?e-?mails?|"
+     rf"(?:میری )?(?:نئی )?ای میل(?:ز)? (?:چیک {_KARO}|دکھاؤ)", lambda m: ("revisar_correo", {})),
+    (r"read (?:me )?(?:the |my )?(?:latest|last|newest) e-?mail|(?:آخری|تازہ) ای میل (?:پڑھو|پڑھ کر سناؤ|سناؤ)",
+     lambda m: ("leer_correo", {})),
+    (r"(?:what(?:'s| is)|do i have anything) on my (?:calendar|agenda|schedule)(?: for)?(?: (today|tomorrow))?",
+     lambda m: ("consultar_agenda", {"cuando": "mañana" if (m[1] or "").lower() == "tomorrow" else "hoy"})),
+    (r"(آج|کل) (?:میرے )?(?:کیلنڈر|شیڈول) میں کیا ہے",
+     lambda m: ("consultar_agenda", {"cuando": "mañana" if m[1] == "کل" else "hoy"})),
+    (r"(?:find|locate|search for) (?:the |my )?file (.+)", lambda m: ("buscar_archivo", {"nombre": m[1]})),
+    (rf"(.+?) فائل (?:تلاش {_KARO}|ڈھونڈو|ڈھونڈ دو)", lambda m: ("buscar_archivo", {"nombre": m[1]})),
+    (r"(?:show|find)(?: me)? (?:some )?(?:pictures|photos|images) of (.+)", lambda m: ("buscar_imagenes", {"query": m[1]})),
+    (r"(.+?) کی (?:تصویریں|تصاویر) (?:دکھاؤ|دکھائیں|دکھا دو)", lambda m: ("buscar_imagenes", {"query": m[1]})),
+    (r"open (.+?) in (?:the |my )?browser|(.+?) براؤزر میں (?:کھولو|کھول دو|کھولیں)",
+     lambda m: ("abrir_en_navegador", {"consulta": m[1] or m[2]})),
+    (r"what (?:are you|services are) connected(?: to)?|(?:آپ )?کس(?: چیز)? سے منسلک ہیں", lambda m: ("estado_conexiones", {})),
     (r"(?:what time is it(?: right)?(?: now)?|what(?:'s| is) the time|tell me the time)", lambda m: ("hora", {})),
     (r"(?:ابھی\s+)?(?:کیا وقت ہوا ہے|وقت کیا ہوا ہے|کیا ٹائم ہوا ہے|ٹائم کیا ہوا ہے)", lambda m: ("hora", {})),
     (r"(?:what(?:'s| is) (?:the date|today'?s date)|what day is (?:it|today))(?: today)?", lambda m: ("fecha", {})),

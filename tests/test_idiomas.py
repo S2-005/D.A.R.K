@@ -830,3 +830,25 @@ class TestLaWebCopiadaNoConservaEspanol(Base):
         with patch("locale.getlocale", return_value=("", None)):
             self.assertEqual(a.aqui().moneda, "PKR")
             self.assertIn("toLocaleString('ur-PK', { style: 'currency', currency: 'PKR'", a.de_aqui(guion, a.aqui())["guion.js"])
+
+
+class TestLosErroresTambienSalenEnElIdioma(unittest.TestCase):
+    def test_el_fallo_de_la_musica(self):
+        for idioma in ("en", "ur"):
+            for frase in ("No pude reproducirla aquí, así que abrí Believer en YouTube.",
+                          "VLC no está instalado, así que busqué Believer en YouTube.",
+                          "No pude reproducir la música: falta VLC y tampoco pude abrir el navegador.",
+                          "No pude reproducir la música: no sonó aquí y tampoco pude abrir el navegador."):
+                salida = idiomas.traducir(frase, idioma)
+                for resto in ("No pude", "así que", "VLC no está", "sonó", "tampoco"):
+                    self.assertNotIn(resto, salida, f"{idioma}: {frase}")
+        con_cola = idiomas.traducir("No pude reproducirla aquí, así que abrí Believer en YouTube. Ahí no controlo la repetición ni la duración.", "en")
+        self.assertNotRegex(con_cola, "No pude|así que|Ahí no")
+        self.assertIn("Believer", idiomas.traducir("No pude reproducirla aquí, así que abrí Believer en YouTube.", "en"))
+
+    def test_otros_errores_frecuentes(self):
+        for frase in ("El modelo tardó demasiado en responder.", "La voz local no está descargada.",
+                      "ElevenLabs respondió con un error (500).", "No pude descargar la imagen #3: URL inválida.",
+                      "Mire la tele: aparece un código de cuatro cifras. Dígamelo.", "No pude completar eso: acceso denegado"):
+            for idioma in ("en", "ur"):
+                self.assertNotEqual(idiomas.traducir(frase, idioma), frase, f"{idioma}: {frase}")

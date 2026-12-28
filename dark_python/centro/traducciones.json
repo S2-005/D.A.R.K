@@ -4498,5 +4498,453 @@
  "Todavía no tengo una muestra grabada de esta voz. Puede elegirla y oírla después.": [
   "I do not have a recorded sample of this voice yet. You can choose it and hear it afterwards.",
   "اس آواز کا ریکارڈ شدہ نمونہ ابھی نہیں ہے۔ آپ اسے چن کر بعد میں سن سکتے ہیں۔"
+ ],
+ "Compruebe el WhatsApp: el {0} tiene {1} cifras y los de aquí llevan {2}. Si es de otro país, dígamelo con su prefijo.": [
+  "Check the WhatsApp number: {0} has {1} digits and local ones have {2}. If it is from another country, tell me its prefix.",
+  "WhatsApp نمبر دیکھیں: {0} میں {1} ہندسے ہیں جبکہ یہاں کے نمبروں میں {2} ہوتے ہیں۔ اگر کسی اور ملک کا ہے تو کوڈ بتائیں۔"
+ ],
+ "Lo que pidan en la página ya no le llega a nadie, porque iba al que hemos quitado: dígame un correo o un WhatsApp donde recibirlo y lo pongo.": [
+  "Orders from the page no longer reach anyone, because they went to the one we removed: give me an email or WhatsApp where you want them and I will add it.",
+  "صفحے کے آرڈر اب کسی کو نہیں پہنچتے کیونکہ وہ ہٹائے گئے پتے پر جاتے تھے: نئی ای میل یا WhatsApp بتائیں۔"
+ ],
+ "De contacto sale {0}: si no era así, dígamelo.": [
+  "The contact shown is {0}: if that is not right, tell me.",
+  "رابطے میں {0} دکھ رہا ہے: اگر درست نہیں تو بتائیں۔"
+ ],
+ "El trabajo de «{0}» quedó pausado por la cuota diaria. Su estado se guardó en .dark_project.json.": [
+  "The work on “{0}” is paused because of the daily quota. Its state was saved in .dark_project.json.",
+  "«{0}» کا کام روزانہ کوٹے کی وجہ سے رک گیا ہے۔ حالت .dark_project.json میں محفوظ ہے۔"
+ ],
+ "No conseguí terminar {0} de forma que funcione, y prefiero decírselo a entregarlo roto.": [
+  "I could not finish {0} so that it works, and I would rather tell you than hand it over broken.",
+  "میں {0} کو کام کرنے کی حالت میں مکمل نہ کر سکا، اور ٹوٹا ہوا دینے سے بتا دینا بہتر ہے۔"
+ ],
+ "Ollama respondió con {0} en lugar de {1}": [
+  "Ollama answered with {0} instead of {1}",
+  "Ollama نے {1} کے بجائے {0} سے جواب دیا"
+ ],
+ "Paré {0} como me pidió.": [
+  "I stopped {0} as you asked.",
+  "آپ کے کہنے پر میں نے {0} روک دیا۔"
+ ],
+ "Ahora mismo no tengo un modelo libre para seguir con {0}. {1}": [
+  "I do not have a free model right now to continue with {0}. {1}",
+  "اس وقت {0} جاری رکھنے کے لیے کوئی ماڈل خالی نہیں۔ {1}"
+ ],
+ "No se pudo completar el archivo {0}": [
+  "The file {0} could not be completed",
+  "فائل {0} مکمل نہ ہو سکی"
+ ],
+ "Tropecé con un fallo mío a mitad del cambio. Todo quedó como estaba.": [
+  "I ran into a fault of my own halfway through the change. Everything was left as it was.",
+  "تبدیلی کے دوران مجھ سے خرابی ہو گئی۔ سب کچھ پہلے جیسا ہے۔"
+ ],
+ "No pude guardar una copia para poder deshacerlo, así que no dejé el cambio. Mire si queda sitio en el disco.": [
+  "I could not save a copy to be able to undo it, so I did not keep the change. Check that there is disk space.",
+  "واپسی کے لیے کاپی محفوظ نہ ہو سکی، اس لیے تبدیلی نہیں رکھی۔ دیکھیں ڈسک میں جگہ ہے۔"
+ ],
+ "Le busqué {0} en Spotify: falta que pulse reproducir.": [
+  "I searched for {0} on Spotify: you just need to press play.",
+  "میں نے Spotify پر {0} تلاش کیا: بس پلے دبائیں۔"
+ ],
+ "Ya pasaron los {0} segundos.": [
+  "The {0} seconds are over.",
+  "{0} سیکنڈ پورے ہو گئے۔"
+ ],
+ "{0}, así que abrí {1} en YouTube.": [
+  "{0}, so I opened {1} on YouTube.",
+  "{0}، اس لیے میں نے YouTube پر {1} کھول دیا۔"
+ ],
+ "{0}, así que busqué {1} en YouTube.": [
+  "{0}, so I searched for {1} on YouTube.",
+  "{0}، اس لیے میں نے YouTube پر {1} تلاش کیا۔"
+ ],
+ "Ya pasaron los {0} minutos.": [
+  "The {0} minutes are over.",
+  "{0} منٹ پورے ہو گئے۔"
+ ],
+ "No encontré imágenes": [
+  "I found no images",
+  "کوئی تصویر نہیں ملی"
+ ],
+ "No encontré imágenes con URLs válidas": [
+  "I found no images with valid URLs",
+  "درست URL والی کوئی تصویر نہیں ملی"
+ ],
+ "No pude descargar la imagen #{0}: URL inválida.": [
+  "I could not download image #{0}: invalid URL.",
+  "تصویر #{0} ڈاؤن لوڈ نہ ہو سکی: URL غلط ہے۔"
+ ],
+ "DuckDuckGo no disponible": [
+  "DuckDuckGo is not available",
+  "DuckDuckGo دستیاب نہیں"
+ ],
+ "No puedo conectarme al modelo, ¿está Ollama corriendo?": [
+  "I cannot connect to the model. Is Ollama running?",
+  "ماڈل سے رابطہ نہیں ہو رہا۔ کیا Ollama چل رہا ہے؟"
+ ],
+ "El modelo tardó demasiado en responder.": [
+  "The model took too long to answer.",
+  "ماڈل نے جواب دینے میں بہت دیر کی۔"
+ ],
+ "Se me cruzaron los cables. ¿Puede repetirlo?": [
+  "I got my wires crossed. Could you say it again?",
+  "میں الجھ گیا۔ دوبارہ کہیں گے؟"
+ ],
+ "No pude preparar una respuesta porque el contexto interno de esta sesión supera el espacio disponible.": [
+  "I could not prepare an answer because the internal context of this session exceeds the available space.",
+  "جواب تیار نہ ہو سکا کیونکہ اس گفتگو کا مواد دستیاب جگہ سے زیادہ ہے۔"
+ ],
+ "El mensaje supera el espacio disponible para esta respuesta. Pruebe una formulación más breve.": [
+  "The message exceeds the space available for this answer. Try a shorter wording.",
+  "پیغام اس جواب کی جگہ سے بڑا ہے۔ مختصر الفاظ میں کہیں۔"
+ ],
+ "Se me fue el hilo, ¿puede repetirlo?": [
+  "I lost the thread. Could you say it again?",
+  "بات میرے ہاتھ سے نکل گئی۔ دوبارہ کہیں گے؟"
+ ],
+ "Lo voy apuntando; cuando quiera que lo construya, dígamelo.": [
+  "I am noting it down; tell me when you want me to build it.",
+  "میں نوٹ کر رہا ہوں؛ جب بنانا ہو تو بتائیں۔"
+ ],
+ "Los argumentos deben ser un objeto.": [
+  "The arguments must be an object.",
+  "دلائل ایک object ہونے چاہئیں۔"
+ ],
+ "Solo puedo descargar desde direcciones http o https.": [
+  "I can only download from http or https addresses.",
+  "میں صرف http یا https پتوں سے ڈاؤن لوڈ کر سکتا ہوں۔"
+ ],
+ "No tengo imágenes a la vista. ¿Busco alguna primero?": [
+  "I have no images in view. Shall I search for one first?",
+  "ابھی کوئی تصویر سامنے نہیں۔ پہلے تلاش کروں؟"
+ ],
+ "No tengo esa imagen disponible.": [
+  "I do not have that image available.",
+  "وہ تصویر دستیاب نہیں۔"
+ ],
+ "No tengo una tele llamada {0}. Las que hay: {1}.": [
+  "I have no TV called {0}. The ones there are: {1}.",
+  "{0} نام کا کوئی ٹی وی نہیں۔ موجود ہیں: {1}۔"
+ ],
+ "No tengo esa imagen disponible para expandir.": [
+  "I do not have that image available to expand.",
+  "بڑا کرنے کے لیے وہ تصویر دستیاب نہیں۔"
+ ],
+ "La confirmación anterior fue sustituida. ": [
+  "The previous confirmation was replaced. ",
+  "پچھلی تصدیق بدل دی گئی۔ "
+ ],
+ "Voy a escribir un {0} sobre {1}. Va a tardar, lo mando a segundo plano.": [
+  "I will write a {0} about {1}. It will take a while, so I am running it in the background.",
+  "میں {1} پر {0} لکھوں گا۔ وقت لگے گا، اس لیے پس منظر میں کر رہا ہوں۔"
+ ],
+ "La terminal de desarrollo solo está disponible dentro de una tarea de código autorizada.": [
+  "The development terminal is only available inside an authorized code task.",
+  "ڈیولپمنٹ ٹرمینل صرف منظور شدہ کوڈ کے کام میں دستیاب ہے۔"
+ ],
+ "La voz local no pudo hablar.": [
+  "The local voice could not speak.",
+  "مقامی آواز بول نہ سکی۔"
+ ],
+ "El Núcleo está ocupado. Intente de nuevo.": [
+  "The Core is busy. Try again.",
+  "Core مصروف ہے۔ دوبارہ کوشش کریں۔"
+ ],
+ "No hay problema.": [
+  "No problem.",
+  "کوئی بات نہیں۔"
+ ],
+ "La voz local no está activa: el servidor de voz no arrancó.": [
+  "The local voice is not active: the voice server did not start.",
+  "مقامی آواز فعال نہیں: وائس سرور شروع نہیں ہوا۔"
+ ],
+ "Sonó «{0}» con la voz local.": [
+  "“{0}” played with the local voice.",
+  "«{0}» مقامی آواز میں سنایا گیا۔"
+ ],
+ "No pude completar eso: {0}": [
+  "I could not complete that: {0}",
+  "میں یہ مکمل نہ کر سکا: {0}"
+ ],
+ "D.A.R.K. está en modo limitado; solo se permite consultar estado.": [
+  "D.A.R.K. is in limited mode; only checking status is allowed.",
+  "D.A.R.K. محدود حالت میں ہے؛ صرف حالت دیکھنے کی اجازت ہے۔"
+ ],
+ "{0} dejó de responder.": [
+  "{0} stopped responding.",
+  "{0} نے جواب دینا بند کر دیا۔"
+ ],
+ "La voz local falló ({0}).": [
+  "The local voice failed ({0}).",
+  "مقامی آواز ناکام ہوئی ({0})۔"
+ ],
+ "No pude terminar la instalación de la app: {0}": [
+  "I could not finish installing the app: {0}",
+  "ایپ کی تنصیب مکمل نہ ہو سکی: {0}"
+ ],
+ "RAM libre {0} GB y el modelo necesita {1} GB + {2} GB de margen": [
+  "{0} GB of RAM free and the model needs {1} GB plus {2} GB of margin",
+  "RAM میں {0} GB خالی ہے اور ماڈل کو {1} GB اور {2} GB اضافی چاہیے"
+ ],
+ "CoreClient: no conectado al Coordinador": [
+  "CoreClient: not connected to the Coordinator",
+  "CoreClient: Coordinator سے رابطہ نہیں"
+ ],
+ "Uso: [tipo] <número|nombre> <acción> [args]": [
+  "Usage: [type] <number|name> <action> [args]",
+  "استعمال: [type] <number|name> <action> [args]"
+ ],
+ "No existe el módulo '{0}'": [
+  "There is no module “{0}”",
+  "«{0}» نام کا کوئی module نہیں"
+ ],
+ "El Núcleo tardó demasiado ({0}s).": [
+  "The Core took too long ({0}s).",
+  "Core نے بہت دیر کی ({0}s)۔"
+ ],
+ "El Núcleo no está conectado al Coordinador": [
+  "The Core is not connected to the Coordinator",
+  "Core کا Coordinator سے رابطہ نہیں"
+ ],
+ "Núcleo desconectado": [
+  "Core disconnected",
+  "Core منقطع ہے"
+ ],
+ "{0} Compruebe que la tele esté encendida y en la misma red que este equipo. Luego diga inténtalo de nuevo, o dícteme su dirección IP.": [
+  "{0} Check that the TV is on and on the same network as this computer. Then say try again, or give me its IP address, or cancel.",
+  "{0} دیکھیں ٹی وی آن ہے اور اسی نیٹ ورک پر ہے۔ پھر دوبارہ کوشش کہیں، یا اس کا IP بتائیں۔"
+ ],
+ "No se completó la autorización. Compruebe que la tele siga encendida y diga inténtalo de nuevo, o diga cancela.": [
+  "Authorization was not completed. Check that the TV is still on and say try again, or say cancel.",
+  "اجازت مکمل نہیں ہوئی۔ دیکھیں ٹی وی آن ہے اور دوبارہ کوشش کہیں، یا منسوخ کہیں۔"
+ ],
+ "Autorizada. ¿Cómo quiere llamar a esta tele?": [
+  "Authorized. What would you like to call this TV?",
+  "اجازت مل گئی۔ اس ٹی وی کا نام کیا رکھیں؟"
+ ],
+ "Encontré {0} teles: {1}. ¿Cuál conecto?": [
+  "I found {0} TVs: {1}. Which one should I connect?",
+  "{0} ٹی وی ملے: {1}۔ کون سا جوڑوں؟"
+ ],
+ "Esa tele ya está conectada.": [
+  "That TV is already connected.",
+  "وہ ٹی وی پہلے سے جڑا ہوا ہے۔"
+ ],
+ "Esta instalación no incluye el componente para teles LG.": [
+  "This installation does not include the component for LG TVs.",
+  "اس تنصیب میں LG ٹی وی کا حصہ شامل نہیں۔"
+ ],
+ "Mire la tele: aparece un código de cuatro cifras. Dígamelo.": [
+  "Look at the TV: a four-digit code is showing. Tell it to me.",
+  "ٹی وی دیکھیں: چار ہندسوں کا کوڈ نظر آ رہا ہے۔ مجھے بتائیں۔"
+ ],
+ "Ese código no funcionó. Dígame el que aparece ahora, o diga cancela.": [
+  "That code did not work. Tell me the one showing now, or say cancel.",
+  "وہ کوڈ نہیں چلا۔ جو اب دکھ رہا ہے بتائیں، یا منسوخ کہیں۔"
+ ],
+ "No encontré ninguna tele en {0}. Compruebe que esté encendida y en la misma red, y dígame la dirección otra vez o diga cancela.": [
+  "I found no TV at {0}. Check that it is on and on the same network, and give me the address again or say cancel.",
+  "{0} پر کوئی ٹی وی نہیں ملا۔ دیکھیں وہ آن ہے اور اسی نیٹ ورک پر ہے، پھر پتہ دوبارہ بتائیں یا منسوخ کہیں۔"
+ ],
+ "Esta instalación no incluye el componente para teles VIDAA.": [
+  "This installation does not include the component for VIDAA TVs.",
+  "اس تنصیب میں VIDAA ٹی وی کا حصہ شامل نہیں۔"
+ ],
+ "Ruta «{0}» guardada con {1} paso(s). Para repetirla: ejecuta la ruta {2}.": [
+  "Route “{0}” saved with {1} step(s). To repeat it: run route {2}.",
+  "راستہ «{0}» {1} مرحلوں کے ساتھ محفوظ ہوا۔ دہرانے کے لیے: راستہ {2} چلائیں۔"
+ ],
+ "Hive no disponible; las rutas quedaron solo en el PC.": [
+  "Hive is not available; the routes stayed on the PC only.",
+  "Hive دستیاب نہیں؛ راستے صرف PC پر رہے۔"
+ ],
+ "Este Hive no expone list_modules/send.": [
+  "This Hive does not expose list_modules/send.",
+  "یہ Hive list_modules/send فراہم نہیں کرتا۔"
+ ],
+ "Rutas listas ({0}) pero no hay teléfono online en el Hive.": [
+  "Routes ready ({0}) but there is no phone online in the Hive.",
+  "راستے تیار ہیں ({0}) مگر Hive میں کوئی فون آن لائن نہیں۔"
+ ],
+ "El acceso de {0} quedó {1}": [
+  "Access for {0} is now {1}",
+  "{0} کی رسائی اب {1} ہے"
+ ],
+ "La memoria quedó {0}": [
+  "Memory is now {0}",
+  "یادداشت اب {0} ہے"
+ ],
+ "Quedó asignado a: {0}.": [
+  "Assigned to: {0}.",
+  "مقرر کیا گیا: {0}۔"
+ ],
+ "{0} Abra Ollama (o instálelo desde ollama.com) y vuelva.": [
+  "{0} Open Ollama (or install it from ollama.com) and come back.",
+  "{0} Ollama کھولیں (یا ollama.com سے انسٹال کریں) اور واپس آئیں۔"
+ ],
+ "Desde ahora le llamo {0}.": [
+  "From now on I will call you {0}.",
+  "اب سے میں آپ کو {0} کہوں گا۔"
+ ],
+ "La búsqueda web quedó {0}": [
+  "Web search is now {0}",
+  "ویب تلاش اب {0} ہے"
+ ],
+ "Reconocedor de Windows{0}": [
+  "Windows recogniser{0}",
+  "Windows شناخت کار{0}"
+ ],
+ "La voz local todavía no tiene motor para este sistema.": [
+  "The local voice does not have an engine for this system yet.",
+  "اس سسٹم کے لیے مقامی آواز کا انجن ابھی نہیں ہے۔"
+ ],
+ "No pude guardar el motor de voz: {0}.": [
+  "I could not save the voice engine: {0}.",
+  "وائس انجن محفوظ نہ ہو سکا: {0}۔"
+ ],
+ "La voz local no pudo arrancar.": [
+  "The local voice could not start.",
+  "مقامی آواز شروع نہ ہو سکی۔"
+ ],
+ "La voz local no pudo decir esa frase.": [
+  "The local voice could not say that sentence.",
+  "مقامی آواز وہ جملہ نہ بول سکی۔"
+ ],
+ "La voz local devolvió un audio incompleto.": [
+  "The local voice returned incomplete audio.",
+  "مقامی آواز نے ادھوری آڈیو دی۔"
+ ],
+ "No hay texto que decir.": [
+  "There is no text to say.",
+  "بولنے کے لیے کوئی متن نہیں۔"
+ ],
+ "El motor de voz local no está instalado.": [
+  "The local voice engine is not installed.",
+  "مقامی آواز کا انجن انسٹال نہیں۔"
+ ],
+ "La voz local no está descargada.": [
+  "The local voice is not downloaded.",
+  "مقامی آواز ڈاؤن لوڈ نہیں ہوئی۔"
+ ],
+ "El motor de voz descargado no coincide con la huella esperada; lo descarté.": [
+  "The downloaded voice engine does not match the expected fingerprint; I discarded it.",
+  "ڈاؤن لوڈ شدہ وائس انجن متوقع نشان سے مختلف ہے؛ میں نے ہٹا دیا۔"
+ ],
+ "La voz local se cerró.": [
+  "The local voice closed.",
+  "مقامی آواز بند ہو گئی۔"
+ ],
+ "No pude descargar el motor de voz. ¿Hay conexión a internet?": [
+  "I could not download the voice engine. Is there an internet connection?",
+  "وائس انجن ڈاؤن لوڈ نہ ہو سکا۔ کیا انٹرنیٹ چل رہا ہے؟"
+ ],
+ "El motor de voz trae una ruta insegura; lo descarté.": [
+  "The voice engine contains an unsafe path; I discarded it.",
+  "وائس انجن میں غیر محفوظ راستہ ہے؛ میں نے ہٹا دیا۔"
+ ],
+ "{0} respondió con un error ({1}).": [
+  "{0} answered with an error ({1}).",
+  "{0} نے خرابی کے ساتھ جواب دیا ({1})۔"
+ ],
+ "{0} rechazó la clave o su plan no permite este formato de audio.": [
+  "{0} rejected the key, or its plan does not allow this audio format.",
+  "{0} نے کلید مسترد کر دی، یا اس کا پلان یہ آڈیو فارمیٹ نہیں دیتا۔"
+ ],
+ "{0} dice que no hay saldo o cuota en su cuenta.": [
+  "{0} says there is no balance or quota left in your account.",
+  "{0} کے مطابق آپ کے اکاؤنٹ میں بیلنس یا کوٹا نہیں۔"
+ ],
+ "{0} no reconoce esa voz. Revise el identificador.": [
+  "{0} does not recognise that voice. Check the identifier.",
+  "{0} اس آواز کو نہیں پہچانتا۔ شناخت نمبر دیکھیں۔"
+ ],
+ "{0} dice que superaste el límite de uso por ahora.": [
+  "{0} says you have passed the usage limit for now.",
+  "{0} کے مطابق فی الحال استعمال کی حد پوری ہو گئی۔"
+ ],
+ "{0} devolvió un audio vacío.": [
+  "{0} returned empty audio.",
+  "{0} نے خالی آڈیو دی۔"
+ ],
+ "No hay conexión con {0}.": [
+  "There is no connection to {0}.",
+  "{0} سے رابطہ نہیں۔"
+ ],
+ "El identificador de la voz de ElevenLabs no tiene un formato válido.": [
+  "The ElevenLabs voice identifier is not in a valid format.",
+  "ElevenLabs آواز کا شناخت نمبر درست شکل میں نہیں۔"
+ ],
+ "El identificador de la voz de Fish Audio no tiene un formato válido.": [
+  "The Fish Audio voice identifier is not in a valid format.",
+  "Fish Audio آواز کا شناخت نمبر درست شکل میں نہیں۔"
+ ],
+ "Windows no pudo generar la voz.": [
+  "Windows could not generate the voice.",
+  "Windows آواز نہ بنا سکا۔"
+ ],
+ "Las voces de Windows solo existen en Windows.": [
+  "Windows voices only exist on Windows.",
+  "Windows کی آوازیں صرف Windows میں ہوتی ہیں۔"
+ ],
+ "{0} tardó demasiado en responder.": [
+  "{0} took too long to answer.",
+  "{0} نے جواب دینے میں بہت دیر کی۔"
+ ],
+ "Fish Audio devolvió un audio que no se pudo leer.": [
+  "Fish Audio returned audio that could not be read.",
+  "Fish Audio کی آڈیو پڑھی نہ جا سکی۔"
+ ],
+ "Windows no generó audio.": [
+  "Windows generated no audio.",
+  "Windows نے کوئی آڈیو نہیں بنائی۔"
+ ],
+ "Windows tardó demasiado en generar la voz.": [
+  "Windows took too long to generate the voice.",
+  "Windows نے آواز بنانے میں بہت دیر کی۔"
+ ],
+ "Windows generó un audio que no se pudo leer.": [
+  "Windows generated audio that could not be read.",
+  "Windows کی آڈیو پڑھی نہ جا سکی۔"
+ ],
+ "El reconocedor de Windows se cerró.": [
+  "The Windows recogniser closed.",
+  "Windows کا شناخت کار بند ہو گیا۔"
+ ],
+ "El reconocedor de Windows tardó demasiado.": [
+  "The Windows recogniser took too long.",
+  "Windows کے شناخت کار نے بہت دیر کی۔"
+ ],
+ "La voz local no está activa.": [
+  "The local voice is not active.",
+  "مقامی آواز فعال نہیں۔"
+ ],
+ "No hay una voz disponible.": [
+  "There is no voice available.",
+  "کوئی آواز دستیاب نہیں۔"
+ ],
+ "No pude reproducirla aquí": [
+  "I could not play it here",
+  "میں اسے یہاں نہ چلا سکا"
+ ],
+ "VLC no está instalado": [
+  "VLC is not installed",
+  "VLC انسٹال نہیں"
+ ],
+ "No pude reproducir la música: falta VLC y tampoco pude abrir el navegador.": [
+  "I could not play the music: VLC is missing and I could not open the browser either.",
+  "موسیقی نہ چل سکی: VLC موجود نہیں اور براؤزر بھی نہ کھل سکا۔"
+ ],
+ "No pude reproducir la música: no sonó aquí y tampoco pude abrir el navegador.": [
+  "I could not play the music: it did not play here and I could not open the browser either.",
+  "موسیقی نہ چل سکی: یہاں آواز نہیں آئی اور براؤزر بھی نہ کھل سکا۔"
+ ],
+ " Ahí no controlo la repetición ni la duración.": [
+  " I cannot control repeating or duration there.",
+  " وہاں میں دہرانا یا دورانیہ قابو نہیں کر سکتا۔"
+ ],
+ "{0} Ahí no controlo la repetición ni la duración.": [
+  "{0} I cannot control repeating or duration there.",
+  "{0} وہاں میں دہرانا یا دورانیہ قابو نہیں کر سکتا۔"
  ]
 }

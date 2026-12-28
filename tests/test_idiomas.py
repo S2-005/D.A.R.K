@@ -136,5 +136,20 @@ class TestInstaladorTraducido(unittest.TestCase):
         self.assertRegex(self.pagina, rf'CONDICIONES = \{{\s*"{re.escape(version)}":')
 
 
+class TestMensajesDelInstalador(unittest.TestCase):
+    """Los mensajes que manda .NET pasan por `Textos.T("frase en español", …)`."""
+
+    def test_cada_mensaje_esta_en_ingles_y_urdu_con_los_mismos_huecos(self):
+        carpeta = Path(__file__).resolve().parents[1] / "DarkSetup" / "Instalacion"
+        codigo = "".join(p.read_text(encoding="utf-8-sig") for p in carpeta.glob("*.cs"))
+        tabla = {es: (en, ur) for es, en, ur in re.findall(r'\["([^"]+)"\] = \("([^"]+)", "([^"]+)"\),', codigo)}
+        usadas = re.findall(r'Textos\.T\("([^"]+)"', codigo)
+        self.assertGreater(len(usadas), 30)
+        self.assertEqual(sorted(set(usadas) - set(tabla)), [])
+        for es, traducidas in tabla.items():
+            for otra in traducidas:
+                self.assertEqual(sorted(re.findall(r"\{\d\}", otra)), sorted(re.findall(r"\{\d\}", es)), es)
+
+
 if __name__ == "__main__":
     unittest.main()

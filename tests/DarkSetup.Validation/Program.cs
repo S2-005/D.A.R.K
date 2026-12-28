@@ -51,6 +51,10 @@ try
     await DarkSetup.Instalacion.PasosInstalacion.SaveLanguageAsync("ur", datosIdioma);
     await DarkSetup.Instalacion.PasosInstalacion.SaveLanguageAsync(null, datosIdioma);
     Check(File.ReadAllText(archivoIdioma) == "{\"idioma\":\"ur\"}", "el idioma elegido se guarda y una reparación no lo pisa");
+    Check(DarkSetup.Instalacion.PasosInstalacion.ReadLanguage(datosIdioma) == "ur", "el idioma guardado se lee de vuelta");
+    DarkSetup.Instalacion.Textos.Idioma = "en";
+    Check(DarkSetup.Instalacion.Textos.T("El componente «{0}» no existe en el manifiesto.", "voz") == "The component “voz” does not exist in the manifest.", "los mensajes del instalador salen en el idioma elegido");
+    DarkSetup.Instalacion.Textos.Idioma = "es";
     Directory.Delete(datosIdioma, recursive: true);
 
     Check(DarkSetup.InstallerExitCode.IsAccepted(3010) && DarkSetup.InstallerExitCode.RequiresRestart(3010)

@@ -80,7 +80,7 @@ public static class PasosInstalacion
             foreach (var dependencyId in artifact.DependsOn!)
             {
                 if (!byId.TryGetValue(dependencyId, out var dependency))
-                    throw new InvalidDataException($"{artifact.DisplayName} requiere seleccionar también {dependencyId}.");
+                    throw new InvalidDataException(Textos.T("{0} requiere seleccionar también {1}.", artifact.DisplayName, dependencyId));
                 Visit(dependency);
             }
             ordered.Add(artifact);
@@ -95,7 +95,7 @@ public static class PasosInstalacion
     public static string GetDownloadRoot(string manifestDigest)
     {
         if (manifestDigest.Length != 64 || manifestDigest.Any(character => !Uri.IsHexDigit(character)))
-            throw new InvalidDataException("El identificador de descargas del manifiesto no es un SHA-256 válido.");
+            throw new InvalidDataException(Textos.T("El identificador de descargas del manifiesto no es un SHA-256 válido."));
         return Path.Combine(CarpetaDescargas, manifestDigest.ToLowerInvariant());
     }
 
@@ -211,9 +211,9 @@ public static class PasosInstalacion
             Path.TrimEndingDirectorySeparator(fullRoot), ComparacionRutas);
 
         if (File.Exists(fullDestination))
-            throw new IOException("La ruta de instalación ya está ocupada por un archivo.");
+            throw new IOException(Textos.T("La ruta de instalación ya está ocupada por un archivo."));
         if (Directory.Exists(fullDestination) && (File.GetAttributes(fullDestination) & FileAttributes.ReparsePoint) != 0)
-            throw new InvalidDataException("La carpeta de instalación es un punto de reanálisis.");
+            throw new InvalidDataException(Textos.T("La carpeta de instalación es un punto de reanálisis."));
 
         ZipExtractor.ExtractSafely(archivePath, staging, maximumExpandedBytes, ordenDeEntrada, alExtraer);
         var extractedRoot = staging;
@@ -221,7 +221,7 @@ public static class PasosInstalacion
             || !File.Exists(Path.Combine(extractedRoot, "config", "runtime.json"))))
         {
             Directory.Delete(staging, recursive: true);
-            throw new InvalidDataException("El ZIP no contiene un layout instalable de D.A.R.K.");
+            throw new InvalidDataException(Textos.T("El ZIP no contiene un layout instalable de D.A.R.K."));
         }
 
         var hadExistingInstall = Directory.Exists(fullDestination);
@@ -233,7 +233,7 @@ public static class PasosInstalacion
             if (!existingIsApp && !existingIsEmpty)
             {
                 Directory.Delete(staging, recursive: true);
-                throw new IOException("La carpeta elegida ya contiene archivos ajenos a DARK; no se sobrescribió.");
+                throw new IOException(Textos.T("La carpeta elegida ya contiene archivos ajenos a DARK; no se sobrescribió."));
             }
             if (existingIsApp) ProcesosInstalados.EnsureStopped(fullDestination, "actualizar su carpeta de aplicación");
             if (existingIsEmpty) Directory.Delete(fullDestination);
@@ -293,6 +293,22 @@ public static class PasosInstalacion
         File.Move(temporary, path, overwrite: true);
     }
 
+    /// <summary>El idioma guardado en el equipo, o null si no hay ninguno que sirva.</summary>
+    public static string? ReadLanguage(string? carpetaDatos = null)
+    {
+        try
+        {
+            var path = Path.Combine(carpetaDatos ?? CarpetaDatos, "setup", "idioma.json");
+            using var documento = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+            var idioma = documento.RootElement.GetProperty("idioma").GetString();
+            return idioma is "es" or "en" or "ur" ? idioma : null;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            return null;
+        }
+    }
+
     public static string DescribeAction(string action) => action switch
     {
         "extractZip" => "Extraer ZIP",
@@ -310,14 +326,78 @@ public static class PasosInstalacion
     {
         if (string.IsNullOrWhiteSpace(relative) || Path.IsPathRooted(relative)
             || relative.Contains(':') || relative.Contains('\0'))
-            throw new InvalidDataException("La ruta de instalación no es relativa ni segura.");
+            throw new InvalidDataException(Textos.T("La ruta de instalación no es relativa ni segura."));
         var fullRoot = Path.GetFullPath(root);
         var target = Path.GetFullPath(Path.Combine(fullRoot, relative.Replace('/', Path.DirectorySeparatorChar)));
         if (string.Equals(target, fullRoot, ComparacionRutas)) return target;
         var prefix = Path.EndsInDirectorySeparator(fullRoot) ? fullRoot : fullRoot + Path.DirectorySeparatorChar;
         if (!target.StartsWith(prefix, ComparacionRutas))
-            throw new InvalidDataException("La ruta solicitada sale de la carpeta de instalación.");
+            throw new InvalidDataException(Textos.T("La ruta solicitada sale de la carpeta de instalación."));
         return target;
+    }
+}
+
+/// <summary>Los mensajes que el instalador muestra, en el idioma de quien instala. La clave es la frase en
+/// español; lo que no esté en la tabla se muestra tal cual.</summary>
+public static class Textos
+{
+    public static string Idioma { get; set; } = PasosInstalacion.ReadLanguage() ?? "es";
+
+    private static readonly Dictionary<string, (string En, string Ur)> Tabla = new(StringComparer.Ordinal)
+    {
+        ["actualizar su carpeta de aplicación"] = ("updating its application folder", "اس کے ایپلیکیشن فولڈر کو اپ ڈیٹ کرنے"),
+        ["desinstalarlo"] = ("uninstalling it", "اسے ان انسٹال کرنے"),
+        ["Extraer ZIP"] = ("Extract ZIP", "ZIP نکالنا"),
+        ["Ejecutar instalador"] = ("Run installer", "انسٹالر چلانا"),
+        ["Guardar archivo"] = ("Save file", "فائل محفوظ کرنا"),
+        ["Este paquete no incluye la clave pública de confianza para el manifiesto de lanzamiento."] = ("This package does not include the trusted public key for the release manifest.", "اس پیکیج میں ریلیز مینی فیسٹ کی قابلِ اعتماد عوامی کلید شامل نہیں ہے۔"),
+        ["Falta la lista de hosts HTTPS aprobados."] = ("The list of approved HTTPS hosts is missing.", "منظور شدہ HTTPS سرورز کی فہرست موجود نہیں۔"),
+        ["Falta la página del instalador."] = ("The installer page is missing.", "انسٹالر کا صفحہ موجود نہیں۔"),
+        ["{0} requiere seleccionar también {1}."] = ("{0} also requires selecting {1}.", "{0} کے لیے {1} کو بھی منتخب کرنا ضروری ہے۔"),
+        ["El identificador de descargas del manifiesto no es un SHA-256 válido."] = ("The manifest download identifier is not a valid SHA-256.", "مینی فیسٹ کی ڈاؤن لوڈ شناخت درست SHA-256 نہیں ہے۔"),
+        ["La ruta de instalación ya está ocupada por un archivo."] = ("A file already occupies the installation path.", "انسٹالیشن کے راستے پر پہلے سے ایک فائل موجود ہے۔"),
+        ["La carpeta de instalación es un punto de reanálisis."] = ("The installation folder is a reparse point.", "انسٹالیشن فولڈر ایک ری پارس پوائنٹ (لنک) ہے۔"),
+        ["El ZIP no contiene un layout instalable de D.A.R.K."] = ("The ZIP does not contain an installable D.A.R.K. layout.", "ZIP فائل میں D.A.R.K. کی قابلِ انسٹال ساخت موجود نہیں۔"),
+        ["La carpeta elegida ya contiene archivos ajenos a DARK; no se sobrescribió."] = ("The chosen folder already has files that are not from DARK; nothing was overwritten.", "منتخب فولڈر میں DARK کے علاوہ فائلیں موجود ہیں؛ کچھ بھی تبدیل نہیں کیا گیا۔"),
+        ["La ruta de instalación no es relativa ni segura."] = ("The installation path is not relative or safe.", "انسٹالیشن کا راستہ محفوظ نسبتی راستہ نہیں ہے۔"),
+        ["La ruta solicitada sale de la carpeta de instalación."] = ("The requested path leaves the installation folder.", "مطلوبہ راستہ انسٹالیشن فولڈر سے باہر جاتا ہے۔"),
+        ["Cierra D.A.R.K. antes de {0}."] = ("Close D.A.R.K. before {0}.", "{0} سے پہلے D.A.R.K. بند کریں۔"),
+        ["No se pudo cerrar {0} (PID {1}), que quedó abierto desde la carpeta de D.A.R.K."] = ("Could not close {0} (PID {1}), which was left running from the D.A.R.K. folder.", "{0} (PID {1}) بند نہ ہو سکا، جو D.A.R.K. کے فولڈر سے کھلا رہ گیا تھا۔"),
+        ["No se pudo cerrar {0} (PID {1}): {2}"] = ("Could not close {0} (PID {1}): {2}", "{0} (PID {1}) بند نہ ہو سکا: {2}"),
+        ["No entendí lo que pidió la pantalla: "] = ("I did not understand what the screen asked for: ", "میں سمجھ نہ سکا کہ اسکرین نے کیا مانگا: "),
+        ["Las condiciones actuales siguen en borrador y no pueden aceptarse para una instalación de lanzamiento."] = ("The current terms are still a draft and cannot be accepted for a release installation.", "موجودہ شرائط ابھی مسودہ ہیں اور ریلیز انسٹالیشن کے لیے قبول نہیں کی جا سکتیں۔"),
+        ["La versión de condiciones no coincide con la versión incluida en el manifiesto firmado."] = ("The terms version does not match the one in the signed manifest.", "شرائط کا ورژن دستخط شدہ مینی فیسٹ کے ورژن سے نہیں ملتا۔"),
+        ["El texto de condiciones no coincide con el SHA-256 firmado en el manifiesto."] = ("The terms text does not match the SHA-256 signed in the manifest.", "شرائط کا متن مینی فیسٹ میں دستخط شدہ SHA-256 سے نہیں ملتا۔"),
+        ["El manifiesto verificado no declara componentes descargables."] = ("The verified manifest declares no downloadable components.", "تصدیق شدہ مینی فیسٹ میں کوئی ڈاؤن لوڈ کے قابل جزو درج نہیں۔"),
+        ["Este paquete es para {0} y este equipo es {1}."] = ("This package is for {0} and this computer is {1}.", "یہ پیکیج {0} کے لیے ہے جبکہ یہ کمپیوٹر {1} ہے۔"),
+        ["El manifiesto principal contiene modelos. Los modelos se eligen y descargan después, durante la configuración inicial."] = ("The main manifest contains models. Models are chosen and downloaded later, during the initial setup.", "مرکزی مینی فیسٹ میں ماڈلز شامل ہیں۔ ماڈلز بعد میں ابتدائی ترتیب کے دوران منتخب اور ڈاؤن لوڈ کیے جاتے ہیں۔"),
+        ["El componente «{0}» no existe en el manifiesto."] = ("The component “{0}” does not exist in the manifest.", "جزو «{0}» مینی فیسٹ میں موجود نہیں۔"),
+        ["No se pudo abrir el enlace: "] = ("Could not open the link: ", "لنک نہ کھل سکا: "),
+        ["No se pudieron abrir los avisos; están en "] = ("Could not open the notices; they are in ", "نوٹس نہ کھل سکے؛ وہ یہاں موجود ہیں: "),
+        ["Falta aceptar las condiciones."] = ("The terms have not been accepted.", "شرائط ابھی قبول نہیں کی گئیں۔"),
+        ["Elige una carpeta de instalación válida."] = ("Choose a valid installation folder.", "انسٹالیشن کے لیے کوئی درست فولڈر منتخب کریں۔"),
+        ["No se pudo confirmar espacio libre suficiente en el destino y en la carpeta de descargas reanudables."] = ("Could not confirm enough free space in the destination and the resumable downloads folder.", "منزل اور ڈاؤن لوڈ فولڈر میں کافی خالی جگہ کی تصدیق نہ ہو سکی۔"),
+        ["No se pudo iniciar el instalador {0}."] = ("Could not start the {0} installer.", "{0} کا انسٹالر شروع نہ ہو سکا۔"),
+        ["El instalador {0} terminó con código {1}."] = ("The {0} installer ended with code {1}.", "{0} کا انسٹالر کوڈ {1} کے ساتھ ختم ہوا۔"),
+        ["No se pudo registrar la desinstalación por usuario. "] = ("Could not register the per-user uninstall. ", "صارف کے لیے ان انسٹال کا اندراج نہ ہو سکا۔ "),
+        ["No se pudo crear el acceso en {0}. "] = ("Could not create the shortcut in {0}. ", "{0} میں شارٹ کٹ نہ بن سکا۔ "),
+        ["Cancelado. Lo descargado a medias se conserva para reanudar."] = ("Cancelled. Partial downloads are kept so you can resume.", "منسوخ کر دیا گیا۔ ادھورا ڈاؤن لوڈ دوبارہ جاری کرنے کے لیے محفوظ ہے۔"),
+        ["VLC no quedó instalado (código {0})."] = ("VLC was not installed (code {0}).", "VLC انسٹال نہ ہو سکا (کوڈ {0})۔"),
+        ["Descarga de VLC cancelada."] = ("VLC download cancelled.", "VLC کا ڈاؤن لوڈ منسوخ کر دیا گیا۔"),
+        ["No se pudo instalar VLC: "] = ("Could not install VLC: ", "VLC انسٹال نہ ہو سکا: "),
+        ["No se pudo desinstalar D.A.R.K.: "] = ("Could not uninstall D.A.R.K.: ", "D.A.R.K. ان انسٹال نہ ہو سکا: "),
+        ["actualizar"] = ("updating", "اپ ڈیٹ"),
+        ["reparar"] = ("repairing", "مرمت"),
+        ["desinstalar"] = ("uninstalling", "ان انسٹال"),
+        ["instalar"] = ("installing", "انسٹال"),
+    };
+
+    public static string T(string es, params object?[] datos)
+    {
+        var frase = Tabla.TryGetValue(es, out var otra) && Idioma is "en" or "ur"
+            ? Idioma == "en" ? otra.En : "\u200f" + otra.Ur
+            : es;
+        return datos.Length == 0 ? frase : string.Format(System.Globalization.CultureInfo.InvariantCulture, frase, datos);
     }
 }
 
@@ -338,7 +418,7 @@ public static class ProcesosInstalados
         try
         {
             if (running.Any(item => SessionProcessNames.Contains(item.Name, StringComparer.OrdinalIgnoreCase)))
-                throw new IOException($"Cierra D.A.R.K. antes de {actionDescription}.");
+                throw new IOException(Textos.T("Cierra D.A.R.K. antes de {0}.", Textos.T(actionDescription)));
 
             foreach (var item in running)
             {
@@ -346,7 +426,7 @@ public static class ProcesosInstalados
                 {
                     item.Process.Kill(entireProcessTree: true);
                     if (!item.Process.WaitForExit(8000))
-                        throw new IOException($"No se pudo cerrar {item.Name} (PID {item.Process.Id}), que quedó abierto desde la carpeta de D.A.R.K.");
+                        throw new IOException(Textos.T("No se pudo cerrar {0} (PID {1}), que quedó abierto desde la carpeta de D.A.R.K.", item.Name, item.Process.Id));
                 }
                 catch (InvalidOperationException)
                 {
@@ -354,7 +434,7 @@ public static class ProcesosInstalados
                 }
                 catch (Win32Exception error)
                 {
-                    throw new IOException($"No se pudo cerrar {item.Name} (PID {item.Process.Id}): {error.Message}", error);
+                    throw new IOException(Textos.T("No se pudo cerrar {0} (PID {1}): {2}", item.Name, item.Process.Id, error.Message), error);
                 }
             }
         }

@@ -44,7 +44,7 @@ public sealed class PaqueteInstalador
     public string LeerClavePublica()
     {
         using var flujo = ensamblado.GetManifestResourceStream(Prefijo + "release-manifest-public.pem")
-            ?? throw new FileNotFoundException("Este paquete no incluye la clave pública de confianza para el manifiesto de lanzamiento.");
+            ?? throw new FileNotFoundException(Textos.T("Este paquete no incluye la clave pública de confianza para el manifiesto de lanzamiento."));
         using var lector = new StreamReader(flujo);
         return lector.ReadToEnd();
     }
@@ -61,7 +61,7 @@ public sealed class PaqueteInstalador
         var suelto = Path.Combine(AppContext.BaseDirectory, "release-source-hosts.txt");
         if (File.Exists(suelto)) return File.ReadAllLines(suelto);
         using var flujo = ensamblado.GetManifestResourceStream(Prefijo + "release-source-hosts.txt")
-            ?? throw new FileNotFoundException("Falta la lista de hosts HTTPS aprobados.");
+            ?? throw new FileNotFoundException(Textos.T("Falta la lista de hosts HTTPS aprobados."));
         using var lector = new StreamReader(flujo, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
         return lector.ReadToEnd().Split(["\r\n", "\n"], StringSplitOptions.None);
     }
@@ -70,7 +70,7 @@ public sealed class PaqueteInstalador
     public string LeerPagina()
     {
         using var flujo = ensamblado.GetManifestResourceStream(Prefijo + "ui.html")
-            ?? throw new InvalidDataException("Falta la página del instalador.");
+            ?? throw new InvalidDataException(Textos.T("Falta la página del instalador."));
         using var lector = new StreamReader(flujo, Encoding.UTF8);
         return lector.ReadToEnd();
     }

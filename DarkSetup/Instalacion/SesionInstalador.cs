@@ -120,6 +120,7 @@ public sealed class SesionInstalador
             switch (msg.TryGetProperty("op", out var op) ? op.GetString() : null)
             {
                 case "listo": await EnviarEstadoAsync(); break;
+                case "idioma": Textos.Idioma = LeerIdioma(msg) ?? Textos.Idioma; break;
                 case "examinar": Examinar(msg); break;
                 case "instalar": await InstalarAsync(msg); break;
                 case "cancelar": if (trabajando && !instaladorExternoAbierto) cancellation.Cancel(); break;
@@ -133,7 +134,7 @@ public sealed class SesionInstalador
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException or KeyNotFoundException)
         {
-            Enviar(new { tipo = "error", mensaje = "No entendí lo que pidió la pantalla: " + error.Message });
+            Enviar(new { tipo = "error", mensaje = Textos.T("No entendí lo que pidió la pantalla: ") + error.Message });
         }
     }
 
@@ -148,22 +149,22 @@ public sealed class SesionInstalador
             var bytes = paquete.LeerManifiesto();
             hostsPermitidos = paquete.LeerHostsPermitidos().Select(l => l.Trim())
                 .Where(l => l.Length > 0 && !l.StartsWith('#')).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            if (hostsPermitidos.Count == 0) throw new InvalidDataException("Falta la lista de hosts HTTPS aprobados.");
+            if (hostsPermitidos.Count == 0) throw new InvalidDataException(Textos.T("Falta la lista de hosts HTTPS aprobados."));
             manifest = ManifestManager.Verify(bytes, clavePublica, allowedSourceHosts: hostsPermitidos);
             if (paquete.TermsVersion.Contains("draft", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("Las condiciones actuales siguen en borrador y no pueden aceptarse para una instalación de lanzamiento.");
+                throw new InvalidDataException(Textos.T("Las condiciones actuales siguen en borrador y no pueden aceptarse para una instalación de lanzamiento."));
             if (!string.Equals(manifest.Payload.TermsVersion, paquete.TermsVersion, StringComparison.Ordinal))
-                throw new InvalidDataException("La versión de condiciones no coincide con la versión incluida en el manifiesto firmado.");
+                throw new InvalidDataException(Textos.T("La versión de condiciones no coincide con la versión incluida en el manifiesto firmado."));
             if (!string.Equals(manifest.Payload.TermsSha256, paquete.TermsSha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("El texto de condiciones no coincide con el SHA-256 firmado en el manifiesto.");
+                throw new InvalidDataException(Textos.T("El texto de condiciones no coincide con el SHA-256 firmado en el manifiesto."));
             if (manifest.Artifacts.Count == 0)
-                throw new InvalidDataException("El manifiesto verificado no declara componentes descargables.");
+                throw new InvalidDataException(Textos.T("El manifiesto verificado no declara componentes descargables."));
             // Un manifiesto firmado sirve a un solo sistema: el de Linux no se instala en Windows ni al revés.
             var propia = PasosInstalacion.ArquitecturaPropia;
             if (manifest.Artifacts.FirstOrDefault(a => a.Architecture != "any" && a.Architecture != propia) is { } ajeno)
-                throw new InvalidDataException($"Este paquete es para {ajeno.Architecture} y este equipo es {propia}.");
+                throw new InvalidDataException(Textos.T("Este paquete es para {0} y este equipo es {1}.", ajeno.Architecture, propia));
             if (manifest.Artifacts.Any(item => item.Kind == "model"))
-                throw new InvalidDataException("El manifiesto principal contiene modelos. Los modelos se eligen y descargan después, durante la configuración inicial.");
+                throw new InvalidDataException(Textos.T("El manifiesto principal contiene modelos. Los modelos se eligen y descargan después, durante la configuración inicial."));
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or CryptographicException
                                       or InvalidDataException or OverflowException or TypeInitializationException)
@@ -192,6 +193,7 @@ public sealed class SesionInstalador
         Enviar(new
         {
             tipo = "estado",
+            idioma = Textos.Idioma,
             modo = modo.ToString().ToLowerInvariant(),
             version = manifest?.Artifacts.FirstOrDefault(a => a.InstallAction == "extractZip" && a.InstallTargetPath == ".")?.Version,
             destino,
@@ -222,7 +224,7 @@ public sealed class SesionInstalador
                 dependeDe = a.DependsOn ?? Array.Empty<string>(),
                 licencia = a.LicenseId,
                 editor = a.Publisher ?? "",
-                accion = PasosInstalacion.DescribeAction(a.InstallAction),
+                accion = Textos.T(PasosInstalacion.DescribeAction(a.InstallAction)),
             }).ToArray() ?? [],
             desinstalacion = modo == ModoInstalador.Desinstalar
                 ? new { ruta = planDesinstalacion?.InstallRoot, anteriores = planDesinstalacion?.Anteriores.Count ?? 0, error = errorDesinstalacion }
@@ -262,7 +264,7 @@ public sealed class SesionInstalador
         var porId = manifest.Artifacts.ToDictionary(a => a.Id, StringComparer.OrdinalIgnoreCase);
         void Incluir(string id)
         {
-            if (!porId.TryGetValue(id, out var artefacto)) throw new InvalidDataException($"El componente «{id}» no existe en el manifiesto.");
+            if (!porId.TryGetValue(id, out var artefacto)) throw new InvalidDataException(Textos.T("El componente «{0}» no existe en el manifiesto.", id));
             if (!elegidos.Add(id)) return;
             foreach (var dependencia in artefacto.DependsOn ?? []) Incluir(dependencia);
         }
@@ -300,7 +302,7 @@ public sealed class SesionInstalador
         }
         catch (Exception error) when (error is Win32Exception or InvalidOperationException or IOException)
         {
-            Enviar(new { tipo = "aviso", mensaje = "No se pudo abrir el enlace: " + error.Message });
+            Enviar(new { tipo = "aviso", mensaje = Textos.T("No se pudo abrir el enlace: ") + error.Message });
         }
     }
 
@@ -311,7 +313,7 @@ public sealed class SesionInstalador
         try { ventana.AbrirExterno(avisos); }
         catch (Exception error) when (error is Win32Exception or InvalidOperationException or IOException)
         {
-            Enviar(new { tipo = "aviso", mensaje = "No se pudieron abrir los avisos; están en " + avisos });
+            Enviar(new { tipo = "aviso", mensaje = Textos.T("No se pudieron abrir los avisos; están en ") + avisos });
         }
     }
 
@@ -343,18 +345,22 @@ public sealed class SesionInstalador
     }
 
     // ------------------------------------------------------------------ instalar o reparar
+    private static string? LeerIdioma(JsonElement msg) =>
+        msg.TryGetProperty("idioma", out var idioma) && idioma.ValueKind == JsonValueKind.String
+        && idioma.GetString() is "es" or "en" or "ur" ? idioma.GetString() : null;
+
     private async Task InstalarAsync(JsonElement msg)
     {
         if (manifest is null || trabajando) return;
         if (!(msg.TryGetProperty("acepto", out var acepto) && acepto.ValueKind == JsonValueKind.True))
         {
-            Enviar(new { tipo = "error", mensaje = "Falta aceptar las condiciones.", recuperable = true });
+            Enviar(new { tipo = "error", mensaje = Textos.T("Falta aceptar las condiciones."), recuperable = true });
             return;
         }
         var destino = rutaReparacion ?? (msg.TryGetProperty("destino", out var d) ? d.GetString()?.Trim() : null) ?? "";
         if (string.IsNullOrWhiteSpace(destino) || !Path.IsPathFullyQualified(destino))
         {
-            Enviar(new { tipo = "error", mensaje = "Elige una carpeta de instalación válida.", recuperable = true });
+            Enviar(new { tipo = "error", mensaje = Textos.T("Elige una carpeta de instalación válida."), recuperable = true });
             return;
         }
         if (!PasosInstalacion.IsSafeInstallTarget(destino, out var motivo))
@@ -381,7 +387,7 @@ public sealed class SesionInstalador
         var raizDescargas = PasosInstalacion.GetDownloadRoot(manifest.PayloadSha256);
         if (!PasosInstalacion.CanFitSelected(elegidos, destino, raizDescargas))
         {
-            Enviar(new { tipo = "error", mensaje = "No se pudo confirmar espacio libre suficiente en el destino y en la carpeta de descargas reanudables.", recuperable = true });
+            Enviar(new { tipo = "error", mensaje = Textos.T("No se pudo confirmar espacio libre suficiente en el destino y en la carpeta de descargas reanudables."), recuperable = true });
             return;
         }
 
@@ -392,8 +398,7 @@ public sealed class SesionInstalador
         try
         {
             await PasosInstalacion.SaveTermsAcceptanceAsync(paquete, elegidos, manifest.PayloadSha256, licenciasRevisadas);
-            await PasosInstalacion.SaveLanguageAsync(msg.TryGetProperty("idioma", out var idioma) && idioma.ValueKind == JsonValueKind.String
-                ? idioma.GetString() : null);
+            await PasosInstalacion.SaveLanguageAsync(LeerIdioma(msg));
             Directory.CreateDirectory(raizDescargas);
             // Bundle sin red (Tester): si el paquete viaja junto al instalador se copia de ahí; la huella firmada
             // se comprueba igual que en una descarga.
@@ -434,7 +439,7 @@ public sealed class SesionInstalador
             {
                 token.ThrowIfCancellationRequested();
                 var paqueteZip = PasosInstalacion.ResolveContainedPath(raizDescargas, artefacto.RelativePath);
-                Enviar(new { tipo = "instalando", id = artefacto.Id, accion = PasosInstalacion.DescribeAction(artefacto.InstallAction) });
+                Enviar(new { tipo = "instalando", id = artefacto.Id, accion = Textos.T(PasosInstalacion.DescribeAction(artefacto.InstallAction)) });
                 if (artefacto.InstallAction == "extractZip")
                 {
                     var destinoZip = PasosInstalacion.ResolveContainedPath(destino, artefacto.InstallTargetPath!);
@@ -473,7 +478,7 @@ public sealed class SesionInstalador
                 else if (artefacto.InstallAction == "runInstaller")
                 {
                     using var proceso = PasosInstalacion.StartExternalSetup(paqueteZip)
-                        ?? throw new IOException($"No se pudo iniciar el instalador {artefacto.Id}.");
+                        ?? throw new IOException(Textos.T("No se pudo iniciar el instalador {0}.", artefacto.Id));
                     try
                     {
                         instaladorExternoAbierto = true;
@@ -482,7 +487,7 @@ public sealed class SesionInstalador
                     }
                     finally { instaladorExternoAbierto = false; }
                     if (!artefacto.AllowedExitCodes!.Contains(proceso.ExitCode))
-                        throw new InvalidOperationException($"El instalador {artefacto.Id} terminó con código {proceso.ExitCode}.");
+                        throw new InvalidOperationException(Textos.T("El instalador {0} terminó con código {1}.", artefacto.Id, proceso.ExitCode));
                     if (InstallerExitCode.RequiresRestart(proceso.ExitCode)) reinicioPendiente = true;
                 }
                 Enviar(new { tipo = "instalado", id = artefacto.Id });
@@ -499,13 +504,13 @@ public sealed class SesionInstalador
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException
                                               or System.Security.SecurityException)
                 {
-                    advertencias.Add("No se pudo registrar la desinstalación por usuario. " + error.Message);
+                    advertencias.Add(Textos.T("No se pudo registrar la desinstalación por usuario. ") + error.Message);
                 }
                 try { sistema.CrearAcceso(Path.Combine(appInstalada, PasosInstalacion.NombreSupervisor)); }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException
                                               or System.Runtime.InteropServices.COMException or InvalidOperationException)
                 {
-                    advertencias.Add($"No se pudo crear el acceso en {sistema.NombreMenu}. " + error.Message);
+                    advertencias.Add(Textos.T("No se pudo crear el acceso en {0}. ", sistema.NombreMenu) + error.Message);
                 }
             }
             rutaApp = appInstalada;
@@ -525,7 +530,7 @@ public sealed class SesionInstalador
         }
         catch (OperationCanceledException)
         {
-            Enviar(new { tipo = "cancelado", mensaje = "Cancelado. Lo descargado a medias se conserva para reanudar." });
+            Enviar(new { tipo = "cancelado", mensaje = Textos.T("Cancelado. Lo descargado a medias se conserva para reanudar.") });
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -559,16 +564,16 @@ public sealed class SesionInstalador
             instaladorExternoAbierto = true;
             var codigo = await abrirInstalador();
             Enviar(sistema.OfrecerVlc
-                ? new { tipo = "vlc", fase = "error", mensaje = $"VLC no quedó instalado (código {codigo})." }
+                ? new { tipo = "vlc", fase = "error", mensaje = Textos.T("VLC no quedó instalado (código {0}).", codigo) }
                 : new { tipo = "vlc", fase = "listo", mensaje = "" });
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested)
         {
-            Enviar(new { tipo = "vlc", fase = "error", mensaje = "Descarga de VLC cancelada." });
+            Enviar(new { tipo = "vlc", fase = "error", mensaje = Textos.T("Descarga de VLC cancelada.") });
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            Enviar(new { tipo = "vlc", fase = "error", mensaje = "No se pudo instalar VLC: " + error.Message });
+            Enviar(new { tipo = "vlc", fase = "error", mensaje = Textos.T("No se pudo instalar VLC: ") + error.Message });
         }
         finally
         {
@@ -601,7 +606,7 @@ public sealed class SesionInstalador
                 PasosInstalacion.BorrarDescargas();
                 Enviar(new { tipo = "fin", ok = true });
             }
-            else Enviar(new { tipo = "error", mensaje = "No se pudo desinstalar D.A.R.K.: " + errorPaso.Message, recuperable = true });
+            else Enviar(new { tipo = "error", mensaje = Textos.T("No se pudo desinstalar D.A.R.K.: ") + errorPaso.Message, recuperable = true });
         }
         finally { trabajando = false; }
     }

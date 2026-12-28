@@ -3021,3 +3021,9 @@ vive por encima de todo el overlay. */
     );
   }
 }
+
+/* De derecha a izquierda, cada bloque se ordena según lo que dice: un texto en
+   español o un nombre latino no pierden su puntuación. */
+html[dir="rtl"] * {
+  unicode-bidi: plaintext;
+}

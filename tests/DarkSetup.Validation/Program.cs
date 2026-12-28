@@ -43,6 +43,16 @@ try
         Check(!retryToken.IsCancellationRequested, "una nueva ejecución obtiene un token no cancelado tras cancelar la anterior");
         retryCancellation.EndRun();
     }
+    var datosIdioma = Path.Combine(Path.GetTempPath(), "dark-idioma-" + Guid.NewGuid().ToString("N"));
+    var archivoIdioma = Path.Combine(datosIdioma, "setup", "idioma.json");
+    await DarkSetup.Instalacion.PasosInstalacion.SaveLanguageAsync(null, datosIdioma);
+    await DarkSetup.Instalacion.PasosInstalacion.SaveLanguageAsync("fr", datosIdioma);
+    Check(!File.Exists(archivoIdioma), "sin un idioma válido no se crea idioma.json");
+    await DarkSetup.Instalacion.PasosInstalacion.SaveLanguageAsync("ur", datosIdioma);
+    await DarkSetup.Instalacion.PasosInstalacion.SaveLanguageAsync(null, datosIdioma);
+    Check(File.ReadAllText(archivoIdioma) == "{\"idioma\":\"ur\"}", "el idioma elegido se guarda y una reparación no lo pisa");
+    Directory.Delete(datosIdioma, recursive: true);
+
     Check(DarkSetup.InstallerExitCode.IsAccepted(3010) && DarkSetup.InstallerExitCode.RequiresRestart(3010)
         && DarkSetup.InstallerExitCode.IsAccepted(0) && !DarkSetup.InstallerExitCode.RequiresRestart(0)
         && !DarkSetup.InstallerExitCode.IsAccepted(1),

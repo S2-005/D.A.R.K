@@ -280,6 +280,19 @@ public static class PasosInstalacion
         File.Move(temporary, path, overwrite: true);
     }
 
+    /// <summary>Deja el idioma elegido al instalar donde lo lee el Núcleo (<c>setup/idioma.json</c>).
+    /// Sin elección (reparar o actualizar sin tocar nada) no se pisa lo que hubiera.</summary>
+    public static async Task SaveLanguageAsync(string? idioma, string? carpetaDatos = null)
+    {
+        if (idioma is not ("es" or "en" or "ur")) return;
+        var directory = Path.Combine(carpetaDatos ?? CarpetaDatos, "setup");
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "idioma.json");
+        var temporary = path + ".tmp";
+        await File.WriteAllTextAsync(temporary, System.Text.Json.JsonSerializer.Serialize(new { idioma }));
+        File.Move(temporary, path, overwrite: true);
+    }
+
     public static string DescribeAction(string action) => action switch
     {
         "extractZip" => "Extraer ZIP",

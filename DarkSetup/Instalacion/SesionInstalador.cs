@@ -392,6 +392,8 @@ public sealed class SesionInstalador
         try
         {
             await PasosInstalacion.SaveTermsAcceptanceAsync(paquete, elegidos, manifest.PayloadSha256, licenciasRevisadas);
+            await PasosInstalacion.SaveLanguageAsync(msg.TryGetProperty("idioma", out var idioma) && idioma.ValueKind == JsonValueKind.String
+                ? idioma.GetString() : null);
             Directory.CreateDirectory(raizDescargas);
             // Bundle sin red (Tester): si el paquete viaja junto al instalador se copia de ahí; la huella firmada
             // se comprueba igual que en una descarga.

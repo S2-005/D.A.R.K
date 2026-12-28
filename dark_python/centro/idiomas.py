@@ -6,9 +6,10 @@ eligió al instalar (`setup/idioma.json`) y, si no hay nada, español. Solo stdl
 from __future__ import annotations
 
 import json
-from typing import Any
+from typing import Any, Callable
 
 from . import rutas
+from . import secciones as s
 
 IDIOMAS = ("es", "en", "ur")
 POR_DEFECTO = "es"
@@ -56,3 +57,37 @@ def _del_instalador() -> str | None:
 def idioma_vigente(preferencias: Any = None) -> str:
     elegido = preferencias.obtener("ajustes.idioma") if preferencias is not None else None
     return elegido if elegido in IDIOMAS else _del_instalador() or POR_DEFECTO
+
+
+class SeccionIdioma:
+    """Sección «Idioma» del Centro (ver `secciones.SeccionBloques`)."""
+
+    id = "idioma"
+    prefijo = "idioma"
+
+    def __init__(self, preferencias: Any, al_cambiar: Callable[[str], None] = lambda _idioma: None) -> None:
+        self._prefs, self._al_cambiar = preferencias, al_cambiar
+
+    @property
+    def titulo(self) -> str:
+        return texto("idioma.titulo", idioma_vigente(self._prefs))
+
+    @property
+    def guia(self) -> str:
+        return texto("idioma.guia", idioma_vigente(self._prefs))
+
+    def bloques(self) -> list[dict[str, Any]]:
+        vigente = idioma_vigente(self._prefs)
+        return [s.parrafo(texto("idioma.actual", vigente, nombre=NOMBRES[vigente])),
+                s.acciones(*(s.accion(NOMBRES[i], "idioma_elegir", {"idioma": i}) for i in IDIOMAS))]
+
+    def operar(self, operacion: str, datos: dict) -> str:
+        elegido = datos.get("idioma")
+        if operacion != "idioma_elegir" or elegido not in IDIOMAS:
+            raise s.ErrorSeccion("No reconozco ese idioma.")
+        self._prefs.establecer("ajustes.idioma", elegido)
+        self._al_cambiar(elegido)
+        return texto("idioma.cambiado", elegido)
+
+    def limpiar(self) -> None:
+        pass

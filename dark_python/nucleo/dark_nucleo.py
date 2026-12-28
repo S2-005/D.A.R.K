@@ -65,7 +65,7 @@ import plataforma
 from centro import carpetas
 from centro.carpetas import SeccionCarpetas
 from centro import (AdaptadorPensamiento, AdaptadorVoces, Biblioteca, DescriptorEquipo, DirectorCentro,
-                    EstadoPrimerArranque, Preferencias, SeccionClaves, SeccionMemoria, SeccionPrivacidad,
+                    EstadoPrimerArranque, Preferencias, SeccionClaves, SeccionIdioma, SeccionMemoria, SeccionPrivacidad,
                     SeccionSistema, SeccionVozEntrada)
 from centro.camara import SeccionCamara, ajustes_acceso
 from centro.guia_hablada import GuiaHablada
@@ -2460,6 +2460,7 @@ class DarkNucleo:
         """Memoria, Privacidad y Sistema: secciones de ajustes y datos (centro/secciones.py)."""
         sondas = SondasReales()
         return [
+            SeccionIdioma(self._preferencias, al_cambiar=lambda _idioma: self._refrescar_centro()),
             SeccionVozEntrada(
                 self._preferencias, sondas.modulo,
                 lambda: str(getattr(voz_api.config, "WHISPER_MODEL", "")) if VOZ_DISPONIBLE else

@@ -61,7 +61,7 @@ SECCION_DE_CAPACIDAD = {"inteligencia": SECCION_MODELOS, "voz_salida": SECCION_V
 #: Hacia dónde apunta la guía de cada sección del recorrido.
 FOCO_SECCION = {"claves": "contenido", "bib:modelosPensamiento": "agregar", SECCION_VOCES: "galeria"}
 #: El orden en que la ruta personalizada visita las secciones del Centro.
-ORDEN_GUIADO = (SECCION_CLAVES, PREFIJO_BIBLIOTECA + "modelosPensamiento", SECCION_VOCES, "voz_entrada", "camara",
+ORDEN_GUIADO = ("idioma", SECCION_CLAVES, PREFIJO_BIBLIOTECA + "modelosPensamiento", SECCION_VOCES, "voz_entrada", "camara",
                 "trato", "gestos", "memoria", "carpetas", "privacidad",
                 "sistema")
 RUTAS = ("rapida", "personalizada")

@@ -18,6 +18,7 @@ from .voces import AdaptadorVoces
 from .director import DirectorCentro
 from .camara import SeccionCamara
 from .equipo import DescriptorEquipo
+from .idiomas import SeccionIdioma
 from .memoria import SeccionMemoria
 from .privacidad import SeccionPrivacidad
 from .sistema import SeccionSistema
@@ -26,6 +27,6 @@ from .preferencias import Preferencias
 from .primer_arranque import EstadoPrimerArranque
 
 __all__ = [
-    "AdaptadorPensamiento", "AdaptadorVoces", "DescriptorEquipo", "SeccionCamara", "SeccionMemoria", "SeccionPrivacidad", "SeccionSistema", "SeccionVozEntrada", "AdaptadorBiblioteca", "Biblioteca", "Campo", "DirectorCentro", "ErrorBiblioteca",
+    "AdaptadorPensamiento", "SeccionIdioma", "AdaptadorVoces", "DescriptorEquipo", "SeccionCamara", "SeccionMemoria", "SeccionPrivacidad", "SeccionSistema", "SeccionVozEntrada", "AdaptadorBiblioteca", "Biblioteca", "Campo", "DirectorCentro", "ErrorBiblioteca",
     "EstadoPrimerArranque", "Origen", "Preferencias", "SeccionClaves", "ResultadoPrueba", "Revision",
 ]

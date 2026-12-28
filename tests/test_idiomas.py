@@ -10,7 +10,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dark_python"))
 
-from centro import Preferencias, idiomas, rutas
+from centro import Preferencias, SeccionIdioma, idiomas, rutas
+from centro.secciones import ErrorSeccion
 
 
 class Base(unittest.TestCase):
@@ -83,6 +84,33 @@ class TestCatalogo(unittest.TestCase):
     def test_una_clave_que_no_existe_se_nota(self):
         with self.assertRaises(KeyError):
             idiomas.texto("idioma.no_existe", "es")
+
+
+class TestSeccionIdioma(Base):
+    def seccion(self):
+        self.avisos = []
+        return SeccionIdioma(self.prefs, al_cambiar=self.avisos.append)
+
+    def botones(self, seccion):
+        return [a for b in seccion.bloques() for a in b.get("acciones", [])]
+
+    def test_ofrece_cada_idioma_con_su_propio_nombre(self):
+        self.assertEqual([(b["etiqueta"], b["datos"]) for b in self.botones(self.seccion())],
+                         [(idiomas.NOMBRES[i], {"idioma": i}) for i in idiomas.IDIOMAS])
+
+    def test_elegir_guarda_avisa_y_contesta_en_el_idioma_nuevo(self):
+        s = self.seccion()
+        self.assertEqual(s.operar("idioma_elegir", {"idioma": "ur"}), idiomas.texto("idioma.cambiado", "ur"))
+        self.assertEqual(self.prefs.obtener("ajustes.idioma"), "ur")
+        self.assertEqual(self.avisos, ["ur"])
+        self.assertEqual((s.titulo, s.guia), (idiomas.texto("idioma.titulo", "ur"), idiomas.texto("idioma.guia", "ur")))
+
+    def test_un_idioma_desconocido_o_una_operacion_ajena_no_cambian_nada(self):
+        s = self.seccion()
+        for operacion, datos in (("idioma_elegir", {"idioma": "fr"}), ("idioma_elegir", {}), ("idioma_borrar", {})):
+            with self.assertRaises(ErrorSeccion):
+                s.operar(operacion, datos)
+        self.assertEqual((self.prefs.obtener("ajustes.idioma"), self.avisos), (None, []))
 
 
 if __name__ == "__main__":

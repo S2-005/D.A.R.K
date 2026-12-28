@@ -1,6 +1,6 @@
 # D.A.R.K. completo en inglés y urdu
 
-Estado: propuesta, pendiente de aprobación. Fecha: 28-12-2026.
+Estado: aprobado por el titular. Fecha: 28-12-2026.
 
 ## Para qué
 
@@ -34,14 +34,36 @@ Tamaño aproximado de los textos en español, contados de forma automática (inc
 
 Cada una tiene su propio plan y se puede probar sola. En todas se hace primero el inglés y luego el urdu.
 
-1. **Base.** Una preferencia de idioma (`es`, `en`, `ur`) que comparten instalador, interfaz y Núcleo. Catálogo de textos por idioma, con el español como está hoy y una prueba que falle si a un idioma le falta un texto. Escritura de derecha a izquierda (`dir="auto"` y fuente de respaldo).
-2. **Lo que se ve primero.** Instalador y primer arranque, con el idioma como primera pregunta. Condiciones y avisos de privacidad incluidos.
+1. **Base.** Una preferencia de idioma (`es`, `en`, `ur`) que comparten instalador, interfaz y Núcleo, con dos sitios para elegirla: el instalador, desde el principio, y una sección del Centro para cambiarla después. Catálogo de textos por idioma, con el español como está hoy y una prueba que falle si a un idioma le falta un texto. Escritura de derecha a izquierda (`dir="auto"` y fuente de respaldo).
+2. **Lo que se ve primero.** Textos del instalador y del primer arranque en el idioma elegido al instalar. Condiciones y avisos de privacidad incluidos.
 3. **Interfaz y Centro.**
 4. **Voz.** El reconocedor recibe el idioma en lugar del `es` fijo; si Windows no lo tiene, se ofrece Whisper con consentimiento. Voces de Piper en inglés y urdu. **Detección automática:** solo cambia de idioma con confianza alta y una frase de varias palabras; el selector manual manda y la detección se puede apagar.
 5. **Órdenes y respuestas.** Patrones por idioma en archivos aparte del gestor español. Lo que no coincida lo resuelve el modelo (`_llm_elegir_tool`), sin el filtro de verbos en español. El modelo responde en el idioma elegido, con trato formal («آپ» en urdu). Frases fijas del Núcleo en los tres.
 6. **Coder.** Las páginas y sus textos, moneda y ejemplos salen en el idioma pedido; las comprobaciones que hoy esperan español lo aceptan; en urdu, maquetación de derecha a izquierda.
 
 **La palabra de activación** sigue siendo «Dark».
+
+## Voz
+
+Investigado el 28-12-2026.
+
+| | Inglés | Urdu |
+|---|---|---|
+| Oír en este equipo | Windows solo si el idioma está instalado; si no, Whisper | Whisper. No se encontró un reconocedor de Windows para urdu |
+| Oír en la nube | Groq `whisper-large-v3` | El mismo, con `language="ur"` |
+| Hablar en línea | `edge-tts` (`en-US-*`) | `edge-tts`: `ur-PK-AsadNeural`, `ur-PK-UzmaNeural` |
+| Hablar en el equipo | Voces de Piper | Piper `ur_PK`: `fasih` y `aegis_female` |
+
+- Las fichas de las dos voces `ur_PK` dicen licencia MIT, pero `aegis_female` no declara de dónde salen sus datos y `fasih` no da la licencia de los que usó de base. Hay que decidirlo antes de incluirlas en el catálogo.
+- `edge-tts` usa el servicio de voz en línea de Edge sin clave; por lo leído no es una API contratada y puede dejar de funcionar. La voz local sigue siendo el respaldo.
+- Groq no ofrece voz en urdu.
+- La nube solo se usa si la persona lo tiene activado, como hoy.
+
+## Derecha a izquierda
+
+- **Interfaz (overlay y Centro):** `lang` y `dir` en la raíz según el idioma; en el CSS, propiedades lógicas (`margin-inline-start`, `text-align: start`) en vez de `left`/`right`; `dir="auto"` en texto que escribe o dice la persona. Las figuras y el espacio 3D no se reflejan.
+- **Instalador en HTML:** igual que la interfaz. **Ventanas WinForms:** `RightToLeft` y `RightToLeftLayout`.
+- **Fuente:** respaldo con escritura árabe del sistema, sin descargar nada. Se elige probándolo en pantalla.
 
 ## Seguridad
 
@@ -56,7 +78,8 @@ Antes de publicar, en los tres idiomas: confirmaciones de herramientas con sus p
 
 ## Sin comprobar
 
-- Precisión de Whisper `small` en urdu y acierto de la detección automática.
+- Precisión de Whisper en urdu (`small` local y `large-v3` en la nube) y acierto de la detección automática. No se encontró una cifra publicada para urdu.
+- Límites del plan gratuito de Groq para audio.
 - Que el instalador (WinForms y HTML) muestre bien la escritura de derecha a izquierda.
-- Licencia de las voces `ur_PK` y que el motor empaquetado las cargue.
+- Que el motor de Piper empaquetado cargue las voces `ur_PK`.
 - Elección de herramienta y calidad de páginas del modelo local en urdu.

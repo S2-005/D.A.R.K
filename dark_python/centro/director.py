@@ -27,6 +27,7 @@ from .claves import SeccionClaves
 from .ollama_local import leer_catalogo
 from .secciones import ErrorSeccion, SeccionBloques
 from .preferencias import Preferencias
+from .idiomas import traducir
 from .primer_arranque import PASOS, EstadoPrimerArranque, leer_aceptacion_instalador
 
 SECCION_RESUMEN = "resumen"
@@ -224,7 +225,7 @@ class DirectorCentro:
                 pa: dict[str, Any] = {
                     "activo": True, "paso": paso, "indice": self._indice, "total": len(pantallas),
                     "pasos": self._estado.como_dict()["pasos"], "pantalla": pantalla, "ruta": self._ruta,
-                    "equipo": None, "presets": None, "prueba": None, "guia": guia, "foco": foco,
+                    "equipo": None, "presets": None, "prueba": None, "guia": traducir(guia), "foco": foco,
                 }
                 carga["primerArranque"] = pa
                 if paso == "bienvenida":
@@ -278,7 +279,7 @@ class DirectorCentro:
             if not self._prefs.obtener("ajustes.guiaHablada", True):
                 return
         try:
-            self._al_guia(texto)
+            self._al_guia(traducir(texto))
         except Exception:  # hablar es una cortesía: nunca debe romper la pantalla
             pass
 
@@ -286,7 +287,7 @@ class DirectorCentro:
         """Todo lo que la guía puede decir (para generarlo por adelantado y que suene sin esperar)."""
         textos = [t for t, _f in GUIA_PASO.values()]
         textos += [s["guia"] for s in self.secciones() if s.get("guia")]
-        return textos
+        return [traducir(t) for t in textos]
 
     def olvidar_guia(self) -> None:
         """Al cerrar el Centro: la próxima vez que se abra, vuelve a decir la guía de donde esté."""
@@ -431,9 +432,9 @@ class DirectorCentro:
         elif accion in ("siguiente", "omitir"):
             if accion == "siguiente":
                 if elige_ruta and self._ruta is None:
-                    raise ErrorBiblioteca("Elija cómo quiere configurarme (o use «Omitir este paso»).")
+                    raise ErrorBiblioteca(traducir("Elija cómo quiere configurarme (o use «Omitir este paso»)."))
                 if paso == "prueba" and self._datos_prueba()["vozPendiente"]:
-                    raise ErrorBiblioteca("Antes de terminar, pruebe la voz que eligió (o use «Omitir este paso»).")
+                    raise ErrorBiblioteca(traducir("Antes de terminar, pruebe la voz que eligió (o use «Omitir este paso»)."))
             if accion == "omitir" and elige_ruta:
                 self._ruta = None  # omitir la ruta también salta sus secciones
                 pantallas = self._pantallas()

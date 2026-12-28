@@ -12,6 +12,8 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dark_python"))
 
+from centro import director
+from centro.guia_hablada import GuiaHablada
 from centro import SeccionIdioma, idiomas, rutas
 from centro.secciones import ErrorSeccion
 
@@ -149,6 +151,27 @@ class TestMensajesDelInstalador(unittest.TestCase):
         for es, traducidas in tabla.items():
             for otra in traducidas:
                 self.assertEqual(sorted(re.findall(r"\{\d\}", otra)), sorted(re.findall(r"\{\d\}", es)), es)
+
+
+class TestPrimerArranqueTraducido(Base):
+    def test_cada_guia_del_recorrido_esta_en_ingles_y_urdu(self):
+        frases = [texto for texto, _foco in director.GUIA_PASO.values()] + [director.GUIA_CLAVES, director.GUIA_RESUMEN]
+        for idioma in ("en", "ur"):
+            self.assertEqual([f for f in frases if idiomas.traducir(f, idioma) == f], [], idioma)
+        self.assertEqual(idiomas.traducir(frases[0], "es"), frases[0])
+        self.assertEqual(idiomas.traducir("Una frase sin traducir.", "ur"), "Una frase sin traducir.")
+
+    def test_sin_voz_del_idioma_la_guia_no_la_lee_una_voz_en_espanol(self):
+        class Windows:
+            def listar(self):
+                return [("Helena", "es-ES"), ("Zira", "en-US")]
+
+        guia = GuiaHablada(windows=Windows(), salida=object(), log=lambda *_: None)
+        self.assertEqual(guia._elegir_voz_windows(), "Helena")
+        self.del_instalador('{"idioma": "en"}')
+        self.assertEqual(guia._elegir_voz_windows(), "Zira")
+        self.del_instalador('{"idioma": "ur"}')
+        self.assertIsNone(guia._elegir_voz_windows())
 
 
 if __name__ == "__main__":

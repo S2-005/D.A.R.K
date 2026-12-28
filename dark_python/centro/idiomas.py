@@ -67,6 +67,44 @@ def _guardar(idioma: str) -> None:
     os.replace(temporal, ruta)
 
 
+#: Frases del primer arranque: español → (inglés, urdu). Lo que no esté sale en español.
+FRASES: dict[str, tuple[str, str]] = {
+    "Bienvenido, señor. Voy a dejarme listo con usted, paso a paso. Omita lo que quiera: todo se cambia después diciendo «centro de configuración». Pulse Siguiente cuando quiera continuar.":
+        ("Welcome. I am going to get ready with you, step by step. Skip whatever you like: everything can be changed later by saying «centro de configuración». Press Next when you want to continue.",
+         "خوش آمدید۔ میں آپ کے ساتھ قدم بہ قدم تیار ہوں گا۔ جو چاہیں چھوڑ دیں: بعد میں «centro de configuración» کہہ کر سب بدلا جا سکتا ہے۔ آگے بڑھنے کے لیے «اگلا» دبائیں۔"),
+    "Esto es lo que veo de su equipo. Con ello le sugiero con qué modelos puedo pensar sin cargar su máquina.":
+        ("This is what I see on your computer. Based on it I suggest which models I can think with without overloading your machine.",
+         "آپ کے کمپیوٹر میں مجھے یہ نظر آ رہا ہے۔ اسی بنیاد پر میں بتاتا ہوں کہ کن ماڈلز کے ساتھ سوچ سکتا ہوں جو آپ کے کمپیوٹر پر بوجھ نہ بنیں۔"),
+    "¿Cómo prefiere dejarme? La rápida me deja listo de una vez y solo le pide lo imprescindible; la personalizada recorre todos mis ajustes, menú por menú.":
+        ("How would you like to set me up? The quick way gets me ready at once and only asks for the essentials; the custom way goes through all my settings, menu by menu.",
+         "آپ مجھے کیسے ترتیب دینا چاہیں گے؟ فوری طریقہ صرف ضروری چیزیں پوچھ کر مجھے ایک بار میں تیار کر دیتا ہے؛ اپنی مرضی کا طریقہ میری تمام ترتیبات ایک ایک مینو سے گزرتا ہے۔"),
+    "Antes de terminar, comprobemos que respondo y que me escucha bien. Si eligió una voz, necesito que la oiga al menos una vez.":
+        ("Before finishing, let us check that I answer and that I hear you well. If you chose a voice, I need you to hear it at least once.",
+         "ختم کرنے سے پہلے دیکھ لیں کہ میں جواب دیتا ہوں اور آپ کو ٹھیک سنتا ہوں۔ اگر آپ نے کوئی آواز چنی ہے تو ضروری ہے کہ اسے کم از کم ایک بار سن لیں۔"),
+    "Listo, señor. Esto es lo que puedo hacer ahora y lo que me falta. Cuando quiera volver aquí, dígame «centro de configuración».":
+        ("Done. This is what I can do now and what I still lack. Whenever you want to come back here, say «centro de configuración».",
+         "ہو گیا۔ یہ وہ ہے جو میں اب کر سکتا ہوں اور جو ابھی باقی ہے۔ جب بھی یہاں واپس آنا چاہیں، «centro de configuración» کہیں۔"),
+    "Aquí ve lo que puedo hacer ahora mismo y lo que me falta. Lo pendiente lo resolvemos en las demás secciones.":
+        ("Here you see what I can do right now and what I still lack. We will sort out what is pending in the other sections.",
+         "یہاں آپ دیکھتے ہیں کہ میں ابھی کیا کر سکتا ہوں اور کیا باقی ہے۔ باقی کام دوسرے حصوں میں مکمل کریں گے۔"),
+    "Aquí guarda las claves de sus proveedores. Van directo al almacén seguro de Windows y yo nunca las muestro.":
+        ("Here you keep your providers' keys. They go straight to the Windows secure store and I never show them.",
+         "یہاں آپ اپنے فراہم کنندگان کی کلیدیں محفوظ کرتے ہیں۔ وہ سیدھی Windows کے محفوظ خانے میں جاتی ہیں اور میں انہیں کبھی نہیں دکھاتا۔"),
+    "Elija cómo quiere configurarme (o use «Omitir este paso»).":
+        ("Choose how you want to set me up (or use “Skip this step”).",
+         "منتخب کریں کہ مجھے کیسے ترتیب دینا ہے (یا «یہ مرحلہ چھوڑیں» استعمال کریں)۔"),
+    "Antes de terminar, pruebe la voz que eligió (o use «Omitir este paso»).":
+        ("Before finishing, try the voice you chose (or use “Skip this step”).",
+         "ختم کرنے سے پہلے اپنی منتخب آواز آزما لیں (یا «یہ مرحلہ چھوڑیں» استعمال کریں)۔"),
+}
+
+
+def traducir(frase: str, idioma: str | None = None) -> str:
+    idioma = idioma or idioma_vigente()
+    otra = FRASES.get(frase)
+    return otra[0 if idioma == "en" else 1] if otra and idioma in ("en", "ur") else frase
+
+
 class SeccionIdioma:
     """Sección «Idioma» del Centro (ver `secciones.SeccionBloques`)."""
 

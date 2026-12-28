@@ -14,6 +14,8 @@ from __future__ import annotations
 import threading
 from typing import Any, Callable
 
+from .idiomas import idioma_vigente
+
 from voz.proveedores_voz import ErrorVoz, VocesDeWindows
 from voz.salida_nativa import SalidaNativa
 from voz.tts_nube import TtsSintetizado
@@ -37,17 +39,20 @@ class GuiaHablada:
 
     # ------------------------------------------------------------------ voz de Windows
     def _elegir_voz_windows(self) -> str | None:
-        """Una voz en español si hay; si no, la primera. None si Windows no tiene ninguna."""
+        """Una voz del idioma vigente. En español vale cualquiera si no la hay; en otro idioma se
+        calla: una voz en español leyendo inglés o urdu no se entiende."""
+        idioma = idioma_vigente()
         voces = self._windows.listar()
-        if not voces:
-            return None
-        return next((n for n, cultura in voces if cultura.lower().startswith("es")), voces[0][0])
+        propia = next((n for n, cultura in voces if cultura.lower().startswith(idioma)), None)
+        if propia or idioma != "es" or not voces:
+            return propia
+        return voces[0][0]
 
     def _tts_windows(self) -> TtsSintetizado | None:
-        if self._voz_windows is None:
-            nombre = self._elegir_voz_windows()
-            if nombre is None:
-                return None
+        nombre = self._elegir_voz_windows()
+        if nombre is None:
+            return None
+        if self._voz_windows is None or nombre != self._nombre_voz:
             self._nombre_voz = nombre
             self._voz_windows = TtsSintetizado(f"Windows/{nombre}", lambda texto: self._windows.sintetizar(texto[:MAX_TEXTO_GUIA], nombre),
                                                self._salida, self._log)
@@ -73,7 +78,8 @@ class GuiaHablada:
         try:
             elegido = None
             try:
-                elegido = self._tts_elegido()
+                # La voz elegida en el Centro habla español: en otro idioma no sirve todavía.
+                elegido = self._tts_elegido() if idioma_vigente() == "es" else None
             except Exception:
                 elegido = None
             if elegido is not None:

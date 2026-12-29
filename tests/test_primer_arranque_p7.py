@@ -212,10 +212,10 @@ class TestRecorrido(Base):
         self.paso(d, "siguiente")
         self.assertEqual(self.pantalla(d)["paso"], "ruta")
 
-    def test_los_pasos_fijos_son_cinco(self):
+    def test_los_pasos_fijos_son_seis(self):
         d = self.abrir()
-        self.assertEqual([p["id"] for p in self.pantalla(d)["pasos"]], ["bienvenida", "equipo", "ruta", "prueba", "resumen"])
-        self.assertEqual(self.pantalla(d)["total"], 5)
+        self.assertEqual([p["id"] for p in self.pantalla(d)["pasos"]], ["bienvenida", "equipo", "ruta", "prueba", "recuerdos", "resumen"])
+        self.assertEqual(self.pantalla(d)["total"], 6)
 
     def test_el_paso_equipo_trae_lo_que_describe_el_equipo(self):
         d = self.abrir()
@@ -282,7 +282,7 @@ class TestRecorrido(Base):
         d = self.abrir()
         self.llegar_a_ruta(d)
         d.operar("ruta_elegir", {"ruta": "personalizada"})
-        self.assertEqual(self.pantalla(d)["total"], 5 + 3)
+        self.assertEqual(self.pantalla(d)["total"], 6 + 3)
         vistas = []
         self.paso(d, "siguiente")
         while self.pantalla(d)["paso"] == "ruta":
@@ -310,7 +310,7 @@ class TestRecorrido(Base):
         d = self.abrir(con_claves=False)
         self.llegar_a_ruta(d)
         d.operar("ruta_elegir", {"ruta": "personalizada"})
-        self.assertEqual(self.pantalla(d)["total"], 5 + 2)
+        self.assertEqual(self.pantalla(d)["total"], 6 + 2)
 
     def test_la_personalizada_visita_todas_las_secciones_del_centro(self):
         from types import SimpleNamespace

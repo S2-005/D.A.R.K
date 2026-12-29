@@ -20,6 +20,7 @@ from typing import Any, Callable, Iterator
 
 from . import secciones as s
 from .secciones import ErrorSeccion
+from proveedores.llm.contrato import PERMISO_NUBE
 
 MAX_MOSTRADOS = 50
 FRASE_BORRAR_TODO = "BORRAR"
@@ -45,6 +46,30 @@ AVISO_LOCAL = ("El modelo local puede cometer más errores que el de la nube al 
 AVISO_NUBE = ("Para guardar recuerdos, fragmentos de la conversación se envían al proveedor de nube, y sus datos "
               "personales guardados acompañan cada mensaje. Si no responde, uso el modelo local, que puede "
               "cometer más errores.")
+
+AVISO_SIN_PERMISO = ("Sus recuerdos guardados no salen de este equipo: solo los uso y guardo nuevos cuando "
+                     "contesta un modelo local. Lo que se hable en la conversación sí va a su proveedor de nube.")
+
+#: Lo que la persona puede contestar sobre sus recuerdos y la nube.
+ELECCIONES_PERMISO = ("aceptada", "solo_local", "apagada")
+
+
+def elegir_permiso(preferencias: Any, eleccion: Any) -> None:
+    """Guarda la respuesta: solo «aceptada» deja que los recuerdos salgan del equipo."""
+    if eleccion not in ELECCIONES_PERMISO:
+        raise ErrorSeccion("Elija qué hago con sus recuerdos.")
+    preferencias.establecer("ajustes.memoriaActiva", eleccion != "apagada")
+    preferencias.establecer(PERMISO_NUBE, "aceptada" if eleccion == "aceptada" else "solo_local")
+
+
+def permiso_elegido(preferencias: Any) -> str:
+    """La respuesta vigente, o "" si todavía no contestó."""
+    if not preferencias.obtener(PERMISO_NUBE):
+        return ""
+    if not preferencias.obtener("ajustes.memoriaActiva", True):
+        return "apagada"
+    return preferencias.obtener(PERMISO_NUBE)
+
 
 TEXTO_SIN_CONECTAR = ("Lo que sí guardo hoy, solo en este equipo y sin cifrar: los temas y mensajes recientes de nuestras "
                       "conversaciones, y cuánto usa cada programa, la música que pone y lo que más me pide.")
@@ -237,8 +262,12 @@ class SeccionMemoria:
                 s.interruptor("Guardar recuerdos sobre mí", self._activa(), "memoria_alternar",
                               "Apagarla no borra lo que ya hay: para eso está «Borrar todos mis recuerdos»."),
             ]
+            permitido = self._prefs.obtener(PERMISO_NUBE) == "aceptada"
             if escribe:
-                lista.append(s.parrafo(AVISO_LOCAL if self._chat_es_local() else AVISO_NUBE, "aviso"))
+                aviso = AVISO_NUBE if permitido else AVISO_SIN_PERMISO
+                lista.append(s.parrafo(AVISO_LOCAL if self._chat_es_local() else aviso, "aviso"))
+            lista.append(s.interruptor("Enviar mis recuerdos al modelo de nube", permitido, "memoria_nube",
+                                       "Solo cuenta si usa un modelo de nube. Apagado, los uso únicamente con uno de este equipo."))
         else:
             lista = [s.parrafo(AVISO_INTEGRACION, "aviso"), s.parrafo(TEXTO_SIN_CONECTAR)]
         try:
@@ -280,6 +309,12 @@ class SeccionMemoria:
                 raise ErrorSeccion("Falta el valor del interruptor.")
             self._prefs.establecer("ajustes.memoriaActiva", datos["activa"])
             return "La memoria quedó " + ("encendida." if datos["activa"] else "apagada. Lo que ya había sigue guardado.")
+        if operacion == "memoria_nube":
+            if not isinstance(datos.get("activa"), bool):
+                raise ErrorSeccion("Falta el valor del interruptor.")
+            self._prefs.establecer(PERMISO_NUBE, "aceptada" if datos["activa"] else "solo_local")
+            return ("Sus recuerdos podrán ir al modelo de nube." if datos["activa"]
+                    else "Sus recuerdos ya no salen de este equipo.")
         if operacion == "memoria_ver":
             self._mostrar = True
             return None

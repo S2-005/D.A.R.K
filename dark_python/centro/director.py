@@ -24,6 +24,7 @@ from proveedores.llm.cadena import ordenar
 from . import flujo, presets
 from .bibliotecas import Biblioteca, ErrorBiblioteca
 from .claves import SeccionClaves
+from .memoria import elegir_permiso, permiso_elegido
 from .ollama_local import leer_catalogo
 from .secciones import ErrorSeccion, SeccionBloques
 from .preferencias import Preferencias
@@ -51,6 +52,8 @@ GUIA_PASO: dict[str, tuple[str, str]] = {
              "ruta"),
     "prueba": ("Antes de terminar, comprobemos que respondo y que me escucha bien. Si eligió una voz, necesito "
                "que la oiga al menos una vez.", "probar"),
+    "recuerdos": ("Lo que aprendo de usted se guarda en este equipo. Si usa un modelo de nube, dígame si puedo "
+                  "enviarle esos recuerdos.", "recuerdos"),
     "resumen": ("Listo, señor. Esto es lo que puedo hacer ahora y lo que me falta. Cuando quiera volver aquí, "
                 "dígame «centro de configuración».", "siguiente"),
 }
@@ -158,7 +161,7 @@ class DirectorCentro:
         """Pantallas del recorrido. Los pasos son fijos; la ruta elegida añade una por sección."""
         lista: list[dict] = [{"paso": "bienvenida"}, {"paso": "equipo"}, {"paso": "ruta"}]
         lista += [{"paso": "ruta", "seccion": s} for s in self._secciones_guiadas()]
-        return lista + [{"paso": "prueba"}, {"paso": "resumen"}]
+        return lista + [{"paso": "prueba"}, {"paso": "recuerdos"}, {"paso": "resumen"}]
 
     # -------------------------------------------------------------- secciones
     def secciones(self) -> list[dict]:
@@ -225,7 +228,7 @@ class DirectorCentro:
                 pa: dict[str, Any] = {
                     "activo": True, "paso": paso, "indice": self._indice, "total": len(pantallas),
                     "pasos": self._estado.como_dict()["pasos"], "pantalla": pantalla, "ruta": self._ruta,
-                    "equipo": None, "presets": None, "prueba": None, "guia": traducir(guia), "foco": foco,
+                    "equipo": None, "presets": None, "prueba": None, "recuerdos": None, "guia": traducir(guia), "foco": foco,
                 }
                 carga["primerArranque"] = pa
                 if paso == "bienvenida":
@@ -239,6 +242,8 @@ class DirectorCentro:
                     pa["presets"] = presets.evaluar(self._prefs, self._catalogo())
                 elif paso == "prueba":
                     pa["prueba"] = self._datos_prueba()
+                elif paso == "recuerdos":
+                    pa["recuerdos"] = {"eleccion": permiso_elegido(self._prefs)}
             else:
                 self._cargar_seccion(carga, self._seccion)
             return traducir_carga(carga)
@@ -378,6 +383,7 @@ class DirectorCentro:
                     "clave_revisar": self._op_clave_revisar, "clave_migrar": self._op_clave_migrar,
                     "ruta_elegir": self._op_ruta_elegir, "preset_aplicar": self._op_preset_aplicar,
                     "proveedor_abrir": self._op_proveedor_abrir,
+                    "recuerdos_elegir": self._op_recuerdos_elegir,
                 }.get(operacion)
                 if manejador is None:
                     raise ErrorBiblioteca(f"Operación desconocida: {operacion}.")
@@ -435,6 +441,8 @@ class DirectorCentro:
                     raise ErrorBiblioteca(traducir("Elija cómo quiere configurarme (o use «Omitir este paso»)."))
                 if paso == "prueba" and self._datos_prueba()["vozPendiente"]:
                     raise ErrorBiblioteca(traducir("Antes de terminar, pruebe la voz que eligió (o use «Omitir este paso»)."))
+                if paso == "recuerdos" and not permiso_elegido(self._prefs):
+                    raise ErrorBiblioteca(traducir("Elija qué hago con sus recuerdos (o use «Omitir este paso»)."))
             if accion == "omitir" and elige_ruta:
                 self._ruta = None  # omitir la ruta también salta sus secciones
                 pantallas = self._pantallas()
@@ -473,6 +481,11 @@ class DirectorCentro:
             raise ErrorBiblioteca("Esa ruta no existe.")
         self._ruta = ruta
         self._sin_modelos = not self._prefs.obtener(f"bibliotecas.{presets.PENSAMIENTO}", [])
+
+    def _op_recuerdos_elegir(self, datos: dict) -> None:
+        if not self._recorrido_activo:
+            raise ErrorBiblioteca("No hay un recorrido en curso.")
+        elegir_permiso(self._prefs, datos.get("eleccion"))
 
     def _op_preset_aplicar(self, datos: dict) -> None:
         plan = presets.aplicar(self._prefs, str(datos.get("preset", "")), self._catalogo(),

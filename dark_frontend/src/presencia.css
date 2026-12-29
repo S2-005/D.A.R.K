@@ -914,6 +914,12 @@
 }
 
 /* La ruta: dos mitades; la elegida se queda, la otra se apaga. */
+/* «Sus recuerdos»: dos preguntas seguidas, con aire entre ellas. */
+.dark-pa-recuerdos {
+  display: grid;
+  gap: 14px;
+}
+
 .dark-pa-mitades {
   display: grid;
   grid-template-columns: 1fr 1fr;

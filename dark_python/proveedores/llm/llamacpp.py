@@ -16,7 +16,7 @@ from typing import Any, Dict, Iterable, Mapping, Optional
 
 import requests
 
-from proveedores.llm.contrato import ChatEvent, ChatRequest, ChatResult
+from proveedores.llm.contrato import ChatEvent, ChatRequest, ChatResult, sin_marcas
 from config_runtime import get_runtime_value
 
 # Opciones del contrato que llama.cpp no acepta por solicitud: son banderas con
@@ -45,7 +45,7 @@ _ALIAS = {
 def _payload(request: ChatRequest, stream: bool) -> Dict[str, Any]:
     cuerpo: Dict[str, Any] = {
         "model": request.model,
-        "messages": request.messages,
+        "messages": sin_marcas(request.messages),
         "stream": stream,
         # Sin esto cada turno re-prefilaba todo el prompt; es la bandera que
         # convierte el prefijo estable en cacheo real.

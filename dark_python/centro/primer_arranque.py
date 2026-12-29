@@ -16,10 +16,10 @@ from typing import Any
 from . import rutas
 
 #: Sube cuando el recorrido gana pasos: los pasos ya hechos se conservan.
-WIZARD_VERSION = "2"
+WIZARD_VERSION = "3"
 
 #: Pasos del recorrido, en orden. Las partes siguientes del diseño insertan los suyos.
-PASOS = ("bienvenida", "equipo", "ruta", "prueba", "resumen")
+PASOS = ("bienvenida", "equipo", "ruta", "prueba", "recuerdos", "resumen")
 
 ESTADOS = ("pendiente", "hecho", "omitido", "fallido")
 

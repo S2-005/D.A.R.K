@@ -15,7 +15,7 @@ from centro import (DirectorCentro, EstadoPrimerArranque, Preferencias, SeccionM
                     SeccionSistema)
 from centro import datos_locales as dl
 from centro import secciones as sec
-from centro.memoria import AVISO_LOCAL, AVISO_NUBE, FRASE_BORRAR_TODO, MemoriaNoDisponible
+from centro.memoria import AVISO_LOCAL, AVISO_NUBE, AVISO_SIN_PERMISO, FRASE_BORRAR_TODO, MemoriaNoDisponible
 from centro.privacidad import FRASE_RESTABLECER, MARCA_REINICIO, _redactar
 from centro.secciones import ErrorSeccion
 
@@ -96,7 +96,9 @@ class TestMemoria(Base):
         self.assertNotIn("interruptor", self.tipos(self.seccion().bloques()))
 
     def test_el_aviso_va_bajo_el_interruptor_segun_quien_extrae(self):
-        for local, texto in ((True, AVISO_LOCAL), (False, AVISO_NUBE)):
+        for local, permiso, texto in ((True, "", AVISO_LOCAL), (False, "aceptada", AVISO_NUBE),
+                                      (False, "", AVISO_SIN_PERMISO)):
+            self.prefs.establecer("ajustes.memoriaNube", permiso)
             m = self.seccion(integrada=True)
             m._escribe, m._chat_es_local = (lambda: True), (lambda: local)
             bloques = m.bloques()

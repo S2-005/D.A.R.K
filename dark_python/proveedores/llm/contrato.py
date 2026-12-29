@@ -99,6 +99,17 @@ def mensaje_con_imagen(texto: str, datos_imagen: bytes, mime: str = "image/png",
     return {"role": rol, "content": [{"type": "text", "text": texto}, bloque_imagen(datos_imagen, mime)]}
 
 
+#: Clave de un mensaje que solo puede salir del equipo con permiso (recuerdos guardados).
+MARCA_PRIVADA = "privado"
+#: Preferencia que lo da: solo el valor "aceptada".
+PERMISO_NUBE = "ajustes.memoriaNube"
+
+
+def sin_marcas(mensajes: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Los mensajes como van por el cable: ningún motor entiende la marca."""
+    return [{k: v for k, v in m.items() if k != MARCA_PRIVADA} for m in mensajes]
+
+
 @dataclass(frozen=True)
 class ChatRequest:
     """Solicitud de chat expresada con conceptos comunes entre proveedores.

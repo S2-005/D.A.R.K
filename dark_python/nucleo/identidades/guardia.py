@@ -71,7 +71,7 @@ _VERBOS = {
     "duermes": "duerme", "comes": "come", "cenas": "cena", "almuerzas": "almuerza",
     "estudias": "estudia", "aprendes": "aprende", "decides": "decide", "cuentas": "cuenta",
     "pones": "pone", "tomas": "toma", "buscas": "busca", "escuchas": "escucha", "ocupas": "ocupa",
-    "gustas": "gusta", "andas": "anda", "te vas": "se va", "te llamas": "se llama", "sales": "sale", "llegas": "llega",
+    "gustas": "gusta", "andas": "anda", "te vas": "se va", "te llamas": "se llama", "paras": "para", "lograste": "logró", "sales": "sale", "llegas": "llega",
     "sirves": "sirve", "falta": "falta", "olvidas": "olvida", "cansas": "cansa", "pasas": "pasa",
     "tardas": "tarda", "ganas": "gana", "pierdes": "pierde", "mereces": "merece",
     "supones": "supone", "imaginas": "imagina", "ocurre": "ocurre",

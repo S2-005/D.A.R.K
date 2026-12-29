@@ -31,6 +31,7 @@ import requests
 
 from credenciales import clave_de, id_desde_nombre
 from proveedores.llm.contrato import HOLGURA_RAZONAMIENTO_TOKENS as _HOLGURA_CONTRATO
+from proveedores.llm.contrato import MARCA_PRIVADA, PERMISO_NUBE, sin_marcas
 from proveedores.llm.contrato import (MARGEN_TOPE_PETICION, ChatEvent, ChatRequest,
                                       ChatResult, estimar_tokens_mensajes,
                                       salida_que_cabe)
@@ -476,6 +477,18 @@ def _leer_config() -> Dict[str, Any]:
 #  CUERPO DE LA SOLICITUD
 # =========================================================================
 
+def _para_la_nube(solicitud: ChatRequest) -> ChatRequest:
+    """Lo que puede salir del equipo: sin permiso, los mensajes privados se quedan."""
+    if not any(MARCA_PRIVADA in m for m in solicitud.messages):
+        return solicitud
+    from proveedores.llm.cadena import preferencias_actuales
+
+    preferencias = preferencias_actuales()
+    permitido = preferencias is not None and preferencias.obtener(PERMISO_NUBE) == "aceptada"
+    mensajes = [m for m in solicitud.messages if permitido or not m.get(MARCA_PRIVADA)]
+    return dataclasses.replace(solicitud, messages=sin_marcas(mensajes))
+
+
 def _cuerpo(solicitud: ChatRequest, modelo: str, stream: bool) -> Dict[str, Any]:
     cuerpo: Dict[str, Any] = {
         "model": modelo,
@@ -856,6 +869,7 @@ class RemotoChatProvider:
               timeout: Any, cfg: Dict[str, Any]):
         """El POST a un proveedor ya elegido; anota su cupo y clasifica el no-200."""
         self._avisar_opciones(solicitud)
+        solicitud = _para_la_nube(solicitud)
         try:
             ajustada = ajustar_a_tope(solicitud, tope_peticion(prov))
         except ErrorRemoto as e:

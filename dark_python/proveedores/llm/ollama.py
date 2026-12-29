@@ -9,7 +9,7 @@ from typing import Any, Dict, Mapping, Optional
 
 import requests
 
-from proveedores.llm.contrato import ChatEvent, ChatRequest, ChatResult
+from proveedores.llm.contrato import ChatEvent, ChatRequest, ChatResult, sin_marcas
 from config_runtime import get_runtime_value
 
 
@@ -34,7 +34,7 @@ def _payload(request: ChatRequest, stream: bool) -> Dict[str, Any]:
 
     cuerpo: Dict[str, Any] = {
         "model": request.model,
-        "messages": request.messages,
+        "messages": sin_marcas(request.messages),
         "stream": stream,
         "options": opciones,
     }

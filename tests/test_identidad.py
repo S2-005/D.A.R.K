@@ -130,6 +130,10 @@ class PruebasIdentidad(unittest.TestCase):
         self.assertEqual(sanear("Te llamas Ana Vega.")[0], "Se llama Ana Vega.")
         self.assertEqual(sanear("Las llamas son altas.")[0], "Las llamas son altas.")
 
+    def test_guardia_pasa_de_usted_formas_vistas_al_hablar_de_sus_proyectos(self):
+        self.assertEqual(sanear("Con ese proyecto no paras.")[0], "Con ese proyecto no para.")
+        self.assertEqual(sanear("¿Qué lograste hoy?")[0], "¿Qué logró hoy?")
+
     def test_guardia_sigue_quitando_apodos(self):
         self.assertEqual(sanear("Entendido, amigo.")[0], "Entendido.")
 

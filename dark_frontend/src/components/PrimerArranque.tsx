@@ -359,6 +359,7 @@ const tituloDePaso = (paso: string): string | undefined =>
     equipo: tr("Su equipo"),
     ruta: tr("¿Cómo desea configurarme?"),
     prueba: tr("Una prueba antes de terminar"),
+    recuerdos: tr("Sus recuerdos"),
     resumen: tr("Qué puedo hacer en su equipo"),
   })[paso];
 
@@ -443,6 +444,7 @@ function Cuerpo({ datos, onConfig }: { datos: CentroData; onConfig: EnviarConfig
     );
   }
   if (pa.paso === "prueba") return <PasoPrueba onConfig={onConfig} pa={pa} />;
+  if (pa.paso === "recuerdos") return <PasoRecuerdos onConfig={onConfig} pa={pa} />;
   if (pa.paso === "resumen") return <ResumenCapacidades datos={datos.capacidades} />;
   return null;
 }
@@ -470,6 +472,56 @@ function PasoEquipo({ equipo }: { equipo: CentroPrimerArranque["equipo"] }) {
         </dd>
       </dl>
       <p className="dark-capacidades-datos">{equipo.nota}</p>
+    </div>
+  );
+}
+
+/** Primero sí o no; solo tras un «no» se pregunta qué hacer con la memoria. */
+function PasoRecuerdos({ pa, onConfig }: { pa: CentroPrimerArranque; onConfig: EnviarConfig }) {
+  const eleccion = pa.recuerdos?.eleccion ?? "";
+  const [negado, setNegado] = useState(false);
+  const dijoNo = negado || eleccion === "solo_local" || eleccion === "apagada";
+  const elegir = (valor: string) => onConfig("recuerdos_elegir", { datos: { eleccion: valor } });
+  const opcion = (valor: string, elegida: boolean, grande: string, detalle: string, pulsar: () => void) => (
+    <button
+      aria-pressed={elegida}
+      className={`dark-pa-mitad${elegida ? " is-elegida" : ""}`}
+      key={valor}
+      onClick={pulsar}
+      type="button"
+    >
+      <span className="dark-pa-grande">{grande}</span>
+      <span className="dark-capacidades-datos">{detalle}</span>
+    </button>
+  );
+  return (
+    <div className="dark-centro-ruta dark-pa-recuerdos" data-foco="recuerdos">
+      {/* En el primer arranque casi nunca hay modelos aún: se avisa en condicional. */}
+      <p className="dark-capacidades-datos">
+        {tr("Si maneja modelos en la nube, los recuerdos del asistente pasarán por la nube, a no ser que limite el uso de recuerdos exclusivamente a modelos locales.")}
+      </p>
+      <div className="dark-pa-mitades" role="group" aria-label={tr("Sus recuerdos")}>
+        {opcion("aceptada", eleccion === "aceptada" && !negado, tr("Aceptar"),
+          tr("Cuando responda un modelo de nube, podrá recibir mis recuerdos."),
+          () => { setNegado(false); elegir("aceptada"); })}
+        {opcion("no", dijoNo, tr("No, gracias"),
+          tr("Mis recuerdos no salen de este equipo."),
+          () => { setNegado(true); })}
+      </div>
+      {dijoNo && <p className="dark-pa-etiqueta">{tr("¿Qué hago entonces?")}</p>}
+      {dijoNo && (
+        <div className="dark-pa-mitades" role="group" aria-label={tr("¿Qué hago entonces?")}>
+          {opcion("solo_local", eleccion === "solo_local", tr("Solo en este equipo"),
+            tr("Guardo y uso recuerdos solo cuando responde un modelo local."),
+            () => elegir("solo_local"))}
+          {opcion("apagada", eleccion === "apagada", tr("Apagar la memoria"),
+            tr("No guardo ni uso recuerdos nuevos."),
+            () => elegir("apagada"))}
+        </div>
+      )}
+      <p className="dark-capacidades-datos">
+        {tr("Este permiso cubre los recuerdos guardados. Si usa la nube, lo que se hable en la conversación sigue yendo a su proveedor.")}
+      </p>
     </div>
   );
 }

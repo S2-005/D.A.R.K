@@ -6878,5 +6878,37 @@
  "Esa no está disponible, señor. ¿Prueba con otra?": [
   "That one isn't available. Try another?",
   "وہ دستیاب نہیں۔ دوسری آزمائیں؟"
+ ],
+ "Sus recuerdos guardados no salen de este equipo: solo los uso y guardo nuevos cuando contesta un modelo local. Lo que se hable en la conversación sí va a su proveedor de nube.": [
+  "Your saved memories do not leave this computer: I only use them and save new ones when a local model answers. What is said in the conversation does go to your cloud provider.",
+  "آپ کی محفوظ یادیں اس کمپیوٹر سے باہر نہیں جاتیں: میں انہیں صرف تب استعمال اور نئی محفوظ کرتا ہوں جب مقامی ماڈل جواب دے۔ گفتگو میں کہی گئی بات آپ کے کلاؤڈ فراہم کنندہ کو جاتی ہے۔"
+ ],
+ "Elija qué hago con sus recuerdos.": [
+  "Choose what I should do with your memories.",
+  "بتائیے کہ آپ کی یادوں کا کیا کروں۔"
+ ],
+ "Elija qué hago con sus recuerdos (o use «Omitir este paso»).": [
+  "Choose what I should do with your memories (or use “Skip this step”).",
+  "بتائیے کہ آپ کی یادوں کا کیا کروں (یا «یہ مرحلہ چھوڑیں» استعمال کریں)۔"
+ ],
+ "Enviar mis recuerdos al modelo de nube": [
+  "Send my memories to the cloud model",
+  "میری یادیں کلاؤڈ ماڈل کو بھیجیں"
+ ],
+ "Solo cuenta si usa un modelo de nube. Apagado, los uso únicamente con uno de este equipo.": [
+  "It only matters if you use a cloud model. When off, I use them only with a model on this computer.",
+  "یہ صرف تب اہم ہے جب آپ کلاؤڈ ماڈل استعمال کریں۔ بند ہو تو میں انہیں صرف اس کمپیوٹر کے ماڈل کے ساتھ استعمال کرتا ہوں۔"
+ ],
+ "Sus recuerdos podrán ir al modelo de nube.": [
+  "Your memories may now go to the cloud model.",
+  "اب آپ کی یادیں کلاؤڈ ماڈل کو جا سکتی ہیں۔"
+ ],
+ "Sus recuerdos ya no salen de este equipo.": [
+  "Your memories no longer leave this computer.",
+  "آپ کی یادیں اب اس کمپیوٹر سے باہر نہیں جاتیں۔"
+ ],
+ "Lo que aprendo de usted se guarda en este equipo. Si usa un modelo de nube, dígame si puedo enviarle esos recuerdos.": [
+  "What I learn about you is stored on this computer. If you use a cloud model, tell me whether I may send it those memories.",
+  "جو کچھ میں آپ کے بارے میں سیکھتا ہوں وہ اس کمپیوٹر میں محفوظ ہوتا ہے۔ اگر آپ کلاؤڈ ماڈل استعمال کرتے ہیں تو بتائیے کہ کیا میں وہ یادیں اسے بھیج سکتا ہوں۔"
  ]
 }

@@ -166,6 +166,8 @@ export type CentroPrimerArranque = {
   equipo: EquipoData | null;
   presets: PresetData[] | null;
   prueba: PruebaData | null;
+  /** Paso «Sus recuerdos»: lo contestado ("" si aún nada, «aceptada», «solo_local» o «apagada»). */
+  recuerdos: { eleccion: string } | null;
 };
 
 export type BibliotecaCampo = {
@@ -872,6 +874,7 @@ export function normalizeCentro(raw: unknown): CentroData | null | undefined {
             equipo: normalizeEquipo(pa.equipo),
             presets: Array.isArray(pa.presets) ? normalizePresets(pa.presets) : null,
             prueba: normalizePrueba(pa.prueba),
+            recuerdos: pa.recuerdos ? { eleccion: texto(objeto(pa.recuerdos).eleccion) } : null,
           }
         : null,
     bienvenida: bien

@@ -41,6 +41,8 @@ _POR_DEFECTO: dict[str, Any] = {
         "mostrarMotorQueRespondio": False,
         "avisoNubeAceptado": None,
         "memoriaActiva": True,
+        # ¿Pueden salir los recuerdos a la nube? "" = sin contestar, "aceptada" o "solo_local".
+        "memoriaNube": "",
         "guiaHablada": True,
         "busquedaWeb": True,
         # Buscar carpetas y programas: None = sin preguntar aún, True/False = lo que eligió la persona.

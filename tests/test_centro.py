@@ -158,7 +158,7 @@ class TestPrimerArranque(Base):
             "pasos": {"bienvenida": "hecho"}}), encoding="utf-8")
         otra = EstadoPrimerArranque(self.dir / "firstrun.json")
         self.assertTrue(otra.pendiente())
-        self.assertEqual(otra.pasos_pendientes(), ["equipo", "ruta", "prueba", "resumen"])
+        self.assertEqual(otra.pasos_pendientes(), ["equipo", "ruta", "prueba", "recuerdos", "resumen"])
 
     def test_paso_o_estado_desconocido(self):
         with self.assertRaises(KeyError):
@@ -361,6 +361,9 @@ class TestDirector(Base):
         self.d.operar("paso", {"accion": "siguiente"})  # la voz
         self.assertEqual(self.d.datos()["primerArranque"]["paso"], "prueba")
         self.d.operar("paso", {"accion": "siguiente"})  # prueba
+        self.assertEqual(self.d.datos()["primerArranque"]["paso"], "recuerdos")
+        self.d.operar("recuerdos_elegir", {"eleccion": "aceptada"})
+        self.d.operar("paso", {"accion": "siguiente"})  # recuerdos
         self.assertEqual(self.d.datos()["primerArranque"]["paso"], "resumen")
         self.d.operar("paso", {"accion": "siguiente"})  # último paso: termina
         self.assertIsNone(self.d.datos()["primerArranque"])

@@ -386,6 +386,13 @@ test("centro: el primer arranque solo está activo si activo es exactamente true
   assert.equal(normalizeCentro(centro({ primerArranque: { activo: true } })).primerArranque, null);
 });
 
+test("centro: lo contestado sobre los recuerdos llega a la pantalla", () => {
+  const pa = { activo: true, paso: "recuerdos", indice: 0, total: 2, pasos: [] };
+  const con = (recuerdos) => normalizeCentro(centro({ primerArranque: { ...pa, recuerdos } })).primerArranque.recuerdos;
+  assert.deepEqual(con({ eleccion: "solo_local" }), { eleccion: "solo_local" });
+  assert.equal(con(null), null);
+});
+
 test("centro: la aceptación de condiciones se expone solo con versión", () => {
   const ok = normalizeCentro(centro({ bienvenida: { aceptacion: { version: "tester-v1", sha256: "ab", aceptadasEn: "2026-11-23" } } }));
   assert.equal(ok.bienvenida.aceptacion.version, "tester-v1");

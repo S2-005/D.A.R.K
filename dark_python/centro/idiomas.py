@@ -290,7 +290,7 @@ FRASES: dict[str, tuple[str, str]] = {
 
 
 #: Claves de la carga del Centro que son identificadores, no texto para leer.
-_IDENTIFICADORES = frozenset({"id", "operacion", "foco", "paso", "seccion", "tipo", "datos", "valor", "modelo"})
+_IDENTIFICADORES = frozenset({"id", "operacion", "foco", "paso", "seccion", "tipo", "datos", "valor", "modelo", "eleccion"})
 
 
 @lru_cache(maxsize=1)

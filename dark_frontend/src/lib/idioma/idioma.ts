@@ -11,6 +11,51 @@ export function direccion(idioma: Idioma): "ltr" | "rtl" {
 
 /** Frases del primer arranque: español → [inglés, urdu]. Lo que no esté sale en español. */
 const FRASES: Record<string, [string, string]> = {
+  "Si maneja modelos en la nube, los recuerdos del asistente pasarán por la nube, a no ser que limite el uso de recuerdos exclusivamente a modelos locales.": [
+    "If you use cloud models, the assistant's memories will pass through the cloud unless you limit memory use to local models only.",
+    "اگر آپ کلاؤڈ ماڈل استعمال کرتے ہیں تو اسسٹنٹ کی یادیں کلاؤڈ سے گزریں گی، جب تک آپ یادوں کا استعمال صرف مقامی ماڈلز تک محدود نہ کریں۔",
+  ],
+  "Este permiso cubre los recuerdos guardados. Si usa la nube, lo que se hable en la conversación sigue yendo a su proveedor.": [
+    "This permission covers saved memories. If you use the cloud, what is said in the conversation still goes to your provider.",
+    "یہ اجازت محفوظ یادوں کے لیے ہے۔ اگر آپ کلاؤڈ استعمال کرتے ہیں تو گفتگو میں کہی گئی بات اب بھی آپ کے فراہم کنندہ کو جاتی ہے۔",
+  ],
+  "Cuando responda un modelo de nube, podrá recibir mis recuerdos.": [
+    "When a cloud model answers, it may receive my memories.",
+    "جب کلاؤڈ ماڈل جواب دے تو وہ میری یادیں وصول کر سکتا ہے۔",
+  ],
+  "Sus recuerdos": [
+    "Your memories",
+    "آپ کی یادیں",
+  ],
+  "No, gracias": ["No, thanks", "نہیں، شکریہ"],
+  "Aceptar": [
+    "Accept",
+    "قبول کریں",
+  ],
+  "Mis recuerdos no salen de este equipo.": [
+    "My memories do not leave this computer.",
+    "میری یادیں اس کمپیوٹر سے باہر نہیں جاتیں۔",
+  ],
+  "¿Qué hago entonces?": [
+    "What should I do then?",
+    "پھر میں کیا کروں؟",
+  ],
+  "Solo en este equipo": [
+    "Only on this computer",
+    "صرف اس کمپیوٹر پر",
+  ],
+  "Guardo y uso recuerdos solo cuando responde un modelo local.": [
+    "I save and use memories only when a local model answers.",
+    "میں یادیں صرف تب محفوظ اور استعمال کرتا ہوں جب مقامی ماڈل جواب دے۔",
+  ],
+  "Apagar la memoria": [
+    "Turn memory off",
+    "یادداشت بند کریں",
+  ],
+  "No guardo ni uso recuerdos nuevos.": [
+    "I neither save nor use new memories.",
+    "میں نئی یادیں نہ محفوظ کرتا ہوں نہ استعمال کرتا ہوں۔",
+  ],
   "Se cortó la conexión con mi núcleo y la estoy recuperando. Lo que haya escrito sigue aquí.": [
     "The connection with my core dropped and I am restoring it. What you typed is still here.",
     "میرے مرکز سے رابطہ ٹوٹ گیا ہے اور میں اسے بحال کر رہا ہوں۔ آپ کا لکھا ہوا محفوظ ہے۔",

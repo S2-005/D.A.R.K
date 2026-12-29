@@ -2390,6 +2390,15 @@ class DarkNucleo:
         except Exception as e:
             print(f"[memoria] no pude dejar el turno para extraer ({type(e).__name__})")
 
+    def _proveedor_de_extraccion(self, chat):
+        """Quién lee la charla para sacar recuerdos: sin permiso de nube, el motor de la máquina."""
+        from proveedores.llm.contrato import PERMISO_NUBE
+
+        preferencias = getattr(self, "_preferencias", None)
+        if preferencias is not None and preferencias.obtener(PERMISO_NUBE) == "aceptada":
+            return chat
+        return getattr(chat, "respaldo", chat)
+
     def _extraer_recuerdos(self):
         """Hilo de fondo: un segmento por minuto y solo con D.A.R.K. en calma. No
         arranca procesos, así que vale también con DARK_PROCESS_OWNER=external."""
@@ -2405,10 +2414,11 @@ class DarkNucleo:
                 from proveedores.llm.cadena import primero_es_local
 
                 proveedor = proveedor or crear_proveedor_chat(session=self._http, funcion="chat")
-                local = primero_es_local(proveedor)
+                extractor = self._proveedor_de_extraccion(proveedor)
+                local = primero_es_local(extractor)
                 cifras = pasada_en_calma(
                     preferencias=getattr(self, "_preferencias", None),
-                    lock_turno=self._command_lock, provider=proveedor, broker=broker,
+                    lock_turno=self._command_lock, provider=extractor, broker=broker,
                     llm_lock=self._llm_lock, cliente_manager=self._cliente_manager,
                     chat_model=CHAT_MODEL, keep_alive=KEEP_ALIVE_MODELO,
                     chat_opts={**NUCLEO_OPTS_BASE, "context_tokens": 4096},

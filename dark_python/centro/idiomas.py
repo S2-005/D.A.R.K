@@ -307,7 +307,10 @@ def tabla() -> dict[str, tuple[str, str]]:
 _DE_TIEMPO = re.compile(r"\{0\} (?:segundos|minutos?|horas|días)")
 
 
+@lru_cache(maxsize=None)
 def _patron(frase: str) -> re.Pattern[str]:
+    # Guardadas: son más de las que `re` recuerda por su cuenta, y sin esto cada nombre de voz o modelo
+    # las preparaba todas otra vez.
     hueco = r"\d+" if _DE_TIEMPO.fullmatch(frase) else ".*?"
     return re.compile("".join(f"(?P<h{p[1]}>{hueco})" if re.fullmatch(r"\{\d\}", p) else re.escape(p)
                               for p in re.split(r"(\{\d\})", frase)), re.S)

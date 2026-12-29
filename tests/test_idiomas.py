@@ -234,6 +234,14 @@ class TestCentroTraducido(unittest.TestCase):
                              {"id": "Atrás", "titulo": "Back", "bloques": [{"parrafo": "2 of 5 left.", "n": 3}], "otro": "Mi gato"})
             self.assertEqual(idiomas.traducir_carga(carga, "es"), carga)
 
+    def test_un_nombre_que_no_esta_en_el_diccionario_no_vuelve_a_preparar_las_plantillas(self):
+        """Voces y modelos van en cada pantalla: preparar de cero cientos de plantillas por cada uno
+        dejaba el Centro varios segundos sin cambiar tras elegir inglés."""
+        idiomas.traducir("Microsoft Zira Desktop", "en")
+        with mock.patch.object(idiomas.re, "compile", wraps=re.compile) as preparadas:
+            self.assertEqual(idiomas.traducir("qwen3:8b", "en"), "qwen3:8b")
+        self.assertEqual(preparadas.call_count, 0)
+
 
     def test_el_centro_entrega_la_pantalla_en_el_idioma_vigente(self):
         with tempfile.TemporaryDirectory() as tmp:

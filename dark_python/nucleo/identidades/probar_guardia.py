@@ -36,10 +36,9 @@ CASOS = [
     ("¿Y tú?", None),
     ("Eso es para ti.", None),
     # --- nombres, apodos, y tratamiento formal -----------------------------
-    ("Buenos días, Samuel.", "Buenos días."),
-    ("Claro, S2, lo reviso.", "Claro, lo reviso."),
+    ("Buenos días, Samuel.", "Buenos días, Samuel."),
+    ("Su nombre completo es Andrea Vega Luna.", "Su nombre completo es Andrea Vega Luna."),
     ("Entendido, amigo.", "Entendido."),
-    ("Eso depende, González, de la hora.", "Eso depende, de la hora."),
     ("¿Necesita usted algo más?", "¿Necesita usted algo más?"),
     ("Esto es para usted.", "Esto es para usted."),
     # --- percepción, vida propia, acciones ---------------------------------

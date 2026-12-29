@@ -317,6 +317,73 @@ def test_una_charla_ajena_no_arrastra_recuerdos(mem, monkeypatch):
     assert centro_memoria.recuperar_para_prompt("pon música de rock en la sala") == ""
 
 
+def _con_memoria(monkeypatch, mem):
+    from types import SimpleNamespace
+
+    from centro import memoria as centro_memoria
+
+    monkeypatch.delenv("DARK_MEMORIA_ACTIVA", raising=False)
+    monkeypatch.setattr(centro_memoria, "abrir_memoria_real",
+                        lambda: (SimpleNamespace(cerrar=lambda: None), mem))
+    return centro_memoria.recuperar_para_prompt
+
+
+@pytest.mark.parametrize("pregunta", [
+    "cual es mi nombre completo", "dime mi nombre", "¿cómo me llamo?",
+    "hey tell me my name", "quién soy", "pon música",
+])
+def test_la_ficha_personal_va_en_cada_turno(mem, monkeypatch, pregunta):
+    # La pregunta no comparte palabras con lo guardado: el modelo necesita los dos datos igual.
+    recuperar = _con_memoria(monkeypatch, mem)
+    mem.crear_nodo("hecho", "Se llama Ana", "El usuario se llama Ana", grupo="personal")
+    mem.crear_nodo("hecho", "Apellido Vega Luna", "El usuario tiene el apellido Vega Luna")
+    mem.crear_nodo("hecho", "Vive en Pereira", "El usuario vive en Pereira", grupo="personal")
+    mem.crear_nodo("proyecto", "Tienda de piezas", "El usuario tiene una tienda", grupo="proyectos")
+
+    texto = recuperar(pregunta)
+
+    assert "Ana" in texto and "Vega Luna" in texto and "Pereira" in texto
+    assert "tienda" not in texto  # lo que no es personal solo va si viene al caso
+
+
+def test_la_ficha_no_repite_titulo_y_resumen_ni_se_pasa_de_largo(mem, monkeypatch):
+    recuperar = _con_memoria(monkeypatch, mem)
+    mem.crear_nodo("hecho", "Se llama Ana", "El usuario se llama Ana", grupo="personal")
+    for i in range(40):
+        mem.crear_nodo("preferencia", f"Gusto {i}", f"Al usuario le gusta la cosa número {i}",
+                       grupo="personal")
+
+    texto = recuperar("hola")
+
+    assert len(texto) <= 1400
+    assert "se llama Ana" in texto and "Se llama Ana:" not in texto
+
+
+def test_la_ficha_no_cuenta_como_uso_del_recuerdo(mem, monkeypatch):
+    # Si contara, un gusto no decaería nunca ni se reforzaría al repetirlo.
+    recuperar = _con_memoria(monkeypatch, mem)
+    uid = mem.crear_nodo("preferencia", "Café solo", "Al usuario le gusta el café solo", grupo="personal")
+    mem._conn.execute("UPDATE nodos SET ultimo_uso=? WHERE uid=?", ("2020-01-01T00:00:00+00:00", uid))
+    mem._conn.commit()
+
+    recuperar("hola")
+
+    assert mem.obtener_nodo(uid)["ultimo_uso"].startswith("2020")
+
+
+def test_relacionar_une_nombre_y_apellido_aunque_no_compartan_palabras(mem):
+    nombre = mem.crear_nodo("hecho", "Se llama Ana", "El usuario se llama Ana")
+    apellido = mem.crear_nodo("hecho", "Apellido Vega", "El usuario tiene el apellido Vega")
+    hermana = mem.crear_nodo("persona", "Se llama Eva", "Hermana del usuario")
+    gato = mem.crear_nodo("hecho", "Nombre del gato: Michi", "El usuario tiene un gato llamado Michi")
+
+    # Sin recuerdos nuevos en el segmento también: así se unen los que ya estaban guardados.
+    assert mem.relacionar([]) == 1
+    assert mem.relacionar([nombre, apellido]) == 0
+    assert [a["relacion"] for a in mem.aristas_de(apellido)] == ["identidad"]
+    assert not mem.aristas_de(hermana) and not mem.aristas_de(gato)
+
+
 def test_el_espacio_de_recuerdos_borra_y_une_a_los_vecinos(tmp_path):
     from centro.memoria import borrar_del_espacio, grafo_de_recuerdos
     from nucleo.memoria.largo_plazo.almacen import AlmacenMemoria

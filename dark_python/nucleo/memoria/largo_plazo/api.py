@@ -38,7 +38,7 @@ GRUPOS = ("personal", "trabajo", "proyectos", "otros")
 _GENERICAS = {
     "de", "la", "el", "en", "un", "una", "y", "a", "su", "sus", "del", "los", "las",
     "es", "con", "por", "para", "al", "lo", "se", "le", "me", "mi", "que", "no",
-    "como", "muy", "sin", "sobre", "usuario", "tiene", "vive", "gusta", "trabaja",
+    "como", "muy", "sin", "sobre", "usuario", "tiene", "vive", "gusta", "trabaja", "llama",
 }
 
 
@@ -59,6 +59,20 @@ def raiz(palabra: str) -> str:
     """Quita la terminación de género, número o persona: «vivo» y «vive» → «viv»."""
     corta = re.sub(r"(?:os|as|es|o|a|e|s)$", "", palabra)
     return corta if len(corta) >= 3 else palabra
+
+
+# Nombre y apellido del usuario: no comparten palabras, pero son el mismo asunto.
+_IDENTIDAD_TITULO = re.compile(r"^(?:se llama|se apellida|me llamo|apellidos?(?! del? ))\b")
+_IDENTIDAD_RESUMEN = re.compile(
+    r"\bel usuario (?:se llama|se apellida|tiene (?:el |un )?apellido)\b"
+    r"|\b(?:nombre|apellido)s?(?: completo)? del usuario\b")
+
+
+def es_identidad(nodo: dict) -> bool:
+    """¿Dice cómo se llama el usuario? Un familiar (tipo persona) no cuenta."""
+    return nodo.get("tipo") == "hecho" and bool(
+        _IDENTIDAD_TITULO.search(normalizar(nodo.get("nombre") or ""))
+        or _IDENTIDAD_RESUMEN.search(normalizar(nodo.get("resumen") or "")))
 
 
 def clave_canonica(tipo: str, nombre: str, contexto_uid: str | None) -> str:
@@ -296,20 +310,25 @@ class MemoriaLargoPlazo:
 
     def relacionar(self, uids_segmento: list[str]) -> int:
         """Une los recuerdos de un mismo segmento entre sí y con los anteriores
-        que compartan una palabra de contenido del nombre. Sin modelo. Devuelve
-        las aristas nuevas."""
+        que compartan una palabra de contenido del nombre; y siempre los de
+        identidad (nombre y apellido) entre sí. Sin modelo. Devuelve las aristas
+        nuevas."""
         def palabras(nombre):
             return set(normalizar(nombre).split()) - _GENERICAS
 
-        vigentes = {
-            f["uid"]: palabras(f["nombre"]) for f in self._conn.execute(
-                "SELECT uid, nombre FROM nodos WHERE estado='vigente'")}
+        filas = [dict(f) for f in self._conn.execute(
+            "SELECT uid, tipo, nombre, resumen FROM nodos WHERE estado='vigente'")]
+        vigentes = {f["uid"]: palabras(f["nombre"]) for f in filas}
         propios = sorted({u for u in uids_segmento if u in vigentes})
-        pares = [(a, b, "mismo_contexto")
-                 for i, a in enumerate(propios) for b in propios[i + 1:]]
+        identidad = sorted(f["uid"] for f in filas if es_identidad(f))
+        pares = [(a, b, "identidad")
+                 for i, a in enumerate(identidad) for b in identidad[i + 1:]]
+        pares += [(a, b, "mismo_contexto")
+                  for i, a in enumerate(propios) for b in propios[i + 1:]
+                  if not (a in identidad and b in identidad)]
         for a in propios:
             for b, tokens in vigentes.items():
-                if b not in propios and vigentes[a] & tokens:
+                if b not in propios and vigentes[a] & tokens and not (a in identidad and b in identidad):
                     pares.append((*sorted((a, b)), "relacionado_con"))
         antes = self._conn.execute("SELECT count(*) FROM aristas").fetchone()[0]
         for a, b, relacion in pares:

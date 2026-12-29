@@ -42,8 +42,9 @@ TEXTO_QUE_SE_ESCRIBE = ("Consulto los recuerdos guardados en este equipo y guard
                         "Windows. No se guardan contraseñas, números de tarjeta, grabaciones de voz ni fotos.")
 AVISO_LOCAL = ("El modelo local puede cometer más errores que el de la nube al guardar recuerdos. "
                "Revíselos en “Ver mis recuerdos”.")
-AVISO_NUBE = ("Para guardar recuerdos, fragmentos de la conversación se envían al proveedor de nube. Si no "
-              "responde, uso el modelo local, que puede cometer más errores.")
+AVISO_NUBE = ("Para guardar recuerdos, fragmentos de la conversación se envían al proveedor de nube, y sus datos "
+              "personales guardados acompañan cada mensaje. Si no responde, uso el modelo local, que puede "
+              "cometer más errores.")
 
 TEXTO_SIN_CONECTAR = ("Lo que sí guardo hoy, solo en este equipo y sin cifrar: los temas y mensajes recientes de nuestras "
                       "conversaciones, y cuánto usa cada programa, la música que pone y lo que más me pide.")
@@ -76,15 +77,18 @@ def abrir_memoria_real(ruta_db: Path | None = None):
 
 def recuperar_para_prompt(texto: str, preferencias: Any = None, *, limite: int = 4,
                           max_caracteres: int = 1400) -> str:
-    """Recupera unos pocos recuerdos pertinentes, sin crear almacén ni clave.
+    """Lo que el modelo sabe del usuario en este turno, sin crear almacén ni clave.
 
-    La búsqueda FTS es amplia (OR entre términos), así que se vuelve a ordenar
-    por coincidencia de términos de contenido y peso efectivo antes de formar
-    el bloque que verá el modelo. Un fallo de memoria se deja propagar al
-    callback conversacional, que ya degrada a contexto de sesión.
+    Va siempre su ficha personal (nombre, apellido y lo del grupo «personal»):
+    la búsqueda compara palabras y «cómo me llamo» no comparte ninguna con «Se
+    llama Ana». A la ficha se suman los recuerdos pertinentes al mensaje: la
+    búsqueda FTS es amplia (OR entre términos), así que se vuelve a ordenar por
+    coincidencia de términos de contenido y peso efectivo. Un fallo de memoria
+    se deja propagar al callback conversacional, que ya degrada a contexto de
+    sesión.
     """
     from nucleo.memoria import largo_plazo
-    from nucleo.memoria.largo_plazo.api import normalizar, raiz
+    from nucleo.memoria.largo_plazo.api import es_identidad, normalizar, raiz
 
     if not texto or not largo_plazo.esta_activa(preferencias):
         return ""
@@ -100,14 +104,13 @@ def recuperar_para_prompt(texto: str, preferencias: Any = None, *, limite: int =
         return {raiz(p) for p in set(normalizar(frase).split()) - palabras_vacias}
 
     consulta = raices(texto)
-    if not consulta:
-        return ""
-
-    almacen, memoria = abrir_memoria_real()
     try:
-        candidatos = memoria.buscar(texto)
+        almacen, memoria = abrir_memoria_real()
+    except MemoriaNoDisponible:
+        return ""
+    try:
         puntuados = []
-        for nodo in candidatos:
+        for nodo in memoria.buscar(texto) if consulta else ():
             contenido = " ".join((nodo.get("nombre") or "", nodo.get("resumen") or ""))
             coincidencias = consulta & raices(contenido)
             # En una frase larga, una sola palabra común no arrastra un recuerdo.
@@ -116,21 +119,29 @@ def recuperar_para_prompt(texto: str, preferencias: Any = None, *, limite: int =
             puntuacion = len(coincidencias) / len(consulta) + 0.15 * nodo.get("peso_efectivo", 0)
             puntuados.append((puntuacion, nodo))
         puntuados.sort(key=lambda par: par[0], reverse=True)
+        pertinentes = [nodo for _, nodo in puntuados[:limite]]
+
+        todos = memoria.listar_nodos()  # ya vienen por peso efectivo
+        ficha = [n for n in todos if es_identidad(n)]
+        ficha += pertinentes
+        ficha += [n for n in todos if n.get("grupo") == "personal"]
+
         lineas = []
-        usados = []
+        vistos = set()
         total = 0
-        for _, nodo in puntuados[:limite]:
-            nombre = str(nodo.get("nombre") or "").strip()
-            resumen = str(nodo.get("resumen") or "").strip()
-            linea = f"- {nombre}: {resumen}" if resumen and resumen != nombre else f"- {nombre}"
+        for nodo in ficha:
+            if nodo.get("uid") in vistos:
+                continue
+            vistos.add(nodo.get("uid"))
+            linea = "- " + str(nodo.get("resumen") or nodo.get("nombre") or "").strip()
             if total + len(linea) > max_caracteres:
-                break
+                continue
             lineas.append(linea)
-            usados.append(nodo.get("uid"))
             total += len(linea) + 1
-        for uid in usados:
-            if uid:
-                memoria.marcar_uso(uid)
+        # Solo lo que vino al caso cuenta como usado: la ficha va en todos los turnos.
+        for nodo in pertinentes:
+            if nodo.get("uid"):
+                memoria.marcar_uso(nodo["uid"])
         return "\n".join(lineas)
     finally:
         almacen.cerrar()

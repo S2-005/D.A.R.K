@@ -6,9 +6,8 @@ reescribirlas, el trato se aplica al final, justo antes de hablar y de pintar el
 frases fijas y para lo que escribe el modelo, y no hay un segundo sitio donde olvidarse de él.
 
 Solo cambia el vocativo. D.A.R.K. sigue hablando de usted (I-TUTEO de la guardia): «Listo, Andy.
-¿Necesita algo más?». El nombre lo escribe la persona; D.A.R.K. nunca lo saca de la memoria ni lo
-inventa, de modo que la regla I-NOMBRE de la guardia (nunca nombre propio) sigue valiendo para todo lo
-que el modelo diga por su cuenta.
+¿Necesita algo más?». El nombre del trato lo escribe la persona en el Centro. Aparte, el modelo puede
+decir el nombre que recuerde de ella; la guardia solo le impide usar apodos.
 
 Cuántas veces se dice también se decide aquí (`DosisDeTrato`): de vez en cuando, nunca en dos
 frases seguidas. Es la única pieza con estado; el resto son funciones puras.

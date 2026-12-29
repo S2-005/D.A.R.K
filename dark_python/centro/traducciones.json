@@ -459,9 +459,9 @@
   "The local model can make more mistakes than the cloud one when saving memories. Review them under “See my memories”.",
   "یادیں محفوظ کرتے وقت مقامی ماڈل کلاؤڈ ماڈل سے زیادہ غلطیاں کر سکتا ہے۔ «میری یادیں دیکھیں» میں ان کا جائزہ لیں۔"
  ],
- "Para guardar recuerdos, fragmentos de la conversación se envían al proveedor de nube. Si no responde, uso el modelo local, que puede cometer más errores.": [
-  "To save memories, fragments of the conversation are sent to the cloud provider. If it does not answer, I use the local model, which can make more mistakes.",
-  "یادیں محفوظ کرنے کے لیے گفتگو کے ٹکڑے کلاؤڈ فراہم کنندہ کو بھیجے جاتے ہیں۔ وہ جواب نہ دے تو میں مقامی ماڈل استعمال کرتا ہوں، جو زیادہ غلطیاں کر سکتا ہے۔"
+ "Para guardar recuerdos, fragmentos de la conversación se envían al proveedor de nube, y sus datos personales guardados acompañan cada mensaje. Si no responde, uso el modelo local, que puede cometer más errores.": [
+  "To save memories, fragments of the conversation are sent to the cloud provider, and your saved personal details go with every message. If it does not answer, I use the local model, which can make more mistakes.",
+  "یادیں محفوظ کرنے کے لیے گفتگو کے ٹکڑے کلاؤڈ فراہم کنندہ کو بھیجے جاتے ہیں، اور آپ کی محفوظ ذاتی معلومات ہر پیغام کے ساتھ جاتی ہیں۔ وہ جواب نہ دے تو میں مقامی ماڈل استعمال کرتا ہوں، جو زیادہ غلطیاں کر سکتا ہے۔"
  ],
  "Lo que sí guardo hoy, solo en este equipo y sin cifrar: los temas y mensajes recientes de nuestras conversaciones, y cuánto usa cada programa, la música que pone y lo que más me pide.": [
   "What I do save today, only on this computer and unencrypted: the topics and recent messages of our conversations, how much you use each program, the music you play and what you ask me most.",

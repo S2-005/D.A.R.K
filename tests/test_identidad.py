@@ -115,13 +115,23 @@ class PruebasIdentidad(unittest.TestCase):
         self.assertNotIn("extremadamente breve", prompt)
         self.assertNotIn("paso a paso", prompt)
 
-    def test_guardia_quita_nombre_y_cierre_de_ofrecimiento(self):
-        frase, _ = sanear("Hola Samuel, ¿en qué puedo ayudarte?")
+    def test_guardia_deja_decir_el_nombre_y_quita_el_ofrecimiento(self):
         resultado = GuardiaHabla(log=False).filtrar(
             "Hola Samuel, ¿en qué puedo ayudarte?")
-        seguro = resultado or frase or ""
-        self.assertNotIn("Samuel", seguro)
-        self.assertNotIn("¿en qué puedo ayudarte", seguro.lower())
+        self.assertIn("Samuel", resultado or "Samuel")
+        self.assertNotIn("¿en qué puedo ayudarte", (resultado or "").lower())
+        for frase in ("Su nombre completo es Andrea Vega Luna.", "Se llama Samuel.",
+                      "Su nombre es Samuel, señor."):
+            with self.subTest(frase=frase):
+                self.assertEqual(sanear(frase)[0], frase)
+
+    def test_guardia_pasa_de_usted_el_te_llamas(self):
+        # Visto con el modelo real: «Te llamas Ana» salía dicho como «Le llamas Ana».
+        self.assertEqual(sanear("Te llamas Ana Vega.")[0], "Se llama Ana Vega.")
+        self.assertEqual(sanear("Las llamas son altas.")[0], "Las llamas son altas.")
+
+    def test_guardia_sigue_quitando_apodos(self):
+        self.assertEqual(sanear("Entendido, amigo.")[0], "Entendido.")
 
     def test_guardia_no_convierte_en_imperativo_una_pregunta_de_usted(self):
         # Visto con el modelo real (2026-12-02): «¿Recuerda el nombre…?» salía dicho como

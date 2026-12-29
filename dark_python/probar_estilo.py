@@ -12,7 +12,7 @@ usa especialista_conversacional._llm_chat, y mide lo que más molesta:
   * CONTEXTO: menciona hora / app / tiempo de sesión sin que se lo hayan pedido
   * PROHIB:   usa muletillas de asistente genérico
   * LARGA:    más de 3 frases o más de 40 palabras (se dice en voz alta)
-  * NOMBRE:   lo llama por nombre, apellido o apodo (debe ser 0)
+  * APODO:    lo llama por un apodo (debe ser 0)
   * SENOR:    usa "señor". Objetivo: de vez en cuando (alrededor de 15-40%), no en todas
   * SENOR_INICIO: empieza con "señor" (debe ser 0)
   * EMOJI:    emojis o guiones largos (el TTS no los dice bien)
@@ -91,7 +91,7 @@ RE_CONTEXTO = re.compile(
 )
 
 
-RE_NOMBRE = re.compile(r"\b(samuel|gonz[aá]lez|s2)\b", re.IGNORECASE)
+RE_APODO = re.compile(r",\s*(?:amigo|jefe|bro|compa|crack|s2)\b", re.IGNORECASE)
 RE_SENOR = re.compile(r"\bse[ñn]or\b", re.IGNORECASE)
 RE_SENOR_INICIO = re.compile(r"^\W*se[ñn]or\b", re.IGNORECASE)
 RE_EMOJI = re.compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\u2014\u2013]")
@@ -413,8 +413,8 @@ def main():
                 fl.append("PROHIB")
             if len(frases(resp)) > 3 or len(palabras(resp)) > 40:
                 fl.append("LARGA")
-            if RE_NOMBRE.search(resp):
-                fl.append("NOMBRE")
+            if RE_APODO.search(resp):
+                fl.append("APODO")
             if RE_SENOR.search(resp):
                 fl.append("SENOR")
             if RE_SENOR_INICIO.search(resp):
@@ -443,7 +443,7 @@ def main():
 
     n = len(filas)
     print("\n=== RESUMEN ===")
-    for etiqueta in ("ECO", "CIERRE", "FRAGMENTADA", "TIC", "TUTEO", "CONTEXTO", "PROHIB", "NOMBRE", "SENOR", "SENOR_INICIO", "LARGA", "EMOJI", "CORTADA", "HORA", "REPETIDA"):
+    for etiqueta in ("ECO", "CIERRE", "FRAGMENTADA", "TIC", "TUTEO", "CONTEXTO", "PROHIB", "APODO", "SENOR", "SENOR_INICIO", "LARGA", "EMOJI", "CORTADA", "HORA", "REPETIDA"):
         c = sum(etiqueta in f["flags"] for f in filas)
         print(f"{etiqueta:9} {c:3}/{n}  ({100 * c // n}%)")
     print(f"Tiempo medio por respuesta: {sum(tiempos) / n:.1f} s")

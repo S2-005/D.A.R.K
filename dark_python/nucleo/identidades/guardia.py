@@ -10,7 +10,7 @@ Invariantes que hace cumplir
   I-TUTEO     nunca de tú: repara con una lista cerrada de formas ("quieres"->"quiere",
               "dime"->"dígame", "te"->"le", "tu"->"su"). Si queda un resto de tú que no sabe
               reparar ("y tú", "contigo", "ti"), descarta la frase en vez de decirla mal.
-  I-NOMBRE    nunca nombre, apellido ni apodo (Samuel, S2, González, "amigo", "jefe" como vocativo).
+  I-APODO     nunca apodos ("amigo", "jefe" como vocativo). El nombre de la persona sí se dice.
   I-PERCIBE   no afirma estados internos que él no dijo ("se nota que", "noto que", "pareces").
   I-VIDA      no inventa vida propia ni anécdotas ("hace tres años un chico…", "vigilo cuando no estás").
   I-ACCION    en el chat no se ejecuta nada: no afirma haber hecho algo ("ya abrí…") ni promete
@@ -71,7 +71,7 @@ _VERBOS = {
     "duermes": "duerme", "comes": "come", "cenas": "cena", "almuerzas": "almuerza",
     "estudias": "estudia", "aprendes": "aprende", "decides": "decide", "cuentas": "cuenta",
     "pones": "pone", "tomas": "toma", "buscas": "busca", "escuchas": "escucha", "ocupas": "ocupa",
-    "gustas": "gusta", "andas": "anda", "te vas": "se va", "sales": "sale", "llegas": "llega",
+    "gustas": "gusta", "andas": "anda", "te vas": "se va", "te llamas": "se llama", "sales": "sale", "llegas": "llega",
     "sirves": "sirve", "falta": "falta", "olvidas": "olvida", "cansas": "cansa", "pasas": "pasa",
     "tardas": "tarda", "ganas": "gana", "pierdes": "pierde", "mereces": "merece",
     "supones": "supone", "imaginas": "imagina", "ocurre": "ocurre",
@@ -162,18 +162,14 @@ def reparar_tuteo(s):
 
 
 # ---------------------------------------------------------------------------
-# I-NOMBRE
+# I-APODO
 # ---------------------------------------------------------------------------
-_NOMBRES = r"(?:samuel|samu|s2|gonz[aá]lez)"
 _APODOS = (r"(?:amigo|amigos|jefe|hermano|bro|compa|crack|campe[oó]n|socio|querido|cari[nñ]o|"
            r"parce|parcero|mi rey|mi amigo)")
 
 
-def quitar_nombres(s):
+def quitar_apodos(s):
     antes = s
-    s = re.sub(r",\s*\b" + _NOMBRES + r"\b", "", s, flags=re.IGNORECASE)
-    s = re.sub(r"\b" + _NOMBRES + r"\b\s*,\s*", "", s, flags=re.IGNORECASE)
-    s = re.sub(r"\b" + _NOMBRES + r"\b", "", s, flags=re.IGNORECASE)
     s = re.sub(r",\s*" + _APODOS + r"(?=\s*[.!?…,])", "", s, flags=re.IGNORECASE)
     s = re.sub(r"^\s*" + _APODOS + r"\s*,\s*", "", s, flags=re.IGNORECASE)
     return s, s != antes
@@ -326,9 +322,9 @@ def sanear(frase):
         s = _RE_APERTURA_SERVIL.sub("", s)
         motivos.append("servil")
 
-    s, c = quitar_nombres(s)
+    s, c = quitar_apodos(s)
     if c:
-        motivos.append("nombre")
+        motivos.append("apodo")
     s, c = reparar_tuteo(s)
     if s is None:
         return None, motivos + ["tuteo"]

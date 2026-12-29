@@ -5850,5 +5850,265 @@
  "La app está compilada, pero no pude abrirla: {0}.": [
   "The app is built, but I couldn't open it: {0}.",
   "ایپ تیار ہے، مگر میں اسے کھول نہیں سکا: {0}۔"
+ ],
+ "Abriendo aplicación": [
+  "Opening app",
+  "ایپ کھول رہا ہوں"
+ ],
+ "Abriendo archivo": [
+  "Opening file",
+  "فائل کھول رہا ہوں"
+ ],
+ "Abriendo mis sitios": [
+  "Opening my sites",
+  "میری سائٹس کھول رہا ہوں"
+ ],
+ "Abriendo navegador": [
+  "Opening browser",
+  "براؤزر کھول رہا ہوں"
+ ],
+ "Abriendo panel": [
+  "Opening panel",
+  "پینل کھول رہا ہوں"
+ ],
+ "Abriendo resultado": [
+  "Opening result",
+  "نتیجہ کھول رہا ہوں"
+ ],
+ "Aplicando cambios": [
+  "Applying changes",
+  "تبدیلیاں لاگو کر رہا ہوں"
+ ],
+ "Buscando archivo": [
+  "Searching for file",
+  "فائل تلاش کر رہا ہوں"
+ ],
+ "Buscando el contacto": [
+  "Looking up the contact",
+  "رابطہ تلاش کر رہا ہوں"
+ ],
+ "Buscando en su Drive": [
+  "Searching your Drive",
+  "آپ کی Drive میں تلاش کر رہا ہوں"
+ ],
+ "Buscando imágenes": [
+  "Searching for images",
+  "تصاویر تلاش کر رہا ہوں"
+ ],
+ "Buscando música": [
+  "Searching for music",
+  "موسیقی تلاش کر رہا ہوں"
+ ],
+ "Cambiando el fondo": [
+  "Changing the wallpaper",
+  "وال پیپر بدل رہا ہوں"
+ ],
+ "Cerrando aplicación": [
+  "Closing app",
+  "ایپ بند کر رہا ہوں"
+ ],
+ "Conectando con Google": [
+  "Connecting to Google",
+  "Google سے منسلک ہو رہا ہوں"
+ ],
+ "Consultando el calendario": [
+  "Checking the calendar",
+  "کیلنڈر دیکھ رہا ہوں"
+ ],
+ "Consultando el reloj": [
+  "Checking the time",
+  "وقت دیکھ رہا ہوں"
+ ],
+ "Creando archivo": [
+  "Creating file",
+  "فائل بنا رہا ہوں"
+ ],
+ "Creando el recordatorio": [
+  "Creating the reminder",
+  "یاد دہانی بنا رہا ہوں"
+ ],
+ "Descargando": [
+  "Downloading",
+  "ڈاؤن لوڈ ہو رہا ہے"
+ ],
+ "Desconectando": [
+  "Disconnecting",
+  "رابطہ ختم کر رہا ہوں"
+ ],
+ "Deteniendo música": [
+  "Stopping music",
+  "موسیقی روک رہا ہوں"
+ ],
+ "Diagnosticando el equipo": [
+  "Diagnosing the computer",
+  "کمپیوٹر کی جانچ کر رہا ہوں"
+ ],
+ "Editando archivo": [
+  "Editing file",
+  "فائل بدل رہا ہوں"
+ ],
+ "Ejecutando": [
+  "Working",
+  "عمل درآمد جاری"
+ ],
+ "Enviando la orden": [
+  "Sending the command",
+  "حکم بھیج رہا ہوں"
+ ],
+ "Escribiendo código": [
+  "Writing code",
+  "کوڈ لکھ رہا ہوں"
+ ],
+ "Guardando el contacto": [
+  "Saving the contact",
+  "رابطہ محفوظ کر رہا ہوں"
+ ],
+ "Guardando sitio": [
+  "Saving site",
+  "سائٹ محفوظ کر رہا ہوں"
+ ],
+ "Investigando": [
+  "Researching",
+  "تحقیق کر رہا ہوں"
+ ],
+ "Leyendo archivo": [
+  "Reading file",
+  "فائل پڑھ رہا ہوں"
+ ],
+ "Leyendo el correo": [
+  "Reading the email",
+  "ای میل پڑھ رہا ہوں"
+ ],
+ "Leyendo el documento": [
+  "Reading the document",
+  "دستاویز پڑھ رہا ہوں"
+ ],
+ "Preparando el evento": [
+  "Preparing the event",
+  "تقریب تیار کر رہا ہوں"
+ ],
+ "Preparando imágenes": [
+  "Preparing images",
+  "تصاویر تیار کر رہا ہوں"
+ ],
+ "Preparando la terminal": [
+  "Preparing the terminal",
+  "ٹرمینل تیار کر رہا ہوں"
+ ],
+ "Redactando documento": [
+  "Writing the document",
+  "دستاویز لکھ رہا ہوں"
+ ],
+ "Redactando el correo": [
+  "Drafting the email",
+  "ای میل لکھ رہا ہوں"
+ ],
+ "Redactando la respuesta": [
+  "Drafting the reply",
+  "جواب لکھ رہا ہوں"
+ ],
+ "Renombrando archivo": [
+  "Renaming file",
+  "فائل کا نام بدل رہا ہوں"
+ ],
+ "Revisando conexiones": [
+  "Checking connections",
+  "رابطے دیکھ رہا ہوں"
+ ],
+ "Revisando su agenda": [
+  "Checking your schedule",
+  "آپ کا شیڈول دیکھ رہا ہوں"
+ ],
+ "Revisando su correo": [
+  "Checking your email",
+  "آپ کی ای میل دیکھ رہا ہوں"
+ ],
+ "Subiendo a su Drive": [
+  "Uploading to your Drive",
+  "آپ کی Drive پر اپ لوڈ کر رہا ہوں"
+ ],
+ "Traduciendo": [
+  "Translating",
+  "ترجمہ کر رہا ہوں"
+ ],
+ "Traduciendo archivo": [
+  "Translating file",
+  "فائل کا ترجمہ کر رہا ہوں"
+ ],
+ "Plan aprobado · estimación {0}–{1} min": [
+  "Plan approved · estimate {0}–{1} min",
+  "منصوبہ منظور · تخمینہ {0}–{1} منٹ"
+ ],
+ "Componiendo la web": [
+  "Composing the website",
+  "ویب سائٹ ترتیب دے رہا ہوں"
+ ],
+ "Construyendo la web": [
+  "Building the website",
+  "ویب سائٹ بنا رہا ہوں"
+ ],
+ "Revisando la web · ronda {0} de 3": [
+  "Reviewing the website · round {0} of 3",
+  "ویب سائٹ کا جائزہ · دور {0} از 3"
+ ],
+ "Corrigiendo la web · ronda {0} de 3": [
+  "Fixing the website · round {0} of 3",
+  "ویب سائٹ درست کر رہا ہوں · دور {0} از 3"
+ ],
+ "Web lista": [
+  "Website ready",
+  "ویب سائٹ تیار ہے"
+ ],
+ "Componiendo la web con piezas": [
+  "Composing the website from pieces",
+  "حصوں سے ویب سائٹ ترتیب دے رہا ہوں"
+ ],
+ "Guardando la web": [
+  "Saving the website",
+  "ویب سائٹ محفوظ کر رہا ہوں"
+ ],
+ "Componiendo la app": [
+  "Composing the app",
+  "ایپ ترتیب دے رہا ہوں"
+ ],
+ "Instalando dependencias aprobadas": [
+  "Installing approved dependencies",
+  "منظور شدہ ضروریات انسٹال کر رہا ہوں"
+ ],
+ "Probando los datos": [
+  "Testing the data",
+  "ڈیٹا کی جانچ کر رہا ہوں"
+ ],
+ "Construyendo la app · ronda {0} de 3": [
+  "Building the app · round {0} of 3",
+  "ایپ بنا رہا ہوں · دور {0} از 3"
+ ],
+ "Revisando la app · ronda {0} de 3": [
+  "Reviewing the app · round {0} of 3",
+  "ایپ کا جائزہ · دور {0} از 3"
+ ],
+ "Corrigiendo la app · ronda {0} de 3": [
+  "Fixing the app · round {0} of 3",
+  "ایپ درست کر رہا ہوں · دور {0} از 3"
+ ],
+ "App lista": [
+  "App ready",
+  "ایپ تیار ہے"
+ ],
+ "Cuota diaria agotada · esperando su decisión": [
+  "Daily quota used up · waiting for your decision",
+  "روزانہ کوٹہ ختم · آپ کے فیصلے کا انتظار"
+ ],
+ "Esperando el reinicio de la cuota diaria": [
+  "Waiting for the daily quota to reset",
+  "روزانہ کوٹہ بحال ہونے کا انتظار"
+ ],
+ "La cuota sigue activa · esperando el siguiente reinicio": [
+  "Quota still in effect · waiting for the next reset",
+  "کوٹہ ابھی لاگو ہے · اگلی بحالی کا انتظار"
+ ],
+ "Esta contraseña ya abrió la sesión actual: tras un re-bloqueo solo reabre el rostro, o reinicie D.A.R.K. para devolverle su único uso.": [
+  "This password already opened the current session: after a re-lock only your face reopens it, or restart D.A.R.K. to give it its single use back.",
+  "یہ پاس ورڈ موجودہ سیشن کھول چکا ہے: دوبارہ لاک کے بعد صرف چہرہ کھولے گا، یا D.A.R.K. دوبارہ شروع کریں۔"
  ]
 }

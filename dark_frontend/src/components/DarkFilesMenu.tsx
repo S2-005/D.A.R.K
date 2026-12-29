@@ -196,7 +196,7 @@ export function DarkFilesMenu({
         <ol className="dark-files-pasos">
           {PASOS.map((nombre, index) => (
             <li data-activo={index === paso ? "1" : undefined} key={nombre}>
-              {nombre}
+              {tr(nombre)}
             </li>
           ))}
         </ol>

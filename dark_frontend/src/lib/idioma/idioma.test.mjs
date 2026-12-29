@@ -82,3 +82,18 @@ test("el urdu habla de conexión y no de un puente, y se dibuja con una letra á
   for (const ruta of ["../../styles.css", "../../../../DarkInstaller/ui/instalador.html"])
     assert.match(readFileSync(new URL(ruta, import.meta.url), "utf8"), /unicode-range:\s*U\+0600-06FF/, ruta);
 });
+
+test("el centinela, la nebulosa y los rótulos sueltos tienen traducción", async () => {
+  const { telemetria } = await import("../presencia/centinela.ts");
+  const lineas = [1, 3].flatMap((n) =>
+    telemetria({ ahora: new Date(2026, 11, 28, 10, 5), conectado: true, pendientes: n, pulso: null, avisos: n }),
+  );
+  const sueltos = [
+    "Sistemas en orden", "Gestor de recursos", "Reconocimiento de voz", "Voz de salida", "Modelo local",
+    "Visión y gestos", "Solo local", "Solo nube", "Falta algo", "Buscando en internet", "Desarrollo y Fases",
+    "Razonamiento Profundo", "Respuestas en resonancia", "Escuchando solicitud...", "Ejecutando comando...",
+    "Pensando", "Hablando", "instrucción", "archivo", "enviar",
+  ];
+  for (const frase of [...lineas, ...sueltos])
+    for (const idioma of ["en", "ur"]) assert.notEqual(traducir(frase, idioma), frase, `${idioma}: ${frase}`);
+});

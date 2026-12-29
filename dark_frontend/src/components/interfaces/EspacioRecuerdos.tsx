@@ -334,7 +334,7 @@ export function EspacioRecuerdos({ datos, color, constelacion, manos, onClose }:
         const p = proyectar({ x, y: y - 135, z });
         ctx.font = `${Math.max(10, 12 * p.f)}px "Cascadia Code", Consolas, monospace`;
         ctx.fillStyle = `rgba(${c}, ${Math.min(1, 0.55 * p.f) * tenue})`;
-        ctx.fillText(`${nombre.toUpperCase()}  ${cuantos}`, p.X, p.Y);
+        ctx.fillText(`${tr(nombre).toUpperCase()}  ${cuantos}`, p.X, p.Y);
       }
       for (const [uid, p] of [...vista].sort((a, b) => b[1].z - a[1].z)) {
         const a = arrastre.get(uid);

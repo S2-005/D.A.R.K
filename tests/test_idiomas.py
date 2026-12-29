@@ -960,3 +960,27 @@ class TestLosMensajesCompuestos(unittest.TestCase):
     def test_con_una_sola_frase_desconocida_sale_como_venia(self):
         dicho = "Guardado. Esto no lo conoce nadie."
         self.assertEqual(idiomas.traducir(dicho, "en"), dicho)
+
+
+class TestLoQuePintaElOverlayDesdeElNucleo(Base):
+    def test_rotulos_progreso_y_contrasena_salen_en_el_idioma_elegido(self):
+        from overlay.fachada import FachadaOverlay
+
+        self.del_instalador(json.dumps({"idioma": "en"}))
+        visto = []
+        puente = types.SimpleNamespace(estado=lambda: "thinking", intencion=lambda t, d: visto.append(t),
+                                       progress=lambda p, t, rotulo: visto.append(rotulo),
+                                       set_error_contrasena=visto.append)
+        yo = types.SimpleNamespace(bridge=puente, _oculto=False, _puede_pintar=lambda s: True)
+        FachadaOverlay.intencion(yo, "Buscando música", "Believer")
+        FachadaOverlay.progress(yo, 3, 4, "Revisando la web · ronda 2 de 3")
+        FachadaOverlay.set_error_contrasena(yo, None)
+        self.assertEqual(visto, [idiomas.traducir("Buscando música"), "Reviewing the website · round 2 of 3", None])
+        self.assertNotEqual(visto[0], "Buscando música")
+
+    def test_no_queda_ningun_rotulo_de_accion_sin_traducir(self):
+        from overlay.intencion import _FRASES
+
+        for titulo in {t for t, _ in _FRASES.values()} | {"Ejecutando", "Formulando respuesta"}:
+            for idioma in ("en", "ur"):
+                self.assertNotEqual(idiomas.traducir(titulo, idioma), titulo, (idioma, titulo))

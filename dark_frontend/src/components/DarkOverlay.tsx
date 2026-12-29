@@ -653,7 +653,7 @@ export function DarkOverlay({
     visible,
     superficies,
     progress,
-    intent: buscaCallado ? BUSCANDO_EN_INTERNET : intent,
+    intent: buscaCallado ? { titulo: tr(BUSCANDO_EN_INTERNET.titulo), detalle: null } : intent,
     sonido,
   });
   tocarRef.current = tocar;

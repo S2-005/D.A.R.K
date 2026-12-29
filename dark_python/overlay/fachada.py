@@ -21,6 +21,7 @@ política a propósito. Lo normal es `pintar()`.
 """
 from __future__ import annotations
 
+from centro.idiomas import traducir
 import threading
 from typing import Callable
 
@@ -223,14 +224,14 @@ class FachadaOverlay:
         self.bridge.level(value)
 
     def progress(self, step: int, total: int, label: str) -> None:
-        self.bridge.progress(step, total, label)
+        self.bridge.progress(step, total, traducir(label))
 
     def intencion(self, titulo: str, detalle: str | None = None) -> None:
         """Con la misma política que `pintar`: oculto o con la guarda del
         núcleo cerrada, no se anuncia nada."""
         if self._oculto or not self._puede_pintar(self.bridge.estado()):
             return
-        self.bridge.intencion(titulo, detalle)
+        self.bridge.intencion(traducir(titulo), detalle)   # el detalle es del usuario
 
     def silenciar(self) -> None:
         self.bridge.silenciar()
@@ -245,7 +246,7 @@ class FachadaOverlay:
         self.bridge.set_cambio_contrasena(activo)
 
     def set_error_contrasena(self, mensaje: str | None) -> None:
-        self.bridge.set_error_contrasena(mensaje)
+        self.bridge.set_error_contrasena(mensaje and traducir(mensaje))
 
     def set_capacidades(self, carga: dict | None) -> None:
         self.bridge.set_capacidades(carga)

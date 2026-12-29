@@ -478,16 +478,16 @@ export function NebulaV2Core({
 
   const subtituloHud = specialist
     ? specialist === "coder"
-      ? "Desarrollo y Fases"
+      ? tr("Desarrollo y Fases")
       : specialist === "tareas"
-      ? "Razonamiento Profundo"
+      ? tr("Razonamiento Profundo")
       : tr("Comunicación y Diálogo")
     : state === "speaking"
-    ? "Respuestas en resonancia"
+    ? tr("Respuestas en resonancia")
     : state === "listening"
-    ? "Escuchando solicitud..."
+    ? tr("Escuchando solicitud...")
     : state === "acting"
-    ? "Ejecutando comando..."
+    ? tr("Ejecutando comando...")
     : tr("¿En qué puedo servirle, señor?");
 
   return (

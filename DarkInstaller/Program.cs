@@ -25,8 +25,8 @@ internal static class Program
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException
                                           or System.Security.SecurityException)
             {
-                MessageBox.Show("No se pudo determinar dónde está instalado D.A.R.K.\n\n" + error.Message,
-                    "No se pudo preparar la reparación", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(Textos.T("No se pudo determinar dónde está instalado D.A.R.K.\n\n") + error.Message,
+                    Textos.T("No se pudo preparar la reparación"), MessageBoxButtons.OK, MessageBoxIcon.Error);
                 Environment.ExitCode = 1;
                 return;
             }

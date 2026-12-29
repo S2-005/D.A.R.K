@@ -1,3 +1,4 @@
+using DarkSetup.Instalacion;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -66,7 +67,7 @@ public sealed class ProvisioningEngine
                     {
                         Status = ProvisioningStepStatus.Blocked,
                         FailureCode = "dependency_incomplete",
-                        FailureMessage = "Una dependencia obligatoria no terminó correctamente.",
+                        FailureMessage = Textos.T("Una dependencia obligatoria no terminó correctamente."),
                         UpdatedAtUtc = DateTimeOffset.UtcNow,
                     };
                     await SaveJournalAsync(fullPath, journal);
@@ -80,7 +81,7 @@ public sealed class ProvisioningEngine
                     {
                         Status = ProvisioningStepStatus.Interrupted,
                         FailureCode = "previous_run_interrupted",
-                        FailureMessage = "La ejecución anterior se interrumpió; se comprobará el estado antes de reanudar.",
+                        FailureMessage = Textos.T("La ejecución anterior se interrumpió; se comprobará el estado antes de reanudar."),
                         UpdatedAtUtc = DateTimeOffset.UtcNow,
                     };
                     await SaveJournalAsync(fullPath, journal);
@@ -103,7 +104,7 @@ public sealed class ProvisioningEngine
                         {
                             journal.Steps[step.Id] = new ProvisioningStepResult(
                                 step.Id, ProvisioningStepStatus.Failed, "recovery_failed",
-                                error is ProvisioningException safe ? safe.Message : "No se pudo recuperar la operación anterior.",
+                                error is ProvisioningException safe ? safe.Message : Textos.T("No se pudo recuperar la operación anterior."),
                                 DateTimeOffset.UtcNow);
                             await SaveJournalAsync(fullPath, journal);
                             continue;
@@ -118,7 +119,7 @@ public sealed class ProvisioningEngine
                 {
                     journal.Steps[step.Id] = new ProvisioningStepResult(
                         step.Id, ProvisioningStepStatus.Failed, "verification_failed",
-                        error is ProvisioningException safe ? safe.Message : "No se pudo comprobar el estado del componente.",
+                        error is ProvisioningException safe ? safe.Message : Textos.T("No se pudo comprobar el estado del componente."),
                         DateTimeOffset.UtcNow);
                     await SaveJournalAsync(fullPath, journal);
                     continue;
@@ -137,14 +138,14 @@ public sealed class ProvisioningEngine
                 {
                     await step.ExecuteAsync(cancellationToken);
                     if (!await step.VerifyAsync(cancellationToken))
-                        throw new ProvisioningException("verification_failed", "La verificación posterior no confirmó el componente.");
+                        throw new ProvisioningException("verification_failed", Textos.T("La verificación posterior no confirmó el componente."));
                     await MarkSucceededAsync(fullPath, journal, step.Id);
                 }
                 catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
                 {
                     journal.Steps[step.Id] = new ProvisioningStepResult(
                         step.Id, ProvisioningStepStatus.Interrupted,
-                        "cancelled", "La operación se interrumpió y puede reanudarse.", DateTimeOffset.UtcNow);
+                        "cancelled", Textos.T("La operación se interrumpió y puede reanudarse."), DateTimeOffset.UtcNow);
                     await SaveJournalAsync(fullPath, journal);
                     throw;
                 }
@@ -153,7 +154,7 @@ public sealed class ProvisioningEngine
                     journal.Steps[step.Id] = new ProvisioningStepResult(
                         step.Id, ProvisioningStepStatus.Failed,
                         error is ProvisioningException provisioning ? provisioning.Code : "operation_failed",
-                        error is ProvisioningException safe ? safe.Message : "La operación falló; el estado se guardó para reparación.",
+                        error is ProvisioningException safe ? safe.Message : Textos.T("La operación falló; el estado se guardó para reparación."),
                         DateTimeOffset.UtcNow);
                     await SaveJournalAsync(fullPath, journal);
                 }
@@ -174,18 +175,18 @@ public sealed class ProvisioningEngine
     private static List<ProvisioningStep> OrderAndValidate(IEnumerable<ProvisioningStep> requested)
     {
         var steps = requested.ToDictionary(step => step.Id, StringComparer.Ordinal);
-        if (steps.Count == 0) throw new ArgumentException("El grafo de aprovisionamiento está vacío.", nameof(requested));
+        if (steps.Count == 0) throw new ArgumentException(Textos.T("El grafo de aprovisionamiento está vacío."), nameof(requested));
         foreach (var step in steps.Values)
         {
             if (string.IsNullOrWhiteSpace(step.Id) || step.Id.Length > 128)
-                throw new ArgumentException("Cada paso requiere un identificador de 1 a 128 caracteres.", nameof(requested));
+                throw new ArgumentException(Textos.T("Cada paso requiere un identificador de 1 a 128 caracteres."), nameof(requested));
             if (step.ExecuteAsync is null || step.VerifyAsync is null)
-                throw new ArgumentException($"El paso {step.Id} requiere acción y verificación.", nameof(requested));
+                throw new ArgumentException(Textos.T("El paso {0} requiere acción y verificación.", step.Id), nameof(requested));
             if (step.DependsOn.Distinct(StringComparer.Ordinal).Count() != step.DependsOn.Count)
-                throw new ArgumentException($"El paso {step.Id} repite dependencias.", nameof(requested));
+                throw new ArgumentException(Textos.T("El paso {0} repite dependencias.", step.Id), nameof(requested));
             foreach (var dependency in step.DependsOn)
                 if (!steps.ContainsKey(dependency))
-                    throw new ArgumentException($"El paso {step.Id} depende del paso inexistente {dependency}.", nameof(requested));
+                    throw new ArgumentException(Textos.T("El paso {0} depende del paso inexistente {1}.", step.Id, dependency), nameof(requested));
         }
 
         var ordered = new List<ProvisioningStep>();
@@ -194,7 +195,7 @@ public sealed class ProvisioningEngine
         void Visit(ProvisioningStep step)
         {
             if (visited.Contains(step.Id)) return;
-            if (!active.Add(step.Id)) throw new ArgumentException("El grafo de aprovisionamiento contiene un ciclo.", nameof(requested));
+            if (!active.Add(step.Id)) throw new ArgumentException(Textos.T("El grafo de aprovisionamiento contiene un ciclo."), nameof(requested));
             foreach (var dependency in step.DependsOn.OrderBy(id => id, StringComparer.Ordinal)) Visit(steps[dependency]);
             active.Remove(step.Id);
             visited.Add(step.Id);
@@ -220,11 +221,11 @@ public sealed class ProvisioningEngine
 
         var journalBytes = await File.ReadAllBytesAsync(path, cancellationToken);
         var journal = JsonSerializer.Deserialize<ProvisioningJournal>(journalBytes, JsonOptions)
-            ?? throw new InvalidDataException("El journal de aprovisionamiento está vacío o inválido.");
+            ?? throw new InvalidDataException(Textos.T("El journal de aprovisionamiento está vacío o inválido."));
         if (journal.SchemaVersion != SchemaVersion)
-            throw new InvalidDataException($"Versión de journal no compatible: {journal.SchemaVersion}.");
+            throw new InvalidDataException(Textos.T("Versión de journal no compatible: {0}.", journal.SchemaVersion));
         if (journal.Steps.Values.Any(record => !Enum.IsDefined(record.Status)))
-            throw new InvalidDataException("El journal contiene estados desconocidos.");
+            throw new InvalidDataException(Textos.T("El journal contiene estados desconocidos."));
         foreach (var step in steps)
             if (!journal.Steps.ContainsKey(step.Id))
                 journal.Steps[step.Id] = new ProvisioningStepResult(step.Id, ProvisioningStepStatus.Pending,
@@ -238,7 +239,7 @@ public sealed class ProvisioningEngine
     private static async Task SaveJournalAsync(string path, ProvisioningJournal journal)
     {
         var directory = Path.GetDirectoryName(path);
-        if (string.IsNullOrWhiteSpace(directory)) throw new InvalidOperationException("El journal debe tener una carpeta destino.");
+        if (string.IsNullOrWhiteSpace(directory)) throw new InvalidOperationException(Textos.T("El journal debe tener una carpeta destino."));
         Directory.CreateDirectory(directory);
         journal = journal with { UpdatedAtUtc = DateTimeOffset.UtcNow };
         var temporary = path + ".tmp";

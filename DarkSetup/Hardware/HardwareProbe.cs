@@ -29,7 +29,7 @@ public static class HardwareProbe
     public static HardwareProbeResult Collect(string? targetDirectory = null)
     {
         if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
-            throw new PlatformNotSupportedException("HardwareProbe requiere Windows o Linux.");
+            throw new PlatformNotSupportedException(Textos.T("HardwareProbe requiere Windows o Linux."));
 
         var warnings = new List<string>();
         var target = Path.GetFullPath(string.IsNullOrWhiteSpace(targetDirectory)
@@ -85,9 +85,9 @@ public static class HardwareProbe
         var processorCount = GetActiveProcessorCount(ushort.MaxValue);
         if (processorCount == 0) processorCount = (uint)Environment.ProcessorCount;
         var physicalCores = TryCountPhysicalCores();
-        if (physicalCores is null) warnings.Add("No se pudo determinar el número de núcleos físicos.");
+        if (physicalCores is null) warnings.Add(Textos.T("No se pudo determinar el número de núcleos físicos."));
         var name = Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER");
-        if (string.IsNullOrWhiteSpace(name)) warnings.Add("El identificador de CPU no está disponible.");
+        if (string.IsNullOrWhiteSpace(name)) warnings.Add(Textos.T("El identificador de CPU no está disponible."));
         return new CpuInfo(string.IsNullOrWhiteSpace(name) ? null : name.Trim(), physicalCores,
             processorCount > 0 ? checked((int)processorCount) : null);
     }
@@ -123,7 +123,7 @@ public static class HardwareProbe
         var status = new MemoryStatusEx { Length = (uint)Marshal.SizeOf<MemoryStatusEx>() };
         if (!GlobalMemoryStatusEx(ref status))
         {
-            warnings.Add("Windows no devolvió la memoria física disponible.");
+            warnings.Add(Textos.T("Windows no devolvió la memoria física disponible."));
             return new MemoryInfo(null, null);
         }
         return new MemoryInfo(status.TotalPhysical, status.AvailablePhysical);
@@ -135,14 +135,14 @@ public static class HardwareProbe
         try
         {
             var adapters = EnumerateDxgiAdapters();
-            if (adapters.Count == 0) warnings.Add("DXGI no detectó adaptadores gráficos físicos.");
-            warnings.Add("La versión del controlador gráfico no se expone mediante DXGI y queda sin determinar.");
+            if (adapters.Count == 0) warnings.Add(Textos.T("DXGI no detectó adaptadores gráficos físicos."));
+            warnings.Add(Textos.T("La versión del controlador gráfico no se expone mediante DXGI y queda sin determinar."));
             return adapters.Select(adapter => new GpuInfo(adapter.Name, adapter.VendorId,
                 adapter.DeviceId, adapter.DedicatedMemoryBytes, null)).ToArray();
         }
         catch (Exception error)
         {
-            warnings.Add($"No se pudo consultar GPU/VRAM mediante DXGI: {error.GetType().Name}.");
+            warnings.Add(Textos.T("No se pudo consultar GPU/VRAM mediante DXGI: {0}.", error.GetType().Name));
             return [];
         }
     }
@@ -153,14 +153,14 @@ public static class HardwareProbe
         {
             // En Linux la «unidad» es el punto de montaje que contiene la ruta (no siempre «/»).
             var root = OperatingSystem.IsWindows() ? Path.GetPathRoot(target) : PasosInstalacion.VolumenDe(target);
-            if (string.IsNullOrWhiteSpace(root)) throw new IOException("La ruta no tiene una unidad raíz.");
+            if (string.IsNullOrWhiteSpace(root)) throw new IOException(Textos.T("La ruta no tiene una unidad raíz."));
             var drive = new DriveInfo(root);
-            if (!drive.IsReady) throw new IOException("La unidad no está disponible.");
+            if (!drive.IsReady) throw new IOException(Textos.T("La unidad no está disponible."));
             return new StorageInfo(target, root, drive.AvailableFreeSpace);
         }
         catch (Exception error)
         {
-            warnings.Add($"No se pudo consultar el espacio de destino: {error.GetType().Name}.");
+            warnings.Add(Textos.T("No se pudo consultar el espacio de destino: {0}.", error.GetType().Name));
             return new StorageInfo(target, null, null);
         }
     }
@@ -206,10 +206,10 @@ public static class HardwareProbe
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                warnings.Add("No se pudo leer /proc/cpuinfo.");
+                warnings.Add(Textos.T("No se pudo leer /proc/cpuinfo."));
             }
-            if (nombre is null) warnings.Add("El identificador de CPU no está disponible.");
-            if (nucleos.Count == 0) warnings.Add("No se pudo determinar el número de núcleos físicos.");
+            if (nombre is null) warnings.Add(Textos.T("El identificador de CPU no está disponible."));
+            if (nucleos.Count == 0) warnings.Add(Textos.T("No se pudo determinar el número de núcleos físicos."));
             return new CpuInfo(nombre, nucleos.Count > 0 ? nucleos.Count : null, Environment.ProcessorCount);
         }
 
@@ -226,7 +226,7 @@ public static class HardwareProbe
                 }
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
-            if (total is null) warnings.Add("Linux no devolvió la memoria física disponible.");
+            if (total is null) warnings.Add(Textos.T("Linux no devolvió la memoria física disponible."));
             return new MemoryInfo(total, disponible);
         }
 
@@ -258,7 +258,7 @@ public static class HardwareProbe
             }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
             {
-                warnings.Add($"No se pudo recorrer {drm}: {error.GetType().Name}.");
+                warnings.Add(Textos.T("No se pudo recorrer {0}: {1}.", drm, error.GetType().Name));
             }
             // NVIDIA (driver propietario) no publica la VRAM en sysfs: nvidia-smi da nombre y memoria.
             var nvidia = LeerNvidiaSmi();
@@ -267,8 +267,8 @@ public static class HardwareProbe
                 gpus.RemoveAll(g => g.VendorId == 0x10de);
                 gpus.AddRange(nvidia);
             }
-            if (gpus.Count == 0) warnings.Add("No se detectaron adaptadores gráficos en /sys/class/drm.");
-            warnings.Add("La versión del controlador gráfico no se consulta en Linux y queda sin determinar.");
+            if (gpus.Count == 0) warnings.Add(Textos.T("No se detectaron adaptadores gráficos en /sys/class/drm."));
+            warnings.Add(Textos.T("La versión del controlador gráfico no se consulta en Linux y queda sin determinar."));
             return gpus;
         }
 

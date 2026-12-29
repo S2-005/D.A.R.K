@@ -32,7 +32,7 @@ internal static class Program
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException
                                           or InvalidDataException or System.Text.Json.JsonException)
             {
-                Console.Error.WriteLine("No se pudo determinar dónde está instalado D.A.R.K.: " + error.Message);
+                Console.Error.WriteLine(Textos.T("No se pudo determinar dónde está instalado D.A.R.K.: ") + error.Message);
                 return 1;
             }
         }
@@ -163,7 +163,7 @@ internal sealed class VentanaLinux : IAnfitrionInstalador
 
     public string? ElegirCarpeta(string inicial)
     {
-        var elegidas = ventana.ShowOpenFolder("Elige la carpeta donde instalar D.A.R.K.", inicial, false);
+        var elegidas = ventana.ShowOpenFolder(Textos.T("Elige la carpeta donde instalar D.A.R.K."), inicial, false);
         return elegidas is { Length: > 0 } && !string.IsNullOrWhiteSpace(elegidas[0]) ? elegidas[0] : null;
     }
 
@@ -171,7 +171,7 @@ internal sealed class VentanaLinux : IAnfitrionInstalador
     {
         // xdg-open abre la URL o el archivo con la aplicación que el usuario tenga para ello.
         using var proceso = Process.Start(new ProcessStartInfo("xdg-open", [destino]) { UseShellExecute = false })
-            ?? throw new InvalidOperationException("No se pudo ejecutar xdg-open.");
+            ?? throw new InvalidOperationException(Textos.T("No se pudo ejecutar xdg-open."));
     }
 
     public void Avisar(string titulo, string mensaje) =>

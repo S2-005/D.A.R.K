@@ -13,7 +13,7 @@ internal static class UninstallManager
     {
         var executable = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(executable) || !File.Exists(executable))
-            throw new FileNotFoundException("No se pudo localizar el instalador para configurar la desinstalación.");
+            throw new FileNotFoundException(Textos.T("No se pudo localizar el instalador para configurar la desinstalación."));
 
         var uninstallerDirectory = GetUninstallerDirectory();
         Directory.CreateDirectory(uninstallerDirectory);
@@ -34,7 +34,7 @@ internal static class UninstallManager
         }
 
         using var entry = Registry.CurrentUser.CreateSubKey(RegistryPath, writable: true)
-            ?? throw new IOException("No se pudo crear el registro de desinstalación por usuario.");
+            ?? throw new IOException(Textos.T("No se pudo crear el registro de desinstalación por usuario."));
         entry.SetValue("DisplayName", "D.A.R.K.");
         entry.SetValue("DisplayVersion", displayVersion);
         entry.SetValue("InstallLocation", Path.GetFullPath(installRoot));
@@ -51,10 +51,10 @@ internal static class UninstallManager
     public static string GetInstallLocation()
     {
         using var entry = Registry.CurrentUser.OpenSubKey(RegistryPath, writable: false)
-            ?? throw new InvalidOperationException("No se encontró una instalación registrada de D.A.R.K.");
+            ?? throw new InvalidOperationException(Textos.T("No se encontró una instalación registrada de D.A.R.K."));
         var path = entry.GetValue("InstallLocation") as string;
         return string.IsNullOrWhiteSpace(path)
-            ? throw new InvalidDataException("El registro no contiene una carpeta de instalación válida.")
+            ? throw new InvalidDataException(Textos.T("El registro no contiene una carpeta de instalación válida."))
             : Path.GetFullPath(path);
     }
 
@@ -62,10 +62,10 @@ internal static class UninstallManager
     internal static PlanDesinstalacion Preparar()
     {
         using var entry = Registry.CurrentUser.OpenSubKey(RegistryPath, writable: false)
-            ?? throw new InvalidOperationException("No se encontró el registro de instalación de D.A.R.K.");
+            ?? throw new InvalidOperationException(Textos.T("No se encontró el registro de instalación de D.A.R.K."));
         var rawPath = entry.GetValue("InstallLocation") as string;
         if (string.IsNullOrWhiteSpace(rawPath))
-            throw new InvalidDataException("El registro de instalación no contiene una ruta válida.");
+            throw new InvalidDataException(Textos.T("El registro de instalación no contiene una ruta válida."));
         var installRoot = Path.GetFullPath(rawPath);
         ValidateInstallRoot(installRoot);
         return new PlanDesinstalacion(installRoot, FindPreviousInstallBackups(installRoot));
@@ -103,28 +103,26 @@ internal static class UninstallManager
             var plan = Preparar();
             var installRoot = plan.InstallRoot;
             var previousInstallRoots = plan.Anteriores;
-            var message = "Se quitarán los archivos de la aplicación D.A.R.K. de esta carpeta:\n\n"
+            var message = Textos.T("Se quitarán los archivos de la aplicación D.A.R.K. de esta carpeta:\n\n")
                 + installRoot
-                + (previousInstallRoots.Count == 0 ? "" : "\n\nTambién se quitarán estas copias de versiones anteriores:\n"
+                + (previousInstallRoots.Count == 0 ? "" : Textos.T("\n\nTambién se quitarán estas copias de versiones anteriores:\n")
                     + string.Join("\n", previousInstallRoots))
-                + "\n\nSe conservarán la configuración, las tareas, los modelos y los logs del usuario en %LOCALAPPDATA%\\DARK. "
-                + "Los componentes opcionales instalados por separado, como Ollama, no se desinstalarán. "
-                + "Después de confirmar, esta ventana se cerrará y empezará la limpieza.\n\n¿Continuar?";
-            if (MessageBox.Show(message, "Desinstalar D.A.R.K.", MessageBoxButtons.YesNo,
+                + Textos.T("\n\nSe conservarán la configuración, las tareas, los modelos y los logs del usuario en %LOCALAPPDATA%\\DARK. Los componentes opcionales instalados por separado, como Ollama, no se desinstalarán. Después de confirmar, esta ventana se cerrará y empezará la limpieza.\n\n¿Continuar?");
+            if (MessageBox.Show(message, Textos.T("Desinstalar D.A.R.K."), MessageBoxButtons.YesNo,
                     MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
                 return 0;
 
             Ejecutar(plan, (_, _) => { });
             PasosInstalacion.BorrarDescargas();
-            MessageBox.Show("D.A.R.K. se desinstaló.\n\nSe conservaron tu configuración, tareas, modelos y logs en %LOCALAPPDATA%\\DARK.",
-                "Desinstalar D.A.R.K.", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(Textos.T("D.A.R.K. se desinstaló.\n\nSe conservaron tu configuración, tareas, modelos y logs en %LOCALAPPDATA%\\DARK."),
+                Textos.T("Desinstalar D.A.R.K."), MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException
                                       or InvalidDataException or SecurityException or System.ComponentModel.Win32Exception)
         {
-            MessageBox.Show("No se pudo desinstalar D.A.R.K.\n\n" + error.Message,
-                "Desinstalación incompleta", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(Textos.T("No se pudo desinstalar D.A.R.K.\n\n") + error.Message,
+                Textos.T("Desinstalación incompleta"), MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
     }
@@ -132,7 +130,7 @@ internal static class UninstallManager
     private static IReadOnlyList<string> FindPreviousInstallBackups(string installRoot)
     {
         var parent = Path.GetDirectoryName(installRoot)
-            ?? throw new InvalidDataException("No se pudo determinar la carpeta de instalación.");
+            ?? throw new InvalidDataException(Textos.T("No se pudo determinar la carpeta de instalación."));
         var prefix = Path.GetFileName(installRoot) + ".previous-";
         return Directory.EnumerateDirectories(parent, prefix + "*", SearchOption.TopDirectoryOnly)
             .Where(path => (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0
@@ -158,12 +156,12 @@ internal static class UninstallManager
             || protectedPaths.Any(path => PathsOverlap(installRoot, path))
             || IsSameOrChildPath(uninstallerDirectory, installRoot)
             || IsSameOrChildPath(installRoot, uninstallerDirectory))
-            throw new InvalidDataException("La ruta registrada no es segura para desinstalar.");
+            throw new InvalidDataException(Textos.T("La ruta registrada no es segura para desinstalar."));
         if (!Directory.Exists(installRoot)
             || (File.GetAttributes(installRoot) & FileAttributes.ReparsePoint) != 0
             || !File.Exists(Path.Combine(installRoot, "DarkSupervisor.exe"))
             || !File.Exists(Path.Combine(installRoot, "config", "runtime.json")))
-            throw new InvalidDataException("La carpeta registrada no coincide con una instalación válida de D.A.R.K.");
+            throw new InvalidDataException(Textos.T("La carpeta registrada no coincide con una instalación válida de D.A.R.K."));
     }
 
     private static bool IsSameOrChildPath(string candidate, string parent)
@@ -199,8 +197,7 @@ internal static class UninstallManager
                 Thread.Sleep(500);
             }
         }
-        throw new IOException($"No se pudo quitar la carpeta {path}. Cierra cualquier programa que la esté usando "
-            + $"(Explorador, terminal) y vuelve a desinstalar desde Aplicaciones instaladas. Detalle: {last?.Message}", last);
+        throw new IOException(Textos.T("No se pudo quitar la carpeta {0}. Cierra cualquier programa que la esté usando (Explorador, terminal) y vuelve a desinstalar desde Aplicaciones instaladas. Detalle: {1}", path, last?.Message), last);
     }
 
     private static void EnsureNoReparsePointsBelow(string root)
@@ -214,7 +211,7 @@ internal static class UninstallManager
             {
                 var attributes = File.GetAttributes(path);
                 if ((attributes & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException("Se encontró un enlace o punto de reanálisis dentro de la carpeta que se iba a quitar; no se borró nada.");
+                    throw new IOException(Textos.T("Se encontró un enlace o punto de reanálisis dentro de la carpeta que se iba a quitar; no se borró nada."));
                 if ((attributes & FileAttributes.Directory) != 0) pending.Push(path);
             }
         }
@@ -242,7 +239,7 @@ internal static class UninstallManager
             WindowStyle = ProcessWindowStyle.Hidden,
             ArgumentList = { "-NoLogo", "-NoProfile", "-NonInteractive", "-EncodedCommand", encodedScript },
         });
-        if (process is null) throw new IOException("No se pudo iniciar la limpieza final de la aplicación.");
+        if (process is null) throw new IOException(Textos.T("No se pudo iniciar la limpieza final de la aplicación."));
         process.Dispose();
     }
 

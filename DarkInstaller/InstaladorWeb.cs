@@ -117,7 +117,7 @@ internal sealed class InstaladorWebForm : Form, IAnfitrionInstalador
     {
         using var dialogo = new FolderBrowserDialog
         {
-            Description = "Elige la carpeta donde instalar D.A.R.K.",
+            Description = Textos.T("Elige la carpeta donde instalar D.A.R.K."),
             UseDescriptionForTitle = true,
             SelectedPath = inicial,
         };
@@ -192,7 +192,7 @@ internal sealed class IntegracionWindows : IIntegracionSistema
                 while ((leidos = await entrada.ReadAsync(bufer, token)) > 0)
                 {
                     total += leidos;
-                    if (total > VlcBytes) throw new InvalidDataException("la descarga no es la esperada.");
+                    if (total > VlcBytes) throw new InvalidDataException(Textos.T("la descarga no es la esperada."));
                     await salida.WriteAsync(bufer.AsMemory(0, leidos), token);
                     progreso((double)total / VlcBytes);
                 }
@@ -215,10 +215,10 @@ internal sealed class IntegracionWindows : IIntegracionSistema
             await using var candado = new FileStream(ruta, FileMode.Open, FileAccess.Read, FileShare.Read);
             var huella = Convert.ToHexString(await SHA256.HashDataAsync(candado));
             if (!string.Equals(huella, VlcSha256, StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("la huella no coincide con la publicada por VideoLAN.");
+                throw new InvalidDataException(Textos.T("la huella no coincide con la publicada por VideoLAN."));
             // /S: sin preguntas (la persona ya dijo que sí); Windows pide el permiso de administrador.
             using var proceso = Process.Start(new ProcessStartInfo(ruta, "/L=1034 /S") { UseShellExecute = true })
-                ?? throw new IOException("no se abrió su instalador.");
+                ?? throw new IOException(Textos.T("no se abrió su instalador."));
             await proceso.WaitForExitAsync();
             return proceso.ExitCode;
         }

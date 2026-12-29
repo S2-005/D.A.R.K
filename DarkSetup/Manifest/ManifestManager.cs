@@ -1,3 +1,4 @@
+using DarkSetup.Instalacion;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -87,20 +88,20 @@ public static partial class ManifestManager
         IReadOnlySet<string>? allowedSourceHosts = null)
     {
         if (envelopeBytes.Length is 0 or > MaximumEnvelopeBytes)
-            throw new InvalidDataException("El manifiesto firmado tiene un tamaño inválido.");
+            throw new InvalidDataException(Textos.T("El manifiesto firmado tiene un tamaño inválido."));
         SignedManifestEnvelope envelope;
         try
         {
             envelope = JsonSerializer.Deserialize<SignedManifestEnvelope>(envelopeBytes, JsonOptions)
-                ?? throw new InvalidDataException("El manifiesto firmado está vacío.");
+                ?? throw new InvalidDataException(Textos.T("El manifiesto firmado está vacío."));
         }
         catch (JsonException error)
         {
-            throw new InvalidDataException("El contenedor del manifiesto firmado no es válido.", error);
+            throw new InvalidDataException(Textos.T("El contenedor del manifiesto firmado no es válido."), error);
         }
 
         if (envelope.SchemaVersion != 1 || envelope.Algorithm != SignatureAlgorithm)
-            throw new InvalidDataException("La versión o el algoritmo del manifiesto no están admitidos.");
+            throw new InvalidDataException(Textos.T("La versión o el algoritmo del manifiesto no están admitidos."));
 
         byte[] payloadBytes;
         byte[] signature;
@@ -111,31 +112,31 @@ public static partial class ManifestManager
         }
         catch (FormatException error)
         {
-            throw new InvalidDataException("La carga o la firma del manifiesto no están codificadas correctamente.", error);
+            throw new InvalidDataException(Textos.T("La carga o la firma del manifiesto no están codificadas correctamente."), error);
         }
         if (payloadBytes.Length is 0 or > MaximumEnvelopeBytes)
-            throw new InvalidDataException("La carga del manifiesto tiene un tamaño inválido.");
+            throw new InvalidDataException(Textos.T("La carga del manifiesto tiene un tamaño inválido."));
 
         using var key = ECDsa.Create();
         try { key.ImportFromPem(trustedPublicKeyPem); }
         catch (Exception error) when (error is ArgumentException or CryptographicException)
         {
-            throw new InvalidDataException("La clave pública de confianza no es válida.", error);
+            throw new InvalidDataException(Textos.T("La clave pública de confianza no es válida."), error);
         }
         if (key.KeySize != 256)
-            throw new InvalidDataException("La clave del manifiesto debe usar ECDSA P-256.");
+            throw new InvalidDataException(Textos.T("La clave del manifiesto debe usar ECDSA P-256."));
         if (!key.VerifyData(payloadBytes, signature, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence))
-            throw new CryptographicException("La firma del manifiesto no coincide con la clave de confianza.");
+            throw new CryptographicException(Textos.T("La firma del manifiesto no coincide con la clave de confianza."));
 
         ManifestPayload payload;
         try
         {
             payload = JsonSerializer.Deserialize<ManifestPayload>(payloadBytes, JsonOptions)
-                ?? throw new InvalidDataException("La carga del manifiesto está vacía.");
+                ?? throw new InvalidDataException(Textos.T("La carga del manifiesto está vacía."));
         }
         catch (JsonException error)
         {
-            throw new InvalidDataException("La carga del manifiesto no cumple el formato esperado.", error);
+            throw new InvalidDataException(Textos.T("La carga del manifiesto no cumple el formato esperado."), error);
         }
 
         ValidatePayload(payload, now ?? DateTimeOffset.UtcNow, allowedSourceHosts);
@@ -146,22 +147,22 @@ public static partial class ManifestManager
     private static void ValidatePayload(ManifestPayload payload, DateTimeOffset now, IReadOnlySet<string>? allowedSourceHosts)
     {
         if (payload.SchemaVersion != 1)
-            throw new InvalidDataException($"Versión de manifiesto no compatible: {payload.SchemaVersion}.");
+            throw new InvalidDataException(Textos.T("Versión de manifiesto no compatible: {0}.", payload.SchemaVersion));
         if (payload.IssuedAtUtc > now.AddMinutes(5) || payload.ExpiresAtUtc <= now
             || payload.ExpiresAtUtc <= payload.IssuedAtUtc)
-            throw new InvalidDataException("El manifiesto aún no es válido o ya expiró.");
+            throw new InvalidDataException(Textos.T("El manifiesto aún no es válido o ya expiró."));
         if (payload.Artifacts is null || payload.Artifacts.Count > 1000)
-            throw new InvalidDataException("El catálogo de artefactos supera el límite permitido.");
+            throw new InvalidDataException(Textos.T("El catálogo de artefactos supera el límite permitido."));
         if (payload.Models is null || payload.Models.Count > 500)
-            throw new InvalidDataException("El catálogo de modelos supera el límite permitido.");
+            throw new InvalidDataException(Textos.T("El catálogo de modelos supera el límite permitido."));
         if ((payload.TermsVersion is null) != (payload.TermsSha256 is null))
-            throw new InvalidDataException("La versión y el SHA-256 de las condiciones deben declararse juntos.");
+            throw new InvalidDataException(Textos.T("La versión y el SHA-256 de las condiciones deben declararse juntos."));
         if (payload.TermsVersion is { } termsVersion && (string.IsNullOrWhiteSpace(termsVersion)
             || termsVersion.Length > 128 || payload.TermsSha256 is not { Length: 64 } termsHash
             || !termsHash.All(Uri.IsHexDigit)))
-            throw new InvalidDataException("La versión o el SHA-256 de las condiciones no son válidos.");
+            throw new InvalidDataException(Textos.T("La versión o el SHA-256 de las condiciones no son válidos."));
         if (payload.Artifacts.Count == 0 && payload.Models.Count == 0)
-            throw new InvalidDataException("El manifiesto no contiene artefactos ni modelos.");
+            throw new InvalidDataException(Textos.T("El manifiesto no contiene artefactos ni modelos."));
 
         var ids = new HashSet<string>(StringComparer.Ordinal);
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -169,16 +170,16 @@ public static partial class ManifestManager
         foreach (var artifact in payload.Artifacts)
         {
             if (!IdPattern().IsMatch(artifact.Id) || !ids.Add(artifact.Id))
-                throw new InvalidDataException("El manifiesto contiene un identificador inválido o duplicado.");
+                throw new InvalidDataException(Textos.T("El manifiesto contiene un identificador inválido o duplicado."));
             if (artifact.Kind is not ("runtime" or "model" or "voice" or "frontend" or "manager" or "dependency"))
-                throw new InvalidDataException($"Tipo de artefacto no admitido: {artifact.Kind}.");
+                throw new InvalidDataException(Textos.T("Tipo de artefacto no admitido: {0}.", artifact.Kind));
             if (string.IsNullOrWhiteSpace(artifact.Version) || artifact.Version.Length > 128
                 || artifact.Architecture is not ("win-x64" or "linux-x64" or "any"))
-                throw new InvalidDataException($"Versión o arquitectura inválida para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("Versión o arquitectura inválida para {0}.", artifact.Id));
             if (artifact.SizeBytes <= 0 || artifact.SizeBytes > 1L << 50)
-                throw new InvalidDataException($"Tamaño inválido para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("Tamaño inválido para {0}.", artifact.Id));
             if (artifact.EstimatedInstalledBytes is < 0 or > 1L << 50)
-                throw new InvalidDataException($"Tamaño instalado estimado inválido para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("Tamaño instalado estimado inválido para {0}.", artifact.Id));
             try
             {
                 maximumStorageBytes = checked(maximumStorageBytes + artifact.SizeBytes
@@ -186,49 +187,49 @@ public static partial class ManifestManager
             }
             catch (OverflowException error)
             {
-                throw new InvalidDataException("El espacio total requerido por el manifiesto excede el límite permitido.", error);
+                throw new InvalidDataException(Textos.T("El espacio total requerido por el manifiesto excede el límite permitido."), error);
             }
             if (maximumStorageBytes > 1L << 50)
-                throw new InvalidDataException("El espacio total requerido por el manifiesto excede el límite permitido.");
+                throw new InvalidDataException(Textos.T("El espacio total requerido por el manifiesto excede el límite permitido."));
             if (string.IsNullOrWhiteSpace(artifact.DisplayName) || artifact.DisplayName.Length > 200)
-                throw new InvalidDataException($"Nombre de visualización inválido para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("Nombre de visualización inválido para {0}.", artifact.Id));
             if (string.IsNullOrWhiteSpace(artifact.Description) || artifact.Description.Length > 1000)
-                throw new InvalidDataException($"Descripción de instalación inválida para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("Descripción de instalación inválida para {0}.", artifact.Id));
             if (string.IsNullOrWhiteSpace(artifact.Publisher) || artifact.Publisher.Length > 200)
-                throw new InvalidDataException($"Editor no verificado para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("Editor no verificado para {0}.", artifact.Id));
             if (artifact.AllowedExitCodes is null || artifact.AllowedExitCodes.Count > 32
                 || artifact.AllowedExitCodes.Any(code => code is < 0 or > 65535)
                 || artifact.AllowedExitCodes.Distinct().Count() != artifact.AllowedExitCodes.Count)
-                throw new InvalidDataException($"Códigos de salida inválidos para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("Códigos de salida inválidos para {0}.", artifact.Id));
             if (artifact.DependsOn is null || artifact.DependsOn.Count > 100
                 || artifact.DependsOn.Any(dependency => !IdPattern().IsMatch(dependency) || dependency == artifact.Id)
                 || artifact.DependsOn.Distinct(StringComparer.Ordinal).Count() != artifact.DependsOn.Count)
-                throw new InvalidDataException($"Dependencias inválidas para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("Dependencias inválidas para {0}.", artifact.Id));
             if (!Sha256Pattern().IsMatch(artifact.Sha256))
-                throw new InvalidDataException($"SHA-256 inválido para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("SHA-256 inválido para {0}.", artifact.Id));
             if (!IsHttpsUri(artifact.SourceUri) || !IsAllowedSource(artifact.SourceUri, allowedSourceHosts) || !IsHttpsUri(artifact.LicenseUri)
                 || string.IsNullOrWhiteSpace(artifact.LicenseId) || artifact.LicenseId.Length > 128)
-                throw new InvalidDataException($"Origen o licencia no verificados para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("Origen o licencia no verificados para {0}.", artifact.Id));
             if (artifact.Kind == "model" && (string.IsNullOrWhiteSpace(artifact.ModelId)
                 || artifact.ModelId.Length > 256 || artifact.EstimatedRamBytes is null or 0))
-                throw new InvalidDataException($"El modelo {artifact.Id} requiere ModelId y memoria estimada.");
+                throw new InvalidDataException(Textos.T("El modelo {0} requiere ModelId y memoria estimada.", artifact.Id));
             if (!IsSafeRelativePath(artifact.RelativePath)
                 || !paths.Add(artifact.RelativePath.Replace('\\', '/')))
-                throw new InvalidDataException($"Ruta de instalación inválida o duplicada para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("Ruta de instalación inválida o duplicada para {0}.", artifact.Id));
             if (artifact.InstallAction is not ("downloadOnly" or "extractZip" or "runInstaller"))
-                throw new InvalidDataException($"Acción de instalación no admitida para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("Acción de instalación no admitida para {0}.", artifact.Id));
             if (artifact.InstallAction == "extractZip"
                 && (!artifact.RelativePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
                     || !IsSafeInstallTargetPath(artifact.InstallTargetPath ?? "")
                     || artifact.EstimatedInstalledBytes is null or <= 0))
-                throw new InvalidDataException($"El ZIP {artifact.Id} requiere ruta de extracción y tamaño instalado estimado.");
+                throw new InvalidDataException(Textos.T("El ZIP {0} requiere ruta de extracción y tamaño instalado estimado.", artifact.Id));
             if (artifact.InstallAction == "runInstaller"
                 && (!artifact.RelativePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)
                     || artifact.EstimatedInstalledBytes is null or <= 0
                     || !artifact.AllowedExitCodes!.Contains(0)))
-                throw new InvalidDataException($"El instalador ejecutable {artifact.Id} debe ser .exe, indicar el tamaño instalado estimado y admitir salida 0.");
+                throw new InvalidDataException(Textos.T("El instalador ejecutable {0} debe ser .exe, indicar el tamaño instalado estimado y admitir salida 0.", artifact.Id));
             if (artifact.InstallAction != "runInstaller" && artifact.AllowedExitCodes!.Count != 0)
-                throw new InvalidDataException($"La acción {artifact.InstallAction} no admite códigos de salida para {artifact.Id}.");
+                throw new InvalidDataException(Textos.T("La acción {0} no admite códigos de salida para {1}.", artifact.InstallAction, artifact.Id));
         }
 
         ValidateArtifactDependencies(payload.Artifacts);
@@ -238,15 +239,15 @@ public static partial class ManifestManager
         {
             if (!IdPattern().IsMatch(model.Id) || !modelIds.Add(model.Id)
                 || model.Backend != "ollama" || !ModelTagPattern().IsMatch(model.ModelTag))
-                throw new InvalidDataException("El catálogo contiene un modelo con identificador/backend inválido o duplicado.");
+                throw new InvalidDataException(Textos.T("El catálogo contiene un modelo con identificador/backend inválido o duplicado."));
             if (model.MaximumDownloadBytes <= 0 || model.MaximumDownloadBytes > 1L << 50
                 || model.EstimatedRamBytes == 0 || model.EstimatedRamBytes > 1UL << 50)
-                throw new InvalidDataException($"Límites de almacenamiento/memoria inválidos para el modelo {model.Id}.");
+                throw new InvalidDataException(Textos.T("Límites de almacenamiento/memoria inválidos para el modelo {0}.", model.Id));
             if (!DigestPattern().IsMatch(model.Digest)
                 || model.Role is not ("chat" or "nucleus" or "coder")
                 || !IsHttpsUri(model.SourceUri) || !IsAllowedSource(model.SourceUri, allowedSourceHosts) || !IsHttpsUri(model.LicenseUri)
                 || string.IsNullOrWhiteSpace(model.LicenseId) || model.LicenseId.Length > 128)
-                throw new InvalidDataException($"Digest, función, origen o licencia inválidos para el modelo {model.Id}.");
+                throw new InvalidDataException(Textos.T("Digest, función, origen o licencia inválidos para el modelo {0}.", model.Id));
         }
     }
 
@@ -256,14 +257,14 @@ public static partial class ManifestManager
         foreach (var artifact in artifacts)
             foreach (var dependency in artifact.DependsOn!)
                 if (!byId.ContainsKey(dependency))
-                    throw new InvalidDataException($"La dependencia {dependency} de {artifact.Id} no existe en el manifiesto.");
+                    throw new InvalidDataException(Textos.T("La dependencia {0} de {1} no existe en el manifiesto.", dependency, artifact.Id));
 
         var visited = new HashSet<string>(StringComparer.Ordinal);
         var active = new HashSet<string>(StringComparer.Ordinal);
         void Visit(string id)
         {
             if (visited.Contains(id)) return;
-            if (!active.Add(id)) throw new InvalidDataException("Las dependencias de artefactos contienen un ciclo.");
+            if (!active.Add(id)) throw new InvalidDataException(Textos.T("Las dependencias de artefactos contienen un ciclo."));
             foreach (var dependency in byId[id].DependsOn!) Visit(dependency);
             active.Remove(id);
             visited.Add(id);

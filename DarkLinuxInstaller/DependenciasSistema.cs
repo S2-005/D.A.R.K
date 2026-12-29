@@ -1,3 +1,4 @@
+using DarkSetup.Instalacion;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
@@ -47,37 +48,36 @@ internal static class DependenciasSistema
         if (faltan.Count == 0) return true;
 
         var gestor = DetectarGestor();
-        var lista = string.Join("\n", faltan.Select(d => $"  • {(gestor is { } g ? d.Paquete(g) : d.Biblioteca ?? d.Programa)} — para {d.Para}"));
+        var lista = string.Join("\n", faltan.Select(d => Textos.T("  • {0} — para {1}", (gestor is { } g ? d.Paquete(g) : d.Biblioteca ?? d.Programa), Textos.T(d.Para))));
         var imprescindible = faltan.Any(d => d.Imprescindible);
         if (gestor is null)
         {
-            Avisar("Faltan componentes del sistema",
-                "D.A.R.K. necesita estos componentes y no reconozco el gestor de paquetes de esta distribución:\n\n"
-                + lista + "\n\nInstálalos con el gestor de tu sistema y vuelve a abrir el instalador.");
+            Avisar(Textos.T("Faltan componentes del sistema"),
+                Textos.T("D.A.R.K. necesita estos componentes y no reconozco el gestor de paquetes de esta distribución:\n\n")
+                + lista + Textos.T("\n\nInstálalos con el gestor de tu sistema y vuelve a abrir el instalador."));
             return !imprescindible;
         }
 
         var paquetes = faltan.Select(d => d.Paquete(gestor.Value)).Distinct().ToArray();
-        var pregunta = "Para funcionar, D.A.R.K. necesita instalar en el sistema:\n\n" + lista
-            + "\n\nD.A.R.K. se instala en tu carpeta personal; solo esto necesita permisos de administrador, "
-            + "y se pedirá la contraseña una vez.\n\n¿Instalarlos ahora?";
-        if (!Preguntar("Componentes del sistema", pregunta))
+        var pregunta = Textos.T("Para funcionar, D.A.R.K. necesita instalar en el sistema:\n\n") + lista
+            + Textos.T("\n\nD.A.R.K. se instala en tu carpeta personal; solo esto necesita permisos de administrador, y se pedirá la contraseña una vez.\n\n¿Instalarlos ahora?");
+        if (!Preguntar(Textos.T("Componentes del sistema"), pregunta))
         {
             if (imprescindible)
-                Avisar("No se puede abrir el instalador", "Sin WebKitGTK 4.1 no se puede mostrar la ventana del instalador.");
+                Avisar(Textos.T("No se puede abrir el instalador"), Textos.T("Sin WebKitGTK 4.1 no se puede mostrar la ventana del instalador."));
             return !imprescindible;
         }
 
         var (programa, argumentos) = OrdenInstalar(gestor.Value, paquetes);
         if (!EjecutarComoAdministrador(programa, argumentos, out var error))
         {
-            Avisar("No se instalaron los componentes", error + "\n\nPuedes instalarlos a mano con:\n\n  sudo "
+            Avisar(Textos.T("No se instalaron los componentes"), error + Textos.T("\n\nPuedes instalarlos a mano con:\n\n  sudo ")
                 + programa + " " + string.Join(' ', argumentos));
             return !imprescindible || Todas.Where(d => d.Imprescindible).All(Presente);
         }
         var siguen = Todas.Where(d => !Presente(d)).ToList();
         if (siguen.Count > 0)
-            Avisar("Faltan componentes", "Siguen sin estar:\n\n" + string.Join("\n", siguen.Select(d => "  • " + d.Paquete(gestor.Value))));
+            Avisar(Textos.T("Faltan componentes"), Textos.T("Siguen sin estar:\n\n") + string.Join("\n", siguen.Select(d => "  • " + d.Paquete(gestor.Value))));
         return siguen.All(d => !d.Imprescindible);
     }
 
@@ -126,7 +126,7 @@ internal static class DependenciasSistema
         else if (DesdeTerminal && BuscarPrograma("sudo") is { } sudo) lanzador = sudo;
         else
         {
-            error = "No hay pkexec (polkit) para pedir permisos de administrador.";
+            error = Textos.T("No hay pkexec (polkit) para pedir permisos de administrador.");
             return false;
         }
         var inicio = new ProcessStartInfo(lanzador.Length > 0 ? lanzador : ruta) { UseShellExecute = false };
@@ -137,14 +137,14 @@ internal static class DependenciasSistema
         foreach (var argumento in argumentos) inicio.ArgumentList.Add(argumento);
         try
         {
-            using var proceso = Process.Start(inicio) ?? throw new InvalidOperationException("No se pudo iniciar " + inicio.FileName);
+            using var proceso = Process.Start(inicio) ?? throw new InvalidOperationException(Textos.T("No se pudo iniciar ") + inicio.FileName);
             proceso.WaitForExit();
             // pkexec devuelve 126 si se cancela el diálogo y 127 si no se autoriza.
             error = proceso.ExitCode switch
             {
                 0 => "",
-                126 or 127 => "No se autorizó la instalación.",
-                var codigo => $"El gestor de paquetes terminó con el código {codigo}.",
+                126 or 127 => Textos.T("No se autorizó la instalación."),
+                var codigo => Textos.T("El gestor de paquetes terminó con el código {0}.", codigo),
             };
             return proceso.ExitCode == 0;
         }
@@ -160,12 +160,12 @@ internal static class DependenciasSistema
     private static bool Preguntar(string titulo, string texto)
     {
         if (BuscarPrograma("zenity") is { } zenity)
-            return Dialogo(zenity, "--question", "--title=" + titulo, "--text=" + texto, "--ok-label=Instalar", "--cancel-label=Ahora no") == 0;
+            return Dialogo(zenity, "--question", "--title=" + titulo, "--text=" + texto, "--ok-label=" + Textos.T("Instalar"), "--cancel-label=" + Textos.T("Ahora no")) == 0;
         if (BuscarPrograma("kdialog") is { } kdialog)
             return Dialogo(kdialog, "--title", titulo, "--yesno", texto) == 0;
         if (DesdeTerminal)
         {
-            Console.WriteLine(texto + " [S/n] ");
+            Console.WriteLine(texto + Textos.T(" [S/n] "));
             var respuesta = Console.ReadLine()?.Trim().ToLowerInvariant();
             return respuesta is null or "" or "s" or "si" or "sí" or "y" or "yes";
         }

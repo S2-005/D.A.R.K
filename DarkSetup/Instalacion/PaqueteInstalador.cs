@@ -20,7 +20,7 @@ public sealed class PaqueteInstalador
         this.ensamblado = ensamblado;
         TermsVersion = LeerMetadato("InstallerTermsVersion") ?? "0.1-draft";
         TermsBytes = LeerRecursoBytes("terms.md",
-            "Este paquete no incluye el texto de condiciones que se debe mostrar antes de aceptar.");
+            Textos.T("Este paquete no incluye el texto de condiciones que se debe mostrar antes de aceptar."));
         Terms = new UTF8Encoding(false, true).GetString(TermsBytes).TrimStart('﻿');
         TermsSha256 = Convert.ToHexString(SHA256.HashData(TermsBytes)).ToLowerInvariant();
     }
@@ -53,7 +53,7 @@ public sealed class PaqueteInstalador
     {
         var suelto = Path.Combine(AppContext.BaseDirectory, "release-manifest.signed.json");
         if (File.Exists(suelto)) return File.ReadAllBytes(suelto);
-        return LeerRecursoBytes("release-manifest.signed.json", "Este paquete no incluye un manifiesto de lanzamiento firmado.");
+        return LeerRecursoBytes("release-manifest.signed.json", Textos.T("Este paquete no incluye un manifiesto de lanzamiento firmado."));
     }
 
     public string[] LeerHostsPermitidos()

@@ -1,3 +1,4 @@
+using DarkSetup.Instalacion;
 using DarkSetup.Downloads;
 using DarkSetup.Manifest;
 using DarkSetup.Provisioning;
@@ -29,7 +30,7 @@ public sealed class OllamaModelProvisioningService(
         var availableBytes = GetAvailableBytes(modelStorePath);
         var plan = ModelProvisioningPlanner.Create(selectedModelsByRole, manifest, availableBytes, installedDigests);
         if (!plan.FitsExactStorage)
-            throw new IOException($"Falta espacio libre en el almacén de Ollama: se necesitan {plan.RequiredDownloadBytes} bytes y hay {availableBytes}.");
+            throw new IOException(Textos.T("Falta espacio libre en el almacén de Ollama: se necesitan {0} bytes y hay {1}.", plan.RequiredDownloadBytes, availableBytes));
 
         var orderedModels = plan.Models;
         var steps = new List<ProvisioningStep>(orderedModels.Count);
@@ -61,11 +62,11 @@ public sealed class OllamaModelProvisioningService(
         var fullPath = Path.GetFullPath(modelStorePath);
         var driveRoot = Path.GetPathRoot(fullPath);
         if (string.IsNullOrWhiteSpace(driveRoot))
-            throw new IOException("No se pudo determinar el volumen del almacén de Ollama.");
+            throw new IOException(Textos.T("No se pudo determinar el volumen del almacén de Ollama."));
         try { return new DriveInfo(driveRoot).AvailableFreeSpace; }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException)
         {
-            throw new IOException("No se pudo consultar el espacio libre del almacén de Ollama.", error);
+            throw new IOException(Textos.T("No se pudo consultar el espacio libre del almacén de Ollama."), error);
         }
     }
 }

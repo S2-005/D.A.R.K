@@ -1,3 +1,4 @@
+using DarkSetup.Instalacion;
 using System.Text.Json;
 using DarkSetup.Hardware;
 
@@ -25,12 +26,12 @@ public static class ModelProfileSelector
         var root = catalog.RootElement;
         if (!root.TryGetProperty("schemaVersion", out var version) || version.GetInt32() != 1
             || !root.TryGetProperty("profiles", out var profiles) || profiles.ValueKind != JsonValueKind.Object)
-            throw new InvalidDataException("El catálogo de perfiles de modelos no tiene un formato admitido.");
+            throw new InvalidDataException(Textos.T("El catálogo de perfiles de modelos no tiene un formato admitido."));
 
         var memoryBudgetRatio = memoryBudgetRatioOverride
             ?? (root.TryGetProperty("memoryBudgetRatio", out var configuredRatio) ? configuredRatio.GetDouble() : double.NaN);
         if (memoryBudgetRatio is <= 0 or > 1 || double.IsNaN(memoryBudgetRatio))
-            throw new InvalidDataException("El catálogo debe declarar memoryBudgetRatio entre 0 y 1.");
+            throw new InvalidDataException(Textos.T("El catálogo debe declarar memoryBudgetRatio entre 0 y 1."));
 
         var memoryBudget = hardware.Memory.TotalBytes is { } totalBytes
             ? (long)((totalBytes / (double)MiB) * memoryBudgetRatio)
@@ -44,7 +45,7 @@ public static class ModelProfileSelector
         {
             var profileName = ProfileOrder[index];
             if (!profiles.TryGetProperty(profileName, out var profile))
-                throw new InvalidDataException($"El catálogo no contiene el perfil {profileName}.");
+                throw new InvalidDataException(Textos.T("El catálogo no contiene el perfil {0}.", profileName));
             var models = ReadProfile(profileName, profile, managerModels.RootElement);
             var maximumSingleModel = models.Max(model => model.EstimatedRamMB);
             if (maximumSingleModel <= memoryBudget || profileName == "limited")
@@ -60,7 +61,7 @@ public static class ModelProfileSelector
             }
         }
 
-        throw new InvalidDataException("No se pudo resolver un perfil de modelos.");
+        throw new InvalidDataException(Textos.T("No se pudo resolver un perfil de modelos."));
     }
 
     private static IReadOnlyList<ProfileModel> ReadProfile(string profileName, JsonElement profile,
@@ -69,7 +70,7 @@ public static class ModelProfileSelector
         if (profile.ValueKind != JsonValueKind.Object
             || !profile.EnumerateObject().Select(property => property.Name).ToHashSet(StringComparer.Ordinal)
                 .SetEquals(Roles))
-            throw new InvalidDataException($"El perfil {profileName} debe declarar chat, nucleus y coder.");
+            throw new InvalidDataException(Textos.T("El perfil {0} debe declarar chat, nucleus y coder.", profileName));
 
         var result = new List<ProfileModel>(Roles.Length);
         foreach (var role in Roles)
@@ -80,16 +81,16 @@ public static class ModelProfileSelector
             int priority;
             if (!entry.TryGetProperty("estimatedDownloadMB", out var download)
                 || !download.TryGetInt64(out var downloadMb) || downloadMb <= 0)
-                throw new InvalidDataException($"El modelo {modelTag} no tiene una estimación de descarga válida.");
+                throw new InvalidDataException(Textos.T("El modelo {0} no tiene una estimación de descarga válida.", modelTag));
             if (profileName == "standard")
             {
                 if (!managerRegistry.TryGetProperty(modelTag, out var managerModel))
-                    throw new InvalidDataException($"El modelo estándar {modelTag} no existe en DarkManager/models.json.");
+                    throw new InvalidDataException(Textos.T("El modelo estándar {0} no existe en DarkManager/models.json.", modelTag));
                 if (!managerModel.TryGetProperty("ramEstimadaMB", out var ram)
                     || !ram.TryGetInt64(out ramMb)
                     || !managerModel.TryGetProperty("prioridad", out var order)
                     || !order.TryGetInt32(out priority))
-                    throw new InvalidDataException($"El registro estándar {modelTag} no tiene memoria o prioridad válidas.");
+                    throw new InvalidDataException(Textos.T("El registro estándar {0} no tiene memoria o prioridad válidas.", modelTag));
             }
             else
             {
@@ -97,21 +98,21 @@ public static class ModelProfileSelector
                     || !ram.TryGetInt64(out ramMb)
                     || !entry.TryGetProperty("priority", out var order)
                     || !order.TryGetInt32(out priority))
-                    throw new InvalidDataException($"El modelo {modelTag} no tiene memoria o prioridad válidas.");
+                    throw new InvalidDataException(Textos.T("El modelo {0} no tiene memoria o prioridad válidas.", modelTag));
             }
             if (ramMb <= 0 || priority < 1)
-                throw new InvalidDataException($"Valores de memoria/prioridad inválidos para {modelTag}.");
+                throw new InvalidDataException(Textos.T("Valores de memoria/prioridad inválidos para {0}.", modelTag));
 
             var sourceUri = ReadString(entry, "sourceUri");
             var digest = ReadString(entry, "digest");
             if (digest.Length != 71 || !digest.StartsWith("sha256:", StringComparison.Ordinal)
                 || digest[7..].Any(character => !Uri.IsHexDigit(character)))
-                throw new InvalidDataException($"El digest de {modelTag} debe ser SHA-256 completo.");
+                throw new InvalidDataException(Textos.T("El digest de {0} debe ser SHA-256 completo.", modelTag));
             var licenseId = ReadString(entry, "licenseId");
             var licenseUri = ReadString(entry, "licenseUri");
             if (!Uri.TryCreate(sourceUri, UriKind.Absolute, out var source) || source.Scheme != Uri.UriSchemeHttps
                 || !Uri.TryCreate(licenseUri, UriKind.Absolute, out var license) || license.Scheme != Uri.UriSchemeHttps)
-                throw new InvalidDataException($"El origen o la licencia de {modelTag} debe usar HTTPS.");
+                throw new InvalidDataException(Textos.T("El origen o la licencia de {0} debe usar HTTPS.", modelTag));
             result.Add(new ProfileModel(role, $"{profileName}-{role}", modelTag, digest, ramMb,
                 priority, downloadMb, sourceUri, licenseId, licenseUri));
         }
@@ -122,7 +123,7 @@ public static class ModelProfileSelector
     {
         if (!element.TryGetProperty(name, out var value) || value.ValueKind != JsonValueKind.String
             || string.IsNullOrWhiteSpace(value.GetString()))
-            throw new InvalidDataException($"Falta el campo {name} en el perfil de modelos.");
+            throw new InvalidDataException(Textos.T("Falta el campo {0} en el perfil de modelos.", name));
         return value.GetString()!;
     }
 }

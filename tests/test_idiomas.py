@@ -1174,3 +1174,47 @@ Ahora le llamo: de ninguna manera (sin trato)."""
 
         self.del_instalador(json.dumps({"idioma": "en"}))
         self.assertEqual(EspecialistaTareas._lista_hablada(["A", "B"]), "A and B")
+
+
+class TestElInstaladorEnSuIdioma(unittest.TestCase):
+    """Lo que el instalador puede enseñar pasa por `Textos.T` y está en su tabla (C#, mirado como texto)."""
+
+    RAIZ = Path(__file__).resolve().parents[1]
+    # Un literal donde se muestra algo: excepciones, avisos, diálogos y mensajes de fallo.
+    SUELTO = re.compile(
+        r'(?:Exception\((?:"[a-z_]+",\s*)?|FailureMessage\s*=\s*|warnings\.Add\(|MessageBox\.Show\((?:this,\s*)?'
+        r'|Avisar\(|Preguntar\(|Description\s*=\s*|ShowOpenFolder\(|\berror\s*=\s*|safe\.Message\s*:\s*)'
+        r'\s*\$?"[^"\n]*[ ][^"\n]*"'
+    )
+
+    def fuentes(self):
+        for carpeta in ("DarkSetup", "DarkInstaller", "DarkLinuxInstaller"):
+            for ruta in (self.RAIZ / carpeta).rglob("*.cs"):
+                # El instalador clásico de ventanas (sin WebView2) no está traducido.
+                if not {"obj", "bin"} & set(ruta.parts) and ruta.name != "InstallerForm.cs":
+                    yield ruta, ruta.read_text(encoding="utf-8-sig")
+
+    def test_ningun_mensaje_queda_fuera_de_la_tabla(self):
+        sueltos = [f"{ruta.name}: {m.group(0)[:90]}" for ruta, texto in self.fuentes()
+                   for m in self.SUELTO.finditer(texto)]
+        self.assertEqual(sueltos, [])
+
+    def test_cada_frase_pedida_esta_en_la_tabla_con_los_mismos_huecos(self):
+        tabla = (self.RAIZ / "DarkSetup/Instalacion/PasosInstalacion.cs").read_text(encoding="utf-8-sig")
+        cadena = r'"((?:[^"\\\n]|\\.)*)"'
+        entradas = {m[1]: (m[2], m[3]) for m in re.finditer(
+            rf"\[{cadena}\]\s*=\s*\({cadena},\s*{cadena}\)", tabla)}
+        pedidas = [m[1] for _, texto in self.fuentes()
+                   for m in re.finditer(rf"Textos\.T\(\s*{cadena}", texto)]
+        self.assertEqual(sorted({p for p in pedidas if p not in entradas}), [])
+        for es, traducidas in entradas.items():
+            huecos = sorted(re.findall(r"\{\d[^}]*\}", es))
+            for otra in traducidas:
+                self.assertEqual(sorted(re.findall(r"\{\d[^}]*\}", otra)), huecos, es)
+
+    def test_la_ventana_clasica_no_reconoce_avisos_traducibles_por_su_texto_en_espanol(self):
+        tabla = (self.RAIZ / "DarkSetup/Instalacion/PasosInstalacion.cs").read_text(encoding="utf-8-sig")
+        claves = re.findall(r'\["((?:[^"\\\n]|\\.)*)"\]\s*=', tabla)
+        ventana = (self.RAIZ / "DarkInstaller/InstallerForm.cs").read_text(encoding="utf-8-sig")
+        fijos = [t for t in re.findall(r'StartsWith\("> ([^"]+)"', ventana) if any(c.startswith(t) for c in claves)]
+        self.assertEqual(fijos, [])

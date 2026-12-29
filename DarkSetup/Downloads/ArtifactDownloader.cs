@@ -1,3 +1,4 @@
+using DarkSetup.Instalacion;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
@@ -32,7 +33,7 @@ public sealed class ArtifactDownloader : IDisposable
     {
         ArgumentNullException.ThrowIfNull(manifest);
         var artifact = manifest.Artifacts.SingleOrDefault(item => item.Id == artifactId)
-            ?? throw new KeyNotFoundException($"El artefacto {artifactId} no está en el manifiesto verificado.");
+            ?? throw new KeyNotFoundException(Textos.T("El artefacto {0} no está en el manifiesto verificado.", artifactId));
         var root = Path.GetFullPath(installationRoot);
         var destination = ResolveContainedPath(root, artifact.RelativePath);
         var partial = destination + ".partial";
@@ -68,7 +69,7 @@ public sealed class ArtifactDownloader : IDisposable
 
         // En Linux la raíz de la ruta es «/»: el espacio se mide en el punto de montaje real.
         if (DarkSetup.Instalacion.PasosInstalacion.GetAvailableBytes(root) is not { } libre || libre < artifact.SizeBytes - offset)
-            throw new IOException($"No hay espacio libre suficiente para descargar {artifact.Id}.");
+            throw new IOException(Textos.T("No hay espacio libre suficiente para descargar {0}.", artifact.Id));
 
         if (_localBundleRoot is not null)
         {
@@ -82,13 +83,13 @@ public sealed class ArtifactDownloader : IDisposable
             && response.Content.Headers.ContentRange?.From == offset;
         if (response.StatusCode == HttpStatusCode.PartialContent
             && response.Content.Headers.ContentRange?.From != (append ? offset : 0))
-            throw new InvalidDataException("El servidor devolvió un rango que no coincide con el archivo parcial.");
+            throw new InvalidDataException(Textos.T("El servidor devolvió un rango que no coincide con el archivo parcial."));
         if (response.StatusCode != HttpStatusCode.OK && response.StatusCode != HttpStatusCode.PartialContent)
-            throw new InvalidDataException($"Respuesta de descarga inesperada: {(int)response.StatusCode}.");
+            throw new InvalidDataException(Textos.T("Respuesta de descarga inesperada: {0}.", (int)response.StatusCode));
         var finalUri = response.RequestMessage?.RequestUri;
         if (finalUri is null || finalUri.Scheme != Uri.UriSchemeHttps
             || !string.IsNullOrEmpty(finalUri.UserInfo) || !_allowedHosts.Contains(finalUri.IdnHost))
-            throw new InvalidDataException("La respuesta final de descarga no procede de un host HTTPS autorizado.");
+            throw new InvalidDataException(Textos.T("La respuesta final de descarga no procede de un host HTTPS autorizado."));
 
         var initialBytes = append ? offset : 0;
         await using (var output = new FileStream(partial,
@@ -103,7 +104,7 @@ public sealed class ArtifactDownloader : IDisposable
             while ((read = await input.ReadAsync(buffer, cancellationToken)) > 0)
             {
                 if (total + read > artifact.SizeBytes)
-                    throw new InvalidDataException($"La descarga de {artifact.Id} supera el tamaño firmado.");
+                    throw new InvalidDataException(Textos.T("La descarga de {0} supera el tamaño firmado.", artifact.Id));
                 await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
                 total += read;
                 progress?.Report(new DownloadProgress(artifact.Id, total, artifact.SizeBytes));
@@ -112,11 +113,11 @@ public sealed class ArtifactDownloader : IDisposable
         }
 
         if (new FileInfo(partial).Length != artifact.SizeBytes)
-            throw new EndOfStreamException($"La descarga de {artifact.Id} quedó incompleta; puede reanudarse.");
+            throw new EndOfStreamException(Textos.T("La descarga de {0} quedó incompleta; puede reanudarse.", artifact.Id));
         if (!await MatchesAsync(partial, artifact, cancellationToken))
         {
             File.Delete(partial);
-            throw new CryptographicException($"El SHA-256 de {artifact.Id} no coincide con el manifiesto.");
+            throw new CryptographicException(Textos.T("El SHA-256 de {0} no coincide con el manifiesto.", artifact.Id));
         }
         File.Move(partial, destination, overwrite: true);
         return destination;
@@ -128,19 +129,19 @@ public sealed class ArtifactDownloader : IDisposable
         var sourceUri = new Uri(artifact.SourceUri);
         if (sourceUri.Scheme != Uri.UriSchemeHttps || sourceUri.IdnHost != "tester-bundle.dark.invalid"
             || !_allowedHosts.Contains(sourceUri.IdnHost))
-            throw new InvalidDataException("El bundle local solo admite el origen reservado para builds Tester.");
+            throw new InvalidDataException(Textos.T("El bundle local solo admite el origen reservado para builds Tester."));
         var source = ResolveContainedPath(_localBundleRoot!, artifact.RelativePath);
         EnsureNoReparsePointParents(_localBundleRoot!, source);
         EnsureNotReparsePoint(source);
         if (!File.Exists(source) || new FileInfo(source).Length != artifact.SizeBytes)
-            throw new FileNotFoundException("Falta el payload local o su tamaño no coincide con el manifiesto firmado.", source);
+            throw new FileNotFoundException(Textos.T("Falta el payload local o su tamaño no coincide con el manifiesto firmado."), source);
 
         await using (var sourceStream = new FileStream(source, FileMode.Open, FileAccess.Read, FileShare.Read,
             128 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan))
         {
             var sourceDigest = await SHA256.HashDataAsync(sourceStream, cancellationToken);
             if (!CryptographicOperations.FixedTimeEquals(sourceDigest, Convert.FromHexString(artifact.Sha256)))
-                throw new CryptographicException($"El SHA-256 del payload local {artifact.Id} no coincide con el manifiesto firmado.");
+                throw new CryptographicException(Textos.T("El SHA-256 del payload local {0} no coincide con el manifiesto firmado.", artifact.Id));
         }
 
         // Los flujos se cierran ANTES de verificar y mover: si el .partial sigue abierto para
@@ -165,7 +166,7 @@ public sealed class ArtifactDownloader : IDisposable
         if (copied != artifact.SizeBytes || !await MatchesAsync(partial, artifact, cancellationToken))
         {
             File.Delete(partial);
-            throw new CryptographicException($"La copia local de {artifact.Id} no coincide con el manifiesto firmado.");
+            throw new CryptographicException(Textos.T("La copia local de {0} no coincide con el manifiesto firmado.", artifact.Id));
         }
         File.Move(partial, destination, overwrite: true);
     }
@@ -177,7 +178,7 @@ public sealed class ArtifactDownloader : IDisposable
         {
             if (current.Scheme != Uri.UriSchemeHttps || !string.IsNullOrEmpty(current.UserInfo)
                 || !_allowedHosts.Contains(current.IdnHost))
-                throw new InvalidDataException("La URL de descarga o su redirección no es HTTPS.");
+                throw new InvalidDataException(Textos.T("La URL de descarga o su redirección no es HTTPS."));
             using var request = new HttpRequestMessage(HttpMethod.Get, current);
             if (offset > 0) request.Headers.Range = new RangeHeaderValue(offset, null);
             var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
@@ -186,15 +187,15 @@ public sealed class ArtifactDownloader : IDisposable
                 var location = response.Headers.Location;
                 response.Dispose();
                 if (location is null || redirects == 5)
-                    throw new HttpRequestException("La descarga excedió el límite de redirecciones.");
+                    throw new HttpRequestException(Textos.T("La descarga excedió el límite de redirecciones."));
                 current = location.IsAbsoluteUri ? location : new Uri(current, location);
                 if (current.Scheme != Uri.UriSchemeHttps || !_allowedHosts.Contains(current.IdnHost))
-                    throw new InvalidDataException("La redirección apunta a un host HTTPS no aprobado.");
+                    throw new InvalidDataException(Textos.T("La redirección apunta a un host HTTPS no aprobado."));
                 continue;
             }
             return response;
         }
-        throw new HttpRequestException("La descarga excedió el límite de redirecciones.");
+        throw new HttpRequestException(Textos.T("La descarga excedió el límite de redirecciones."));
     }
 
     private static async Task<bool> MatchesAsync(string path, ManifestArtifact artifact, CancellationToken cancellationToken)
@@ -211,14 +212,14 @@ public sealed class ArtifactDownloader : IDisposable
         var destination = Path.GetFullPath(Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar)));
         var rootPrefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
         if (!destination.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("La ruta del artefacto sale del directorio de instalación.");
+            throw new InvalidDataException(Textos.T("La ruta del artefacto sale del directorio de instalación."));
         return destination;
     }
 
     private static void EnsureNoReparsePointParents(string root, string destination)
     {
         if (Directory.Exists(root) && (File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
-            throw new InvalidDataException("El directorio de instalación es un punto de reanálisis.");
+            throw new InvalidDataException(Textos.T("El directorio de instalación es un punto de reanálisis."));
         var relativeParent = Path.GetRelativePath(root, Path.GetDirectoryName(destination)!);
         var current = root;
         foreach (var part in relativeParent.Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
@@ -226,14 +227,14 @@ public sealed class ArtifactDownloader : IDisposable
             current = Path.Combine(current, part);
             if (Directory.Exists(current)
                 && (File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
-                throw new InvalidDataException("La ruta de instalación atraviesa un punto de reanálisis.");
+                throw new InvalidDataException(Textos.T("La ruta de instalación atraviesa un punto de reanálisis."));
         }
     }
 
     private static void EnsureNotReparsePoint(string path)
     {
         if (File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-            throw new InvalidDataException("El archivo destino es un punto de reanálisis.");
+            throw new InvalidDataException(Textos.T("El archivo destino es un punto de reanálisis."));
     }
 
     public void Dispose()

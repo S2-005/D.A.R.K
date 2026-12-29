@@ -1216,9 +1216,9 @@ internal sealed class InstallerForm : Form
             status.Text = "> No se confirmó suficiente espacio libre para el tamaño total de las descargas.";
         }
         else if (status.Text.StartsWith("> No se confirmó suficiente espacio", StringComparison.Ordinal)
-                 || status.Text.StartsWith("> Elige una carpeta fuera de las rutas de datos compartidos", StringComparison.Ordinal)
-                 || status.Text.StartsWith("> No se puede instalar DARK en la raíz", StringComparison.Ordinal)
-                 || status.Text.StartsWith("> La ruta de instalación no es válida:", StringComparison.Ordinal))
+                 || status.Text.StartsWith("> " + DarkSetup.Instalacion.Textos.T("Elige una carpeta fuera de las rutas de datos compartidos y temporales de DARK. La aplicación y sus datos deben permanecer separados para que actualizar o desinstalar no borre tus archivos."), StringComparison.Ordinal)
+                 || status.Text.StartsWith("> " + DarkSetup.Instalacion.Textos.T("No se puede instalar DARK en la raíz de una unidad."), StringComparison.Ordinal)
+                 || status.Text.StartsWith("> " + DarkSetup.Instalacion.Textos.T("La ruta de instalación no es válida: "), StringComparison.Ordinal))
         {
             status.ForeColor = Palette.Cyan;
             status.Text = acceptTerms.Marcada

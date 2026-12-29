@@ -1,3 +1,4 @@
+using DarkSetup.Instalacion;
 using System.Text.Json;
 using DarkSetup.Downloads;
 using DarkSetup.Hardware;
@@ -178,7 +179,7 @@ static string FindProjectRoot()
     for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
         if (File.Exists(Path.Combine(directory.FullName, "config", "model-profiles.json")))
             return directory.FullName;
-    throw new DirectoryNotFoundException("No se encontró config/model-profiles.json.");
+    throw new DirectoryNotFoundException(Textos.T("No se encontró config/model-profiles.json."));
 }
 
 static Uri GetOllamaBaseUri(string projectRoot)
@@ -187,7 +188,7 @@ static Uri GetOllamaBaseUri(string projectRoot)
     if (!string.IsNullOrWhiteSpace(overrideUrl)) return new Uri(overrideUrl, UriKind.Absolute);
     using var runtime = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(projectRoot, "config", "runtime.json")));
     var configuredUrl = runtime.RootElement.GetProperty("services").GetProperty("ollama").GetProperty("url").GetString();
-    return new Uri(configuredUrl ?? throw new InvalidDataException("Falta services.ollama.url en runtime.json."), UriKind.Absolute);
+    return new Uri(configuredUrl ?? throw new InvalidDataException(Textos.T("Falta services.ollama.url en runtime.json.")), UriKind.Absolute);
 }
 
 static string GetOllamaModelStorePath()
@@ -206,7 +207,7 @@ static IReadOnlyDictionary<string, string> ParseRoleSelections(string value)
         var separator = selection.IndexOf('=');
         if (separator <= 0 || separator == selection.Length - 1
             || !result.TryAdd(selection[..separator].Trim(), selection[(separator + 1)..].Trim()))
-            throw new ArgumentException("Usa asignaciones explícitas separadas por coma, por ejemplo chat=standard-chat,coder=standard-coder; puedes omitir funciones.");
+            throw new ArgumentException(Textos.T("Usa asignaciones explícitas separadas por coma, por ejemplo chat=standard-chat,coder=standard-coder; puedes omitir funciones."));
     }
     return result;
 }

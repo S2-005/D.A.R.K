@@ -92,8 +92,8 @@ public sealed class SesionInstalador
 
     public static string Titulo(ModoInstalador modo) => modo switch
     {
-        ModoInstalador.Reparar => "D.A.R.K. — Reparar",
-        ModoInstalador.Desinstalar => "D.A.R.K. — Desinstalar",
+        ModoInstalador.Reparar => Textos.T("D.A.R.K. — Reparar"),
+        ModoInstalador.Desinstalar => Textos.T("D.A.R.K. — Desinstalar"),
         _ => "D.A.R.K. — Instalador",
     };
 

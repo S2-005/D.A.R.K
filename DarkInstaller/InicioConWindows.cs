@@ -1,3 +1,4 @@
+using DarkSetup.Instalacion;
 using Microsoft.Win32;
 
 namespace DarkInstaller;
@@ -15,7 +16,7 @@ internal static class InicioConWindows
     public static void Fijar(string? supervisor, bool activo)
     {
         using var clave = Registry.CurrentUser.CreateSubKey(ClaveRun, writable: true)
-            ?? throw new InvalidOperationException("No se pudo abrir la lista de programas de inicio de Windows.");
+            ?? throw new InvalidOperationException(Textos.T("No se pudo abrir la lista de programas de inicio de Windows."));
         if (activo && supervisor is not null)
             clave.SetValue(NombreValor, $"\"{supervisor}\"", RegistryValueKind.String);
         else if (clave.GetValue(NombreValor) is not null)

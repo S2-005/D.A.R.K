@@ -49,7 +49,7 @@ internal sealed class IntegracionLinux : IIntegracionSistema
     {
         var ejecutable = Environment.ProcessPath;
         if (string.IsNullOrWhiteSpace(ejecutable) || !File.Exists(ejecutable))
-            throw new FileNotFoundException("No se pudo localizar el instalador para configurar la desinstalación.");
+            throw new FileNotFoundException(Textos.T("No se pudo localizar el instalador para configurar la desinstalación."));
         Directory.CreateDirectory(CarpetaInstalador);
         var copia = Path.Combine(CarpetaInstalador, "DarkLinuxInstaller");
         if (!string.Equals(Path.GetFullPath(ejecutable), copia, StringComparison.Ordinal))
@@ -69,18 +69,18 @@ internal sealed class IntegracionLinux : IIntegracionSistema
 
     internal static Registro LeerRegistro()
     {
-        if (!File.Exists(ArchivoRegistro)) throw new InvalidOperationException("No se encontró una instalación registrada de D.A.R.K.");
+        if (!File.Exists(ArchivoRegistro)) throw new InvalidOperationException(Textos.T("No se encontró una instalación registrada de D.A.R.K."));
         var registro = JsonSerializer.Deserialize<Registro>(File.ReadAllText(ArchivoRegistro), Json)
-            ?? throw new InvalidDataException("El registro de instalación está vacío.");
+            ?? throw new InvalidDataException(Textos.T("El registro de instalación está vacío."));
         if (string.IsNullOrWhiteSpace(registro.Raiz) || !Path.IsPathRooted(registro.Raiz))
-            throw new InvalidDataException("El registro no contiene una carpeta de instalación válida.");
+            throw new InvalidDataException(Textos.T("El registro no contiene una carpeta de instalación válida."));
         return registro with { Raiz = Path.GetFullPath(registro.Raiz) };
     }
 
     // ------------------------------------------------------------------ menú de aplicaciones
     public void CrearAcceso(string supervisor)
     {
-        var raiz = Path.GetDirectoryName(supervisor) ?? throw new InvalidDataException("Ruta del supervisor no válida.");
+        var raiz = Path.GetDirectoryName(supervisor) ?? throw new InvalidDataException(Textos.T("Ruta del supervisor no válida."));
         var icono = new[] { Path.Combine(raiz, "ui", "favicon.png"), Path.Combine(raiz, "electron", "icon.png") }
             .FirstOrDefault(File.Exists) ?? "utilities-terminal";
         var desinstalador = Path.Combine(CarpetaInstalador, "DarkLinuxInstaller");
@@ -88,7 +88,7 @@ internal sealed class IntegracionLinux : IIntegracionSistema
             .Append("[Desktop Entry]\n")
             .Append("Type=Application\n")
             .Append("Name=D.A.R.K.\n")
-            .Append("Comment=Asistente de escritorio\n")
+            .Append("Comment=" + Textos.T("Asistente de escritorio") + "\n")
             .Append("Exec=").Append(CitarExec(supervisor)).Append('\n')
             .Append("Path=").Append(raiz).Append('\n')
             .Append("Icon=").Append(icono).Append('\n')
@@ -98,7 +98,7 @@ internal sealed class IntegracionLinux : IIntegracionSistema
             .Append("Actions=desinstalar;\n")
             .Append('\n')
             .Append("[Desktop Action desinstalar]\n")
-            .Append("Name=Desinstalar D.A.R.K.\n")
+            .Append("Name=" + Textos.T("Desinstalar D.A.R.K.") + "\n")
             .Append("Exec=").Append(CitarExec(desinstalador)).Append(" --uninstall\n")
             .ToString();
         EscribirAtomico(EntradaMenu, texto);
@@ -163,7 +163,7 @@ internal sealed class IntegracionLinux : IIntegracionSistema
         // Con el servicio activo lo arranca systemd (así lo vigila y lo reinicia); si no, se abre sin más.
         if (File.Exists(EnlaceUnidad) && Ejecutar("systemctl", "--user", "start", Servicio) == 0) return;
         using var proceso = Process.Start(new ProcessStartInfo(supervisor) { UseShellExecute = false, WorkingDirectory = raizApp })
-            ?? throw new InvalidOperationException("No se pudo abrir D.A.R.K.");
+            ?? throw new InvalidOperationException(Textos.T("No se pudo abrir D.A.R.K."));
     }
 
     // ------------------------------------------------------------------ desinstalar
@@ -202,17 +202,17 @@ internal sealed class IntegracionLinux : IIntegracionSistema
     {
         if (!PasosInstalacion.IsSafeInstallTarget(raiz, out var motivo)
             || PasosInstalacion.PathsOverlap(raiz, CarpetaInstalador))
-            throw new InvalidDataException("La ruta registrada no es segura para desinstalar. " + motivo);
+            throw new InvalidDataException(Textos.T("La ruta registrada no es segura para desinstalar. ") + motivo);
         if (!Directory.Exists(raiz) || new DirectoryInfo(raiz).LinkTarget is not null)
-            throw new InvalidDataException("La carpeta registrada no existe o es un enlace.");
+            throw new InvalidDataException(Textos.T("La carpeta registrada no existe o es un enlace."));
         if (!File.Exists(Path.Combine(raiz, PasosInstalacion.NombreSupervisor))
             || !File.Exists(Path.Combine(raiz, "config", "runtime.json")))
-            throw new InvalidDataException("La carpeta registrada no parece una instalación de D.A.R.K.");
+            throw new InvalidDataException(Textos.T("La carpeta registrada no parece una instalación de D.A.R.K."));
     }
 
     private static IReadOnlyList<string> BuscarAnteriores(string raiz)
     {
-        var padre = Path.GetDirectoryName(raiz) ?? throw new InvalidDataException("No se pudo determinar la carpeta de instalación.");
+        var padre = Path.GetDirectoryName(raiz) ?? throw new InvalidDataException(Textos.T("No se pudo determinar la carpeta de instalación."));
         return Directory.EnumerateDirectories(padre, Path.GetFileName(raiz) + ".previous-*", SearchOption.TopDirectoryOnly)
             .Where(ruta => new DirectoryInfo(ruta).LinkTarget is null
                            && File.Exists(Path.Combine(ruta, PasosInstalacion.NombreSupervisor))

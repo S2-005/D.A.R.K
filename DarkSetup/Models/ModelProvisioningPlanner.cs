@@ -1,3 +1,4 @@
+using DarkSetup.Instalacion;
 using DarkSetup.Manifest;
 
 namespace DarkSetup.Models;
@@ -23,9 +24,9 @@ public static class ModelProvisioningPlanner
         var allowedRoles = new HashSet<string>(["chat", "nucleus", "coder"], StringComparer.Ordinal);
         if (selectedModelsByRole.Count == 0 || selectedModelsByRole.Any(pair =>
                 !allowedRoles.Contains(pair.Key) || string.IsNullOrWhiteSpace(pair.Value)))
-            throw new InvalidDataException("Selecciona al menos un modelo por función válida (chat, nucleus o coder).");
+            throw new InvalidDataException(Textos.T("Selecciona al menos un modelo por función válida (chat, nucleus o coder)."));
         if (selectedModelsByRole.Values.Distinct(StringComparer.Ordinal).Count() != selectedModelsByRole.Count)
-            throw new InvalidDataException("Un modelo no puede asignarse a más de una función.");
+            throw new InvalidDataException(Textos.T("Un modelo no puede asignarse a más de una función."));
 
         var models = new List<ManifestModel>(selectedModelsByRole.Count);
         var alreadyInstalled = new List<string>(selectedModelsByRole.Count);
@@ -34,17 +35,17 @@ public static class ModelProvisioningPlanner
         foreach (var (role, modelId) in selectedModelsByRole)
         {
             var signed = manifest.Payload.Models.SingleOrDefault(model => model.Id == modelId)
-                ?? throw new InvalidDataException($"El manifiesto firmado no contiene {modelId}.");
+                ?? throw new InvalidDataException(Textos.T("El manifiesto firmado no contiene {0}.", modelId));
             if (signed.Backend != "ollama" || signed.Role != role || signed.MaximumDownloadBytes == 0
                 || signed.Digest.Length != 71 || !signed.Digest.StartsWith("sha256:", StringComparison.Ordinal)
                 || signed.Digest[7..].Any(character => !Uri.IsHexDigit(character)))
-                throw new InvalidDataException($"El modelo firmado {modelId} no corresponde a la función {role}.");
+                throw new InvalidDataException(Textos.T("El modelo firmado {0} no corresponde a la función {1}.", modelId, role));
 
             if (installedModelDigests is not null
                 && installedModelDigests.TryGetValue(signed.ModelTag, out var localDigest))
             {
                 if (!NormalizeDigest(localDigest).Equals(NormalizeDigest(signed.Digest), StringComparison.OrdinalIgnoreCase))
-                    throw new InvalidDataException($"{signed.ModelTag} ya existe con un digest distinto al firmado.");
+                    throw new InvalidDataException(Textos.T("{0} ya existe con un digest distinto al firmado.", signed.ModelTag));
                 alreadyInstalled.Add(signed.Id);
             }
             else

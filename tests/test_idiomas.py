@@ -1,6 +1,8 @@
 import ast
 import hashlib
 import json
+import threading
+import types
 import re
 """Idioma de conversación: quién lo decide, qué textos tiene y cómo se elige en el Centro."""
 import os
@@ -862,3 +864,99 @@ class TestLaPistaDeEscuchaEsSoloDelEspanol(Base):
         for idioma in ("en", "ur"):
             self.del_instalador(json.dumps({"idioma": idioma}))
             self.assertEqual(DarkNucleo._pista_de_escucha(), "", idioma)
+
+
+class TestLaVozSigueAlIdiomaElegido(unittest.TestCase):
+    def test_una_frase_corta_en_ingles_no_se_lee_con_voz_espanola(self):
+        for frase in ("All right.", "All right", "One moment.", "Yes?", "Got it.", "On it.", "Reproduciendo Believer."[13:]):
+            self.assertEqual(idiomas.idioma_del_texto(frase, "en"), "en", frase)
+        self.assertEqual(idiomas.idioma_del_texto("Spotify", "ur"), "en")      # la voz urdu no lee letras latinas
+
+    def test_lo_que_sigue_en_espanol_se_lee_en_espanol(self):
+        for frase in ("Reproduciendo Believer, señor.", "No pude abrirlo.", "¿Cuál conecto?", "Listo.", "Un momento."):
+            self.assertEqual(idiomas.idioma_del_texto(frase, "en"), "es", frase)
+        self.assertEqual(idiomas.idioma_del_texto("Vale.", "es"), "es")
+        self.assertEqual(idiomas.idioma_del_texto("Now playing La Bamba by Ritchie Valens for you.", "en"), "en")
+
+
+class TestLaPersonalidadYElCentinelaEnOtroIdioma(Base):
+    def _ingles(self):
+        self.del_instalador(json.dumps({"idioma": "en"}))
+
+    def test_el_resultado_de_una_accion_no_se_cambia_por_una_frase_generica(self):
+        from nucleo.dark_nucleo import DarkNucleo
+
+        self._ingles()
+        crudo = "Reproduciendo It's Been A Long, Long Time (Audio)."
+        intencion = types.SimpleNamespace(action="reproducir_musica", params_planos=dict)
+        self.assertEqual(DarkNucleo._narrar_resultado(None, crudo, intencion), crudo)
+        self.assertEqual(idiomas.traducir(crudo), "Playing It's Been A Long, Long Time (Audio).")
+
+    def test_las_neutras_no_pierden_lo_que_se_preguntaba(self):
+        from nucleo.identidades import cerebro
+
+        self._ingles()
+        self.assertEqual(cerebro.decir("pregunta_ambiguedad", fallback="¿Cuál conecto?"), "¿Cuál conecto?")
+        for clave in ("saludo_quien_eres", "saludo_como_estas", "saludo_gracias", "pregunta_anticipacion"):
+            frase = cerebro.decir(clave)
+            self.assertNotEqual(frase, "De acuerdo.", clave)
+            self.assertNotEqual(idiomas.traducir(frase), frase, clave)
+
+    def test_lo_que_dice_y_muestra_el_centinela_sale_traducido(self):
+        from nucleo.pendientes import Aviso, frase_de, frase_regreso
+
+        self._ingles()
+        uno = Aviso(1, "correo", idiomas.traducir("Tiene un correo de Ana."))
+        frases = [uno.texto, idiomas.traducir(frase_de([uno, uno])), idiomas.traducir(frase_regreso(3900, [])),
+                  idiomas.traducir(frase_regreso(120, [uno])), idiomas.traducir("En 5 minutos tiene Clase."),
+                  idiomas.traducir("En un minuto tiene Clase, en Sala 2.")]
+        for frase in frases:
+            self.assertNotRegex(frase, r"Tiene|señor|Bienvenido|Mientras|minutos|una hora", frase)
+
+    def test_el_centinela_traduce_antes_de_guardar_el_aviso(self):
+        from nucleo.dark_nucleo import DarkNucleo
+        from nucleo.pendientes import Buzon
+
+        self._ingles()
+        nucleo = types.SimpleNamespace(_buzon=Buzon(), _buzon_lock=threading.Lock(), _al_idioma=DarkNucleo._al_idioma,
+                                       _publicar_centinela=lambda *a, **k: None)
+        DarkNucleo._avisar(nucleo, "correo", "Tiene un correo de Ana.")
+        self.assertEqual(nucleo._buzon.pendientes()[0].texto, idiomas.traducir("Tiene un correo de Ana."))
+
+    def test_musica_tele_voz_correo_y_tareas(self):
+        self._ingles()
+        for frase in (
+            "Reproduciendo Believer en bucle.", "Reproduciendo Believer durante 30 segundos.", "Volumen al 40%.",
+            "No pude sacar el audio de YouTube", "Listo.", "Hecho.", "En pausa.", "Detenido.", "Volumen en 12.",
+            "Tele despertada.", "Netflix en la tele", "Gmail ya está conectado.", "Desconecté Gmail.",
+            "Su correo no está conectado. ¿Lo conecto?", "Su calendario necesita que lo vuelva a conectar. ¿Lo hago?",
+            "Le respondería a Ana: «hola». ¿Lo envío?", "Hoy tiene 3 eventos: a; b; y c.", "La memoria está al 80 %.",
+            "Tarea creada: informe", "Documento generado y guardado en: C:/a.txt", "Recuerdo borrado.", "Guardado.",
+            "Carpetas y programas", "Privacidad y datos", "Me despertará diciendo «Dark».", "Sensibilidad guardada.",
+            "Señor, ¿autoriza instalar las dependencias de esta app?", "¿Cuál: su correo, su calendario, Drive o sus contactos?",
+            "Ningún modelo de nube respondió", "Windows no tiene voces instaladas.", "Archivo creado: a.py",
+        ):
+            for idioma in ("en", "ur"):
+                self.assertNotEqual(idiomas.traducir(frase, idioma), frase, (idioma, frase))
+
+
+class TestLasPlantillasCortasNoMezclanIdiomas(unittest.TestCase):
+    def test_las_de_tiempo_solo_valen_para_numeros(self):
+        for frase in ("Llegué hace unas horas", "Quedan pocos minutos", "No encontré nada parecido a eso."):
+            self.assertEqual(idiomas.traducir(frase, "en"), frase)
+        self.assertEqual(idiomas.traducir("3 horas", "en"), "3 hours")
+
+
+class TestLosMensajesCompuestos(unittest.TestCase):
+    def test_se_traducen_frase_a_frase_si_todas_se_conocen(self):
+        dicho = ("Web «Panadería» creada en C:/web: 4 estaciones. Ábrala con doble clic en C:/web/index.html. "
+                 "Supuse: sin carrito. Ojo: falta una foto. No pude completar la revisión visual: sin red.")
+        for idioma in ("en", "ur"):
+            salida = idiomas.traducir(dicho, idioma)
+            self.assertNotRegex(salida, r"creada|Ábrala|Supuse|Ojo|No pude", salida)
+        self.assertEqual(idiomas.traducir("Proyecto 'x' generado en C:/x (3 archivos). Imágenes: 2 reales descargadas.", "en"),
+                         "Project 'x' created in C:/x (3 files). Images: 2 real ones downloaded.")
+
+    def test_con_una_sola_frase_desconocida_sale_como_venia(self):
+        dicho = "Guardado. Esto no lo conoce nadie."
+        self.assertEqual(idiomas.traducir(dicho, "en"), dicho)

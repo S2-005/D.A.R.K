@@ -1229,6 +1229,7 @@ class DarkNucleo:
         buzon = getattr(self, "_buzon", None)
         if buzon is None:
             return
+        texto = self._al_idioma(texto)   # el panel muestra el aviso tal cual se guarda
         with self._buzon_lock:
             aviso = buzon.agregar(fuente, texto, time.time(), urgente=urgente, clave=clave)
         if aviso is None:
@@ -1274,6 +1275,7 @@ class DarkNucleo:
             if ausencia_seg is not None
             else frase_de(avisos)
         )
+        frase = self._al_idioma(frase)
         self._centinela_dijo_en = time.time()
         if not desde_centinela:
             self._publicar_centinela()
@@ -3375,8 +3377,8 @@ class DarkNucleo:
         if getattr(self._silenciar_local, "activo", False):
             return
         self._filler_cancel.clear()
-        frase = self._al_idioma(frase)
-        original = frase
+        original = self._al_idioma(frase)
+        traducida = original != frase
 
         def _play():
             if delay > 0 and self._filler_cancel.wait(delay):
@@ -3387,7 +3389,8 @@ class DarkNucleo:
                 if self._filler_cancel.is_set() or self._interrupt_flag.is_set():
                     return
                 # Se dosifica aquí, cuando ya va a sonar: un aviso cancelado no gasta el «señor».
-                frase = self._dar_voz(original)
+                # La dosis de «señor» y el trato son del español: una frase traducida no pasa por ellos.
+                frase = original if traducida else self._dar_voz(original)
                 estado_previo = self.overlay.estado()
                 restaurar = (estado_previo == "showing_results"
                              and bool(self._resultados_visuales))
@@ -4677,6 +4680,8 @@ class DarkNucleo:
             return msg_crudo
         if not msg_crudo or not msg_crudo.strip():
             return msg_crudo
+        if idioma_vigente() != "es":
+            return msg_crudo      # las frases con personalidad son del español y perderían el dato
         params = intencion.params_planos()
         if (intencion.action == "investigar"
                 and self.sesion.sintesis_fallida):

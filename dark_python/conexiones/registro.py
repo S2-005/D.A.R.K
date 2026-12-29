@@ -18,6 +18,7 @@ import unicodedata
 from dataclasses import dataclass
 from typing import Callable, Iterable
 
+from centro.idiomas import traducir
 from conexiones.google import CuentaGoogle, ErrorGoogle
 
 G = "https://www.googleapis.com/auth/"
@@ -87,7 +88,7 @@ def lista_hablada(nombres: list[str]) -> str:
         return ""
     if len(nombres) == 1:
         return nombres[0]
-    return ", ".join(nombres[:-1]) + " y " + nombres[-1]
+    return ", ".join(nombres[:-1]) + f" {traducir('y')} " + nombres[-1]
 
 
 class Registro:

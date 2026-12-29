@@ -195,10 +195,11 @@ def aplicar_deteccion(idioma: str | None) -> bool:
 _PALABRAS = {
     "en": frozenset("the you your what when where how why can could would will please is are am it this that these "
                     "my i of to and for with from have has do does did not open close play turn show tell make "
-                    "find search done ready today now some".split()),
+                    "find search done ready today now some all right yes sure okay ok got on one moment second "
+                    "wait playing".split()),
     "es": frozenset("el la los las un una unos unas de del que en y o por para con mi mis tu su te se lo le "
                     "es son está estoy quiero puedes pon ponme abre cierra busca hazme dime oye gracias hola ya "
-                    "señor listo qué cómo cuándo dónde".split()),
+                    "señor listo qué cómo cuándo dónde no pude momento segundo enseguida vale".split()),
 }
 _ARABE = re.compile(r"[\u0600-\u06ff]")
 
@@ -226,11 +227,17 @@ def detectar_idioma(texto: str) -> str | None:
 
 
 def idioma_del_texto(texto: str, vigente: str) -> str:
-    """Con qué voz se lee una frase: la del idioma en que está escrita, no la del elegido."""
+    """Con qué voz se lee una frase: la del idioma en que está escrita; si no se sabe, la del elegido."""
     if _en_arabe(texto):
         return "ur"
     _palabras, en, es = _cuenta(texto)
-    return "en" if not es and (en >= 2 or (en and vigente == "en")) else "es"
+    if not es and not en and re.search(r"[¿¡ñáéíóú]", texto or ""):
+        es = 1
+    if es > en:
+        return "es"
+    if en > es and (vigente != "es" or en >= 2):
+        return "en"
+    return "es" if vigente == "es" else "en"     # sin pistas: la voz urdu no lee letras latinas
 
 
 def idioma_oido(codigo: str | None, probabilidad: float, texto: str) -> str | None:
@@ -296,8 +303,13 @@ def tabla() -> dict[str, tuple[str, str]]:
     return {**{es: tuple(otras) for es, otras in leido.items()}, **FRASES}
 
 
+#: En «{0} horas» y parecidas el hueco es un número: si no, se comerían cualquier frase que acabe así.
+_DE_TIEMPO = re.compile(r"\{0\} (?:segundos|minutos?|horas|días)")
+
+
 def _patron(frase: str) -> re.Pattern[str]:
-    return re.compile("".join(f"(?P<h{p[1]}>.*?)" if re.fullmatch(r"\{\d\}", p) else re.escape(p)
+    hueco = r"\d+" if _DE_TIEMPO.fullmatch(frase) else ".*?"
+    return re.compile("".join(f"(?P<h{p[1]}>{hueco})" if re.fullmatch(r"\{\d\}", p) else re.escape(p)
                               for p in re.split(r"(\{\d\})", frase)), re.S)
 
 
@@ -309,9 +321,15 @@ def traducir(frase: str, idioma: str | None = None) -> str:
     indice, catalogo = 0 if idioma == "en" else 1, tabla()
     if frase in catalogo:
         return catalogo[frase][indice]
+    # Un mensaje armado por partes: frase a frase, y solo si se conocen todas (nunca medio idioma).
+    partes = re.split(r"(?<=[.!?])\s+", frase.strip())
+    if len(partes) > 1:
+        dichas = [traducir(p, idioma) for p in partes]
+        if all(d != p for d, p in zip(dichas, partes)):
+            return " ".join(dichas)
     # Las más largas primero: la plantilla más concreta gana.
     for es in sorted((c for c in catalogo if "{" in c), key=len, reverse=True):
-        if len(re.sub(r"\{\d\}|\W", "", es)) < 4:
+        if len(re.sub(r"\{\d\}|\W", "", es)) < 3:
             continue
         hallado = _patron(es).fullmatch(frase)
         if hallado:

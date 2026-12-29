@@ -4966,5 +4966,889 @@
  "MIT según su autor; origen de las grabaciones sin confirmar": [
   "MIT according to its author; origin of the recordings not confirmed",
   "مصنف کے مطابق MIT؛ ریکارڈنگ کے ماخذ کی تصدیق نہیں ہوئی"
+ ],
+ "¿Quiere que lo haga por usted?": [
+  "Do you want me to do it for you?",
+  "کیا آپ چاہتے ہیں کہ میں یہ آپ کے لیے کر دوں؟"
+ ],
+ "Entendido. ¿Quiere que lo haga por usted?": [
+  "Understood. Do you want me to do it for you?",
+  "سمجھ گیا۔ کیا آپ چاہتے ہیں کہ میں یہ کر دوں؟"
+ ],
+ "Soy D.A.R.K., su asistente.": [
+  "I'm D.A.R.K., your assistant.",
+  "میں D.A.R.K. ہوں، آپ کا معاون۔"
+ ],
+ "Muy bien, gracias.": [
+  "Very well, thank you.",
+  "بہت اچھا، شکریہ۔"
+ ],
+ "De nada.": [
+  "You're welcome.",
+  "کوئی بات نہیں۔"
+ ],
+ "Aquí, a su disposición.": [
+  "Here, at your service.",
+  "حاضر ہوں، آپ کی خدمت میں۔"
+ ],
+ "y": [
+  "and",
+  "اور"
+ ],
+ "Tiene un correo de {0}.": [
+  "You have an email from {0}.",
+  "آپ کو {0} کی ای میل آئی ہے۔"
+ ],
+ "Tiene un mensaje de {0} en {1}.": [
+  "You have a message from {0} on {1}.",
+  "آپ کو {1} پر {0} کا پیغام آیا ہے۔"
+ ],
+ "Bienvenido de vuelta, señor. Estuvo fuera {0}. Sin novedades.": [
+  "Welcome back. You were away {0}. Nothing new.",
+  "خوش آمدید۔ آپ {0} باہر رہے۔ کوئی نئی بات نہیں۔"
+ ],
+ "Bienvenido de vuelta, señor. Estuvo fuera {0}. Mientras no estaba: {1}": [
+  "Welcome back. You were away {0}. While you were gone: {1}",
+  "خوش آمدید۔ آپ {0} باہر رہے۔ آپ کی غیر موجودگی میں: {1}"
+ ],
+ "Bienvenido de vuelta, señor. Estuvo fuera {0}. Mientras no estaba llegaron {1} avisos. {2}": [
+  "Welcome back. You were away {0}. While you were gone, {1} notices arrived. {2}",
+  "خوش آمدید۔ آپ {0} باہر رہے۔ اس دوران {1} اطلاعات آئیں۔ {2}"
+ ],
+ "una hora": [
+  "one hour",
+  "ایک گھنٹہ"
+ ],
+ "{0} minutos": [
+  "{0} minutes",
+  "{0} منٹ"
+ ],
+ "{0} minuto": [
+  "{0} minute",
+  "{0} منٹ"
+ ],
+ "{0} segundos": [
+  "{0} seconds",
+  "{0} سیکنڈ"
+ ],
+ "{0} horas": [
+  "{0} hours",
+  "{0} گھنٹے"
+ ],
+ "{0} días": [
+  "{0} days",
+  "{0} دن"
+ ],
+ "una hora y {0} minutos": [
+  "one hour and {0} minutes",
+  "ایک گھنٹہ اور {0} منٹ"
+ ],
+ "{0} horas y {1} minutos": [
+  "{0} hours and {1} minutes",
+  "{0} گھنٹے اور {1} منٹ"
+ ],
+ "En un minuto tiene {0}.": [
+  "In one minute you have {0}.",
+  "ایک منٹ میں آپ کا {0} ہے۔"
+ ],
+ "En {0} minutos tiene {1}.": [
+  "In {0} minutes you have {1}.",
+  "{0} منٹ میں آپ کا {1} ہے۔"
+ ],
+ "En un minuto tiene {0}, en {1}.": [
+  "In one minute you have {0}, at {1}.",
+  "ایک منٹ میں {1} پر آپ کا {0} ہے۔"
+ ],
+ "En {0} minutos tiene {1}, en {2}.": [
+  "In {0} minutes you have {1}, at {2}.",
+  "{0} منٹ میں {2} پر آپ کا {1} ہے۔"
+ ],
+ "Hoy": [
+  "Today",
+  "آج"
+ ],
+ "Mañana": [
+  "Tomorrow",
+  "کل"
+ ],
+ "{0} tiene {1} eventos: {2}.": [
+  "{0} you have {1} events: {2}.",
+  "{0} آپ کی {1} مصروفیات ہیں: {2}۔"
+ ],
+ "{0} Dice: {1}": [
+  "{0} It says: {1}",
+  "{0} اس میں لکھا ہے: {1}"
+ ],
+ "{0} Dice: {1}…": [
+  "{0} It says: {1}…",
+  "{0} اس میں لکھا ہے: {1}…"
+ ],
+ "{0} En resumen: {1}": [
+  "{0} In short: {1}",
+  "{0} خلاصہ: {1}"
+ ],
+ "Usted le escribió a {0} sobre «{1}».": [
+  "You wrote to {0} about \"{1}\".",
+  "آپ نے {0} کو «{1}» کے بارے میں لکھا۔"
+ ],
+ "Usted le escribió sobre «{0}».": [
+  "You wrote about \"{0}\".",
+  "آپ نے «{0}» کے بارے میں لکھا۔"
+ ],
+ "{0} le escribe sobre «{1}».": [
+  "{0} writes to you about \"{1}\".",
+  "{0} نے آپ کو «{1}» کے بارے میں لکھا ہے۔"
+ ],
+ "Abriendo «{0}».": [
+  "Opening \"{0}\".",
+  "«{0}» کھول رہا ہوں۔"
+ ],
+ "Abriendo «{0}». También encontré {1}.": [
+  "Opening \"{0}\". I also found {1}.",
+  "«{0}» کھول رہا ہوں۔ {1} بھی ملا۔"
+ ],
+ "{0} ya está conectado.": [
+  "{0} is already connected.",
+  "{0} پہلے سے منسلک ہے۔"
+ ],
+ "{0} ya están conectados.": [
+  "{0} are already connected.",
+  "{0} پہلے سے منسلک ہیں۔"
+ ],
+ "Listo, señor. {0} conectado.": [
+  "Done. {0} connected.",
+  "ہو گیا۔ {0} منسلک ہو گیا۔"
+ ],
+ "Listo, señor. {0} conectados.": [
+  "Done. {0} connected.",
+  "ہو گیا۔ {0} منسلک ہو گئے۔"
+ ],
+ "su correo": [
+  "your email",
+  "آپ کی ای میل"
+ ],
+ "su calendario": [
+  "your calendar",
+  "آپ کا کیلنڈر"
+ ],
+ "sus contactos": [
+  "your contacts",
+  "آپ کے رابطے"
+ ],
+ "su Drive": [
+  "your Drive",
+  "آپ کی Drive"
+ ],
+ "Su correo": [
+  "Your email",
+  "آپ کی ای میل"
+ ],
+ "Su calendario": [
+  "Your calendar",
+  "آپ کا کیلنڈر"
+ ],
+ "Sus contactos": [
+  "Your contacts",
+  "آپ کے رابطے"
+ ],
+ "Su Drive": [
+  "Your Drive",
+  "آپ کی Drive"
+ ],
+ "{0} no está conectado: falta el cliente de Google en la carpeta config.": [
+  "{0} isn't connected: the Google client is missing from the config folder.",
+  "{0} منسلک نہیں: config فولڈر میں Google کلائنٹ موجود نہیں۔"
+ ],
+ "{0} no están conectados: falta el cliente de Google en la carpeta config.": [
+  "{0} aren't connected: the Google client is missing from the config folder.",
+  "{0} منسلک نہیں: config فولڈر میں Google کلائنٹ موجود نہیں۔"
+ ],
+ "{0} necesita que lo vuelva a conectar. ¿Lo hago?": [
+  "{0} needs to be reconnected. Shall I do it?",
+  "{0} کو دوبارہ منسلک کرنا ہوگا۔ کیا میں کر دوں؟"
+ ],
+ "{0} necesitan que los vuelva a conectar. ¿Lo hago?": [
+  "{0} need to be reconnected. Shall I do it?",
+  "{0} کو دوبارہ منسلک کرنا ہوگا۔ کیا میں کر دوں؟"
+ ],
+ "{0} no está conectado. ¿Lo conecto?": [
+  "{0} isn't connected. Shall I connect it?",
+  "{0} منسلک نہیں۔ کیا میں منسلک کر دوں؟"
+ ],
+ "{0} no están conectados. ¿Los conecto?": [
+  "{0} aren't connected. Shall I connect them?",
+  "{0} منسلک نہیں۔ کیا میں منسلک کر دوں؟"
+ ],
+ "¿Cuál: su correo, su calendario, Drive o sus contactos?": [
+  "Which one: your email, your calendar, Drive or your contacts?",
+  "کون سا: آپ کی ای میل، کیلنڈر، Drive یا رابطے؟"
+ ],
+ "Desconecté {0}.": [
+  "I disconnected {0}.",
+  "میں نے {0} کا رابطہ ختم کر دیا۔"
+ ],
+ "Desconecté {0}. También retiré el permiso en su cuenta de Google.": [
+  "I disconnected {0}. I also revoked the permission in your Google account.",
+  "میں نے {0} کا رابطہ ختم کر دیا اور آپ کے Google اکاؤنٹ سے اجازت بھی واپس لے لی۔"
+ ],
+ "Así queda, con asunto «{0}»: «{1}». ¿Lo envío?": [
+  "Here it is, subject \"{0}\": \"{1}\". Shall I send it?",
+  "یہ رہا، موضوع «{0}»: «{1}»۔ کیا بھیج دوں؟"
+ ],
+ "Así queda, con asunto «{0}» y «{1}» adjunto: «{2}». ¿Lo envío?": [
+  "Here it is, subject \"{0}\", with \"{1}\" attached: \"{2}\". Shall I send it?",
+  "یہ رہا، موضوع «{0}»، «{1}» منسلک ہے: «{2}»۔ کیا بھیج دوں؟"
+ ],
+ "Le respondería a {0}: «{1}». ¿Lo envío?": [
+  "I would reply to {0}: \"{1}\". Shall I send it?",
+  "میں {0} کو جواب دوں گا: «{1}»۔ کیا بھیج دوں؟"
+ ],
+ "Le respondería a {0}, con «{1}» adjunto: «{2}». ¿Lo envío?": [
+  "I would reply to {0}, with \"{1}\" attached: \"{2}\". Shall I send it?",
+  "میں {0} کو «{1}» کے ساتھ جواب دوں گا: «{2}»۔ کیا بھیج دوں؟"
+ ],
+ "Le escribiría por correo a {0}, con asunto «{1}»: «{2}». ¿Lo envío?": [
+  "I would email {0}, subject \"{1}\": \"{2}\". Shall I send it?",
+  "میں {0} کو ای میل لکھوں گا، موضوع «{1}»: «{2}»۔ کیا بھیج دوں؟"
+ ],
+ "Le escribiría por correo a {0}, con asunto «{1}» y «{2}» adjunto: «{3}». ¿Lo envío?": [
+  "I would email {0}, subject \"{1}\", with \"{2}\" attached: \"{3}\". Shall I send it?",
+  "میں {0} کو ای میل لکھوں گا، موضوع «{1}»، «{2}» منسلک: «{3}»۔ کیا بھیج دوں؟"
+ ],
+ "La memoria está al {0} %.": [
+  "Memory is at {0}%.",
+  "میموری {0}% پر ہے۔"
+ ],
+ "La memoria está al {0} %. Lo que más ocupa es {1}, con {2} GB.": [
+  "Memory is at {0}%. The biggest user is {1}, with {2} GB.",
+  "میموری {0}% پر ہے۔ سب سے زیادہ {1} استعمال کر رہا ہے، {2} GB۔"
+ ],
+ "Voy a leer {0}.": [
+  "I'm going to read {0}.",
+  "میں {0} پڑھنے لگا ہوں۔"
+ ],
+ "Hecho.": [
+  "Done.",
+  "ہو گیا۔"
+ ],
+ "Listo.": [
+  "Done.",
+  "ہو گیا۔"
+ ],
+ "Señor, ¿autoriza instalar las dependencias de esta app?": [
+  "Do you authorize installing this app's dependencies?",
+  "کیا آپ اس ایپ کی ضروریات انسٹال کرنے کی اجازت دیتے ہیں؟"
+ ],
+ "Entendido, no instalé las dependencias.": [
+  "Understood, I didn't install the dependencies.",
+  "سمجھ گیا، میں نے ضروریات انسٹال نہیں کیں۔"
+ ],
+ "instalar las dependencias fijadas de la app React": [
+  "install the React app's pinned dependencies",
+  "React ایپ کی مقررہ ضروریات انسٹال کرنا"
+ ],
+ "cambiar la contraseña de acceso": [
+  "change the access password",
+  "رسائی کا پاس ورڈ بدلنا"
+ ],
+ "Hay una tarea que requiere confirmación: {0}. ¿Quiere que la ejecute? Responda sí o no.": [
+  "One task needs confirmation: {0}. Shall I run it? Answer yes or no.",
+  "ایک کام کی تصدیق درکار ہے: {0}۔ کیا میں چلا دوں؟ ہاں یا نہیں۔"
+ ],
+ "Hay {0} tareas que requieren confirmación: {1}. ¿Las ejecuto? Sí o no.": [
+  "{0} tasks need confirmation: {1}. Shall I run them? Yes or no.",
+  "{0} کاموں کی تصدیق درکار ہے: {1}۔ کیا میں چلا دوں؟ ہاں یا نہیں۔"
+ ],
+ "Cancelada por el usuario.": [
+  "Cancelled by the user.",
+  "صارف نے منسوخ کر دیا۔"
+ ],
+ "Tareas reabrió el plan.": [
+  "Tasks reopened the plan.",
+  "کاموں نے منصوبہ دوبارہ کھول دیا۔"
+ ],
+ "No pude iniciar la recuperación del plan.": [
+  "I couldn't start recovering the plan.",
+  "میں منصوبہ بحال کرنا شروع نہیں کر سکا۔"
+ ],
+ "Esta operación modificará el workspace: {0}. ¿Autoriza que la ejecute? Responda sí o no.": [
+  "This operation will change the workspace: {0}. Do you authorize it? Answer yes or no.",
+  "یہ عمل ورک اسپیس بدلے گا: {0}۔ کیا آپ اجازت دیتے ہیں؟ ہاں یا نہیں۔"
+ ],
+ "Operación fuera de la lista blanca.": [
+  "Operation not on the allowed list.",
+  "یہ عمل اجازت شدہ فہرست میں نہیں۔"
+ ],
+ "La operación {0} terminó {1}.": [
+  "Operation {0} finished {1}.",
+  "عمل {0} مکمل ہوا: {1}۔"
+ ],
+ "{0} terminó con código {1}.": [
+  "{0} exited with code {1}.",
+  "{0} کوڈ {1} کے ساتھ ختم ہوا۔"
+ ],
+ "Indique una ruta dentro del workspace.": [
+  "Give a path inside the workspace.",
+  "ورک اسپیس کے اندر کا راستہ بتائیں۔"
+ ],
+ "La ruta contiene operadores bloqueados.": [
+  "The path contains blocked operators.",
+  "راستے میں ممنوع علامات ہیں۔"
+ ],
+ "Gestor o identificador de paquete no válido.": [
+  "Invalid package manager or identifier.",
+  "پیکج مینیجر یا شناخت غلط ہے۔"
+ ],
+ "La ruta debe permanecer dentro del workspace.": [
+  "The path must stay inside the workspace.",
+  "راستہ ورک اسپیس کے اندر ہونا چاہیے۔"
+ ],
+ "El nombre del proceso no es válido.": [
+  "The process name isn't valid.",
+  "پروسیس کا نام درست نہیں۔"
+ ],
+ "El tipo de pruebas debe ser pytest o npm.": [
+  "The test type must be pytest or npm.",
+  "ٹیسٹ کی قسم pytest یا npm ہونی چاہیے۔"
+ ],
+ "Reproduciendo {0}.": [
+  "Playing {0}.",
+  "{0} چل رہا ہے۔"
+ ],
+ "Reproduciendo {0} en bucle.": [
+  "Playing {0} on repeat.",
+  "{0} بار بار چل رہا ہے۔"
+ ],
+ "Reproduciendo {0} durante {1} segundos.": [
+  "Playing {0} for {1} seconds.",
+  "{0} {1} سیکنڈ تک چل رہا ہے۔"
+ ],
+ "Reproduciendo {0} durante {1} minutos.": [
+  "Playing {0} for {1} minutes.",
+  "{0} {1} منٹ تک چل رہا ہے۔"
+ ],
+ "No encontré resultados de audio para '{0}'.": [
+  "I found no audio results for '{0}'.",
+  "'{0}' کے لیے کوئی آڈیو نہیں ملی۔"
+ ],
+ "No pude obtener la URL de audio para '{0}'.": [
+  "I couldn't get the audio link for '{0}'.",
+  "'{0}' کا آڈیو لنک نہیں مل سکا۔"
+ ],
+ "No encontré un stream de audio para '{0}'.": [
+  "I found no audio stream for '{0}'.",
+  "'{0}' کے لیے کوئی آڈیو سٹریم نہیں ملی۔"
+ ],
+ "No pude sacar el audio de YouTube": [
+  "I couldn't get the audio from YouTube",
+  "میں YouTube سے آڈیو نہیں نکال سکا"
+ ],
+ "Error al buscar: {0}": [
+  "Search error: {0}",
+  "تلاش میں خرابی: {0}"
+ ],
+ "Descargada en {0}.": [
+  "Downloaded to {0}.",
+  "{0} میں ڈاؤن لوڈ ہو گئی۔"
+ ],
+ "Descargado en {0} ({1}MB).": [
+  "Downloaded to {0} ({1}MB).",
+  "{0} میں ڈاؤن لوڈ ہوا ({1}MB)۔"
+ ],
+ "Guardado {0} en {1}.": [
+  "Saved {0} to {1}.",
+  "{0} کو {1} میں محفوظ کر دیا۔"
+ ],
+ "Volumen al {0}%.": [
+  "Volume at {0}%.",
+  "آواز {0}% پر ہے۔"
+ ],
+ "Error instalando wallpaper: {0}": [
+  "Error setting the wallpaper: {0}",
+  "وال پیپر لگانے میں خرابی: {0}"
+ ],
+ "Detenido.": [
+  "Stopped.",
+  "روک دیا۔"
+ ],
+ "Timeout.": [
+  "Timed out.",
+  "وقت ختم ہو گیا۔"
+ ],
+ "No tengo RAM para el modelo de chat.": [
+  "I don't have enough RAM for the chat model.",
+  "چیٹ ماڈل کے لیے RAM کافی نہیں۔"
+ ],
+ "No pude reservar RAM para el modelo de chat.": [
+  "I couldn't reserve RAM for the chat model.",
+  "چیٹ ماڈل کے لیے RAM محفوظ نہیں کر سکا۔"
+ ],
+ "No pude reservar RAM para {0}.": [
+  "I couldn't reserve RAM for {0}.",
+  "{0} کے لیے RAM محفوظ نہیں کر سکا۔"
+ ],
+ "El Manager no confirmó la carga de {0}.": [
+  "The Manager didn't confirm that {0} loaded.",
+  "Manager نے {0} کے لوڈ ہونے کی تصدیق نہیں کی۔"
+ ],
+ "RAM disponible: {0}MB. CPU: ?%.": [
+  "Available RAM: {0}MB. CPU: ?%.",
+  "دستیاب RAM: {0}MB۔ CPU: ?%۔"
+ ],
+ "Nuevo proyecto": [
+  "New project",
+  "نیا منصوبہ"
+ ],
+ "Documento generado y guardado en: {0}": [
+  "Document created and saved to: {0}",
+  "دستاویز تیار کر کے یہاں محفوظ کی: {0}"
+ ],
+ "Tarea creada: {0}": [
+  "Task created: {0}",
+  "کام بنا دیا: {0}"
+ ],
+ "Tarea {0} completada.": [
+  "Task {0} completed.",
+  "کام {0} مکمل ہو گیا۔"
+ ],
+ "Tarea {0} eliminada.": [
+  "Task {0} deleted.",
+  "کام {0} حذف کر دیا۔"
+ ],
+ "Tarea actual cancelada.": [
+  "Current task cancelled.",
+  "موجودہ کام منسوخ کر دیا۔"
+ ],
+ "Solo puedo crear documentos .md, .txt o .pdf.": [
+  "I can only create .md, .txt or .pdf documents.",
+  "میں صرف .md، .txt یا .pdf دستاویز بنا سکتا ہوں۔"
+ ],
+ "Tarea multi-paso creada: {0} ({1} pasos esperados).": [
+  "Multi-step task created: {0} ({1} steps expected).",
+  "کئی مراحل والا کام بنا دیا: {0} ({1} مراحل متوقع)۔"
+ ],
+ "Archivo creado: {0}": [
+  "File created: {0}",
+  "فائل بنا دی: {0}"
+ ],
+ "Archivo editado: {0}": [
+  "File edited: {0}",
+  "فائل بدل دی: {0}"
+ ],
+ "Cambios aplicados en {0}": [
+  "Changes applied to {0}",
+  "{0} میں تبدیلیاں کر دیں"
+ ],
+ "Carpeta creada: {0}": [
+  "Folder created: {0}",
+  "فولڈر بنا دیا: {0}"
+ ],
+ "Archivos encontrados:\n{0}": [
+  "Files found:\n{0}",
+  "ملنے والی فائلیں:\n{0}"
+ ],
+ "Contenido de {0}:\n{1}": [
+  "Contents of {0}:\n{1}",
+  "{0} کا مواد:\n{1}"
+ ],
+ "Contenido de {0}:\n{1}\n[...contenido truncado por longitud...]": [
+  "Contents of {0}:\n{1}\n[...truncated...]",
+  "{0} کا مواد:\n{1}\n[...باقی مواد کاٹ دیا گیا...]"
+ ],
+ "Supuse: {0}.": [
+  "I assumed: {0}.",
+  "میں نے فرض کیا: {0}۔"
+ ],
+ "Supuse: {0}; y otros.": [
+  "I assumed: {0}; among others.",
+  "میں نے فرض کیا: {0}؛ وغیرہ۔"
+ ],
+ "No hay registro facial en {0}.": [
+  "No face registered in {0}.",
+  "{0} میں کوئی چہرہ رجسٹر نہیں۔"
+ ],
+ "AccessGate no pudo inicializarse": [
+  "Access control couldn't start",
+  "رسائی کا نظام شروع نہیں ہو سکا"
+ ],
+ "El hilo de AccessGate no se detuvo a tiempo": [
+  "Access control didn't stop in time",
+  "رسائی کا نظام وقت پر نہیں رکا"
+ ],
+ "Los modelos de AccessGate no se cargaron": [
+  "The access control models didn't load",
+  "رسائی کے ماڈل لوڈ نہیں ہوئے"
+ ],
+ "El detector de parpadeo no está inicializado": [
+  "The blink detector isn't ready",
+  "پلک جھپکنے کا ڈیٹیکٹر تیار نہیں"
+ ],
+ "El canal de gestos no arrancó a tiempo": [
+  "The gesture channel didn't start in time",
+  "اشاروں کا چینل وقت پر شروع نہیں ہوا"
+ ],
+ "El canal de gestos no pudo abrir {0}:{1}: {2}": [
+  "The gesture channel couldn't open {0}:{1}: {2}",
+  "اشاروں کا چینل {0}:{1} نہیں کھول سکا: {2}"
+ ],
+ "El hilo de GestureEngine no se detuvo a tiempo": [
+  "The gesture engine didn't stop in time",
+  "اشاروں کا نظام وقت پر نہیں رکا"
+ ],
+ "El hilo de VisionService no se detuvo a tiempo": [
+  "The vision service didn't stop in time",
+  "بصارت کی سروس وقت پر نہیں رکی"
+ ],
+ "El servidor de módulos no arrancó a tiempo": [
+  "The module server didn't start in time",
+  "ماڈیول سرور وقت پر شروع نہیں ہوا"
+ ],
+ "No encontré el modelo de wake word en {0}. Copiá dark.onnx junto a dark_wake.py.": [
+  "I didn't find the wake word model at {0}. Copy dark.onnx next to dark_wake.py.",
+  "{0} پر ویک ورڈ ماڈل نہیں ملا۔ dark.onnx کو dark_wake.py کے ساتھ رکھیں۔"
+ ],
+ "GoogleTranslator no disponible": [
+  "GoogleTranslator isn't available",
+  "GoogleTranslator دستیاب نہیں"
+ ],
+ "MyMemoryTranslator no disponible": [
+  "MyMemoryTranslator isn't available",
+  "MyMemoryTranslator دستیاب نہیں"
+ ],
+ "MyMemory devolvió vacío": [
+  "MyMemory returned nothing",
+  "MyMemory نے کچھ نہیں بھیجا"
+ ],
+ "MyMemory no reconoció el idioma ({0}→{1}): {2}…": [
+  "MyMemory didn't recognize the language ({0}→{1}): {2}…",
+  "MyMemory زبان نہیں پہچان سکا ({0}→{1}): {2}…"
+ ],
+ "Fallo traduciendo trozo {0}/{1}. Motores agotados. Último error: {2}": [
+  "Failed translating part {0}/{1}. No engines left. Last error: {2}",
+  "حصہ {0}/{1} کا ترجمہ ناکام۔ کوئی انجن باقی نہیں۔ آخری خرابی: {2}"
+ ],
+ "No hay ningún motor de traducción instalado. pip install deep-translator": [
+  "No translation engine is installed.",
+  "ترجمے کا کوئی انجن انسٹال نہیں۔"
+ ],
+ "Idioma no reconocido: '{0}'": [
+  "Unrecognized language: '{0}'",
+  "نامعلوم زبان: '{0}'"
+ ],
+ "Extensión '{0}' no soportada. Acepto: {1}": [
+  "Extension '{0}' isn't supported. I accept: {1}",
+  "ایکسٹینشن '{0}' قابلِ قبول نہیں۔ قابلِ قبول: {1}"
+ ],
+ "Tele despertada.": [
+  "TV woken up.",
+  "ٹی وی جاگ گیا۔"
+ ],
+ "Netflix en la tele": [
+  "Netflix on the TV",
+  "ٹی وی پر Netflix"
+ ],
+ "Ya la puedo controlar.": [
+  "I can control it now.",
+  "اب میں اسے کنٹرول کر سکتا ہوں۔"
+ ],
+ "{0} Ya la puedo controlar.": [
+  "{0} I can control it now.",
+  "{0} اب میں اسے کنٹرول کر سکتا ہوں۔"
+ ],
+ "Aquí en la tele": [
+  "Here on the TV",
+  "یہاں ٹی وی پر"
+ ],
+ "Error: {0}": [
+  "Error: {0}",
+  "خرابی: {0}"
+ ],
+ "Fuente {0}.": [
+  "Source {0}.",
+  "سورس {0}۔"
+ ],
+ "Fuente tv.": [
+  "TV source.",
+  "سورس ٹی وی۔"
+ ],
+ "Sin datos del TV.": [
+  "No data from the TV.",
+  "ٹی وی سے کوئی معلومات نہیں۔"
+ ],
+ "Silencio conmutado.": [
+  "Mute toggled.",
+  "خاموشی بدل دی۔"
+ ],
+ "En pausa.": [
+  "Paused.",
+  "رکا ہوا ہے۔"
+ ],
+ "Reproduciendo.": [
+  "Playing.",
+  "چل رہا ہے۔"
+ ],
+ "Handshake fallido: {0}": [
+  "Pairing failed: {0}",
+  "رابطہ قائم نہیں ہوا: {0}"
+ ],
+ "{0} (búsqueda de '{1}' pendiente)": [
+  "{0} (search for '{1}' pending)",
+  "{0} ('{1}' کی تلاش باقی ہے)"
+ ],
+ "Volumen en {0}.": [
+  "Volume at {0}.",
+  "آواز {0} پر ہے۔"
+ ],
+ "Sigo en ello. Si quiere dejarlo, diga cancela.": [
+  "Still working on it. If you want to stop, say cancel.",
+  "ابھی کر رہا ہوں۔ روکنا ہو تو cancel کہیں۔"
+ ],
+ "Pruebo en {0}.": [
+  "Trying at {0}.",
+  "{0} پر کوشش کر رہا ہوں۔"
+ ],
+ "Ajustando volumen": [
+  "Adjusting volume",
+  "آواز ٹھیک کر رہا ہوں"
+ ],
+ "Anotado: {0}{1}.": [
+  "Noted: {0}{1}.",
+  "نوٹ کر لیا: {0}{1}۔"
+ ],
+ "Netflix: {0}. En curso: {1}.": [
+  "Netflix: {0}. In progress: {1}.",
+  "Netflix: {0}۔ جاری: {1}۔"
+ ],
+ "{0} Netflix abierto.{1}": [
+  "{0} Netflix is open.{1}",
+  "{0} Netflix کھل گیا۔{1}"
+ ],
+ "Indique entre uno y doce perfiles.": [
+  "Give between one and twelve profiles.",
+  "ایک سے بارہ کے درمیان پروفائل بتائیں۔"
+ ],
+ "Rutas guardadas: {0}.": [
+  "Saved routes: {0}.",
+  "محفوظ راستے: {0}۔"
+ ],
+ "Paso: abrir {0}.": [
+  "Step: open {0}.",
+  "مرحلہ: {0} کھولیں۔"
+ ],
+ "Paso: inicio.": [
+  "Step: home.",
+  "مرحلہ: ہوم۔"
+ ],
+ "Marca anotada: {0}.": [
+  "Mark noted: {0}.",
+  "نشان نوٹ کر لیا: {0}۔"
+ ],
+ "Paso: abrir netflix y esperar {0} s.": [
+  "Step: open Netflix and wait {0} s.",
+  "مرحلہ: Netflix کھولیں اور {0} سیکنڈ انتظار کریں۔"
+ ],
+ "Paso: {0} ×{1}.": [
+  "Step: {0} ×{1}.",
+  "مرحلہ: {0} ×{1}۔"
+ ],
+ "Paso: {0}.": [
+  "Step: {0}.",
+  "مرحلہ: {0}۔"
+ ],
+ "{0} (en la tele falló: {1})": [
+  "{0} (on the TV it failed: {1})",
+  "{0} (ٹی وی پر ناکام: {1})"
+ ],
+ "La confirmación requiere una acción ejecutable.": [
+  "The confirmation needs a runnable action.",
+  "تصدیق کے لیے قابلِ عمل کام درکار ہے۔"
+ ],
+ "Ningún modelo de nube respondió": [
+  "No cloud model answered",
+  "کسی کلاؤڈ ماڈل نے جواب نہیں دیا"
+ ],
+ "Sin modelo de nube disponible (revisa tu clave en Claves)": [
+  "No cloud model available (check your key in Keys)",
+  "کوئی کلاؤڈ ماڈل دستیاب نہیں (Keys میں اپنی کلید دیکھیں)"
+ ],
+ "Ese modelo de Whisper no existe.": [
+  "That Whisper model doesn't exist.",
+  "یہ Whisper ماڈل موجود نہیں۔"
+ ],
+ "La descarga terminó incompleta (faltan archivos del modelo).": [
+  "The download was incomplete (model files are missing).",
+  "ڈاؤن لوڈ نامکمل رہا (ماڈل کی فائلیں غائب ہیں)۔"
+ ],
+ "Windows no tiene voces instaladas.": [
+  "Windows has no voices installed.",
+  "Windows میں کوئی آواز انسٹال نہیں۔"
+ ],
+ "No se pudo consultar a Windows ({0}).": [
+  "Couldn't query Windows ({0}).",
+  "Windows سے معلومات نہیں مل سکیں ({0})۔"
+ ],
+ "Piper no está instalado o no hay una voz local seleccionada.": [
+  "Piper isn't installed or no local voice is selected.",
+  "Piper انسٹال نہیں یا کوئی مقامی آواز منتخب نہیں۔"
+ ],
+ "Instala la extensión Piper y elige una voz para activarla.": [
+  "Install the Piper extension and pick a voice to enable it.",
+  "Piper ایکسٹینشن انسٹال کر کے آواز منتخب کریں۔"
+ ],
+ "La voz en línea no respondió.": [
+  "The online voice didn't answer.",
+  "آن لائن آواز نے جواب نہیں دیا۔"
+ ],
+ "Carpetas y programas": [
+  "Folders and programs",
+  "فولڈر اور پروگرام"
+ ],
+ "Permiso concedido.": [
+  "Permission granted.",
+  "اجازت دے دی گئی۔"
+ ],
+ "La carpeta de D.A.R.K. no es la esperada; no se borra nada.": [
+  "The D.A.R.K. folder isn't the expected one; nothing is deleted.",
+  "D.A.R.K. کا فولڈر متوقع نہیں؛ کچھ حذف نہیں ہوا۔"
+ ],
+ "Guardado.": [
+  "Saved.",
+  "محفوظ ہو گیا۔"
+ ],
+ "Recuerdo borrado.": [
+  "Memory deleted.",
+  "یاد حذف کر دی۔"
+ ],
+ "Privacidad y datos": [
+  "Privacy and data",
+  "رازداری اور ڈیٹا"
+ ],
+ "{0} guardada(s)": [
+  "{0} saved",
+  "{0} محفوظ"
+ ],
+ "Hola, soy Dark.": [
+  "Hello, I'm Dark.",
+  "ہیلو، میں Dark ہوں۔"
+ ],
+ "{0} Recomendada.": [
+  "{0} Recommended.",
+  "{0} تجویز کردہ۔"
+ ],
+ "Whisper ({0})": [
+  "Whisper ({0})",
+  "Whisper ({0})"
+ ],
+ "{0} Descargado ({1} MB).": [
+  "{0} Downloaded ({1} MB).",
+  "{0} ڈاؤن لوڈ ہو چکا ({1} MB)۔"
+ ],
+ "Me despertará diciendo «Dark».": [
+  "You can wake me by saying \"Dark\".",
+  "«Dark» کہہ کر مجھے جگا سکتے ہیں۔"
+ ],
+ "Ya no me despertará por voz.": [
+  "Voice wake-up is now off.",
+  "اب آواز سے نہیں جاگوں گا۔"
+ ],
+ "Sensibilidad guardada.": [
+  "Sensitivity saved.",
+  "حساسیت محفوظ ہو گئی۔"
+ ],
+ "Listo: D.A.R.K. ya tiene el permiso. Puede cerrar esta pestaña.": [
+  "Done: D.A.R.K. has the permission. You can close this tab.",
+  "ہو گیا: D.A.R.K. کو اجازت مل گئی۔ یہ ٹیب بند کر سکتے ہیں۔"
+ ],
+ "No se concedió el permiso. Puede cerrar esta pestaña.": [
+  "Permission wasn't granted. You can close this tab.",
+  "اجازت نہیں دی گئی۔ یہ ٹیب بند کر سکتے ہیں۔"
+ ],
+ "Formulando respuesta": [
+  "Writing the answer",
+  "جواب تیار کر رہا ہوں"
+ ],
+ "«{0}» está anudado a este tema": [
+  "\"{0}\" is tied to this topic",
+  "«{0}» اس موضوع سے جڑا ہے"
+ ],
+ "«{0}» influye en este tema": [
+  "\"{0}\" influences this topic",
+  "«{0}» اس موضوع پر اثر ڈالتا ہے"
+ ],
+ "La revisión visual no la dio por redonda (nota {0}): es la mejor versión que funcionaba.": [
+  "The visual review didn't consider it finished (score {0}): this is the best working version.",
+  "بصری جائزے نے اسے مکمل نہیں مانا (نمبر {0}): یہ سب سے بہتر چلنے والا ورژن ہے۔"
+ ],
+ "La revisión visual no la dio por redonda: es la mejor versión que funcionaba.": [
+  "The visual review didn't consider it finished: this is the best working version.",
+  "بصری جائزے نے اسے مکمل نہیں مانا: یہ سب سے بہتر چلنے والا ورژن ہے۔"
+ ],
+ "Listo, señor.": [
+  "Done.",
+  "ہو گیا۔"
+ ],
+ "Proyecto '{0}' generado en {1} ({2} archivos).": [
+  "Project '{0}' created in {1} ({2} files).",
+  "منصوبہ '{0}' {1} میں تیار ہوا ({2} فائلیں)۔"
+ ],
+ "Imágenes: {0} reales descargadas.": [
+  "Images: {0} real ones downloaded.",
+  "تصاویر: {0} اصلی ڈاؤن لوڈ ہوئیں۔"
+ ],
+ "Imágenes: {0} reales descargadas, {1} de respaldo (SVG).": [
+  "Images: {0} real ones downloaded, {1} placeholders (SVG).",
+  "تصاویر: {0} اصلی ڈاؤن لوڈ ہوئیں، {1} متبادل (SVG)۔"
+ ],
+ "Qué falló: {0}.": [
+  "What failed: {0}.",
+  "ناکامی: {0}۔"
+ ],
+ "Para mejores fotos define PEXELS_API_KEY o PIXABAY_API_KEY (son gratis).": [
+  "For better photos set PEXELS_API_KEY or PIXABAY_API_KEY (they're free).",
+  "بہتر تصاویر کے لیے PEXELS_API_KEY یا PIXABAY_API_KEY مقرر کریں (مفت ہیں)۔"
+ ],
+ "Web «{0}» creada en {1}: {2} estaciones.": [
+  "Website “{0}” created in {1}: {2} stations.",
+  "ویب سائٹ «{0}» {1} میں تیار ہے: {2} مراحل۔"
+ ],
+ "Web «{0}» creada en {1}: {2} piezas.": [
+  "Website “{0}” created in {1}: {2} pieces.",
+  "ویب سائٹ «{0}» {1} میں تیار ہے: {2} حصے۔"
+ ],
+ "Ábrala con doble clic en {0}.": [
+  "Open it by double-clicking {0}.",
+  "{0} پر ڈبل کلک کر کے کھولیں۔"
+ ],
+ "Revisa el texto: {0}.": [
+  "Check the text: {0}.",
+  "متن دیکھ لیں: {0}۔"
+ ],
+ "Ojo: {0}.": [
+  "Note: {0}.",
+  "توجہ: {0}۔"
+ ],
+ "No pude completar la revisión visual: {0}.": [
+  "I couldn't complete the visual review: {0}.",
+  "میں بصری جائزہ مکمل نہیں کر سکا: {0}۔"
+ ],
+ "Alguna figura se va a seguir puliendo sola en segundo plano: ábrala de nuevo en un rato si quiere verla mejorada.": [
+  "Some figure will keep improving in the background: open it again in a while to see it polished.",
+  "کوئی شکل پس منظر میں مزید بہتر ہوتی رہے گی: بہتر دیکھنے کے لیے تھوڑی دیر بعد دوبارہ کھولیں۔"
+ ],
+ "El plan hablaba de fotos reales: las webs con piezas todavía no las llevan.": [
+  "The plan mentioned real photos: piece-based websites don't include them yet.",
+  "منصوبے میں اصلی تصاویر کا ذکر تھا: حصوں والی ویب سائٹس میں ابھی شامل نہیں ہوتیں۔"
+ ],
+ "El plan pedía formulario, búsqueda o carrito: esta web es de presentación y no los incluye.": [
+  "The plan asked for a form, search or cart: this is a showcase website and doesn't include them.",
+  "منصوبے میں فارم، تلاش یا کارٹ مانگا گیا تھا: یہ تعارفی ویب سائٹ ہے اور ان میں شامل نہیں۔"
+ ],
+ "La abrí en {0}.": [
+  "I opened it at {0}.",
+  "میں نے اسے {0} پر کھول دیا۔"
+ ],
+ "La app está compilada, pero no pude abrirla: {0}.": [
+  "The app is built, but I couldn't open it: {0}.",
+  "ایپ تیار ہے، مگر میں اسے کھول نہیں سکا: {0}۔"
  ]
 }

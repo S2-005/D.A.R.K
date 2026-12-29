@@ -9,6 +9,7 @@ los archivos de texto se descargan. Un PDF se abre, pero todavía no se lee.
 """
 from __future__ import annotations
 
+from centro.idiomas import instruccion_idioma
 import os
 import re
 import unicodedata
@@ -323,7 +324,7 @@ def resumir(proveedor, archivo: Archivo, texto: str, pregunta: str = "") -> str:
 
     r = _completar(proveedor, ChatRequest(
         model="",
-        messages=[{"role": "system", "content": INSTRUCCIONES_RESUMEN},
+        messages=[{"role": "system", "content": f"{INSTRUCCIONES_RESUMEN}\n{instruccion_idioma()}".rstrip()},
                   {"role": "user", "content": (
                       f"Pedido del usuario: {pregunta[:300]}\n\n"
                       f"Documento «{archivo.nombre}» ({archivo.clase}):\n{texto}")}],

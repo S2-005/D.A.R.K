@@ -58,7 +58,9 @@ from nucleo.identidades.personalidad import (BANCO, _tratos, dar_forma_resultado
 # Las frases con personalidad son del español. En otro idioma se dice una neutra según la
 # intención (está en el catálogo, así que la voz la traduce); la primera que case manda.
 _NEUTRAS = (
-    ("com_", ""), ("checkin", "De acuerdo."), ("confirmar", "¿Está seguro de que desea {accion}?"),
+    ("com_", ""), ("checkin", "De acuerdo."), ("pregunta_anticipacion", "¿Quiere que lo haga por usted?"),
+    ("saludo_quien_eres", "Soy D.A.R.K., su asistente."), ("saludo_como_estas", "Muy bien, gracias."),
+    ("saludo_gracias", "De nada."), ("saludo_que_haces", "Aquí, a su disposición."), ("confirmar", "¿Está seguro de que desea {accion}?"),
     ("despedida", "Hasta luego"), ("saludo", "Aquí estoy."), ("regreso", "Aquí estoy."),
     ("pre_accion", "Enseguida."), ("comando_en_camino", "Enseguida."), ("tareas_", "Enseguida."),
     ("comando_bloque", "Esa acción solo se puede hacer desde el equipo."),
@@ -74,6 +76,8 @@ _NEUTRAS = (
 def decir(clave, **datos):
     if idioma_vigente() == POR_DEFECTO:
         return _decir_es(clave, **datos)
+    if datos.get("fallback"):       # la pregunta concreta vale más que una frase neutra
+        return str(datos["fallback"])
     frase = next((f for prefijo, f in _NEUTRAS if clave.startswith(prefijo)), "De acuerdo.")
     return frase.replace("{accion}", str(datos.get("accion", "")))
 

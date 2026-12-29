@@ -12,6 +12,7 @@ El enlace con Google (OAuth, token, permisos) es de `conexiones/`.
 """
 from __future__ import annotations
 
+from centro.idiomas import instruccion_idioma
 import base64
 import json
 import re
@@ -316,7 +317,7 @@ def frase_lectura(correo: Correo, proveedor=None, resumir: bool = False) -> str:
 
         resumen = _completar(proveedor, ChatRequest(
             model="",
-            messages=[{"role": "system", "content": INSTRUCCIONES_RESUMEN},
+            messages=[{"role": "system", "content": f"{INSTRUCCIONES_RESUMEN}\n{instruccion_idioma()}".rstrip()},
                       {"role": "user", "content": (
                           f"De: {correo.remitente}\nAsunto: {correo.asunto}\n\n{cuerpo[:4000]}")}],
             options={"temperature": 0.2},

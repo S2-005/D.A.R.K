@@ -4680,8 +4680,6 @@ class DarkNucleo:
             return msg_crudo
         if not msg_crudo or not msg_crudo.strip():
             return msg_crudo
-        if idioma_vigente() != "es":
-            return msg_crudo      # las frases con personalidad son del español y perderían el dato
         params = intencion.params_planos()
         if (intencion.action == "investigar"
                 and self.sesion.sintesis_fallida):
@@ -4690,6 +4688,8 @@ class DarkNucleo:
                 "Señor, la búsqueda terminó. No pude resumir los resultados "
                 "a tiempo, pero las fuentes están en la respuesta."
             )
+        if idioma_vigente() != "es":
+            return msg_crudo      # las frases con personalidad son del español y perderían el dato
         if (intencion.action == "abrir_aplicacion"
                 and re.search(r"\b(?:no pude|no puedo|no se pudo|no encontr[eé]|"
                               r"no aparece|no est[aá]|error|fall[oó])\b",

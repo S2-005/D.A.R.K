@@ -4,6 +4,7 @@ from __future__ import annotations
 import sys
 import threading
 import unittest
+from unittest import mock
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -15,6 +16,14 @@ if str(DARK_PYTHON) not in sys.path:
 
 from nucleo.dark_nucleo import DarkNucleo  # noqa: E402
 from nucleo.pendientes import Buzon  # noqa: E402
+
+
+def setUpModule():
+    """Frases en español y sin tocar el idioma elegido en el equipo (la detección lo escribiría)."""
+    for objetivo, valor in (("_guardado", None), ("aplicar_deteccion", False), ("_guardar", None)):
+        idioma = mock.patch(f"centro.idiomas.{objetivo}", return_value=valor)
+        idioma.start()
+        unittest.addModuleCleanup(idioma.stop)
 
 
 def nuevo_nucleo(*, bloqueado=False):

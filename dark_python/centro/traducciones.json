@@ -6110,5 +6110,85 @@
  "Esta contraseña ya abrió la sesión actual: tras un re-bloqueo solo reabre el rostro, o reinicie D.A.R.K. para devolverle su único uso.": [
   "This password already opened the current session: after a re-lock only your face reopens it, or restart D.A.R.K. to give it its single use back.",
   "یہ پاس ورڈ موجودہ سیشن کھول چکا ہے: دوبارہ لاک کے بعد صرف چہرہ کھولے گا، یا D.A.R.K. دوبارہ شروع کریں۔"
+ ],
+ "Respuestas con IA": [
+  "AI replies",
+  "AI جوابات"
+ ],
+ "Voz de salida": [
+  "Output voice",
+  "بولنے کی آواز"
+ ],
+ "Cámara y gestos": [
+  "Camera and gestures",
+  "کیمرہ اور اشارے"
+ ],
+ "Memoria a largo plazo": [
+  "Long-term memory",
+  "طویل مدتی یادداشت"
+ ],
+ "Búsqueda web": [
+  "Web search",
+  "ویب تلاش"
+ ],
+ "Multimedia": [
+  "Multimedia",
+  "ملٹی میڈیا"
+ ],
+ "Texto y órdenes": [
+  "Text and commands",
+  "متن اور احکام"
+ ],
+ "Un sistema": [
+  "A system",
+  "ایک نظام"
+ ],
+ "Gmail": [
+  "Gmail",
+  "Gmail"
+ ],
+ "Google Calendar": [
+  "Google Calendar",
+  "Google Calendar"
+ ],
+ "Google Drive": [
+  "Google Drive",
+  "Google Drive"
+ ],
+ "Contactos de Google": [
+  "Google Contacts",
+  "Google رابطے"
+ ],
+ "Tiene conectado {0}.": [
+  "You have {0} connected.",
+  "{0} منسلک ہے۔"
+ ],
+ "Tiene conectado {0} con {1}.": [
+  "You have {0} connected with {1}.",
+  "{1} کے ساتھ {0} منسلک ہے۔"
+ ],
+ "Tiene conectados {0}.": [
+  "You have {0} connected.",
+  "{0} منسلک ہیں۔"
+ ],
+ "Tiene conectados {0} con {1}.": [
+  "You have {0} connected with {1}.",
+  "{1} کے ساتھ {0} منسلک ہیں۔"
+ ],
+ "No tiene nada conectado todavía.": [
+  "You have nothing connected yet.",
+  "ابھی کچھ بھی منسلک نہیں۔"
+ ],
+ "{0} necesita que lo vuelva a conectar.": [
+  "{0} needs to be reconnected.",
+  "{0} کو دوبارہ منسلک کرنا ہوگا۔"
+ ],
+ "{0} necesitan que lo vuelva a conectar.": [
+  "{0} need to be reconnected.",
+  "{0} کو دوبارہ منسلک کرنا ہوگا۔"
+ ],
+ "Sin conectar: {0}.": [
+  "Not connected: {0}.",
+  "منسلک نہیں: {0}۔"
  ]
 }

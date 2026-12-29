@@ -86,6 +86,7 @@ def conectores_en(texto: str) -> list[Conector]:
 def lista_hablada(nombres: list[str]) -> str:
     if not nombres:
         return ""
+    nombres = [traducir(n) for n in nombres]      # la lista va dentro de frases que se traducen
     if len(nombres) == 1:
         return nombres[0]
     return ", ".join(nombres[:-1]) + f" {traducir('y')} " + nombres[-1]

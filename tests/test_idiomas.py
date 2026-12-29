@@ -984,3 +984,43 @@ class TestLoQuePintaElOverlayDesdeElNucleo(Base):
         for titulo in {t for t, _ in _FRASES.values()} | {"Ejecutando", "Formulando respuesta"}:
             for idioma in ("en", "ur"):
                 self.assertNotEqual(idiomas.traducir(titulo, idioma), titulo, (idioma, titulo))
+
+
+class TestNadaSaleAMedias(Base):
+    def _ingles(self):
+        self.del_instalador(json.dumps({"idioma": "en"}))
+
+    def test_el_aviso_de_una_capacidad_caida_sale_entero_traducido(self):
+        import ast as arbol
+
+        fuente = (Path(__file__).resolve().parents[1] / "dark_python/capacidades/registro.py").read_text(encoding="utf-8-sig")
+        nombres = {n.value.value for n in arbol.walk(arbol.parse(fuente)) if isinstance(n, arbol.Assign)
+                   and getattr(n.targets[0], "id", "") == "nombre" and isinstance(n.value, arbol.Constant)}
+        self.assertGreaterEqual(len(nombres), 5)
+        for nombre in nombres | {"Un sistema"}:
+            for idioma in ("en", "ur"):
+                dicho = idiomas.traducir(f"{nombre} dejó de responder.", idioma)
+                self.assertNotIn("dejó de responder", dicho, (idioma, dicho))
+                if idiomas.traducir(nombre, idioma) != nombre:      # «Multimedia» se escribe igual
+                    self.assertNotIn(nombre, dicho, (idioma, dicho))
+
+    def test_el_estado_de_las_conexiones_no_mezcla_idiomas(self):
+        from conexiones.registro import CONECTORES, lista_hablada
+
+        self._ingles()
+        todos = lista_hablada([c.nombre for c in CONECTORES])
+        frase = (f"Tiene conectados {todos} con yo@gmail.com. {todos} necesitan que lo vuelva a conectar. "
+                 f"Sin conectar: {todos}.")
+        for dicho in (frase, "No tiene nada conectado todavía.", "Tiene conectado Gmail.",
+                      f"{todos} no estaba conectado."):
+            self.assertNotRegex(idiomas.traducir(dicho), r"Tiene|necesita|Sin conectar|Contactos de| y |conectado", dicho)
+
+    def test_una_busqueda_sin_resumen_se_avisa_tambien_en_ingles(self):
+        from nucleo.dark_nucleo import DarkNucleo
+
+        self._ingles()
+        yo = types.SimpleNamespace(sesion=types.SimpleNamespace(sintesis_fallida=True))
+        intencion = types.SimpleNamespace(action="investigar", params_planos=dict)
+        aviso = DarkNucleo._narrar_resultado(yo, "Encontré tres títulos.", intencion)
+        self.assertIn("No pude resumir", aviso)
+        self.assertNotRegex(idiomas.traducir(aviso), "búsqueda|resumir|fuentes")

@@ -7,6 +7,7 @@ import shutil
 import urllib.request
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 from unittest.mock import Mock, call, patch
 
@@ -22,6 +23,10 @@ from proveedores.llm.remoto import ErrorRemoto  # noqa: E402
 
 def setUpModule():
     """Ninguna prueba de aquí llega a un modelo de verdad ni toca lo que el coder recuerda del usuario."""
+    for objetivo, valor in (("_guardado", None), ("aplicar_deteccion", False), ("_guardar", None)):
+        idioma = mock.patch(f"centro.idiomas.{objetivo}", return_value=valor)
+        idioma.start()
+        unittest.addModuleCleanup(idioma.stop)
     casa = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
     unittest.addModuleCleanup(casa.cleanup)
     iniciar = EspecialistaCodigo.__init__

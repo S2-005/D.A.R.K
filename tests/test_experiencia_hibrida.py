@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import sys
 import unittest
+from unittest import mock
 from collections import deque
 import threading
 from pathlib import Path
@@ -19,6 +20,14 @@ from nucleo.dark_nucleo import DarkNucleo  # noqa: E402
 from nucleo.identidades.personalidad import _ULTIMAS, decir  # noqa: E402
 from herramientas.internas.ejecutor import EjecutorHerramientas, Servicios  # noqa: E402
 from proveedores.llm.fabrica import crear_proveedor_chat  # noqa: E402
+
+
+def setUpModule():
+    """Frases en español y sin tocar el idioma elegido en el equipo (la detección lo escribiría)."""
+    for objetivo, valor in (("_guardado", None), ("aplicar_deteccion", False), ("_guardar", None)):
+        idioma = mock.patch(f"centro.idiomas.{objetivo}", return_value=valor)
+        idioma.start()
+        unittest.addModuleCleanup(idioma.stop)
 
 
 class PruebasExperienciaHibrida(unittest.TestCase):

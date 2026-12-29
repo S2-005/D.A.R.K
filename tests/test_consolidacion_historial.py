@@ -47,6 +47,11 @@ _ENTORNO = mock.patch.dict(os.environ, {"DARK_LLM_PROVIDER": "ollama"})
 
 def setUpModule():
     _ENTORNO.start()
+    # Frases en español y sin tocar el idioma elegido en el equipo (la detección lo escribiría).
+    for objetivo, valor in (("_guardado", None), ("aplicar_deteccion", False), ("_guardar", None)):
+        idioma = mock.patch(f"centro.idiomas.{objetivo}", return_value=valor)
+        idioma.start()
+        unittest.addModuleCleanup(idioma.stop)
 
 
 def tearDownModule():

@@ -2,6 +2,8 @@
 
 from random import choice
 
+from centro.idiomas import traducir
+
 
 SALUDOS_BIENVENIDA = (
     "Qué gusto tenerlo de vuelta, señor.",
@@ -21,6 +23,11 @@ def _saludo_de_hora(hora: int) -> str:
     return "Buenas noches, señor"
 
 
+def _nombrar(items) -> str:
+    # Los nombres se traducen aquí: juntos en la lista ya no se reconocen al hablar.
+    return ", ".join(traducir(str(i.get("nombre") or "un sistema")).lower() for i in items)
+
+
 def _estado_de_sistemas(capacidades) -> str | None:
     """Una frase con el estado real de las capacidades, o None si no se sabe.
 
@@ -38,10 +45,10 @@ def _estado_de_sistemas(capacidades) -> str | None:
         return "Todos los sistemas en línea."
     partes = ["Sistemas en línea."]
     if error:
-        nombres = ", ".join(str(i.get("nombre") or "un sistema").lower() for i in error)
+        nombres = _nombrar(error)
         partes.append(f"Sin respuesta: {nombres}.")
     if atencion:
-        nombres = ", ".join(str(i.get("nombre") or "un sistema").lower() for i in atencion)
+        nombres = _nombrar(atencion)
         partes.append(f"Por configurar: {nombres}.")
     return " ".join(partes)
 

@@ -92,9 +92,11 @@ const TITULO: Record<DarkState, string> = {
   acting: "Ejecutando",
 };
 
-/** `1,4 s`: un decimal, coma española. */
+/** `1,4 s` en español y `1.4 s` en los demás idiomas: un decimal. */
 export function segundos(ms: number): string {
-  return `${(Math.max(0, ms) / 1000).toFixed(1).replace(".", ",")} s`;
+  const lang = typeof document === "undefined" ? "es" : document.documentElement.lang;
+  const numero = (Math.max(0, ms) / 1000).toFixed(1);
+  return `${!lang || lang.startsWith("es") ? numero.replace(".", ",") : numero} s`;
 }
 
 /**

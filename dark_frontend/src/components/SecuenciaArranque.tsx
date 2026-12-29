@@ -19,7 +19,7 @@ export function SecuenciaArranque({ fase }: { fase: FaseArranque }) {
       <ul className="dark-arranque-lista">
         {fase.sistemas.slice(0, fase.lineas).map((s) => (
           <li className="dark-arranque-linea" data-nivel={s.nivel} key={s.id}>
-            <span className="dark-arranque-nombre">{s.nombre}</span>
+            <span className="dark-arranque-nombre">{tr(s.nombre)}</span>
             <span aria-hidden="true" className="dark-arranque-guia" />
             <span className="dark-arranque-estado">
               <TextoDescifrado texto={tr(s.estado).toUpperCase()} />

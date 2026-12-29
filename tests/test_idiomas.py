@@ -11,6 +11,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 from unittest import mock
@@ -1024,3 +1025,152 @@ class TestNadaSaleAMedias(Base):
         aviso = DarkNucleo._narrar_resultado(yo, "Encontré tres títulos.", intencion)
         self.assertIn("No pude resumir", aviso)
         self.assertNotRegex(idiomas.traducir(aviso), "búsqueda|resumir|fuentes")
+
+
+class TestElSaludoDeArranque(Base):
+    CAPACIDADES = (
+        None,
+        {"items": [{"nombre": "Voz de salida", "nivel": "ok"}]},
+        {"items": [{"nombre": "Voz de entrada", "nivel": "error"},
+                   {"nombre": "Cámara y gestos", "nivel": "atencion"},
+                   {"nombre": "Memoria a largo plazo", "nivel": "atencion"}]},
+    )
+
+    def test_el_saludo_al_entrar_sale_entero_en_el_idioma_elegido(self):
+        from nucleo.identidades import dark_frases
+
+        for elegido in ("en", "ur"):
+            self.del_instalador(json.dumps({"idioma": elegido}))
+            frases = [dark_frases.elegir_bienvenida(datetime(2026, 12, 28, hora), capacidades)
+                      for hora in (3, 9, 15, 22) for capacidades in self.CAPACIDADES]
+            for frase in [*frases, *dark_frases.SALUDOS_BIENVENIDA]:
+                dicho = idiomas.traducir(frase, elegido)
+                self.assertNotRegex(
+                    dicho.lower(), r"señor|buen[ao]s|sistemas|sin respuesta|por configurar|voz de|cámara|memoria|bienvenid|aquí estoy|qué gusto",
+                    (elegido, frase, dicho))
+
+
+class TestLoQueEncontraronLosAgentes(Base):
+    """Frases tal como las compone el programa; `X` hace de dato de la persona."""
+
+    FRASES = """No tiene correos nuevos importantes, señor.
+No encontré correos así.
+No lo agendo.
+Listo, señor. «X» ya está en su Drive, en la carpeta D.A.R.K.
+Listo, señor. Los 3 archivos ya están en su Drive, en la carpeta D.A.R.K.
+¿Subo 3 archivos (X, 2 MB en total) a su Drive, en la carpeta D.A.R.K.?
+Su almacenamiento de Google está lleno: le quedan cero bytes de 2 MB, y el archivo ocupa 2 MB. Libere espacio en Drive, Gmail o Fotos y vuelva a intentarlo.
+No se concedió el permiso, así que no puedo guardar contactos.
+Le abro el navegador para que me deje subir archivos a su Drive.
+Para guardar contactos necesito un permiso más en su cuenta de Google. ¿Se lo pido?
+Enviado, señor. Le respondí a Ana.
+Enviado, señor. Le escribí a Ana.
+No encontré a Ana entre sus contactos ni sus correos. Si me dice su dirección, se lo escribo.
+No encontré a Ana entre sus correos. Si me dice su dirección, se lo escribo.
+Así queda, con asunto «X» y X y X adjuntos: «X». ¿Lo envío?
+Perfecto, me pongo con eso. Lo dejo en segundo plano y le aviso al terminar.
+No pude seguir con el plan. Inténtelo de nuevo en un momento, señor.
+No pude revertir la acción anterior (X); ejecuté la nueva.
+(no tengo handler para 'X')
+Voy a escribir un documento sobre X. Va a tardar, lo mando a segundo plano.
+Voy a escribir un artículo sobre X. Va a tardar, lo mando a segundo plano.
+Voy a escribir un biografía sobre X. Va a tardar, lo mando a segundo plano.
+No estoy seguro: ¿abrir el archivo o buscar en internet?
+No estoy seguro: ¿abrir el archivo, leer el correo o decir la hora?
+Entendido. Cancelé la acción y no ejecuté cambios.
+La confirmación de la tarea caducó o fue sustituida; la tarea se canceló.
+No pude retomar la tarea: X.
+No pude reanudar la tarea: X. No he creado otra.
+No sé si es la misma tarea o una parecida, así que la dejo: X.
+Al arrancar había 2 tarea(s) interrumpida(s): X; X. Se reanudan cuando concedas el acceso.
+No pude completar el paso '2' tras 3 intentos. Error: X. La tarea quedó pausada.
+No pude completar el paso '2' tras 3 intentos. Error: X. El Manager no confirmó la pausa.
+El programador no logró componer la app tras corregirse varias veces. Quedó pendiente: X. Cerré la tarea como fallida; puede pedírmela de nuevo.
+No pude terminar «X»: X. El Manager no confirmó el cierre de la tarea.
+Cancelé 3 tareas. 1 fallaron.
+Listo, el X quedó desconectado.
+Listo, el X quedó reconectado.
+Listo, hecho.
+El Núcleo está ocupado con otro módulo.
+El Núcleo está ocupado con otro pedido.
+El Núcleo quedó en silencio: nadie respondió a ese pedido.
+D.A.R.K. está activo en modo limitado.
+Herramienta desconocida: X
+Error de parámetros en X: X
+Error ejecutando X: X
+Escribe un nombre para el registro.
+Mira a la cámara con buena luz. Tarda unos segundos…
+No se pudo registrar: X
+El módulo de visión no está incluido en esta versión: el registro facial no está disponible. D.A.R.K. funciona igual con tu contraseña.
+No se pudo registrar el rostro (¿hay cámara y conexión para la primera descarga del modelo?). No se guardó nada.
+Listo. El registro se aplicará la próxima vez que abras D.A.R.K.
+No se pudo borrar el registro.
+Registro facial borrado.
+No había registro que borrar.
+Terminó la canción. ¿La repito o quiere otra cosa?
+Por cierto, mientras trabajaba mencionó algo sobre «X». ¿Seguimos con eso?
+VLC no está instalado, así que abrí X en YouTube.
+No pude reproducirla aquí, así que busqué X en YouTube.
+No pude reproducir la música: falta VLC y tampoco pude abrir el navegador.
+Esto puede tardar varios minutos, voy a investigar a fondo.
+Así queda. 3 pantallas: X. Lo construyo con una página que se abre con doble clic. Decidí sin consultarle: X. ¿Lo construyo, o desea cambiar algo?
+Le propongo esto, señor. 3 estaciones: X. Lo construyo con una web que se recorre con el scroll. ¿Lo construyo, o desea cambiar algo?
+Abriendo Netflix
+Perfil posición 3
+Perfil X
+Buscar «X»
+Encontré una tele LG. Acepte el aviso que va a aparecer en su pantalla; le espero unos dos minutos.
+Encontré una tele VIDAA. Un momento mientras le pido el código.
+No encontré ninguna tele.
+Solo encontré las que ya tiene: X.
+Abriendo aplicación
+Cambiando fuente
+Cambiando canal
+Energía del televisor
+Control de reproducción
+Operando en la tele
+En la tele
+Ajustando volumen
+Lo próximo es X, hoy a las 10:00.
+Lo próximo es X, mañana a las 10:00.
+hoy a las 10:00
+ayer
+hace 3 días
+Usar este
+Activar acceso
+Desactivar acceso
+Ver mis recuerdos
+Borrar todos mis recuerdos
+Permitir buscar y abrir mis carpetas y programas
+Modelo instalado
+Ahora le llamo: «X».
+Ahora le llamo: de ninguna manera (sin trato)."""
+
+    ESPANOL = r"[¿¡ñáéíóú]|\b(el|la|los|las|que|su|sus|le|ya|señor|una|del|para|por|abrir|buscar|leer|decir|falta|tampoco|contactos|correos|archivos|guardar|subir|documento|artículo|cero|fue)\b"
+
+    def _sin_espanol(self, frases):
+        fallos = []
+        for elegido in ("en", "ur"):
+            self.del_instalador(json.dumps({"idioma": elegido}))
+            for frase in frases:
+                dicho = idiomas.traducir(frase, elegido)
+                if dicho == frase or re.search(self.ESPANOL, dicho.replace("D.A.R.K", "")):
+                    fallos.append(f"{elegido}: {frase} => {dicho}")
+        self.assertEqual(fallos, [], "\n".join(fallos))
+
+    def test_frases_del_nucleo_los_especialistas_el_televisor_y_el_centro(self):
+        self._sin_espanol(self.FRASES.split("\n"))
+
+    def test_los_bancos_que_se_dicen_sin_pasar_por_la_personalidad(self):
+        from nucleo.dark_nucleo import CONFIRMACIONES_ACTIVACION, FILLERS_HERRAMIENTA, FILLERS_INICIO
+        from nucleo.identidades.frases import FRASES
+
+        bancos = ("wallpaper_tema", "imagenes_opciones", "wallpaper_ok", "wallpaper_error", "imagen_no_valida")
+        self._sin_espanol([f for b in bancos for f in FRASES[b]]
+                          + CONFIRMACIONES_ACTIVACION + FILLERS_INICIO + FILLERS_HERRAMIENTA)
+
+    def test_las_listas_habladas_unen_en_el_idioma_elegido(self):
+        from especialistas.especialista_tareas import EspecialistaTareas
+
+        self.del_instalador(json.dumps({"idioma": "en"}))
+        self.assertEqual(EspecialistaTareas._lista_hablada(["A", "B"]), "A and B")

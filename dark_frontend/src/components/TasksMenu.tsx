@@ -192,7 +192,7 @@ export function TasksMenu({
                           {tuvoIntentos && (
                             <span
                               className="text-muted-foreground/60 shrink-0"
-                              title={`${paso.intentos} intentos`}
+                              title={tr("{0} intentos", paso.intentos)}
                             >
                               ×{paso.intentos}
                             </span>

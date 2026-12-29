@@ -4636,7 +4636,7 @@
   "پچھلی تصدیق بدل دی گئی۔ "
  ],
  "Voy a escribir un {0} sobre {1}. Va a tardar, lo mando a segundo plano.": [
-  "I will write a {0} about {1}. It will take a while, so I am running it in the background.",
+  "I will write the {0} about {1}. It will take a while, so I am running it in the background.",
   "میں {1} پر {0} لکھوں گا۔ وقت لگے گا، اس لیے پس منظر میں کر رہا ہوں۔"
  ],
  "La terminal de desarrollo solo está disponible dentro de una tarea de código autorizada.": [
@@ -6190,5 +6190,693 @@
  "Sin conectar: {0}.": [
   "Not connected: {0}.",
   "منسلک نہیں: {0}۔"
+ ],
+ "Qué gusto tenerlo de vuelta, señor.": [
+  "Good to have you back.",
+  "آپ کی واپسی پر خوشی ہوئی۔"
+ ],
+ "Bienvenido. Me alegra verlo.": [
+  "Welcome. Good to see you.",
+  "خوش آمدید۔ آپ کو دیکھ کر خوشی ہوئی۔"
+ ],
+ "Aquí estoy, señor. ¿En qué puedo ayudarle?": [
+  "I'm here. How can I help?",
+  "میں حاضر ہوں۔ میں کیسے مدد کر سکتا ہوں؟"
+ ],
+ "Bienvenido de nuevo; dígame, ¿qué necesita?": [
+  "Welcome back. What do you need?",
+  "دوبارہ خوش آمدید۔ بتائیے، کیا چاہیے؟"
+ ],
+ "Trabajando a deshoras, señor.": [
+  "Working late, I see.",
+  "آپ دیر تک کام کر رہے ہیں۔"
+ ],
+ "Buenos días, señor.": [
+  "Good morning.",
+  "صبح بخیر۔"
+ ],
+ "Buenas tardes, señor.": [
+  "Good afternoon.",
+  "سہ پہر بخیر۔"
+ ],
+ "Buenas noches, señor.": [
+  "Good evening.",
+  "شام بخیر۔"
+ ],
+ "Sistemas en línea.": [
+  "Systems online.",
+  "نظام آن لائن ہیں۔"
+ ],
+ "Sin respuesta: {0}.": [
+  "Not responding: {0}.",
+  "جواب نہیں دے رہے: {0}۔"
+ ],
+ "Por configurar: {0}.": [
+  "Still to set up: {0}.",
+  "ترتیب دینا باقی: {0}۔"
+ ],
+ "un sistema": [
+  "a system",
+  "ایک نظام"
+ ],
+ "¿Señor?": [
+  "Yes?",
+  "جی؟"
+ ],
+ "Lo escucho.": [
+  "I'm listening.",
+  "میں سن رہا ہوں۔"
+ ],
+ "Lo escucho, señor.": [
+  "I'm listening.",
+  "میں سن رہا ہوں، فرمائیے۔"
+ ],
+ "Dígame.": [
+  "Go ahead.",
+  "فرمائیے۔"
+ ],
+ "Dígame, señor.": [
+  "Go ahead, I'm listening.",
+  "فرمائیے، میں حاضر ہوں۔"
+ ],
+ "Adelante.": [
+  "Go ahead.",
+  "جی، کہیے۔"
+ ],
+ "No tiene correos nuevos importantes, señor.": [
+  "You have no important new emails.",
+  "کوئی اہم نئی ای میل نہیں ہے۔"
+ ],
+ "No encontré correos así.": [
+  "I found no emails like that.",
+  "مجھے ایسی کوئی ای میل نہیں ملی۔"
+ ],
+ "No lo agendo.": [
+  "I won't schedule it.",
+  "میں اسے شیڈول نہیں کروں گا۔"
+ ],
+ "«{0}» ya está": [
+  "«{0}» is now",
+  "«{0}»"
+ ],
+ "Los {0} archivos ya están": [
+  "The {0} files are now",
+  "{0} فائلیں"
+ ],
+ "{0} archivos ({1}, {2} en total)": [
+  "{0} files ({1}, {2} in total)",
+  "{0} فائلیں ({1}، کل {2})"
+ ],
+ "cero bytes": [
+  "zero bytes",
+  "صفر بائٹ"
+ ],
+ "guardar contactos": [
+  "save contacts",
+  "رابطے محفوظ"
+ ],
+ "subir archivos a su Drive": [
+  "upload files to your Drive",
+  "Drive پر فائلیں اپ لوڈ"
+ ],
+ "respondí": [
+  "replied",
+  "جواب بھیجا"
+ ],
+ "escribí": [
+  "wrote",
+  "پیغام لکھا"
+ ],
+ "sus contactos ni sus correos": [
+  "your contacts or your emails",
+  "آپ کے رابطوں یا ای میلز"
+ ],
+ "sus correos": [
+  "your emails",
+  "آپ کی ای میلز"
+ ],
+ "Así queda, con asunto «{0}» y {1} adjuntos: «{2}». ¿Lo envío?": [
+  "Here it is, subject \"{0}\" with {1} attached: \"{2}\". Shall I send it?",
+  "یہ رہا، موضوع «{0}»، منسلک {1}: «{2}»۔ کیا بھیج دوں؟"
+ ],
+ "Le respondería a {0}, con {1} adjuntos: «{2}». ¿Lo envío?": [
+  "I would reply to {0}, with {1} attached: \"{2}\". Shall I send it?",
+  "{0} کو جواب، منسلک {1}: «{2}»۔ کیا بھیج دوں؟"
+ ],
+ "Le escribiría por correo a {0}, con asunto «{1}» y {2} adjuntos: «{3}». ¿Lo envío?": [
+  "I would email {0}, subject \"{1}\" with {2} attached: \"{3}\". Shall I send it?",
+  "{0} کو ای میل، موضوع «{1}»، منسلک {2}: «{3}»۔ کیا بھیج دوں؟"
+ ],
+ "Perfecto, me pongo con eso. Lo dejo en segundo plano y le aviso al terminar.": [
+  "All right, I'm on it. I'll run it in the background and let you know when it's done.",
+  "ٹھیک ہے، میں اس پر لگ جاتا ہوں۔ پس منظر میں کروں گا اور ختم ہونے پر بتاؤں گا۔"
+ ],
+ "No pude seguir con el plan. Inténtelo de nuevo en un momento, señor.": [
+  "I couldn't continue with the plan. Try again in a moment.",
+  "میں منصوبہ جاری نہیں رکھ سکا۔ تھوڑی دیر بعد دوبارہ کوشش کریں۔"
+ ],
+ "(no tengo handler para '{0}')": [
+  "I don't know how to do '{0}' yet.",
+  "میں ابھی '{0}' کرنا نہیں جانتا۔"
+ ],
+ "documento": [
+  "document",
+  "دستاویز"
+ ],
+ "artículo": [
+  "article",
+  "مضمون"
+ ],
+ "biografía": [
+  "biography",
+  "سوانح"
+ ],
+ "guía": [
+  "guide",
+  "رہنما تحریر"
+ ],
+ "ensayo": [
+  "essay",
+  "مقالہ"
+ ],
+ "informe": [
+  "report",
+  "رپورٹ"
+ ],
+ "tutorial": [
+  "tutorial",
+  "ٹیوٹوریل"
+ ],
+ "No estoy seguro: ¿{0} o {1}?": [
+  "I'm not sure: {0}, or {1}?",
+  "مجھے یقین نہیں: {0} یا {1}؟"
+ ],
+ "No estoy seguro: ¿{0}, {1} o {2}?": [
+  "I'm not sure: {0}, {1}, or {2}?",
+  "مجھے یقین نہیں: {0}، {1} یا {2}؟"
+ ],
+ "abrir el archivo": [
+  "open the file",
+  "فائل کھولنا"
+ ],
+ "abrir el documento": [
+  "open the document",
+  "دستاویز کھولنا"
+ ],
+ "abrir el menú": [
+  "open the menu",
+  "مینو کھولنا"
+ ],
+ "abrir el resultado": [
+  "open the result",
+  "نتیجہ کھولنا"
+ ],
+ "abrir en el navegador": [
+  "open it in the browser",
+  "براؤزر میں کھولنا"
+ ],
+ "abrir la aplicación": [
+  "open the app",
+  "ایپ کھولنا"
+ ],
+ "agendar el evento": [
+  "schedule the event",
+  "ایونٹ شیڈول کرنا"
+ ],
+ "ajustar el volumen": [
+  "adjust the volume",
+  "آواز ٹھیک کرنا"
+ ],
+ "aplicar a las imágenes": [
+  "apply it to the images",
+  "تصاویر پر لاگو کرنا"
+ ],
+ "archivo": [
+  "file",
+  "فائل"
+ ],
+ "buscar el archivo": [
+  "find the file",
+  "فائل تلاش کرنا"
+ ],
+ "buscar el contacto": [
+  "find the contact",
+  "رابطہ تلاش کرنا"
+ ],
+ "buscar en internet": [
+  "search the internet",
+  "انٹرنیٹ پر تلاش کرنا"
+ ],
+ "buscar imágenes": [
+  "search for images",
+  "تصاویر تلاش کرنا"
+ ],
+ "calendario": [
+  "calendar",
+  "کیلنڈر"
+ ],
+ "cambiar el nombre": [
+  "rename it",
+  "نام بدلنا"
+ ],
+ "cerrar la aplicación": [
+  "close the app",
+  "ایپ بند کرنا"
+ ],
+ "conectar el servicio": [
+  "connect the service",
+  "سروس منسلک کرنا"
+ ],
+ "correo": [
+  "email",
+  "ای میل"
+ ],
+ "crear el recordatorio": [
+  "create the reminder",
+  "یاد دہانی بنانا"
+ ],
+ "decir la fecha": [
+  "tell you the date",
+  "تاریخ بتانا"
+ ],
+ "decir la hora": [
+  "tell you the time",
+  "وقت بتانا"
+ ],
+ "decir las conexiones": [
+  "list your connections",
+  "رابطے بتانا"
+ ],
+ "desconectar el servicio": [
+  "disconnect the service",
+  "سروس منقطع کرنا"
+ ],
+ "detener la música": [
+  "stop the music",
+  "موسیقی روکنا"
+ ],
+ "enviar al módulo": [
+  "send it to the module",
+  "ماڈیول کو بھیجنا"
+ ],
+ "escribir el correo": [
+  "write the email",
+  "ای میل لکھنا"
+ ],
+ "escribir un documento": [
+  "write a document",
+  "دستاویز لکھنا"
+ ],
+ "guardar el contacto": [
+  "save the contact",
+  "رابطہ محفوظ کرنا"
+ ],
+ "guardar el sitio": [
+  "save the site",
+  "سائٹ محفوظ کرنا"
+ ],
+ "leer el correo": [
+  "read the email",
+  "ای میل پڑھنا"
+ ],
+ "poner de fondo": [
+  "set it as wallpaper",
+  "وال پیپر لگانا"
+ ],
+ "reproducir música": [
+  "play music",
+  "موسیقی چلانا"
+ ],
+ "responder el correo": [
+  "reply to the email",
+  "ای میل کا جواب دینا"
+ ],
+ "resumir el documento": [
+  "summarize the document",
+  "دستاویز کا خلاصہ کرنا"
+ ],
+ "revisar el correo": [
+  "check your email",
+  "ای میل دیکھنا"
+ ],
+ "revisar la agenda": [
+  "check your calendar",
+  "کیلنڈر دیکھنا"
+ ],
+ "sistema": [
+  "system",
+  "نظام"
+ ],
+ "subir a Drive": [
+  "upload to Drive",
+  "Drive پر اپ لوڈ کرنا"
+ ],
+ "traducir el archivo": [
+  "translate the file",
+  "فائل کا ترجمہ کرنا"
+ ],
+ "web": [
+  "web",
+  "ویب"
+ ],
+ "Entendido. Cancelé la acción y no ejecuté cambios.": [
+  "Understood. I cancelled the action and changed nothing.",
+  "سمجھ گیا۔ کام منسوخ کر دیا اور کچھ نہیں بدلا۔"
+ ],
+ "La confirmación de la tarea caducó o fue sustituida; la tarea se canceló.": [
+  "The task confirmation expired or was replaced, so the task was cancelled.",
+  "کام کی تصدیق کی مدت ختم ہو گئی یا بدل گئی، اس لیے کام منسوخ ہو گیا۔"
+ ],
+ "No pude retomar la tarea: {0}.": [
+  "I couldn't pick the task back up: {0}.",
+  "کام دوبارہ نہیں اٹھا سکا: {0}۔"
+ ],
+ "No pude reanudar la tarea: {0}. No he creado otra.": [
+  "I couldn't resume the task: {0}. I haven't created another one.",
+  "کام دوبارہ شروع نہیں ہو سکا: {0}۔ میں نے نیا کام نہیں بنایا۔"
+ ],
+ "No sé si es la misma tarea o una parecida, así que la dejo: {0}.": [
+  "I can't tell whether it's the same task or a similar one, so I'm leaving it: {0}.",
+  "معلوم نہیں یہ وہی کام ہے یا ملتا جلتا، اس لیے چھوڑ رہا ہوں: {0}۔"
+ ],
+ "Al arrancar había {0} tarea(s) interrumpida(s): {1}. Se reanudan cuando concedas el acceso.": [
+  "At startup there were {0} interrupted task(s): {1}. They resume once you grant access.",
+  "شروع میں {0} رکے ہوئے کام تھے: {1}۔ رسائی دینے پر دوبارہ چلیں گے۔"
+ ],
+ "No pude completar el paso '{0}' tras {1} intentos. Error: {2}. {3}": [
+  "I couldn't complete step '{0}' after {1} attempts. Error: {2}. {3}",
+  "مرحلہ '{0}' {1} کوششوں کے بعد بھی مکمل نہیں ہوا۔ خرابی: {2}۔ {3}"
+ ],
+ "La tarea quedó pausada.": [
+  "The task is paused.",
+  "کام روک دیا گیا ہے۔"
+ ],
+ "El Manager no confirmó la pausa.": [
+  "The Manager didn't confirm the pause.",
+  "Manager نے وقفے کی تصدیق نہیں کی۔"
+ ],
+ "El programador no logró componer la app tras corregirse varias veces.": [
+  "The coder couldn't put the app together after several fixes.",
+  "کئی اصلاحات کے بعد بھی کوڈر ایپ نہیں بنا سکا۔"
+ ],
+ "No pude terminar «{0}»: {1}.": [
+  "I couldn't finish «{0}»: {1}.",
+  "«{0}» مکمل نہیں کر سکا: {1}۔"
+ ],
+ "Cerré la tarea como fallida; puede pedírmela de nuevo.": [
+  "I closed the task as failed; you can ask me for it again.",
+  "میں نے کام کو ناکام کے طور پر بند کر دیا؛ آپ دوبارہ کہہ سکتے ہیں۔"
+ ],
+ "El Manager no confirmó el cierre de la tarea.": [
+  "The Manager didn't confirm that the task was closed.",
+  "Manager نے کام بند ہونے کی تصدیق نہیں کی۔"
+ ],
+ "{0} fallaron.": [
+  "{0} failed.",
+  "{0} ناکام ہوئے۔"
+ ],
+ "Listo, el {0} quedó desconectado.": [
+  "Done, {0} is disconnected.",
+  "ہو گیا، {0} منقطع ہے۔"
+ ],
+ "Listo, el {0} quedó reconectado.": [
+  "Done, {0} is reconnected.",
+  "ہو گیا، {0} دوبارہ منسلک ہے۔"
+ ],
+ "Listo, hecho.": [
+  "Done.",
+  "ہو گیا۔"
+ ],
+ "El Núcleo está ocupado con otro módulo.": [
+  "The Core is busy with another module.",
+  "Core دوسرے ماڈیول میں مصروف ہے۔"
+ ],
+ "El Núcleo está ocupado con otro pedido.": [
+  "The Core is busy with another request.",
+  "Core دوسری درخواست میں مصروف ہے۔"
+ ],
+ "El Núcleo quedó en silencio: nadie respondió a ese pedido.": [
+  "The Core stayed silent: nothing answered that request.",
+  "Core خاموش رہا: اس درخواست کا کوئی جواب نہیں آیا۔"
+ ],
+ "D.A.R.K. está activo en modo limitado.": [
+  "D.A.R.K. is running in limited mode.",
+  "D.A.R.K. محدود موڈ میں چل رہا ہے۔"
+ ],
+ "Herramienta desconocida: {0}": [
+  "Unknown tool: {0}",
+  "نامعلوم ٹول: {0}"
+ ],
+ "Error de parámetros en {0}: {1}": [
+  "Parameter error in {0}: {1}",
+  "{0} کے پیرامیٹر میں خرابی: {1}"
+ ],
+ "Error ejecutando {0}: {1}": [
+  "Error running {0}: {1}",
+  "{0} چلانے میں خرابی: {1}"
+ ],
+ "Escribe un nombre para el registro.": [
+  "Type a name for the enrolment.",
+  "رجسٹریشن کے لیے نام لکھیں۔"
+ ],
+ "Mira a la cámara con buena luz. Tarda unos segundos…": [
+  "Look at the camera in good light. It takes a few seconds…",
+  "اچھی روشنی میں کیمرے کو دیکھیں۔ چند سیکنڈ لگیں گے…"
+ ],
+ "No se pudo registrar: {0}": [
+  "Enrolment failed: {0}",
+  "رجسٹریشن ناکام: {0}"
+ ],
+ "El módulo de visión no está incluido en esta versión: el registro facial no está disponible. D.A.R.K. funciona igual con tu contraseña.": [
+  "The vision module isn't included in this version, so face enrolment isn't available. D.A.R.K. works just as well with your password.",
+  "اس ورژن میں بصارت کا ماڈیول شامل نہیں، اس لیے چہرے کی رجسٹریشن دستیاب نہیں۔ D.A.R.K. آپ کے پاس ورڈ سے بھی ویسا ہی چلتا ہے۔"
+ ],
+ "No se pudo registrar el rostro (¿hay cámara y conexión para la primera descarga del modelo?). No se guardó nada.": [
+  "Your face couldn't be enrolled (is there a camera, and a connection for the first model download?). Nothing was saved.",
+  "چہرہ رجسٹر نہیں ہو سکا (کیا کیمرہ ہے اور ماڈل کی پہلی ڈاؤن لوڈ کے لیے انٹرنیٹ؟)۔ کچھ محفوظ نہیں ہوا۔"
+ ],
+ "Listo. El registro se aplicará la próxima vez que abras D.A.R.K.": [
+  "Done. The enrolment takes effect the next time you open D.A.R.K.",
+  "ہو گیا۔ اگلی بار D.A.R.K. کھولنے پر رجسٹریشن لاگو ہوگی۔"
+ ],
+ "No se pudo borrar el registro.": [
+  "The enrolment couldn't be deleted.",
+  "رجسٹریشن مٹائی نہیں جا سکی۔"
+ ],
+ "Registro facial borrado.": [
+  "Face enrolment deleted.",
+  "چہرے کی رجسٹریشن مٹا دی گئی۔"
+ ],
+ "No había registro que borrar.": [
+  "There was no enrolment to delete.",
+  "مٹانے کے لیے کوئی رجسٹریشن نہیں تھی۔"
+ ],
+ "Terminó la canción. ¿La repito o quiere otra cosa?": [
+  "The song is over. Shall I play it again, or would you like something else?",
+  "گانا ختم ہو گیا۔ دوبارہ چلاؤں یا کچھ اور؟"
+ ],
+ "Por cierto, mientras trabajaba mencionó algo sobre «{0}». ¿Seguimos con eso?": [
+  "By the way, while I was working you mentioned something about «{0}». Shall we go back to it?",
+  "ویسے، کام کے دوران آپ نے «{0}» کا ذکر کیا تھا۔ اس پر بات کریں؟"
+ ],
+ "Esto puede tardar varios minutos, voy a investigar a fondo.": [
+  "This may take a few minutes; I'm going to research it thoroughly.",
+  "اس میں کچھ منٹ لگ سکتے ہیں، میں تفصیل سے تحقیق کروں گا۔"
+ ],
+ "Así queda.": [
+  "Here's how it looks.",
+  "اب یہ ایسا ہے۔"
+ ],
+ "Le propongo esto, señor.": [
+  "Here's what I suggest.",
+  "میری تجویز یہ ہے۔"
+ ],
+ "{0} pantallas: {1}.": [
+  "{0} screens: {1}.",
+  "{0} اسکرینیں: {1}۔"
+ ],
+ "{0} estaciones: {1}.": [
+  "{0} stops: {1}.",
+  "{0} مراحل: {1}۔"
+ ],
+ "Lo construyo con {0}.": [
+  "I'll build it with {0}.",
+  "میں اسے {0} سے بناؤں گا۔"
+ ],
+ "una página que se abre con doble clic": [
+  "a page that opens with a double click",
+  "ایک صفحہ جو ڈبل کلک سے کھلتا ہے"
+ ],
+ "una web que se recorre con el scroll": [
+  "a site you explore by scrolling",
+  "اسکرول سے دیکھی جانے والی ویب سائٹ"
+ ],
+ "Decidí sin consultarle: {0}.": [
+  "I decided without asking: {0}.",
+  "میں نے پوچھے بغیر طے کیا: {0}۔"
+ ],
+ "¿Lo construyo, o desea cambiar algo?": [
+  "Shall I build it, or would you like to change something?",
+  "بنا دوں، یا کچھ بدلنا چاہیں گے؟"
+ ],
+ "Abriendo Netflix": [
+  "Opening Netflix",
+  "Netflix کھل رہا ہے"
+ ],
+ "Perfil {0}": [
+  "Profile {0}",
+  "پروفائل {0}"
+ ],
+ "posición {0}": [
+  "number {0}",
+  "نمبر {0}"
+ ],
+ "Buscar «{0}»": [
+  "Search «{0}»",
+  "تلاش «{0}»"
+ ],
+ "Encontré una tele LG. Acepte el aviso que va a aparecer en su pantalla; le espero unos dos minutos.": [
+  "I found an LG TV. Accept the prompt that will appear on its screen; I'll wait about two minutes.",
+  "LG ٹی وی مل گیا۔ اس کی اسکرین پر آنے والا پیغام قبول کریں؛ میں تقریباً دو منٹ انتظار کروں گا۔"
+ ],
+ "Encontré una tele VIDAA. Un momento mientras le pido el código.": [
+  "I found a VIDAA TV. One moment while I ask it for the code.",
+  "VIDAA ٹی وی مل گیا۔ ایک لمحہ، میں اس سے کوڈ مانگتا ہوں۔"
+ ],
+ "No encontré ninguna tele.": [
+  "I didn't find any TV.",
+  "کوئی ٹی وی نہیں ملا۔"
+ ],
+ "Solo encontré las que ya tiene: {0}.": [
+  "I only found the ones you already have: {0}.",
+  "صرف وہی ملے جو آپ کے پاس پہلے سے ہیں: {0}۔"
+ ],
+ "Cambiando fuente": [
+  "Switching source",
+  "ذریعہ بدل رہا ہے"
+ ],
+ "Cambiando canal": [
+  "Changing channel",
+  "چینل بدل رہا ہے"
+ ],
+ "Energía del televisor": [
+  "TV power",
+  "ٹی وی پاور"
+ ],
+ "Control de reproducción": [
+  "Playback control",
+  "پلے بیک کنٹرول"
+ ],
+ "Operando en la tele": [
+  "Working on the TV",
+  "ٹی وی پر کام جاری"
+ ],
+ "En la tele": [
+  "On the TV",
+  "ٹی وی پر"
+ ],
+ "hoy": [
+  "today",
+  "آج"
+ ],
+ "mañana": [
+  "tomorrow",
+  "کل"
+ ],
+ "ayer": [
+  "yesterday",
+  "گزشتہ کل"
+ ],
+ "a las {0}": [
+  "at {0}",
+  "{0} بجے"
+ ],
+ "Usar este": [
+  "Use this one",
+  "یہ استعمال کریں"
+ ],
+ "Activar acceso": [
+  "Turn on access",
+  "رسائی آن کریں"
+ ],
+ "Desactivar acceso": [
+  "Turn off access",
+  "رسائی بند کریں"
+ ],
+ "Ver mis recuerdos": [
+  "See my memories",
+  "میری یادیں دیکھیں"
+ ],
+ "Borrar todos mis recuerdos": [
+  "Delete all my memories",
+  "میری تمام یادیں مٹائیں"
+ ],
+ "Permitir buscar y abrir mis carpetas y programas": [
+  "Allow searching and opening my folders and programs",
+  "میرے فولڈر اور پروگرام تلاش کرنے اور کھولنے کی اجازت دیں"
+ ],
+ "Modelo instalado": [
+  "Installed model",
+  "نصب شدہ ماڈل"
+ ],
+ "Ahora le llamo: «{0}».": [
+  "I currently call you «{0}».",
+  "ابھی میں آپ کو «{0}» کہتا ہوں۔"
+ ],
+ "Ahora le llamo: de ninguna manera (sin trato).": [
+  "I currently use no name or title for you.",
+  "ابھی میں آپ کو کسی نام یا لقب سے نہیں پکارتا۔"
+ ],
+ "¿Alguna temática en especial?": [
+  "Any particular theme?",
+  "کوئی خاص موضوع؟"
+ ],
+ "Claro, señor. ¿Qué temática le gustaría?": [
+  "Sure. What theme would you like?",
+  "ضرور۔ کیسا موضوع چاہیں گے؟"
+ ],
+ "¿Tiene algo en mente para el fondo?": [
+  "Do you have something in mind for the wallpaper?",
+  "وال پیپر کے لیے کچھ سوچا ہے؟"
+ ],
+ "Estas son las opciones. ¿Cuál prefiere?": [
+  "Here are the options. Which do you prefer?",
+  "یہ رہے اختیارات۔ کون سا پسند ہے؟"
+ ],
+ "Encontré estas, señor. ¿Cuál le gusta?": [
+  "I found these. Which one do you like?",
+  "یہ ملی ہیں۔ کون سی پسند ہے؟"
+ ],
+ "Aquí tiene algunas. ¿Cuál pongo?": [
+  "Here are a few. Which one shall I set?",
+  "یہ چند ہیں۔ کون سی لگاؤں؟"
+ ],
+ "Listo, nuevo fondo. ¿Qué le parece?": [
+  "Done, new wallpaper. What do you think?",
+  "ہو گیا، نیا وال پیپر۔ کیسا لگا؟"
+ ],
+ "Ya cambié su fondo de pantalla, señor.": [
+  "I've changed your wallpaper.",
+  "میں نے آپ کا وال پیپر بدل دیا۔"
+ ],
+ "Fondo actualizado. ¿Le gusta así?": [
+  "Wallpaper updated. Do you like it?",
+  "وال پیپر بدل گیا۔ ایسا ٹھیک ہے؟"
+ ],
+ "No pude poner ese fondo. ¿Pruebo con otra de las opciones?": [
+  "I couldn't set that wallpaper. Shall I try another option?",
+  "وہ وال پیپر نہیں لگ سکا۔ کوئی اور آزماؤں؟"
+ ],
+ "Algo falló al cambiar el fondo, señor. ¿Intento con otra imagen?": [
+  "Something went wrong changing the wallpaper. Shall I try another image?",
+  "وال پیپر بدلنے میں خرابی ہوئی۔ دوسری تصویر آزماؤں؟"
+ ],
+ "Esa imagen no se pudo usar. ¿Elige otra de las opciones?": [
+  "That image couldn't be used. Would you pick another one?",
+  "وہ تصویر استعمال نہیں ہو سکی۔ کوئی اور چنیں گے؟"
+ ],
+ "Esa no está disponible, señor. ¿Prueba con otra?": [
+  "That one isn't available. Try another?",
+  "وہ دستیاب نہیں۔ دوسری آزمائیں؟"
  ]
 }

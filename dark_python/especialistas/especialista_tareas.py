@@ -7,6 +7,7 @@ de los puertos de `contratos/manager.py`. Aquí queda la política: qué se dice
 hay tareas, qué estados cuentan como pendientes y cuándo se reintenta.
 """
 
+from centro.idiomas import traducir
 import os
 import re
 import json
@@ -1560,7 +1561,7 @@ class EspecialistaTareas:
         cosas = [c for c in cosas if c]
         if len(cosas) <= 1:
             return "".join(cosas)
-        return ", ".join(cosas[:-1]) + " y " + cosas[-1]
+        return ", ".join(cosas[:-1]) + f" {traducir('y')} " + cosas[-1]
 
     @staticmethod
     def _nombre_pantalla(item: str) -> str:

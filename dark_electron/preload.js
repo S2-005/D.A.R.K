@@ -62,7 +62,7 @@ contextBridge.exposeInMainWorld("darkDesktop", {
 
   // Abre el diálogo nativo de Windows para elegir archivos. Devuelve las
   // rutas absolutas seleccionadas ([] si se cancela).
-  pickFiles: () => ipcRenderer.invoke("dark:pick-files"),
+  pickFiles: (textos) => ipcRenderer.invoke("dark:pick-files", textos),
 
   // Obtiene la ruta absoluta de un File del navegador (para drag & drop).
   // Requiere Electron 20+ por webUtils; si no, cae al fallback .path.

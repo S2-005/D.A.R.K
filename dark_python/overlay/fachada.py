@@ -273,7 +273,7 @@ class FachadaOverlay:
         self.bridge.set_veil_bajado(bajado)
 
     def iniciar_senal_tv(self, motivo: str = "") -> None:
-        self.bridge.iniciar_senal_tv(motivo=motivo)
+        self.bridge.iniciar_senal_tv(motivo=motivo and traducir(motivo))
 
     def fin_senal_tv(self) -> None:
         self.bridge.fin_senal_tv()

@@ -54,6 +54,8 @@ try
     Check(DarkSetup.Instalacion.PasosInstalacion.ReadLanguage(datosIdioma) == "ur", "el idioma guardado se lee de vuelta");
     DarkSetup.Instalacion.Textos.Idioma = "en";
     Check(DarkSetup.Instalacion.Textos.T("El componente «{0}» no existe en el manifiesto.", "voz") == "The component “voz” does not exist in the manifest.", "los mensajes del instalador salen en el idioma elegido");
+    Check(new[] { "No se puede instalar DARK en la raíz de una unidad.", "No se completó: ", "Abrir D.A.R.K.", "el menú Inicio" }
+        .All(frase => DarkSetup.Instalacion.Textos.T(frase) != frase), "los avisos del instalador salen en el idioma elegido");
     DarkSetup.Instalacion.Textos.Idioma = "es";
     Directory.Delete(datosIdioma, recursive: true);
 

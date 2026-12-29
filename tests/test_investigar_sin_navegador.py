@@ -16,6 +16,7 @@ import pathlib
 import sys
 import threading
 import unittest
+from unittest import mock
 import unittest.mock
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -59,6 +60,14 @@ def _ejecutor_que_busca(contenido="Einstein desarrolló la relatividad.",
     ejecutor._investigar_interno = Mock(return_value=None)
     ejecutor._ultimos_resultados = None
     return ejecutor
+
+
+def setUpModule():
+    # Estas frases se comprueban en español: que no dependan del idioma de este equipo.
+    for nombre, valor in (("_guardado", None), ("aplicar_deteccion", False), ("_guardar", None)):
+        parche = mock.patch(f"centro.idiomas.{nombre}", return_value=valor)
+        parche.start()
+        unittest.addModuleCleanup(parche.stop)
 
 
 class PruebasInvestigarSinNavegador(unittest.TestCase):

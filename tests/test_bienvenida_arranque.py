@@ -7,6 +7,7 @@ import datetime
 import pathlib
 import sys
 import unittest
+from unittest import mock
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
 DARK_PYTHON = RAIZ / "dark_python"
@@ -17,6 +18,14 @@ from nucleo.identidades.dark_frases import (  # noqa: E402
     SALUDOS_BIENVENIDA,
     elegir_bienvenida,
 )
+
+
+def setUpModule():
+    """Frases en español y sin tocar el idioma elegido en el equipo."""
+    for objetivo, valor in (("_guardado", None), ("aplicar_deteccion", False), ("_guardar", None)):
+        idioma = mock.patch(f"centro.idiomas.{objetivo}", return_value=valor)
+        idioma.start()
+        unittest.addModuleCleanup(idioma.stop)
 
 
 def a_las(hora):

@@ -22,8 +22,8 @@ export function CapacidadesInsignia({
   const hayError = capacidades.items.some((item) => item.nivel === "error");
   const texto =
     pendientes === 1
-      ? "1 cosa por configurar"
-      : `${pendientes} cosas por configurar`;
+      ? tr("1 cosa por configurar")
+      : tr("{0} cosas por configurar", pendientes);
 
   return (
     <button

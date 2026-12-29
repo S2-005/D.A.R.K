@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { tr } from "@/lib/idioma/idioma";
+import { textosDelSelector, tr } from "@/lib/idioma/idioma";
 
 type Props = {
   open: boolean;
@@ -86,7 +86,7 @@ export function FileDropModal({ open, onClose, onSend }: Props) {
       return;
     }
     try {
-      const paths: string[] = await picker();
+      const paths: string[] = await picker(textosDelSelector());
       if (Array.isArray(paths) && paths.length) await addPaths(paths);
     } catch (e) {
       console.error("pickFiles falló:", e);

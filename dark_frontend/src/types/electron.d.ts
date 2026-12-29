@@ -34,7 +34,7 @@ declare global {
       }>;
 
       // Modal de archivos
-      pickFiles: () => Promise<string[]>;
+      pickFiles: (textos?: Record<string, string>) => Promise<string[]>;
       getPathForFile: (file: File) => string;
       setModalOpen: (open: boolean) => void;
       onOpenFileModal: (callback: () => void) => () => void;

@@ -328,8 +328,8 @@ public sealed class SesionInstalador
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException
                                           or System.Security.SecurityException)
             {
-                ventana.Avisar(sistema.NombreInicio, "No se pudo dejar D.A.R.K. abriéndose al encender el equipo. Puedes activarlo después en "
-                    + "el Centro de configuración → Sistema.\n\n" + error.Message);
+                ventana.Avisar(Textos.T(sistema.NombreInicio), Textos.T("No se pudo dejar D.A.R.K. abriéndose al encender el equipo. Puedes activarlo después en el Centro de configuración → Sistema.")
+                    + "\n\n" + error.Message);
             }
         }
         if (abrir && hayApp)
@@ -337,7 +337,7 @@ public sealed class SesionInstalador
             try { sistema.AbrirDark(supervisor!, rutaApp!); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException or Win32Exception)
             {
-                ventana.Avisar("Abrir D.A.R.K.", $"No se pudo abrir D.A.R.K. Ábrelo desde {sistema.NombreMenu}.\n\n" + error.Message);
+                ventana.Avisar(Textos.T("Abrir D.A.R.K."), Textos.T("No se pudo abrir D.A.R.K. Ábrelo desde {0}.", Textos.T(sistema.NombreMenu)) + "\n\n" + error.Message);
                 return;
             }
         }
@@ -510,7 +510,7 @@ public sealed class SesionInstalador
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException
                                               or System.Runtime.InteropServices.COMException or InvalidOperationException)
                 {
-                    advertencias.Add(Textos.T("No se pudo crear el acceso en {0}. ", sistema.NombreMenu) + error.Message);
+                    advertencias.Add(Textos.T("No se pudo crear el acceso en {0}. ", Textos.T(sistema.NombreMenu)) + error.Message);
                 }
             }
             rutaApp = appInstalada;
@@ -534,7 +534,7 @@ public sealed class SesionInstalador
         }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
-            Enviar(new { tipo = "error", mensaje = "No se completó: " + error.Message, recuperable = true });
+            Enviar(new { tipo = "error", mensaje = Textos.T("No se completó: ") + error.Message, recuperable = true });
         }
         finally
         {

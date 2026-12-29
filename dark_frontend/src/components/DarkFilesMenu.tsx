@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { MarcoLleno } from "@/components/TesseractEnvelope";
 import { tamañoLegible } from "@/lib/dark-state";
 import { chaflan } from "@/lib/teseracto/geometria";
-import { tr } from "@/lib/idioma/idioma";
+import { textosDelSelector, tr } from "@/lib/idioma/idioma";
 
 type FileEntry = {
   path: string;
@@ -121,7 +121,7 @@ export function DarkFilesMenu({
   };
 
   const pickFiles = async () => {
-    const paths = await window.darkDesktop?.pickFiles();
+    const paths = await window.darkDesktop?.pickFiles(textosDelSelector());
     if (paths?.length) await addPaths(paths);
   };
 
@@ -220,7 +220,7 @@ export function DarkFilesMenu({
           </p>
           <ul className="dark-files-formatos">
             {FORMATOS.map((formato) => (
-              <li key={formato}>{formato}</li>
+              <li key={formato}>{tr(formato)}</li>
             ))}
           </ul>
         </div>

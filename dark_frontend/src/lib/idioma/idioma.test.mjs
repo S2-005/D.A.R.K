@@ -97,3 +97,21 @@ test("el centinela, la nebulosa y los rótulos sueltos tienen traducción", asyn
   for (const frase of [...lineas, ...sueltos])
     for (const idioma of ["en", "ur"]) assert.notEqual(traducir(frase, idioma), frase, `${idioma}: ${frase}`);
 });
+
+test("la pantalla de arranque y el selector de archivos no dejan nada en español", async () => {
+  const { veredicto } = await import("../presencia/arranque.ts");
+  const frases = [
+    "CARGANDO", "EN ESPERA", "EN LÍNEA", "SIN RESPUESTA",
+    "Documentos", "Imágenes", "Código", "Todos los archivos",
+    veredicto([{ nivel: "error" }, { nivel: "atencion" }, { nivel: "atencion" }]).texto,
+    "Respuestas con IA", "Voz de salida", "Voz de entrada", "Cámara y gestos",
+    "Memoria a largo plazo", "Búsqueda web",
+  ];
+  for (const frase of frases)
+    for (const idioma of ["en", "ur"]) assert.notEqual(traducir(frase, idioma), frase, `${idioma}: ${frase}`);
+});
+
+test("los rótulos sueltos que encontraron los agentes tienen traducción", () => {
+  for (const frase of ["CÓDIGO", "Paso 2/5", "3 intentos"])
+    for (const idioma of ["en", "ur"]) assert.notEqual(traducir(frase, idioma), frase, `${idioma}: ${frase}`);
+});

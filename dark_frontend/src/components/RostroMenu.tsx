@@ -66,7 +66,7 @@ export function RostroMenu({
       return;
     }
     setConfirmaBorrar(false);
-    if (!onAccion("borrar")) setAviso("Sin puente: no se envió nada.");
+    if (!onAccion("borrar")) setAviso(tr("Sin puente: no se envió nada."));
   };
 
   return (

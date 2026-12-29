@@ -207,3 +207,12 @@ test("intent del puente: válido, sin título o basura", () => {
   assert.equal(normalizeIntent("x"), null);
   assert.equal(normalizeIntent(null), null);
 });
+
+test("los decimales usan punto cuando la interfaz no está en español", () => {
+  globalThis.document = { documentElement: { lang: "en" } };
+  try {
+    assert.equal(segundos(1400), "1.4 s");
+  } finally {
+    delete globalThis.document;
+  }
+});

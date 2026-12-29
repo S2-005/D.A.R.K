@@ -197,8 +197,14 @@ catch (Exception error)
     {
         // Sin consola, un fallo al abrir sería invisible: se avisa con una ventana normal de Windows
         // o, en Linux, con una notificación del escritorio.
-        var aviso = "D.A.R.K. no pudo abrirse.\n\n" + error.Message
-            + (supervisorLog is null ? "" : "\n\nDetalles en:\n" + supervisorLog);
+        var (titular, detalles) = IdiomaElegido(userDataRoot) switch
+        {
+            "en" => ("D.A.R.K. couldn't be opened.", "Details in:"),
+            "ur" => ("D.A.R.K. نہیں کھل سکا۔", "تفصیل یہاں:"),
+            _ => ("D.A.R.K. no pudo abrirse.", "Detalles en:"),
+        };
+        var aviso = titular + "\n\n" + error.Message
+            + (supervisorLog is null ? "" : "\n\n" + detalles + "\n" + supervisorLog);
         if (OperatingSystem.IsWindows())
             NativeMethods.MessageBoxW(IntPtr.Zero, aviso, "D.A.R.K.", 0x10 /* MB_ICONERROR */);
         else
@@ -235,6 +241,21 @@ ManagedProcess StartManager(string name, string executable)
     var process = Start(name, fileName, Path.GetDirectoryName(executable)!, arguments, environment);
     processes.Add(process);
     return process;
+}
+
+// El idioma que eligió la persona (lo escriben el instalador y el Centro); sin archivo, español.
+static string IdiomaElegido(string? raiz)
+{
+    try
+    {
+        using var guardado = JsonDocument.Parse(File.ReadAllText(Path.Combine(raiz ?? "", "setup", "idioma.json")));
+        return guardado.RootElement.GetProperty("idioma").GetString() ?? "es";
+    }
+    catch (Exception error) when (error is IOException or UnauthorizedAccessException or JsonException
+        or KeyNotFoundException or InvalidOperationException)
+    {
+        return "es";
+    }
 }
 
 static string ResolveRuntimeConfig(string root, bool installed, string? userDataRoot)

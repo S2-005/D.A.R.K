@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -142,6 +143,14 @@ React con Vite: varias vistas interactivas y estado compartido.
 ## 9. Fuera de alcance
 Pago real y sincronización en la nube.
 """
+
+
+def setUpModule():
+    # Estas frases se comprueban en español: que no dependan del idioma de este equipo.
+    for nombre, valor in (("_guardado", None), ("aplicar_deteccion", False), ("_guardar", None)):
+        parche = mock.patch(f"centro.idiomas.{nombre}", return_value=valor)
+        parche.start()
+        unittest.addModuleCleanup(parche.stop)
 
 
 class PruebaPlanificadorDeProyectos(unittest.TestCase):

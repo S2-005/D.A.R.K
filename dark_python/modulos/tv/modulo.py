@@ -22,6 +22,7 @@ Token del Hub: config/modulo_token.txt  (el mismo que usa el teléfono)
 """
 from __future__ import annotations
 
+from centro.idiomas import traducir
 import argparse
 import asyncio
 import json
@@ -1826,7 +1827,7 @@ class AsistenteConexion:
             self._avisar(version, "eligiendo",
                          f"Encontré {len(nuevas)} teles: {lista}. ¿Cuál conecto?")
             return
-        ya = " y ".join(t["nombre"] for t in listar_teles())
+        ya = f" {traducir('y')} ".join(t["nombre"] for t in listar_teles())
         inicio = f"Solo encontré las que ya tiene: {ya}." if ya else "No encontré ninguna tele."
         self._avisar(
             version, "sin_hallazgos",

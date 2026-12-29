@@ -1,11 +1,20 @@
 """El trato: cómo llama D.A.R.K. a la persona (nucleo/identidades/trato.py)."""
 import sys
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dark_python"))
 
 from nucleo.identidades import trato as t  # noqa: E402
+
+
+def setUpModule():
+    # Estas frases se comprueban en español: que no dependan del idioma de este equipo.
+    for nombre, valor in (("_guardado", None), ("aplicar_deteccion", False), ("_guardar", None)):
+        parche = mock.patch(f"centro.idiomas.{nombre}", return_value=valor)
+        parche.start()
+        unittest.addModuleCleanup(parche.stop)
 
 
 class PruebaAplicarTrato(unittest.TestCase):

@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dark_python"))
@@ -17,6 +18,14 @@ SECRETO = "gsk_SECRETO-que-no-debe-salir-123"
 
 def servicio():
     return ServicioClaves(AlmacenMemoria())
+
+
+def setUpModule():
+    # Estas frases se comprueban en español: que no dependan del idioma de este equipo.
+    for nombre, valor in (("_guardado", None), ("aplicar_deteccion", False), ("_guardar", None)):
+        parche = mock.patch(f"centro.idiomas.{nombre}", return_value=valor)
+        parche.start()
+        unittest.addModuleCleanup(parche.stop)
 
 
 class TestServicio(unittest.TestCase):

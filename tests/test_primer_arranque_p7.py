@@ -2,6 +2,7 @@
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "dark_python"))
@@ -16,6 +17,14 @@ GIB = 1024 ** 3
 CATALOGO = [ModeloCatalogo("chat:4b", "chat", "standard", "sha256:" + "a" * 64, 4300, "Apache-2.0", "x"),
             ModeloCatalogo("orden:7b", "nucleus", "standard", "sha256:" + "b" * 64, 4700, "Apache-2.0", "x"),
             ModeloCatalogo("cod:7b", "coder", "standard", "sha256:" + "c" * 64, 4700, "Apache-2.0", "x")]
+
+
+def setUpModule():
+    # Estas frases se comprueban en español: que no dependan del idioma de este equipo.
+    for nombre, valor in (("_guardado", None), ("aplicar_deteccion", False), ("_guardar", None)):
+        parche = mock.patch(f"centro.idiomas.{nombre}", return_value=valor)
+        parche.start()
+        unittest.addModuleCleanup(parche.stop)
 
 
 class Adaptador:

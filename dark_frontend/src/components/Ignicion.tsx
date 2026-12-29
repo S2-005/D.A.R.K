@@ -396,8 +396,9 @@ export function Ignicion({
           }
           const resuelto = t >= ti + LOG_VERIFICA;
           const est = ESTADO_LOG[pieza.estado] ?? ESTADO_LOG.en_linea;
-          const puntos = ".".repeat(Math.max(2, 24 - pieza.nombre.length));
-          const nombre = descifrar(pieza.nombre, (t - ti) / 0.25);
+          const rotulo = tr(pieza.nombre);
+          const puntos = ".".repeat(Math.max(2, 24 - rotulo.length));
+          const nombre = descifrar(rotulo, (t - ti) / 0.25);
           const estado = resuelto
             ? descifrar(tr(est.texto), (t - ti - LOG_VERIFICA) / 0.25)
             : tr("VERIFICANDO…");

@@ -571,7 +571,7 @@ ipcMain.handle("dark:replace-lock-password", async (event, password) => {
   return { replaced: true, unlockToken: process.env.DARK_LOCK_UNLOCK_TOKEN };
 });
 
-ipcMain.handle("dark:pick-files", async () => {
+ipcMain.handle("dark:pick-files", async (_evento, textos = {}) => {
   const parent = win;
   const wasVisible = parent && parent.isVisible();
   if (parent) parent.setAlwaysOnTop(false);
@@ -580,13 +580,13 @@ ipcMain.handle("dark:pick-files", async () => {
   let result;
   try {
     result = await dialog.showOpenDialog(parent, {
-      title: "Enviar archivos a Dark",
+      title: textos.titulo || "Enviar archivos a Dark",
       properties: ["openFile", "multiSelections"],
       filters: [
-        { name: "Documentos", extensions: ["txt", "md", "docx", "pdf"] },
-        { name: "Imágenes", extensions: ["png", "jpg", "jpeg", "webp", "gif"] },
-        { name: "Código", extensions: ["py", "js", "ts", "tsx", "jsx", "cs", "html", "css", "json"] },
-        { name: "Todos los archivos", extensions: ["*"] },
+        { name: textos.documentos || "Documentos", extensions: ["txt", "md", "docx", "pdf"] },
+        { name: textos.imagenes || "Imágenes", extensions: ["png", "jpg", "jpeg", "webp", "gif"] },
+        { name: textos.codigo || "Código", extensions: ["py", "js", "ts", "tsx", "jsx", "cs", "html", "css", "json"] },
+        { name: textos.todos || "Todos los archivos", extensions: ["*"] },
       ],
     });
   } finally {

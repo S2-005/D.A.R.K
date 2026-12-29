@@ -7,6 +7,7 @@ puente se construye con __new__, sin puertos ni hilos.
 import pathlib
 import sys
 import unittest
+from unittest import mock
 from unittest.mock import Mock
 
 RAIZ = pathlib.Path(__file__).resolve().parents[1]
@@ -29,6 +30,14 @@ def bridge_inerte(estado="idle"):
     b.emitidos = []
     b._broadcast = lambda: b.emitidos.append(dict(b._state))
     return b
+
+
+def setUpModule():
+    # Estas frases se comprueban en español: que no dependan del idioma de este equipo.
+    for nombre, valor in (("_guardado", None), ("aplicar_deteccion", False), ("_guardar", None)):
+        parche = mock.patch(f"centro.idiomas.{nombre}", return_value=valor)
+        parche.start()
+        unittest.addModuleCleanup(parche.stop)
 
 
 class PruebaTraduccion(unittest.TestCase):

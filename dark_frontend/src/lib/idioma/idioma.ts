@@ -498,6 +498,20 @@ const FRASES: Record<string, [string, string]> = {
   "Hablando": ["Speaking", "بول رہا ہوں"],
   "archivo": ["file", "فائل"],
   "instrucción": ["instruction", "ہدایت"],
+  "CARGANDO": ["LOADING", "لوڈ ہو رہا ہے"],
+  "EN ESPERA": ["WAITING", "انتظار میں"],
+  "Documentos": ["Documents", "دستاویزات"],
+  "Imágenes": ["Images", "تصاویر"],
+  "Código": ["Code", "کوڈ"],
+  "Todos los archivos": ["All files", "تمام فائلیں"],
+  "Respuestas con IA": ["AI replies", "AI جوابات"],
+  "Voz de entrada": ["Voice input", "آواز کی شناخت"],
+  "Cámara y gestos": ["Camera and gestures", "کیمرہ اور اشارے"],
+  "Memoria a largo plazo": ["Long-term memory", "طویل مدتی یادداشت"],
+  "Búsqueda web": ["Web search", "ویب تلاش"],
+  "CÓDIGO": ["CODE", "کوڈ"],
+  "Paso {0}/{1}": ["Step {0}/{1}", "مرحلہ {0}/{1}"],
+  "{0} intentos": ["{0} attempts", "{0} کوششیں"],
   "Hipercubo Tesseract": ["Tesseract Hypercube", "ٹیسریکٹ ہائپرکیوب"],
 };
 
@@ -544,3 +558,12 @@ export function tr(es: string, ...datos: (string | number)[]): string {
   const lang = typeof document === "undefined" ? "es" : document.documentElement.lang;
   return traducir(es, normalizarIdioma(lang), ...datos);
 }
+
+/** Los rótulos del diálogo nativo de archivos: Electron no sabe de idiomas, se los da la página. */
+export const textosDelSelector = () => ({
+  titulo: tr("Enviar archivos a Dark"),
+  documentos: tr("Documentos"),
+  imagenes: tr("Imágenes"),
+  codigo: tr("Código"),
+  todos: tr("Todos los archivos"),
+});

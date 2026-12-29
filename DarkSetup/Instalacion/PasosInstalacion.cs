@@ -141,7 +141,7 @@ public static class PasosInstalacion
                 || string.Equals(fullTarget, Path.TrimEndingDirectorySeparator(volumeRoot), ComparacionRutas)
                 || fullTarget.Length == 0)
             {
-                reason = "No se puede instalar DARK en la raíz de una unidad.";
+                reason = Textos.T("No se puede instalar DARK en la raíz de una unidad.");
                 return false;
             }
 
@@ -158,7 +158,7 @@ public static class PasosInstalacion
                 var personal = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
                 if (personal.Length > 0 && IsSameOrChildPath(personal, fullTarget))
                 {
-                    reason = "Elige una carpeta dentro de tu carpeta personal, no la carpeta personal ni una que la contenga.";
+                    reason = Textos.T("Elige una carpeta dentro de tu carpeta personal, no la carpeta personal ni una que la contenga.");
                     return false;
                 }
             }
@@ -166,8 +166,7 @@ public static class PasosInstalacion
             {
                 if (PathsOverlap(fullTarget, protectedPath))
                 {
-                    reason = "Elige una carpeta fuera de las rutas de datos compartidos y temporales de DARK. "
-                        + "La aplicación y sus datos deben permanecer separados para que actualizar o desinstalar no borre tus archivos.";
+                    reason = Textos.T("Elige una carpeta fuera de las rutas de datos compartidos y temporales de DARK. La aplicación y sus datos deben permanecer separados para que actualizar o desinstalar no borre tus archivos.");
                     return false;
                 }
             }
@@ -177,7 +176,7 @@ public static class PasosInstalacion
         }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            reason = "La ruta de instalación no es válida: " + error.Message;
+            reason = Textos.T("La ruta de instalación no es válida: ") + error.Message;
             return false;
         }
     }
@@ -346,6 +345,18 @@ public static class Textos
     private static readonly Dictionary<string, (string En, string Ur)> Tabla = new(StringComparer.Ordinal)
     {
         ["actualizar su carpeta de aplicación"] = ("updating its application folder", "اس کے ایپلیکیشن فولڈر کو اپ ڈیٹ کرنے"),
+        ["No se puede instalar DARK en la raíz de una unidad."] = ("DARK can't be installed in the root of a drive.", "DARK کو ڈرائیو کی جڑ میں نصب نہیں کیا جا سکتا۔"),
+        ["Elige una carpeta dentro de tu carpeta personal, no la carpeta personal ni una que la contenga."] = ("Choose a folder inside your home folder, not the home folder itself or one that contains it.", "اپنے ذاتی فولڈر کے اندر کوئی فولڈر چنیں، خود ذاتی فولڈر یا اسے رکھنے والا فولڈر نہیں۔"),
+        ["Elige una carpeta fuera de las rutas de datos compartidos y temporales de DARK. La aplicación y sus datos deben permanecer separados para que actualizar o desinstalar no borre tus archivos."] = ("Choose a folder outside DARK's shared and temporary data paths. The app and its data must stay apart so that updating or uninstalling never deletes your files.", "DARK کے مشترکہ اور عارضی ڈیٹا کے راستوں سے باہر کوئی فولڈر چنیں۔ ایپ اور اس کا ڈیٹا الگ رہنے چاہئیں تاکہ اپ ڈیٹ یا ان انسٹال سے آپ کی فائلیں نہ مٹیں۔"),
+        ["La ruta de instalación no es válida: "] = ("The installation path isn't valid: ", "انسٹالیشن کا راستہ درست نہیں: "),
+        ["No se completó: "] = ("It couldn't be completed: ", "مکمل نہیں ہو سکا: "),
+        ["No se pudo dejar D.A.R.K. abriéndose al encender el equipo. Puedes activarlo después en el Centro de configuración → Sistema."] = ("D.A.R.K. couldn't be set to open when the computer starts. You can turn it on later in the Configuration Center → System.", "D.A.R.K. کو کمپیوٹر چلنے پر خود کھلنے کے لیے مقرر نہیں کیا جا سکا۔ آپ بعد میں کنفیگریشن سینٹر → سسٹم میں اسے آن کر سکتے ہیں۔"),
+        ["No se pudo abrir D.A.R.K. Ábrelo desde {0}."] = ("D.A.R.K. couldn't be opened. Open it from {0}.", "D.A.R.K. نہیں کھل سکا۔ اسے {0} سے کھولیں۔"),
+        ["Abrir D.A.R.K."] = ("Open D.A.R.K.", "D.A.R.K. کھولیں"),
+        ["el menú Inicio"] = ("the Start menu", "اسٹارٹ مینو"),
+        ["el menú de aplicaciones"] = ("the applications menu", "ایپلیکیشنز مینو"),
+        ["Inicio con Windows"] = ("Start with Windows", "Windows کے ساتھ آغاز"),
+        ["Inicio con la sesión"] = ("Start at sign-in", "لاگ ان کے ساتھ آغاز"),
         ["desinstalarlo"] = ("uninstalling it", "اسے ان انسٹال کرنے"),
         ["Extraer ZIP"] = ("Extract ZIP", "ZIP نکالنا"),
         ["Ejecutar instalador"] = ("Run installer", "انسٹالر چلانا"),

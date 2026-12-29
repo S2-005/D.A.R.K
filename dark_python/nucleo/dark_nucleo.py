@@ -1818,7 +1818,7 @@ class DarkNucleo:
         if len(nombres) == 1:
             que = f"«{nombres[0]}» ({dr.tamano_legible(total)})"
         else:
-            lista = ", ".join(nombres[:-1]) + " y " + nombres[-1]
+            lista = ", ".join(nombres[:-1]) + f" {traducir('y')} " + nombres[-1]
             que = f"{len(nombres)} archivos ({lista}, {dr.tamano_legible(total)} en total)"
 
         def subir():
@@ -6655,7 +6655,7 @@ class DarkNucleo:
         """Actualiza el aviso del panel y lo reenvia si esta abierto."""
         with self._menu_lock:
             if mensaje is not None:
-                self._menu_rostro_aviso = {"ocupado": ocupado, "mensaje": mensaje,
+                self._menu_rostro_aviso = {"ocupado": ocupado, "mensaje": traducir(mensaje),
                                            "error": error}
             if self._menu_rostro_visible:
                 self._set_overlay(self.overlay.estado(),
@@ -7724,8 +7724,9 @@ class DarkNucleo:
         if action == "ask":
             return f"El {nombre} responde: {texto}" if texto else f"El {nombre} no tiene respuesta."
         if action in ("disconnect", "reconnect"):
+            estado = "desconectado" if action == "disconnect" else "reconectado"
             return (f"Listo, {texto or 'hecho'}." if texto
-                    else f"Listo, el {nombre} fue {action}.")
+                    else f"Listo, el {nombre} quedó {estado}.")
         prefijo = f"{nombre}: " if varios else ""
         return f"{prefijo}{texto}" if texto else "Hecho."
 

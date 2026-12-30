@@ -18,6 +18,13 @@ test("solo el urdu va de derecha a izquierda", () => {
   assert.deepEqual(["es", "en", "ur"].map(direccion), ["ltr", "ltr", "rtl"]);
 });
 
+test("en urdu las cajas donde se escribe arrancan por la derecha, aun vacías", () => {
+  const css = readFileSync(new URL("../../styles.css", import.meta.url), "utf8").replace(/\r/g, "");
+  // Sin letras, `dir="auto"` cae a la izquierda: lo tiene que decir el estilo.
+  assert.match(css, /html\[dir="rtl"\] textarea \{[^}]*text-align: match-parent;/);
+  assert.match(css, /html\[dir="rtl"\] textarea:placeholder-shown \{[^}]*direction: rtl;/);
+});
+
 test("cada frase del primer arranque está en inglés y urdu, con los mismos huecos", () => {
   const codigo = readFileSync(new URL("../../components/PrimerArranque.tsx", import.meta.url), "utf8");
   const frases = [...codigo.matchAll(/\btr\(\s*"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]);

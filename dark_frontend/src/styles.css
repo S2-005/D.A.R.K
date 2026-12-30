@@ -3028,6 +3028,17 @@ html[dir="rtl"] * {
   unicode-bidi: plaintext;
 }
 
+/* Donde se escribe se arranca por la derecha aun con la caja vacía: sin letras, `dir="auto"` cae a la
+   izquierda. Lo escrito en alfabeto latino conserva su orden y su puntuación. */
+html[dir="rtl"] textarea {
+  text-align: -webkit-match-parent;
+  text-align: match-parent;
+}
+html[dir="rtl"] textarea:placeholder-shown {
+  direction: rtl;
+  unicode-bidi: isolate;
+}
+
 /* El texto pintado en canvas sigue en español: sin esto «40 %» sale «% 40». */
 html[dir="rtl"] canvas {
   direction: ltr;

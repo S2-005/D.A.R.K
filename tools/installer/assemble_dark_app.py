@@ -8,12 +8,15 @@ conservar los permisos de ejecución, que viajan en el ZIP.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
+import importlib.metadata
 import json
 import os
 import re
 import shutil
 import stat
+import subprocess
 import zipfile
 import xml.etree.ElementTree as ET
 from posixpath import basename
@@ -21,9 +24,16 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-OUTPUT = ROOT / ".output" / "release" / "dark-app-payload-candidate-20261202-v37"
-DOTNET_RELEASE = ROOT / ".output" / "release" / "rebuild-20261126"
-PYTHON = ROOT / ".output" / "release" / "piper-runtime-prototype" / "python"
+OUTPUT = ROOT / ".output" / "release" / "dark-app-payload-candidate-20261229-v46"
+DOTNET_RELEASE = ROOT / ".output" / "release" / "rebuild-20261229"
+# El CPython privado (con visión y voz de entrada) sale del último paquete publicado: los prototipos y ruedas
+# originales se borraron, y su inventario guarda la huella de cada archivo.
+PUBLICADO = ROOT / ".output" / "release" / "dark-app-payload-candidate-20261208-v40"
+PYTHON = PUBLICADO / "app" / "python"
+# Lo que el soporte de teles LG necesita y aquel Python no traía: sale del `.venv`, comprobado contra su RECORD.
+ENTORNO = ROOT / ".venv" / "Lib" / "site-packages"
+EXTRAS_DEL_ENTORNO = ("aiowebostv", "wakeonlan", "aiohttp", "aiohappyeyeballs", "aiosignal", "attrs",
+                      "frozenlist", "multidict", "propcache", "yarl")
 NODE = ROOT / ".output" / "private-node" / "node.exe"
 NODE_LICENSE = ROOT / "tools" / "installer" / "third-party" / "node-24.22.3" / "LICENSE"
 SPDX_INPUTS = ROOT / "tools" / "installer" / "spdx-license-inputs.json"
@@ -71,7 +81,7 @@ PIPER_OPTIONAL_PACKAGES = {
     "sentence_stream", "sentence_stream-1.3.0.dist-info",
     "wyoming_piper", "wyoming_piper-2.5.4.dist-info",
 }
-from vision_wheels import SIEMPRE_EN_EL_NUCLEO, dark_onnx, preparar as preparar_vision
+from vision_wheels import SIEMPRE_EN_EL_NUCLEO, dark_onnx
 
 PIPER_OPTIONAL_PACKAGES = PIPER_OPTIONAL_PACKAGES - SIEMPRE_EN_EL_NUCLEO
 REQUIRED = (
@@ -97,8 +107,57 @@ def write_python_path_file(python_dir: Path) -> None:
     candidates[0].write_bytes(("\n".join(PYTHON_PTH_LINES) + "\n").encode("ascii"))
 
 
+def version_dotnet(app: Path) -> str:
+    """La versión del runtime .NET que llevan los ejecutables del paquete (es autónomo)."""
+    config = json.loads((app / "DarkSupervisor.runtimeconfig.json").read_text(encoding="utf-8"))
+    return config["runtimeOptions"]["includedFrameworks"][0]["version"]
+
+
+def python_publicado(base: Path) -> set[str]:
+    """Archivos del CPython de `base` que figuran en su inventario, comprobando que sigan byte a byte iguales."""
+    inventario = json.loads((base / "candidate-inventory.json").read_text(encoding="utf-8"))["filesSha256"]
+    rutas = set()
+    for archivo in inventario:
+        if archivo["path"].startswith("python/"):
+            assert_sha256(base / "app" / archivo["path"], archivo["sha256"], archivo["path"])
+            rutas.add(archivo["path"].removeprefix("python/"))
+    if not rutas:
+        raise ValueError(f"El inventario de {base} no registra ningún archivo de Python.")
+    return rutas
+
+
+def archivos_de_distribuciones(site_packages: Path, nombres) -> set[str]:
+    """Archivos de esas distribuciones dentro de `site_packages`, comprobados contra la huella de su RECORD."""
+    rutas: set[str] = set()
+    for nombre in nombres:
+        encontradas = list(importlib.metadata.distributions(name=nombre, path=[str(site_packages)]))
+        if len(encontradas) != 1:
+            raise ValueError(f"Se esperaba una instalación de {nombre} en {site_packages}; hay {len(encontradas)}.")
+        for archivo in encontradas[0].files or ():
+            if ".." in archivo.parts or "__pycache__" in archivo.parts:
+                continue
+            if archivo.hash:
+                contenido = (site_packages / archivo.as_posix()).read_bytes()
+                huella = base64.urlsafe_b64encode(hashlib.new(archivo.hash.mode, contenido).digest()).rstrip(b"=")
+                if huella.decode("ascii") != archivo.hash.value:
+                    raise ValueError(f"{archivo.as_posix()} no coincide con su RECORD.")
+            rutas.add(archivo.as_posix())
+    return rutas
+
+
+def versionados(carpeta: Path) -> set[str]:
+    """Rutas de `carpeta` que están en git: del código propio no viaja nada más al paquete."""
+    salida = subprocess.run(["git", "ls-files", "-z", "--", "."], cwd=carpeta, capture_output=True, check=True).stdout
+    return {r for r in salida.decode("utf-8").split("\0") if r}
+
+
+def codigo_propio(carpeta: Path) -> set[str]:
+    """Lo versionado de `dark_python` menos el motor de Piper: es GPL-3.0 y D.A.R.K. lo descarga aparte."""
+    return {ruta for ruta in versionados(carpeta) if not ruta.startswith("plugins/piper/")}
+
+
 def copy_tree(source: Path, destination: Path, *, filter_python_source: bool = False,
-              strip_optional_piper: bool = False) -> None:
+              strip_optional_piper: bool = False, solo: set[str] | None = None) -> None:
     if not source.is_dir():
         raise FileNotFoundError(f"No se encontró la entrada requerida: {source}")
     for current, directories, files in __import__("os").walk(source, followlinks=False):
@@ -117,7 +176,7 @@ def copy_tree(source: Path, destination: Path, *, filter_python_source: bool = F
                 continue  # simbolos de depuracion: llevan rutas del equipo de compilacion
             if strip_optional_piper and relative.as_posix() == "Lib/site-packages/COPYING":
                 continue
-            if source_file.is_symlink():
+            if source_file.is_symlink() or (solo is not None and relative.as_posix() not in solo):
                 continue
             if filter_python_source:
                 if source_file.suffix.lower() in OMIT_SUFFIXES or name in OMIT_STATE_FILES:
@@ -385,11 +444,8 @@ def add_third_party_notices(app: Path) -> None:
             previous = packages.get(key)
             packages[key] = (package_id, sorted(set((previous[1] if previous else []) + [source])))
 
-    for package_id, version in (
-        ("Microsoft.NETCore.App.Runtime.win-x64", "10.0.15"),
-        ("Microsoft.AspNetCore.App.Runtime.win-x64", "10.0.15"),
-        ("Microsoft.NETCore.App.Host.win-x64", "10.0.15"),
-    ):
+    version = version_dotnet(app)
+    for package_id in ("Microsoft.NETCore.App.Runtime.win-x64", "Microsoft.AspNetCore.App.Runtime.win-x64"):
         packages[(package_id.lower(), version.lower())] = (package_id, ["shared runtime"])
 
     index_lines = [
@@ -405,6 +461,7 @@ def add_third_party_notices(app: Path) -> None:
         "- SQLCipher Community 4.20.0 está enlazado estáticamente dentro de `python/Lib/site-packages/sqlcipher3/_sqlite3.cp312-win_amd64.pyd`; su aviso BSD-3-Clause está en `third-party-notices/licenses/SQLCipher-4.20.0-BSD-3-Clause.md`. El wrapper `sqlcipher3` conserva su licencia propia en `.dist-info/licenses/`.",
         "- Electron 45.3.3: `electron/runtime/LICENSE` y `electron/runtime/LICENSES.chromium.html`.",
         "- Los avisos .NET que venían en los paquetes NuGet locales están bajo `third-party-notices/dotnet/`.",
+        "- El ejecutable anfitrión de .NET (apphost) es parte de dotnet/runtime: lo cubren la licencia y los avisos de `Microsoft.NETCore.App.Runtime`.",
         "- Textos estándar MIT y MPL-2.0: `third-party-notices/licenses/`; fuentes correspondientes a paquetes MPL: `third-party-notices/source/MPL-2.0/`.",
         "",
         "## Paquetes NuGet del payload",
@@ -604,7 +661,8 @@ def armar_linux(argv: list[str]) -> None:
     shutil.copy(args.node, app / "node" / "bin" / "node")
     (app / "node" / "bin" / "node").chmod(0o755)
     copy_file(dark_onnx(), app / "dark.onnx")
-    copy_tree(ROOT / "dark_python", app / "dark_python", filter_python_source=True)
+    copy_tree(ROOT / "dark_python", app / "dark_python", filter_python_source=True,
+                  solo=codigo_propio(ROOT / "dark_python"))
     for nombre in ("runtime.json", "runtime.schema.json", "model-profiles.json"):
         copy_file(ROOT / "config" / nombre, app / "config" / nombre)
 
@@ -708,9 +766,9 @@ def main() -> None:
         # Runtime and code payload.
         # Wyoming remains in the core as the permissive client protocol. Piper,
         # ONNX Runtime and its engine dependencies ship only in the optional sidecar.
-        copy_tree(PYTHON, app / "python", strip_optional_piper=True)
-        # Visión y voz de entrada (OpenCV, MediaPipe…): ruedas verificadas por huella.
-        copy_tree(preparar_vision(), app / "python" / "Lib" / "site-packages")
+        copy_tree(PYTHON, app / "python", solo=python_publicado(PUBLICADO))
+        copy_tree(ENTORNO, app / "python" / "Lib" / "site-packages",
+                  solo=archivos_de_distribuciones(ENTORNO, EXTRAS_DEL_ENTORNO))
         write_python_path_file(app / "python")
         copy_tree(DOTNET_RELEASE / "DarkSupervisor", app)
         copy_tree(DOTNET_RELEASE / "DarkManager", app / "services" / "DarkManager")
@@ -722,7 +780,8 @@ def main() -> None:
         copy_file(NODE, app / "node" / "node.exe")
         copy_file(dark_onnx(), app / "dark.onnx")
         add_third_party_notices(app)
-        copy_tree(ROOT / "dark_python", app / "dark_python", filter_python_source=True)
+        copy_tree(ROOT / "dark_python", app / "dark_python", filter_python_source=True,
+                  solo=codigo_propio(ROOT / "dark_python"))
         copy_file(ROOT / "config" / "runtime.json", app / "config" / "runtime.json")
         copy_file(ROOT / "config" / "runtime.schema.json", app / "config" / "runtime.schema.json")
         copy_file(ROOT / "config" / "model-profiles.json", app / "config" / "model-profiles.json")

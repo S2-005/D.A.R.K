@@ -92,7 +92,7 @@ class PruebaIdentidad(unittest.TestCase):
     def test_solo_los_tres_cores_con_su_nombre_encima(self):
         hub = _fuente(HUB)
         self.assertIn("data-obstaculo", hub)
-        self.assertIn("{spec.name}", hub)
+        self.assertIn("{tr(spec.name)}", hub)
         for nombre in ("Coder", "Tareas", "Conversacional"):
             self.assertIn(nombre, hub)
 

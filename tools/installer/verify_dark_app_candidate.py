@@ -9,7 +9,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_CANDIDATE = ROOT / ".output" / "release" / "dark-app-payload-candidate-20261126-v31"
+DEFAULT_CANDIDATE = ROOT / ".output" / "release" / "dark-app-payload-candidate-20261229-v46"
 OMIT_DIRS = {".git", ".pytest_cache", "__pycache__", "tests", "pruebas", "_voz_logs", "_voz_tmp", "_tts_temp", "_tts_cache", ".venv", ".estado_usuario"}
 OMIT_STATE_FILES = {
     "_cache_apps.json", "memoria.db", "dark_temas.json", "dark_memoria.json", "dark_intenciones.json",
@@ -25,7 +25,9 @@ PIPER_OPTIONAL_PACKAGES = {
 }
 
 
-from vision_wheels import SIEMPRE_EN_EL_NUCLEO, dark_onnx, preparar as preparar_vision
+from assemble_dark_app import (ENTORNO, EXTRAS_DEL_ENTORNO, PUBLICADO, PYTHON, archivos_de_distribuciones,
+                               codigo_propio, python_publicado)
+from vision_wheels import SIEMPRE_EN_EL_NUCLEO, dark_onnx
 
 PIPER_OPTIONAL_PACKAGES = PIPER_OPTIONAL_PACKAGES - SIEMPRE_EN_EL_NUCLEO
 
@@ -52,7 +54,8 @@ def sanitized_source(path: Path) -> tuple[int, str]:
 
 
 def add_tree(expected: dict[str, tuple[Path, str]], source: Path, prefix: str,
-             *, filter_python_source: bool = False, strip_optional_piper: bool = False) -> None:
+             *, filter_python_source: bool = False, strip_optional_piper: bool = False,
+             solo: set[str] | None = None) -> None:
     if not source.is_dir():
         raise FileNotFoundError(f"Falta la fuente del candidato: {source}")
     for current, directories, files in os.walk(source, followlinks=False):
@@ -69,6 +72,8 @@ def add_tree(expected: dict[str, tuple[Path, str]], source: Path, prefix: str,
             if source_file.is_symlink():
                 continue
             relative = relative_dir / name
+            if solo is not None and relative.as_posix() not in solo:
+                continue
             if filter_python_source:
                 if source_file.suffix.lower() in OMIT_SUFFIXES or name in OMIT_STATE_FILES:
                     continue
@@ -88,16 +93,16 @@ def add_tree(expected: dict[str, tuple[Path, str]], source: Path, prefix: str,
 
 def expected_source_files() -> dict[str, tuple[Path, str]]:
     expected: dict[str, tuple[Path, str]] = {}
-    outputs = ROOT / ".output" / "release" / "rebuild-20261126"
-    add_tree(expected, ROOT / ".output" / "release" / "piper-runtime-prototype" / "python", "python",
-             strip_optional_piper=True)
-    add_tree(expected, preparar_vision(), "python/Lib/site-packages")
+    outputs = ROOT / ".output" / "release" / "rebuild-20261229"
+    add_tree(expected, PYTHON, "python", solo=python_publicado(PUBLICADO))
+    add_tree(expected, ENTORNO, "python/Lib/site-packages",
+             solo=archivos_de_distribuciones(ENTORNO, EXTRAS_DEL_ENTORNO))
     add_tree(expected, outputs / "DarkSupervisor", "")
     add_tree(expected, outputs / "DarkManager", "services/DarkManager")
     add_tree(expected, outputs / "DarkTaskManager", "services/DarkTaskManager")
     add_tree(expected, ROOT / "dark_frontend" / ".output", "ui/.output")
     add_tree(expected, ROOT / "dark_electron" / "node_modules" / "electron" / "dist", "electron/runtime")
-    for name in ("main.cjs", "preload.js", "package.json", "package-lock.json"):
+    for name in ("main.cjs", "reset.cjs", "preload.js", "package.json", "package-lock.json"):
         source = ROOT / "dark_electron" / name
         expected[(Path("electron/app") / name).as_posix()] = (source, "fuente " + source.relative_to(ROOT).as_posix())
     node = ROOT / ".output" / "private-node" / "node.exe"
@@ -105,8 +110,9 @@ def expected_source_files() -> dict[str, tuple[Path, str]]:
     expected["dark.onnx"] = (dark_onnx(), "palabra de activación dark.onnx")
     node_license = ROOT / "tools" / "installer" / "third-party" / "node-24.22.3" / "LICENSE"
     expected["node/LICENSE"] = (node_license, "licencia del runtime Node")
-    add_tree(expected, ROOT / "dark_python", "dark_python", filter_python_source=True)
-    for relative in ("config/runtime.json", "config/runtime.schema.json"):
+    add_tree(expected, ROOT / "dark_python", "dark_python", filter_python_source=True,
+             solo=codigo_propio(ROOT / "dark_python"))
+    for relative in ("config/runtime.json", "config/runtime.schema.json", "config/model-profiles.json"):
         source = ROOT / relative
         expected[relative] = (source, "configuración " + relative)
     return expected

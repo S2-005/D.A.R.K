@@ -1486,6 +1486,20 @@ class EspecialistaConversacional:
             return (list(self._history), self._resumen_sesion,
                     self._archivados_sin_resumen)
 
+    def registrar_accion_hecha(self, texto_usuario, respuesta, resultado=None):
+        """Deja en el historial una orden que D.A.R.K. ya ejecutó fuera del chat.
+
+        Sin esto, al preguntar después «¿sigue sonando?» o «¿por qué dices que no lo
+        hiciste?», el modelo no tiene constancia de lo hecho y llega a negarlo.
+        `resultado` es lo que devolvió la herramienta, tal cual: el dato verdadero.
+        """
+        if not texto_usuario or not respuesta:
+            return
+        contenido = respuesta
+        if resultado and resultado.strip() != respuesta.strip():
+            contenido = f"{respuesta} (Resultado real: {resultado.strip()})"
+        self._registrar_turno(texto_usuario, contenido)
+
     def _registrar_turno(self, texto_usuario, respuesta, marcador=None):
         """Cierra el turno en el historial con un par user/assistant atómico.
 

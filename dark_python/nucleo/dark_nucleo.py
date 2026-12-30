@@ -4684,6 +4684,18 @@ class DarkNucleo:
             )
 
     def _narrar_resultado(self, msg_crudo, intencion):
+        """Lo que se dice de una acción hecha; además queda en el historial del chat."""
+        hablado = DarkNucleo._narrar_resultado_base(self, msg_crudo, intencion)
+        if self is None:
+            return hablado
+        try:
+            self.esp_conversacion.registrar_accion_hecha(
+                getattr(intencion, "texto_origen", ""), hablado, msg_crudo)
+        except Exception as e:
+            print(f"[Núcleo] no pude anotar la acción en el historial (se ignora): {e}")
+        return hablado
+
+    def _narrar_resultado_base(self, msg_crudo, intencion):
         """Reescribe el resultado de una tool con la personalidad de Dark.
         No narra errores ni mensajes ya claros. Fallback: mensaje crudo."""
         if getattr(intencion, "_resultado_narrado", False):
@@ -4729,7 +4741,8 @@ class DarkNucleo:
                 else "musica_ok"
             )
             self._musica_reproducida = True
-            return self.cerebro.responder(clave, extra=False)
+            cancion = re.split(r"\s+(?:durante|en bucle)\b", msg_crudo[len("Reproduciendo "):])[0]
+            return self.cerebro.responder(clave, extra=False, cancion=cancion.rstrip(". "))
         if intencion.action == "detener_musica":
             if not re.search(r"\b(?:no pude|error|fall[oó])\b",
                              msg_crudo, re.IGNORECASE):
